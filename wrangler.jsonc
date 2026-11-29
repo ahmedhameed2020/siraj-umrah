@@ -22,5 +22,9 @@
   "r2_buckets": [
     { "binding": "DOCS", "bucket_name": "siraj-docs" }
   ],
+  "routes": [
+    { "pattern": "sirajumrah.com", "custom_domain": true },
+    { "pattern": "www.sirajumrah.com", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }
