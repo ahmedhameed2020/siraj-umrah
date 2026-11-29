@@ -77,7 +77,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const collectedShare = stats.collected + stats.due > 0 ? Math.round((stats.collected / (stats.collected + stats.due)) * 100) : 0
 
   return (
-    <main className="adm-main dash-page">
+    <main className="adm-main dash-page" data-title="اليوم">
       <header className="adm-top dash-head">
         <div>
           <h1 className="h">{greeting}</h1>
@@ -97,7 +97,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
       <section className="kpis" aria-label="أرقام الرحلة">
         <Link href={`/admin/bookings${tripQ}`} className="kpi">
-          <span className="kpi-icon green"><AdmIcon name="seat" /></span>
+          <span className="kpi-icon green"><AdmIcon name="bus" /></span>
           <small>المقاعد المحجوزة</small>
           <b>{stats.seats}<span> / {seats}</span></b>
           <i className="meter"><i style={{ width: `${seatShare}%` }} /></i>
@@ -139,56 +139,61 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             )}
           </section>
 
-          {tasks.docsToReview.length > 0 && (
-            <details className="task" id="t-review" open>
-              <summary><i className="st-docs" />مستندات تنتظر المراجعة <small>{tasks.docsToReview.length}</small></summary>
-              <ul>{tasks.docsToReview.slice(0, SHOWN).map((d) => (
-                <li key={d.document_id}><span><b>{d.name_ar}</b><small>{KIND_NAMES[d.kind]} · <span dir="ltr">{d.number}</span></small></span><Link className="back" href={`/admin/bookings/${d.booking_id}?tab=docs`}>راجِع</Link></li>
-              ))}</ul>
-              {more(tasks.docsToReview.length, `/admin/bookings?${tq}view=pipeline&stage=docs`)}
-            </details>
-          )}
-          {tasks.expiring.length > 0 && (
-            <details className="task" id="t-expiring" open>
-              <summary><i className="st-warn" />مهلة الدفع تنتهي قريبًا <small>{tasks.expiring.length}</small></summary>
-              <ul>{tasks.expiring.slice(0, SHOWN).map((b) => (
-                <li key={b.id}><span><b>{b.lead_name}</b><small><span dir="ltr">{b.number}</span> · تنتهي <span dir="ltr">{b.hold_until.slice(5, 16).replace('T', ' ')}</span></small></span><Link className="back" href={`/admin/bookings/${b.id}?tab=pay`}>افتح</Link></li>
-              ))}</ul>
-            </details>
-          )}
-          {tasks.unpaid.length > 0 && (
-            <details className="task" id="t-unpaid">
-              <summary><i className="st-pay" />لم يكتمل دفعهم <small>{tasks.unpaid.length}</small></summary>
-              <ul>{tasks.unpaid.slice(0, SHOWN).map((b) => (
-                <li key={b.booking_id}>
-                  <span><b>{b.lead_name}</b><small>باقٍ {money(b.remaining)} ريال{b.paid > 0 ? ` · دفع ${money(b.paid)}` : ''}</small></span>
-                  {reminder && b.lead_phone && <a className="back" target="_blank" rel="noreferrer" href={whatsappLink(b.lead_phone, fill(reminder.body, { 'الاسم': b.lead_name, 'رقم_الحجز': b.number, 'المبلغ': money(b.remaining + b.paid), 'المدفوع': money(b.paid), 'المتبقي': money(b.remaining) }))}>ذكِّر</a>}
-                  <Link className="back" href={`/admin/bookings/${b.booking_id}?tab=pay`}>سجِّل دفعة</Link>
-                </li>
-              ))}</ul>
-              {more(tasks.unpaid.length, `/admin/bookings?${tq}status=pending`)}
-            </details>
-          )}
-          {tasks.docsMissing.length > 0 && (
-            <details className="task" id="t-missing">
-              <summary><i className="st-docs" />مستندات ناقصة <small>{tasks.docsMissing.length}</small></summary>
-              <ul>{tasks.docsMissing.slice(0, SHOWN).map((p) => (
-                <li key={p.booking_id + p.name_ar}>
-                  <span><b>{p.name_ar}</b><small>ينقصه {p.missing === 1 ? 'مستند' : p.missing === 2 ? 'مستندان' : `${p.missing} مستندات`} · <span dir="ltr">{p.number}</span></small></span>
-                  {docsAsk && p.lead_phone && <a className="back" target="_blank" rel="noreferrer" href={whatsappLink(p.lead_phone, fill(docsAsk.body, { 'الاسم': p.name_ar, 'رقم_الحجز': p.number }))}>اطلبها</a>}
-                  <Link className="back" href={`/admin/bookings/${p.booking_id}?tab=docs`}>ارفع</Link>
-                </li>
-              ))}</ul>
-              {more(tasks.docsMissing.length, `/admin/bookings?${tq}view=pipeline&stage=docs`)}
-            </details>
-          )}
-          {tasks.passports.length > 0 && (
-            <details className="task" id="t-passports">
-              <summary><i className="st-warn" />جوازات تنتهي قريبًا <small>{tasks.passports.length}</small></summary>
-              <ul>{tasks.passports.slice(0, SHOWN).map((p) => (
-                <li key={p.booking_id + p.name_ar}><span><b>{p.name_ar}</b><small>ينتهي <span dir="ltr">{p.passport_expiry}</span> · <span dir="ltr">{p.number}</span></small></span><Link className="back" href={`/admin/bookings/${p.booking_id}`}>افتح</Link></li>
-              ))}</ul>
-            </details>
+          {(tasks.docsToReview.length + tasks.expiring.length + tasks.unpaid.length + tasks.docsMissing.length + tasks.passports.length) > 0 && (
+            <section className="dash-card task-group">
+              <h2>بالتفصيل</h2>
+              {tasks.docsToReview.length > 0 && (
+                <details className="task" id="t-review" open>
+                  <summary><i className="st-docs" />مستندات تنتظر المراجعة <small>{tasks.docsToReview.length}</small></summary>
+                  <ul>{tasks.docsToReview.slice(0, SHOWN).map((d) => (
+                    <li key={d.document_id}><span><b>{d.name_ar}</b><small>{KIND_NAMES[d.kind]} · <span dir="ltr">{d.number}</span></small></span><Link className="back" href={`/admin/bookings/${d.booking_id}?tab=docs`}>راجِع</Link></li>
+                  ))}</ul>
+                  {more(tasks.docsToReview.length, `/admin/bookings?${tq}view=pipeline&stage=docs`)}
+                </details>
+              )}
+              {tasks.expiring.length > 0 && (
+                <details className="task" id="t-expiring" open>
+                  <summary><i className="st-warn" />مهلة الدفع تنتهي قريبًا <small>{tasks.expiring.length}</small></summary>
+                  <ul>{tasks.expiring.slice(0, SHOWN).map((b) => (
+                    <li key={b.id}><span><b>{b.lead_name}</b><small><span dir="ltr">{b.number}</span> · تنتهي <span dir="ltr">{b.hold_until.slice(5, 16).replace('T', ' ')}</span></small></span><Link className="back" href={`/admin/bookings/${b.id}?tab=pay`}>افتح</Link></li>
+                  ))}</ul>
+                </details>
+              )}
+              {tasks.unpaid.length > 0 && (
+                <details className="task" id="t-unpaid">
+                  <summary><i className="st-pay" />لم يكتمل دفعهم <small>{tasks.unpaid.length}</small></summary>
+                  <ul>{tasks.unpaid.slice(0, SHOWN).map((b) => (
+                    <li key={b.booking_id}>
+                      <span><b>{b.lead_name}</b><small>باقٍ {money(b.remaining)} ريال{b.paid > 0 ? ` · دفع ${money(b.paid)}` : ''}</small></span>
+                      {reminder && b.lead_phone && <a className="back" target="_blank" rel="noreferrer" href={whatsappLink(b.lead_phone, fill(reminder.body, { 'الاسم': b.lead_name, 'رقم_الحجز': b.number, 'المبلغ': money(b.remaining + b.paid), 'المدفوع': money(b.paid), 'المتبقي': money(b.remaining) }))}>ذكِّر</a>}
+                      <Link className="back" href={`/admin/bookings/${b.booking_id}?tab=pay`}>سجِّل دفعة</Link>
+                    </li>
+                  ))}</ul>
+                  {more(tasks.unpaid.length, `/admin/bookings?${tq}status=pending`)}
+                </details>
+              )}
+              {tasks.docsMissing.length > 0 && (
+                <details className="task" id="t-missing">
+                  <summary><i className="st-docs" />مستندات ناقصة <small>{tasks.docsMissing.length}</small></summary>
+                  <ul>{tasks.docsMissing.slice(0, SHOWN).map((p) => (
+                    <li key={p.booking_id + p.name_ar}>
+                      <span><b>{p.name_ar}</b><small>ينقصه {p.missing === 1 ? 'مستند' : p.missing === 2 ? 'مستندان' : `${p.missing} مستندات`} · <span dir="ltr">{p.number}</span></small></span>
+                      {docsAsk && p.lead_phone && <a className="back" target="_blank" rel="noreferrer" href={whatsappLink(p.lead_phone, fill(docsAsk.body, { 'الاسم': p.name_ar, 'رقم_الحجز': p.number }))}>اطلبها</a>}
+                      <Link className="back" href={`/admin/bookings/${p.booking_id}?tab=docs`}>ارفع</Link>
+                    </li>
+                  ))}</ul>
+                  {more(tasks.docsMissing.length, `/admin/bookings?${tq}view=pipeline&stage=docs`)}
+                </details>
+              )}
+              {tasks.passports.length > 0 && (
+                <details className="task" id="t-passports">
+                  <summary><i className="st-warn" />جوازات تنتهي قريبًا <small>{tasks.passports.length}</small></summary>
+                  <ul>{tasks.passports.slice(0, SHOWN).map((p) => (
+                    <li key={p.booking_id + p.name_ar}><span><b>{p.name_ar}</b><small>ينتهي <span dir="ltr">{p.passport_expiry}</span> · <span dir="ltr">{p.number}</span></small></span><Link className="back" href={`/admin/bookings/${p.booking_id}`}>افتح</Link></li>
+                  ))}</ul>
+                </details>
+              )}
+            </section>
           )}
         </div>
 

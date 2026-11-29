@@ -30,6 +30,16 @@ beforeEach(async () => {
 })
 
 describe('listBookings', () => {
+  test('sorts by name, by what is left to pay, or newest first', async () => {
+    const a = await createBooking(db, registration({ lead: person({ name_ar: 'يوسف', passport_no: passportNo(71), qid: '28481800771' }) }), NOW)
+    const b = await createBooking(db, registration({ lead: person({ name_ar: 'أحمد', passport_no: passportNo(72), qid: '28481800772' }) }), new Date(NOW.getTime() + 60_000))
+    if (!a.ok || !b.ok) throw new Error('book')
+    await recordPayment(db, b.bookingId, 1000, 'cash', staffId, NOW)
+    const ids = async (sort?: 'name' | 'due' | 'new') => (await listBookings(db, TRIP_ID, { sort })).map((r) => r.id).filter((id) => id === a.bookingId || id === b.bookingId)
+    expect(await ids()).toEqual([b.bookingId, a.bookingId])
+    expect(await ids('name')).toEqual([b.bookingId, a.bookingId])
+    expect(await ids('due')).toEqual([a.bookingId, b.bookingId])
+  })
   test('lists every booking of the trip with its lead pilgrim, newest first', async () => {
     const rows = await listBookings(db, TRIP_ID)
     expect(rows).toHaveLength(3)

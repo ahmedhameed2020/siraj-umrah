@@ -34,7 +34,15 @@ const audit = (staffId: string, action: string, bookingId: string, detail: unkno
   params: [crypto.randomUUID(), staffId, action, bookingId, detail === null ? null : JSON.stringify(detail)],
 })
 
-export function listBookings(db: Db, tripId: string, filter: { q?: string; status?: BookingStatus } = {}): Promise<BookingRow[]> {
+export type BookingSort = 'new' | 'name' | 'due'
+const SORTS: Record<BookingSort, string> = {
+  new: 'b.created_at DESC, b.number DESC',
+  name: 'l.name_ar COLLATE NOCASE, b.number',
+  // Most left to pay first; bookings without a price last.
+  due: `(b.amount IS NULL), (COALESCE(b.amount, 0) - ${PAID}) DESC, b.number`,
+}
+
+export function listBookings(db: Db, tripId: string, filter: { q?: string; status?: BookingStatus; sort?: BookingSort } = {}): Promise<BookingRow[]> {
   const where = ['b.trip_id = ?']
   const params: unknown[] = [tripId]
   if (filter.status) { where.push('b.status = ?'); params.push(filter.status) }
@@ -48,7 +56,7 @@ export function listBookings(db: Db, tripId: string, filter: { q?: string; statu
   return db.all<BookingRow>(
     `SELECT ${BOOKING_COLUMNS}, l.name_ar AS lead_name, l.phone AS lead_phone
      FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
-     WHERE ${where.join(' AND ')} ORDER BY b.created_at DESC, b.number DESC`,
+     WHERE ${where.join(' AND ')} ORDER BY ${SORTS[filter.sort ?? 'new'] ?? SORTS.new}`,
     ...params,
   )
 }

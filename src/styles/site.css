@@ -992,3 +992,58 @@ details.task[open] > ul { animation: fade-in .2s ease both; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
 @media print { .adm-side, .adm-scrim { display: none !important; } .adm.with-side { padding-inline-start: 0; } }
+
+/* Always name the screen in the phone's top bar */
+.adm-bar .adm-bar-title { opacity: 1; font-size: 15px; color: var(--text-soft); }
+.adm-bar.on .adm-bar-title { color: var(--maroon); }
+
+/* Bookings: two-line rows on a phone, a table with sortable headings on a wide screen */
+.blist .bhead { display: none; }
+.brow { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name status" "num money" "what money"; column-gap: 10px; row-gap: 1px; align-items: center; }
+.brow .c-name { grid-area: name; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brow .c-num { grid-area: num; color: var(--muted); font-size: 13px; text-align: start; }
+.brow .c-what { grid-area: what; color: var(--muted); font-size: 13px; }
+.brow .c-status { grid-area: status; justify-self: end; }
+.brow .c-money { grid-area: money; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: end; }
+.brow .c-money b { color: var(--maroon); font-size: 14px; white-space: nowrap; }
+.brow .c-money small { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.paybar { display: block; width: 74px; height: 4px; border-radius: 999px; background: rgba(20, 64, 47, .1); overflow: hidden; }
+.paybar i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+
+/* The dashboard's detail lists live in one card */
+.task-group { padding-bottom: 4px; }
+.task-group details.task { background: none; box-shadow: none; border-radius: 0; padding: 6px 0; margin: 0; }
+.task-group details.task + details.task { border-top: 1px solid var(--border); }
+.task-group details.task > summary { padding: 6px 2px; }
+
+@media (min-width: 900px) {
+  .blist { display: flex !important; flex-direction: column; gap: 0 !important; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 64, 47, .05); }
+  .blist li { display: grid !important; grid-template-columns: 44px minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--border); }
+  .blist li:last-child { border-bottom: 0; }
+  .blist li.pick input { justify-self: center; }
+  .blist .bhead { display: grid !important; background: rgba(20, 64, 47, .04); }
+  .blist .bhead, .blist .brow { grid-template-columns: minmax(0, 2fr) 130px minmax(0, 1.4fr) 120px 150px; grid-template-areas: none; }
+  .blist .bhead { grid-template-columns: 44px minmax(0, 2fr) 130px minmax(0, 1.4fr) 120px 150px; padding: 9px 16px 9px 0; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .blist .bhead a { color: inherit; text-decoration: none; } .blist .bhead a:hover, .blist .bhead a[aria-current] { color: var(--maroon); }
+  .blist .bhead a[aria-current]::after { content: ' ↓'; }
+  .blist .brow { padding: 11px 16px 11px 0 !important; border-radius: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; transition: background .15s ease; }
+  .blist li:hover { background: rgba(20, 64, 47, .03); }
+  .blist .brow > * { grid-area: auto !important; justify-self: start; }
+  .blist .brow .c-name { font-size: 15px; }
+  .blist .brow .c-money { align-items: flex-start; text-align: start; }
+  .pipe-bulk { position: sticky; bottom: 16px; }
+  /* Pipeline cards: compact, name on its own line */
+  .pipe .adm-list a { padding: 9px 11px; gap: 4px; }
+  .pipe .adm-list a .adm-row { flex-direction: column; align-items: flex-start; gap: 3px; flex-wrap: nowrap; }
+  .pipe .adm-list a strong { font-size: 14px; }
+  .pipe .tag { font-size: 11px; }
+  .pipe .steps-mini i { font-size: 10.5px; padding: 0 6px; }
+  .pipe .adm-list li.pick { gap: 6px; }
+  /* Rooms and other lists use the width */
+  .adm-main > form.place { display: inline-grid; width: calc(50% - 6px); vertical-align: top; margin-inline-end: 8px; }
+  .room-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .adm-main > .adm-list:not(.blist) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-main > .adm-summary, .adm-main > .adm-tools { max-width: none; }
+}
+.dash-main > .task-group { order: 5; }
+.blist .bhead a { display: inline !important; background: none !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; font: inherit; }

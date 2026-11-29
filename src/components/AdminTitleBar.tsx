@@ -22,7 +22,7 @@ export function AdminTitleBar() {
     const read = () => {
       const heading = document.querySelector<HTMLElement>('.adm-main h1')
       const link = document.querySelector<HTMLAnchorElement>('.adm-main a.adm-back')
-      setTitle(heading?.textContent ?? '')
+      setTitle(document.querySelector<HTMLElement>('.adm-main[data-title]')?.dataset.title ?? heading?.textContent ?? '')
       setBack(link ? { href: link.getAttribute('href') ?? '/admin', label: (link.textContent ?? '').replace('→', '').trim() } : null)
       watcher?.disconnect()
       if (heading) {
