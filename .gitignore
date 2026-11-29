@@ -1,6 +1,10 @@
 node_modules
 .superpowers
-dist
+.next
+.open-next
 .wrangler
-.cloudflare
+.dev.vars
 .env*
+next-env.d.ts
+cloudflare-env.d.ts
+*.tsbuildinfo
