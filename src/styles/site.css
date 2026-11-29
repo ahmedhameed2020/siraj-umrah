@@ -717,7 +717,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: start; min-height:
 .adm-steps { margin: 0 0 6px; }
 .pipe-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
 .pipe-nav a { display: flex; flex-direction: column; align-items: center; padding: 7px 2px 6px; border-radius: 12px; background: #fff; text-decoration: none; color: var(--muted); font-size: 11.5px; line-height: 1.5; white-space: nowrap; border-top: 3px solid var(--st-docs); }
-.pipe-nav a:nth-child(2) { border-top-color: var(--st-visa); } .pipe-nav a:nth-child(3) { border-top-color: var(--st-pay); } .pipe-nav a:nth-child(4) { border-top-color: var(--st-place); } .pipe-nav a:nth-child(5) { border-top-color: var(--st-ready); }
+.pipe-nav a.st-visa { border-top-color: var(--st-visa); } .pipe-nav a.st-pay { border-top-color: var(--st-pay); } .pipe-nav a.st-place { border-top-color: var(--st-place); } .pipe-nav a.st-ready { border-top-color: var(--st-ready); }
 .pipe-nav b { font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
 .pipe-nav a[aria-current] { background: var(--green); color: #fff; }
 .pipe-nav a[aria-current] b { color: #fff; }
@@ -786,3 +786,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: start; min-height:
   .pipe-bulk { position: static; }
   .task-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 }
+
+.pick-all { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; margin-inline-end: auto; cursor: pointer; }
+.pick-all input { width: 20px; height: 20px; accent-color: var(--maroon); }

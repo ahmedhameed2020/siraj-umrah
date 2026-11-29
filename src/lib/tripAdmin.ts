@@ -1,6 +1,6 @@
 import type { Db, SqlStatement } from './db'
 import { ROOM_TYPES, type RoomType } from './rules'
-import { SEAT_HOLDING, getTrip, seatsTaken, type TripRow } from './trips'
+import { PAY_TIMINGS, SEAT_HOLDING, getTrip, seatsTaken, type PayTiming, type TripRow } from './trips'
 
 export interface TripInput {
   name: string; depart_date: string; return_date: string; register_until: string
@@ -11,6 +11,8 @@ export interface TripInput {
   /** Hours an unpaid booking keeps its seat; null for no deadline. */
   hold_hours: number | null
   status: 'draft' | 'open' | 'closed'
+  /** Left out, an edit keeps the trip's current choice and a new trip pays after the visa. */
+  pay_timing?: PayTiming
 }
 
 export type TripField = keyof TripInput
@@ -44,6 +46,7 @@ export function tripErrors(t: TripInput): Partial<Record<TripField, string>> {
   if (t.rooms.length === 0 || t.rooms.some((r) => !ROOM_TYPES.includes(r))) e.rooms = 'اختر نوع تسكين واحدًا على الأقل'
   if (t.hold_hours !== null && !whole(t.hold_hours, 1, 720)) e.hold_hours = 'المهلة من ساعة إلى 30 يومًا'
   if (!['draft', 'open', 'closed'].includes(t.status)) e.status = 'اختر الحالة'
+  if (t.pay_timing !== undefined && !PAY_TIMINGS.includes(t.pay_timing)) e.pay_timing = 'اختر موعد الدفع'
   return e
 }
 
@@ -60,11 +63,11 @@ export async function saveTrip(db: Db, input: TripInput, staffId: string, id?: s
   if (!id && (await getTrip(db, tripId))) return { ok: false, error: 'date_taken' }
   if (id && (await seatsTaken(db, id)) > t.buses * t.seats_per_bus) return { ok: false, error: 'capacity' }
 
-  const values = [t.name, t.depart_date, t.return_date, t.register_until, t.buses, t.seats_per_bus, t.hotel, t.price_no_visa, t.price_with_visa, t.visits_madinah ? 1 : 0, t.hold_hours, t.status]
+  const values = [t.name, t.depart_date, t.return_date, t.register_until, t.buses, t.seats_per_bus, t.hotel, t.price_no_visa, t.price_with_visa, t.visits_madinah ? 1 : 0, t.hold_hours, t.status, t.pay_timing ?? before?.pay_timing ?? 'after']
   const statements: SqlStatement[] = [
     id
-      ? { sql: `UPDATE trips SET name = ?, depart_date = ?, return_date = ?, register_until = ?, buses = ?, seats_per_bus = ?, hotel = ?, price_no_visa = ?, price_with_visa = ?, visits_madinah = ?, hold_hours = ?, status = ? WHERE id = ?`, params: [...values, tripId] }
-      : { sql: `INSERT INTO trips (name, depart_date, return_date, register_until, buses, seats_per_bus, hotel, price_no_visa, price_with_visa, visits_madinah, hold_hours, status, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, params: [...values, tripId] },
+      ? { sql: `UPDATE trips SET name = ?, depart_date = ?, return_date = ?, register_until = ?, buses = ?, seats_per_bus = ?, hotel = ?, price_no_visa = ?, price_with_visa = ?, visits_madinah = ?, hold_hours = ?, status = ?, pay_timing = ? WHERE id = ?`, params: [...values, tripId] }
+      : { sql: `INSERT INTO trips (name, depart_date, return_date, register_until, buses, seats_per_bus, hotel, price_no_visa, price_with_visa, visits_madinah, hold_hours, status, pay_timing, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, params: [...values, tripId] },
     { sql: 'DELETE FROM trip_prices WHERE trip_id = ?', params: [tripId] },
     ...t.rooms.map((room) => ({ sql: 'INSERT INTO trip_prices (trip_id, room_type, price_no_visa, price_with_visa) VALUES (?, ?, ?, ?)', params: [tripId, room, t.price_no_visa, t.price_with_visa] })),
     audit(staffId, id ? 'trip.updated' : 'trip.created', tripId, id ? changes(before!, t) : { name: t.name, depart_date: t.depart_date }),

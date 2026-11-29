@@ -51,6 +51,14 @@ describe('saveTrip', () => {
     const r = await saveTrip(db, trip({ depart_date: '2026-12-18', return_date: '2026-12-28', register_until: '2026-12-10', buses: 1, seats_per_bus: 2 }), staffId, TRIP_ID)
     expect(r).toEqual({ ok: false, error: 'capacity' })
   })
+  test('the trip remembers when its pilgrims pay, and keeps it when an edit does not say', async () => {
+    const created = await saveTrip(db, trip({ pay_timing: 'deposit' }), staffId)
+    if (!created.ok) throw new Error(created.error)
+    expect((await getTrip(db, created.id))!.pay_timing).toBe('deposit')
+    await saveTrip(db, trip({ hotel: 'آخر' }), staffId, created.id)
+    expect((await getTrip(db, created.id))!.pay_timing).toBe('deposit')
+    expect(await saveTrip(db, trip({ pay_timing: 'never' as never }), staffId, created.id)).toMatchObject({ ok: false, error: 'invalid' })
+  })
   test('a draft stays off the site until it is opened', async () => {
     const result = await saveTrip(db, trip({ status: 'draft' }), staffId)
     if (!result.ok) throw new Error(result.error)

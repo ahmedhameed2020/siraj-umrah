@@ -10,7 +10,11 @@ export interface TripRow extends Trip {
   status: 'draft' | 'open' | 'full' | 'closed'
   /** Hours an unpaid booking keeps its seat; null for no deadline. */
   hold_hours: number | null
+  /** When pilgrims pay: after the visa, in full before it, or a deposit before and the rest after. */
+  pay_timing: PayTiming
 }
+export type PayTiming = 'after' | 'before' | 'deposit'
+export const PAY_TIMINGS: PayTiming[] = ['after', 'before', 'deposit']
 
 /** Booking statuses that hold a seat. */
 export const SEAT_HOLDING = `('pending', 'review', 'paid')`

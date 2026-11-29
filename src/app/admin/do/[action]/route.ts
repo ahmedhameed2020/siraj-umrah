@@ -100,7 +100,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       name: text('name'), depart_date: text('depart_date'), return_date: text('return_date'), register_until: text('register_until'),
       buses: num('buses'), seats_per_bus: num('seats_per_bus'), hotel: text('hotel'), visits_madinah: form.has('visits_madinah'),
       price_no_visa: num('price_no_visa'), price_with_visa: num('price_with_visa'), rooms: ROOM_TYPES.filter((r) => form.has(`room_${r}`)),
-      hold_hours: text('hold_hours') === '' ? null : num('hold_hours'), status: text('status') as TripInput['status'],
+      hold_hours: text('hold_hours') === '' ? null : num('hold_hours'), status: text('status') as TripInput['status'], pay_timing: (text('pay_timing') || undefined) as TripInput['pay_timing'],
     }, staff.id, tripId || undefined)
     if (result.ok) return to(`/admin/trips?done=${tripId ? 'saved' : 'created'}`)
     if (result.error === 'not_found') return new Response('Not found', { status: 404 })

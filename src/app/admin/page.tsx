@@ -4,7 +4,7 @@ import { getDb } from '@/lib/env'
 import { dateRange, dayMonth, money } from '@/lib/format'
 import { tripStats } from '@/lib/admin'
 import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
-import { STAGES, STAGE_NAMES } from '@/lib/pipeline'
+import { STAGE_NAMES, stageOrder } from '@/lib/pipeline'
 import { capacity } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
 import { todayTasks } from '@/lib/today'
@@ -34,6 +34,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     )
   }
   const [tasks, stats, templates, settings] = await Promise.all([todayTasks(db, trip.id, now), tripStats(db, trip.id), getTemplates(db), getSettings(db)])
+  const STAGES = stageOrder(trip.pay_timing)
   const tq = params.trip === trip.id ? `trip=${trip.id}&` : ''
   const seats = capacity(trip)
   const left = daysBetween(today, trip.depart_date)

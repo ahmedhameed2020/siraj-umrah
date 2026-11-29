@@ -14,7 +14,7 @@ const FIELD_ERRORS: Record<string, string> = {
   name: 'اكتب اسم الرحلة.', hotel: 'اكتب اسم الفندق.', depart_date: 'اختر تاريخ السفر.', return_date: 'تاريخ العودة يكون يوم السفر أو بعده.',
   register_until: 'آخر موعد للتسجيل يكون يوم السفر أو قبله.', buses: 'عدد الباصات من 1 إلى 20.', seats_per_bus: 'عدد مقاعد الباص من 1 إلى 80.',
   price_no_visa: 'اكتب السعر بدون تأشيرة بالريال.', price_with_visa: 'اكتب السعر مع التأشيرة بالريال.', rooms: 'اختر نوع تسكين واحدًا على الأقل.',
-  hold_hours: 'اختر مهلة الدفع.', status: 'اختر حالة الرحلة.',
+  hold_hours: 'اختر مهلة الدفع.', pay_timing: 'اختر موعد الدفع.', status: 'اختر حالة الرحلة.',
   date_taken: 'توجد رحلة أخرى في نفس يوم السفر.', capacity: 'المقاعد المحجوزة فعلًا أكثر من هذا العدد. زِد الباصات أو المقاعد.',
   band: 'بيانات فئة الأطفال غير صحيحة: الاسم مطلوب، والعمر من 1 إلى 17، والسعر رقم.',
 }
@@ -80,6 +80,13 @@ export default async function TripPage({ params, searchParams }: { params: Promi
           <select name="hold_hours" defaultValue={v('hold_hours', trip ? trip.hold_hours : 48)}>
             <option value="">بدون مهلة (الدفع لاحقًا، بعد التأشيرة مثلًا)</option>
             <option value="24">24 ساعة</option><option value="48">48 ساعة</option><option value="72">3 أيام</option><option value="168">أسبوع</option>
+          </select>
+        </label>
+        <label className="f">متى يدفع المعتمر؟ <small>يحدّد ترتيب المراحل في «مسار المعتمرين»</small>
+          <select name="pay_timing" defaultValue={v('pay_timing', trip?.pay_timing, 'after')}>
+            <option value="after">بعد صدور التأشيرة</option>
+            <option value="deposit">عربون قبل التأشيرة والباقي بعدها</option>
+            <option value="before">المبلغ كاملًا قبل تقديم التأشيرة</option>
           </select>
         </label>
         <label className="f">حالة الرحلة

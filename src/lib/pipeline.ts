@@ -1,7 +1,7 @@
 import type { Db, SqlStatement } from './db'
 import { requiredKinds, type DocumentKind, type DocumentStatus } from './documents'
 import type { Service } from './rules'
-import { SEAT_HOLDING } from './trips'
+import { SEAT_HOLDING, type PayTiming } from './trips'
 
 export type VisaStatus = 'none' | 'applied' | 'issued' | 'rejected'
 export const VISA_STATUSES: VisaStatus[] = ['none', 'applied', 'issued', 'rejected']
@@ -10,6 +10,8 @@ export const VISA_NAMES: Record<VisaStatus, string> = { none: 'لم تُقدَّ
 /** What a pilgrim is waiting on, in the order the office works: papers, visa, payment, room and bus. */
 export type Stage = 'docs' | 'visa' | 'pay' | 'place' | 'ready'
 export const STAGES: Stage[] = ['docs', 'visa', 'pay', 'place', 'ready']
+/** The order the stages are shown in for a trip: payment sits before the visa when the trip collects first. */
+export const stageOrder = (timing: PayTiming): Stage[] => (timing === 'after' ? STAGES : ['docs', 'pay', 'visa', 'place', 'ready'])
 export const STAGE_NAMES: Record<Stage, string> = { docs: 'المستندات', visa: 'التأشيرة', pay: 'الدفع', place: 'التسكين', ready: 'جاهز للسفر' }
 
 export interface ProgressRow {
@@ -38,6 +40,7 @@ export function tripDocuments(db: Db, tripId: string): Promise<TripDocument[]> {
 
 /** Every pilgrim on the trip with what is done and what they are waiting on. Cancelled and expired bookings are left out. */
 export async function tripProgress(db: Db, tripId: string, documents?: TripDocument[]): Promise<ProgressRow[]> {
+  const timing = (await db.first<{ pay_timing: PayTiming }>('SELECT pay_timing FROM trips WHERE id = ?', tripId))?.pay_timing ?? 'after'
   const [rows, docs] = await Promise.all([
     db.all<Raw>(
       `SELECT p.id AS pilgrim_id, p.name_ar, p.gender, p.is_lead, p.resident, p.visa_status, p.room_id, p.bus_no, p.takes_seat,
@@ -60,7 +63,10 @@ export async function tripProgress(db: Db, tripId: string, documents?: TripDocum
     const visa: ProgressRow['visa'] = r.service === 'trip' ? 'na' : r.visa_status
     const paid: ProgressRow['paid'] = r.status === 'paid' ? 'full' : r.paid > 0 ? 'part' : 'none'
     const placed = r.service === 'visa_only' || (!!r.room_id && (!!r.bus_no || !r.takes_seat))
-    const stage: Stage = docState !== 'done' ? 'docs' : visa !== 'na' && visa !== 'issued' ? 'visa' : paid !== 'full' ? 'pay' : !placed ? 'place' : 'ready'
+    const visaOpen = visa !== 'na' && visa !== 'issued'
+    // What must be paid before the visa is applied for: nothing, a deposit, or everything.
+    const payFirst = visaOpen && (timing === 'before' ? paid !== 'full' : timing === 'deposit' ? paid === 'none' : false)
+    const stage: Stage = docState !== 'done' ? 'docs' : payFirst ? 'pay' : visaOpen ? 'visa' : paid !== 'full' ? 'pay' : !placed ? 'place' : 'ready'
     return {
       pilgrim_id: r.pilgrim_id, name_ar: r.name_ar, gender: r.gender, is_lead: r.is_lead, booking_id: r.booking_id, number: r.number, service: r.service,
       lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, stage,

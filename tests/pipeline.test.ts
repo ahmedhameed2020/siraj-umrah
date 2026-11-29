@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { markPaid, recordPayment, setBookingAmount } from '@/lib/admin'
 import { createDb, type Db } from '@/lib/db'
 import { reviewDocument } from '@/lib/documents'
-import { setVisaStatus, tripProgress } from '@/lib/pipeline'
+import { setVisaStatus, stageOrder, tripProgress } from '@/lib/pipeline'
 import { createBooking } from '@/lib/registration'
 import { addRoom, assignBus, assignRoom } from '@/lib/rooms'
 import { createFirstAdmin } from '@/lib/staff'
@@ -84,6 +84,36 @@ describe('tripProgress', () => {
     const a = await book(1); const b = await book(2)
     expect(await setVisaStatus(db, [a.pilgrims[0].id, b.pilgrims[0].id, 'missing'], 'applied', staffId)).toEqual({ ok: true, changed: 2 })
     expect((await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'pilgrim.visa'"))!.n).toBe(2)
+  })
+})
+
+describe('payment timing', () => {
+  const visaReady = async () => (await todayTasks(db, TRIP_ID, NOW)).visaToApply
+  test('when the trip collects payment first, an unpaid pilgrim waits at payment and is not offered for the visa', async () => {
+    await db.run("UPDATE trips SET pay_timing = 'before' WHERE id = ?", TRIP_ID)
+    const b = await book(1); const id = b.pilgrims[0].id
+    await allDocs(id)
+    expect((await stageOf(id)).stage).toBe('pay')
+    expect(await visaReady()).toBe(0)
+    await recordPayment(db, b.bookingId, 100, 'cash', staffId, NOW)
+    expect((await stageOf(id)).stage).toBe('pay') // a deposit is not enough on this trip
+    await markPaid(db, b.bookingId, staffId, NOW, '')
+    expect((await stageOf(id)).stage).toBe('visa')
+    expect(await visaReady()).toBe(1)
+    expect(stageOrder('before')).toEqual(['docs', 'pay', 'visa', 'place', 'ready'])
+    expect(stageOrder('after')).toEqual(['docs', 'visa', 'pay', 'place', 'ready'])
+  })
+  test('with a deposit, any payment opens the visa and the balance is due after it is issued', async () => {
+    await db.run("UPDATE trips SET pay_timing = 'deposit' WHERE id = ?", TRIP_ID)
+    const b = await book(1); const id = b.pilgrims[0].id
+    await allDocs(id)
+    expect((await stageOf(id)).stage).toBe('pay')
+    await recordPayment(db, b.bookingId, 100, 'cash', staffId, NOW)
+    expect((await stageOf(id)).stage).toBe('visa')
+    await setVisaStatus(db, [id], 'issued', staffId)
+    expect(await stageOf(id)).toMatchObject({ stage: 'pay', paid: 'part' })
+    await markPaid(db, b.bookingId, staffId, NOW, '')
+    expect((await stageOf(id)).stage).toBe('place')
   })
 })
 
