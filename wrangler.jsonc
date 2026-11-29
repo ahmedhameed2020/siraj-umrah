@@ -20,7 +20,7 @@
     }
   ],
   "r2_buckets": [
-    { "binding": "DOCS", "bucket_name": "siraj-docs" }
+    { "binding": "DOCS", "bucket_name": "siraj-files" }
   ],
   "routes": [
     { "pattern": "sirajumrah.com", "custom_domain": true },
