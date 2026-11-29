@@ -136,11 +136,12 @@ ${phone ? `<a class="w" href="https://wa.me/${phone}?text=${message}">أرسله
   if (action === 'doc-accepted' || action === 'doc-unclear') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const reviewed = await reviewDocument(db, text('documentId'), action === 'doc-accepted' ? 'accepted' : 'unclear', staff.id, text('note'))
-    return to(`/admin/bookings/${encodeURIComponent(bookingId)}?${reviewed.ok ? 'done=doc' : 'error=doc'}#docs`)
+    return to(`/admin/bookings/${encodeURIComponent(bookingId)}?tab=docs&${reviewed.ok ? 'done=doc' : 'error=doc'}`)
   }
   const result = await bookingAction(db, action, staff, bookingId, text)
   if (!result) return new Response('Not found', { status: 404 })
-  return to(`/admin/bookings/${encodeURIComponent(bookingId)}?${result.ok ? `done=${action}` : `error=${result.error}`}`)
+  const tab = ['paid', 'payment', 'amount', 'cancelled'].includes(action) ? 'tab=pay&' : ''
+  return to(`/admin/bookings/${encodeURIComponent(bookingId)}?${tab}${result.ok ? `done=${action}` : `error=${result.error}`}`)
 }
 
 async function bookingAction(db: Db, action: string, staff: StaffMember, bookingId: string, text: (name: string) => string): Promise<ActionResult | null> {

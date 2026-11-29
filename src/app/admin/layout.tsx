@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     : []
   return (
     <div className="adm">
-      {signedIn && <AdminTitleBar />}
+      {signedIn && <AdminTitleBar name={staff.name} />}
       {children}
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>

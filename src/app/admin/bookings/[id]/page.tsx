@@ -20,7 +20,7 @@ const ERRORS: Record<string, string> = {
   not_found: 'الحجز غير موجود.',
 }
 
-export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string }> }) {
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; tab?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const detail = await getBookingDetail(db, (await params).id)
@@ -28,11 +28,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const { booking, pilgrims, payments, paid, remaining } = detail
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
+  const tab = flash.tab === 'docs' || flash.tab === 'pay' ? flash.tab : 'info'
   const docs = await documentsFor(db, booking.id)
   const rooms = booking.service === 'visa_only' ? [] : (await getPriceTable(db, booking.trip_id)).rooms
   const live = ['pending', 'review', 'paid'].includes(booking.status) && staff.role !== 'supervisor'
   const open = booking.status === 'pending' || booking.status === 'review'
   const canEdit = open && staff.role !== 'supervisor'
+  const toReview = docs.filter((d) => d.status !== 'accepted' && d.status !== 'unclear').length
+  const missingDocs = pilgrims.reduce((n, p) => n + requiredKinds(!!p.resident).filter((kind) => !docs.some((d) => d.pilgrim_id === p.id && d.kind === kind)).length, 0)
   const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
   const [templates, settings] = await Promise.all([getTemplates(db), getSettings(db)])
   const values: Record<string, string> = {
@@ -54,25 +57,22 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {flash.done && DONE[flash.done] && <p className="adm-ok" role="status">{DONE[flash.done]}</p>}
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
 
-      <div className="adm-stats">
-        <div><small>الإجمالي</small><b>{booking.amount != null ? <>{money(booking.amount)} <span>ريال</span></> : <span>لم يُحدَّد</span>}</b></div>
-        <div><small>المدفوع</small><b>{money(paid)} <span>ريال</span></b></div>
-        <div><small>المتبقي</small><b>{remaining != null ? <>{money(remaining)} <span>ريال</span></> : <span>—</span>}</b></div>
-        <div><small>الأفراد</small><b>{booking.people_count}</b></div>
-        <div><small>المقاعد</small><b>{booking.seats}</b></div>
-        {booking.hold_until && paid === 0 && <div><small>مهلة الدفع تنتهي</small><b><span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></b></div>}
-      </div>
-      {wa && <p><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
-      {staff.role !== 'supervisor' && (
-        <form method="post" action="/admin/do/code" className="adm-form">
-          <h2>رمز دخول المعتمر</h2>
-          <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="phone" value={booking.lead_phone ?? ''} />
-          <p className="reg-hint">يدخل به المعتمر إلى «متابعة حجزي». إن نسيه، أنشئ له رمزًا جديدًا وأرسله على واتساب؛ الرمز القديم يتوقف.</p>
-          <button className="back" type="submit">إنشاء رمز دخول جديد</button>
-        </form>
-      )}
+      <section className="adm-summary" aria-label="ملخص الحجز">
+        <dl className="three">
+          <div><dt>الإجمالي</dt><dd>{booking.amount != null ? money(booking.amount) : '—'}</dd></div>
+          <div><dt>المدفوع</dt><dd>{money(paid)}</dd></div>
+          <div><dt>المتبقي</dt><dd className={remaining ? 'due' : undefined}>{remaining != null ? money(remaining) : '—'}</dd></div>
+        </dl>
+        <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي <span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></> : null}</p>
+      </section>
+      <nav className="seg" aria-label="أقسام الحجز">
+        <Link href={`/admin/bookings/${booking.id}`} replace scroll={false} aria-current={tab === 'info' ? 'page' : undefined}>البيانات</Link>
+        <Link href={`/admin/bookings/${booking.id}?tab=docs`} replace scroll={false} aria-current={tab === 'docs' ? 'page' : undefined}>المستندات{toReview + missingDocs > 0 && <b>{toReview + missingDocs}</b>}</Link>
+        <Link href={`/admin/bookings/${booking.id}?tab=pay`} replace scroll={false} aria-current={tab === 'pay' ? 'page' : undefined}>الدفع</Link>
+      </nav>
 
-      {booking.lead_phone && (
+      {tab === 'info' && wa && <p className="adm-contact"><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
+      {tab === 'info' && booking.lead_phone && (
         <section className="adm-person">
           <h2>رسائل واتساب جاهزة</h2>
           <div className="chips">
@@ -84,10 +84,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      {pilgrims.map((p) => (
+      {tab !== 'pay' && pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
-          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
-          <dl>
+          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
+          {tab === 'info' && <dl>
             <div><dt>بالإنجليزية</dt><dd dir="ltr">{p.name_en}</dd></div>
             <div><dt>الجنسية</dt><dd>{p.nationality} · {p.gender === 'male' ? 'ذكر' : 'أنثى'} · {p.resident ? 'مقيم' : <mark>زائر بدون إقامة</mark>}</dd></div>
             <div><dt>الميلاد</dt><dd><span dir="ltr">{p.birth_date}</span>{trip ? ` · ${ageOn(p.birth_date, trip.depart_date)} سنة يوم السفر` : ''}</dd></div>
@@ -96,45 +96,50 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {p.phone && <div><dt>الجوال</dt><dd><span dir="ltr">{p.phone}</span>{p.has_whatsapp ? ' · واتساب' : ''}</dd></div>}
             {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
             <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
-          </dl>
-          <div className="adm-docs" id="docs">
+          </dl>}
+          {tab === 'docs' && <div className="adm-docs" id="docs">
             {requiredKinds(!!p.resident).map((kind) => {
               const doc = docs.find((d) => d.pilgrim_id === p.id && d.kind === kind)
               if (!doc) return (
                 <div key={kind} className="adm-doc missing">
                   <span>{KIND_NAMES[kind]} <span className="tag">لم تُرفع</span></span>
-                  {staff.role !== 'supervisor' && <span className="adm-doc-actions"><StaffDocUpload pilgrimId={p.id} kind={kind} label="رفع" /></span>}
+                  {staff.role !== 'supervisor' && <span className="adm-doc-actions"><StaffDocUpload pilgrimId={p.id} kind={kind} label="رفع" className="back" /></span>}
                 </div>
               )
               return (
                 <div key={kind} className="adm-doc">
                   <span>{KIND_NAMES[kind]} <span className={`tag ${doc.status === 'accepted' ? 'paid' : doc.status === 'unclear' ? 'cancelled' : ''}`}>{doc.status === 'accepted' ? 'مقبولة' : doc.status === 'unclear' ? 'غير واضحة' : 'للمراجعة'}</span></span>
-                  {doc.note && <small>{doc.note}</small>}
                   <span className="adm-doc-actions">
-                    <a className="adm-link" href={`/admin/documents/${doc.id}`} target="_blank" rel="noreferrer">عرض</a>
-                    {staff.role !== 'supervisor' && <StaffDocUpload pilgrimId={p.id} kind={kind} label="استبدال" />}
-                    {staff.role !== 'supervisor' && doc.status !== 'accepted' && (
-                      <form method="post" action="/admin/do/doc-accepted">
-                        <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
-                        <button className="adm-link" type="submit">قبول</button>
-                      </form>
-                    )}
+                    <a className="back" href={`/admin/documents/${doc.id}`} target="_blank" rel="noreferrer">عرض</a>
                     {staff.role !== 'supervisor' && (
-                      <form method="post" action="/admin/do/doc-unclear">
-                        <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
-                        <input name="note" type="text" placeholder="سبب عدم الوضوح" aria-label="سبب عدم الوضوح" required />
-                        <button className="adm-link danger" type="submit">غير واضحة</button>
-                      </form>
+                      <details className="adm-menu">
+                        <summary className="back" aria-label={`إجراءات ${KIND_NAMES[kind]}`}>إجراء</summary>
+                        <div>
+                          {doc.status !== 'accepted' && (
+                            <form method="post" action="/admin/do/doc-accepted">
+                              <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
+                              <button className="menu-item ok" type="submit">قبول المستند<small>الصورة واضحة وصحيحة</small></button>
+                            </form>
+                          )}
+                          <StaffDocUpload pilgrimId={p.id} kind={kind} label="استبدال الصورة" className="menu-item" />
+                          <form method="post" action="/admin/do/doc-unclear" className="menu-form">
+                            <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
+                            <label>غير واضحة؟ اكتب السبب<input name="note" type="text" placeholder="مثل: الصورة مقطوعة" required /></label>
+                            <button className="back danger" type="submit">طلب صورة أوضح</button>
+                          </form>
+                        </div>
+                      </details>
                     )}
                   </span>
+                  {doc.note && <small>{doc.note}</small>}
                 </div>
               )
             })}
-          </div>
+          </div>}
         </section>
       ))}
 
-      {live && rooms.length > 0 && (
+      {tab === 'info' && live && rooms.length > 0 && (
         <form method="post" action="/admin/do/room" className="adm-form">
           <h2>الغرفة</h2>
           <input type="hidden" name="bookingId" value={booking.id} />
@@ -146,7 +151,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
         </form>
       )}
-      {live && booking.service !== 'visa_only' && (
+      {tab === 'info' && live && booking.service !== 'visa_only' && (
         <form method="post" action="/admin/do/placement" className="adm-form">
           <h2>رقم الغرفة والحافلة</h2>
           <input type="hidden" name="bookingId" value={booking.id} />
@@ -162,7 +167,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </form>
       )}
 
-      {payments.length > 0 && (
+      {tab === 'info' && staff.role !== 'supervisor' && (
+        <form method="post" action="/admin/do/code" className="adm-form">
+          <h2>رمز دخول المعتمر</h2>
+          <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="phone" value={booking.lead_phone ?? ''} />
+          <p className="reg-hint">يدخل به المعتمر إلى «متابعة حجزي». إن نسيه، أنشئ له رمزًا جديدًا وأرسله على واتساب؛ الرمز القديم يتوقف.</p>
+          <button className="back" type="submit">إنشاء رمز دخول جديد</button>
+        </form>
+      )}
+
+      {tab === 'pay' && payments.length === 0 && <p className="adm-empty">لم تُسجَّل دفعات بعد.</p>}
+      {tab === 'pay' && payments.length > 0 && (
         <section className="adm-person">
           <h2>الدفعات</h2>
           <dl>
@@ -173,7 +188,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      {canEdit && (
+      {tab === 'pay' && !canEdit && <p className="reg-hint">{staff.role === 'supervisor' ? 'تسجيل الدفعات من صلاحية موظف الحجز.' : 'هذا الحجز مغلق، لا تُسجَّل عليه دفعات.'}</p>}
+      {tab === 'pay' && canEdit && (
         <section className="adm-actions">
           <form method="post" action="/admin/do/payment" className="adm-form">
             <h2>تسجيل دفعة</h2>

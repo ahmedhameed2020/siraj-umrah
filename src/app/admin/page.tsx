@@ -30,10 +30,6 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <h1 className="h">المسجلون</h1>
           <p>{trip ? `${trip.name} · ${dateRange(trip.depart_date, trip.return_date)}` : 'لا توجد رحلات بعد'}</p>
         </div>
-        <nav className="adm-nav">
-          <Link className="adm-link" href="/admin/password">كلمة المرور</Link>
-          <form method="post" action="/admin/do/logout"><button className="adm-link" type="submit">خروج ({staff.name})</button></form>
-        </nav>
       </header>
       {params.done === 'password' && <p className="adm-ok" role="status">تم تغيير كلمة المرور.</p>}
       {trips.length > 1 && (

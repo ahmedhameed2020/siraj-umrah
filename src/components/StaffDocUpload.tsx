@@ -9,7 +9,7 @@ const ERRORS: Record<string, string> = {
 }
 
 /** Lets a staff member attach or replace one document for a pilgrim, then refreshes the page. */
-export function StaffDocUpload({ pilgrimId, kind, label }: { pilgrimId: string; kind: string; label: string }) {
+export function StaffDocUpload({ pilgrimId, kind, label, className = 'adm-link' }: { pilgrimId: string; kind: string; label: string; className?: string }) {
   const router = useRouter()
   const [state, setState] = useState<'idle' | 'busy' | string>('idle')
 
@@ -29,7 +29,7 @@ export function StaffDocUpload({ pilgrimId, kind, label }: { pilgrimId: string; 
 
   return (
     <>
-      <label className="adm-link adm-upload">
+      <label className={`${className} adm-upload`}>
         {state === 'busy' ? 'جارٍ الرفع…' : label}
         <input type="file" accept={kind === 'passport' ? 'image/*,application/pdf' : 'image/*'} disabled={state === 'busy'} onChange={(e) => { void send(e.target.files?.[0]); e.target.value = '' }} />
       </label>

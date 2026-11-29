@@ -574,3 +574,46 @@ html.adm-has-back .adm-main a.adm-back { display: none; }
   html.app .reg-hint { font-size: 14px; }
   html.app .btn, html.app .ghost, html.app .back { border-radius: 999px; }
 }
+
+/* Booking page tabs, action menus, account menu */
+html.adm-has-bar .adm-main { padding-top: calc(52px + env(safe-area-inset-top)); }
+html.adm-has-bar .adm-main a.adm-back { display: none; }
+.adm-summary dl.three { grid-template-columns: repeat(3, 1fr); margin-top: 0; border-top: 0; }
+.adm-summary dl.three dd { font-size: 20px; font-family: var(--font-heading); color: var(--green); }
+.adm-summary dl.three dd.due { color: var(--maroon); }
+.adm-summary .reg-hint { text-align: center; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; margin: 0 0 12px; border-radius: 12px; background: rgba(20, 64, 47, .09); position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 20; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.seg a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border-radius: 9px; text-decoration: none; color: var(--text); font-size: 14.5px; font-weight: 500; transition: background .15s ease; }
+.seg a[aria-current] { background: #fff; color: var(--maroon); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 64, 47, .16); }
+.seg b { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: 999px; background: var(--maroon); color: #fff; font-size: 11px; text-align: center; }
+.adm-contact { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.adm-doc { padding: 6px 0; }
+.adm-doc + .adm-doc { border-top: 1px solid var(--border); }
+.adm-doc-actions .back, .adm-doc-actions .adm-menu summary { min-height: 36px; padding: 5px 14px; font-size: 14px; }
+.adm-upload.back { cursor: pointer; }
+.adm-menu .menu-item { display: block; width: 100%; font: inherit; font-weight: 600; text-align: start; background: none; border: 0; padding: 10px 12px; border-radius: 11px; color: var(--text); text-decoration: none; line-height: 1.5; cursor: pointer; }
+.adm-menu .menu-item:hover, .adm-menu .menu-item:active { background: rgba(20, 64, 47, .08); color: var(--text); }
+.adm-menu .menu-item.ok { color: var(--green); }
+.adm-menu .menu-item.danger { color: #B3261E; }
+.adm-menu .menu-form { border-top: 1px solid var(--border); margin-top: 4px; padding: 10px 12px 8px; display: grid; gap: 8px; }
+.adm-menu .menu-form label { display: grid; gap: 6px; font-size: 13.5px; color: var(--muted); }
+.adm-menu .menu-form input { font: inherit; font-size: 16px; padding: 8px 11px; min-height: 42px; width: 100%; border: 1.5px solid var(--border-strong); border-radius: 10px; }
+.adm-menu > div form { display: block; }
+.adm-account { grid-column: 3; justify-self: end; margin-inline-end: 6px; }
+.adm-account summary { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--maroon); color: #fff; font-weight: 600; font-size: 15px; line-height: 1; }
+.adm-account[open] summary { background: var(--maroon-dark); }
+.adm-account > div p { margin: 0; padding: 8px 12px 6px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.adm-bar .adm-account span { all: unset; }
+
+/* The installed app shows app screens, not the website's footer */
+html.app .site-footer { display: none; }
+html.app body:has(.hero) .site-footer { display: block; padding: 18px 0 8px; font-size: 14px; }
+html.app body:has(.hero) .site-footer .h { font-size: 18px; }
+@media (max-width: 640px) {
+  html.app .hero .note, html.app .hero .arches { display: none; }
+  html.app .hero .wrap { padding-top: 26px; padding-bottom: 26px; }
+  html.app .hero .lede { font-size: 16px; }
+  html.app .hero { min-height: 0; }
+  html.app .facts .wrap { padding-top: 18px; padding-bottom: 18px; }
+}
+html.app .tabbar a.on { background: rgba(110, 20, 51, .1); color: var(--maroon); }
