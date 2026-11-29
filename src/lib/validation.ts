@@ -6,6 +6,8 @@ export interface PersonInput {
   nationality: string
   gender: 'male' | 'female'
   birth_date: string
+  /** Lives in Qatar with a residence permit. False for a visitor travelling on a passport only. */
+  resident?: boolean
   qid?: string
   passport_no: string
   passport_expiry: string
@@ -81,6 +83,7 @@ export function personErrors(p: PersonInput, isLead: boolean, today: string): Re
   else if (p.passport_expiry < today) errors.passport_expiry = 'هذا الجواز منتهي'
   if (p.passport_no && !/^[A-Z0-9]{5,12}$/.test(p.passport_no)) errors.passport_no = 'رقم الجواز غير صحيح'
   if (p.qid && !/^[23]\d{10}$/.test(p.qid)) errors.qid = 'رقم البطاقة 11 رقمًا'
+  else if (p.resident === true && !p.qid) errors.qid = 'اكتب رقم البطاقة، أو اختر «زائر» إن لم تكن لديك إقامة'
   const phoneOk = (v?: string) => !!v && v.replace(/\D/g, '').length >= 10
   if (isLead) {
     if (!p.phone) errors.phone = REQUIRED

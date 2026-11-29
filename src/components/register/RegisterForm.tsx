@@ -12,7 +12,7 @@ import { DateField, emptyDate, isoDate, type DateParts } from './DateField'
 
 interface PersonDraft {
   name_ar: string; name_en: string; nationality: string; gender: '' | 'male' | 'female'
-  birth: DateParts; qid: string; passport_no: string; expiry: DateParts
+  birth: DateParts; resident: boolean; qid: string; passport_no: string; expiry: DateParts
   phone: string; has_whatsapp: boolean; emergency_name: string; emergency_phone: string; needs_assistance: boolean; relation: string
 }
 interface Draft {
@@ -42,13 +42,13 @@ const RELATIONS: { label: string; gender: 'male' | 'female' }[] = [
 const SERVICE_NAMES: Record<Service, string> = { trip: 'الرحلة بدون تأشيرة', trip_visa: 'الرحلة شاملة التأشيرة', visa_only: 'تأشيرة فقط' }
 
 const emptyPerson = (): PersonDraft => ({
-  name_ar: '', name_en: '', nationality: '', gender: '', birth: emptyDate(), qid: '', passport_no: '', expiry: emptyDate(),
+  name_ar: '', name_en: '', nationality: '', gender: '', birth: emptyDate(), resident: true, qid: '', passport_no: '', expiry: emptyDate(),
   phone: '', has_whatsapp: true, emergency_name: '', emergency_phone: '', needs_assistance: false, relation: '',
 })
 
 const toInput = (p: PersonDraft): PersonInput => cleanPerson({
   name_ar: p.name_ar, name_en: p.name_en, nationality: p.nationality, gender: p.gender as 'male' | 'female',
-  birth_date: isoDate(p.birth), qid: p.qid, passport_no: p.passport_no, passport_expiry: isoDate(p.expiry),
+  birth_date: isoDate(p.birth), resident: p.resident !== false, qid: p.resident === false ? '' : p.qid, passport_no: p.passport_no, passport_expiry: isoDate(p.expiry),
   phone: p.phone, has_whatsapp: p.has_whatsapp, emergency_name: p.emergency_name, emergency_phone: p.emergency_phone,
   needs_assistance: p.needs_assistance, relation: p.relation,
 })
@@ -348,6 +348,8 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
     if (filled.length) { onChange({ qid: value, ...patch }); setFromQid(filled.join(' · ')); clearError(prefix + 'nationality') }
   }
 
+  const visitor = person.resident === false
+
   return (
     <div className="person">
       {!isLead && (
@@ -362,6 +364,13 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
           <FieldError text={err('relation')} />
         </div>
       )}
+      <div className="f" role="group" aria-label="الإقامة">
+        <div className="seg">
+          <button type="button" aria-pressed={!visitor} onClick={() => onChange({ resident: true })}>مقيم في قطر</button>
+          <button type="button" aria-pressed={visitor} onClick={() => { onChange({ resident: false, qid: '' }); clearError(prefix + 'qid'); setFromQid(null) }}>زائر بدون إقامة</button>
+        </div>
+        {visitor && <span className="reg-hint">تمام، يكفي جواز السفر. سجّل بياناتك كما في الجواز.</span>}
+      </div>
       <label className="f">الاسم الكامل بالعربية
         <input type="text" autoComplete={isLead ? 'name' : 'off'} placeholder="كما في البطاقة الشخصية" {...field('name_ar')} />
         <FieldError text={err('name_ar')} />
@@ -370,11 +379,13 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
         <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="FULL NAME AS IN PASSPORT" className="upper" {...field('name_en')} />
         <FieldError text={err('name_en')} />
       </label>
-      <label className="f">رقم البطاقة الشخصية القطرية <small>اختياري لغير المقيمين</small>
-        <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={14} placeholder="11 رقمًا" value={person.qid} aria-invalid={!!err('qid')} onChange={(e) => onQid(e.target.value)} />
-        {fromQid && <span className="smart" role="status">✓ قرأنا من رقم البطاقة: {fromQid}</span>}
-        <FieldError text={err('qid')} />
-      </label>
+      {!visitor && (
+        <label className="f">رقم البطاقة الشخصية القطرية
+          <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={14} placeholder="11 رقمًا" value={person.qid} aria-invalid={!!err('qid')} onChange={(e) => onQid(e.target.value)} />
+          {fromQid && <span className="smart" role="status">✓ قرأنا من رقم البطاقة: {fromQid}</span>}
+          <FieldError text={err('qid')} />
+        </label>
+      )}
       <div className="pair">
         <label className="f">الجنسية
           <input type="text" list="nationalities" autoComplete="off" placeholder="اكتب أو اختر" {...field('nationality')} />
@@ -400,8 +411,11 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
         : !expiry && <p className="reg-hint">يجب أن يكون الجواز ساريًا 6 أشهر على الأقل من تاريخ السفر.</p>}
       {isLead && (
         <>
-          <label className="f">رقم الجوال
-            <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="5550 0147" {...field('phone')} /><i dir="ltr">+974</i></span>
+          <label className="f">{visitor ? 'رقم للتواصل' : 'رقم الجوال'}
+            {visitor
+              ? <input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="+20 100 123 4567" {...field('phone')} />
+              : <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="5550 0147" {...field('phone')} /><i dir="ltr">+974</i></span>}
+            {visitor && <span className="reg-hint">رقمك مع مفتاح الدولة، أو رقم قريبك في قطر (8 أرقام).</span>}
             <FieldError text={err('phone')} />
           </label>
           <label className="check"><input type="checkbox" checked={person.has_whatsapp} onChange={(e) => onChange({ has_whatsapp: e.target.checked })} /><span>هذا الرقم عليه واتساب</span></label>

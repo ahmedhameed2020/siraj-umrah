@@ -168,6 +168,18 @@ describe('pricing by room and age', () => {
   })
 })
 
+describe('visitors without a residence permit', () => {
+  test('a visitor books with a passport only and is stored as a non-resident', async () => {
+    const result = await createBooking(db, registration({ lead: person({ resident: false, qid: undefined, phone: '+201001234567' }) }), NOW)
+    expect(result).toMatchObject({ ok: true })
+    expect(await db.first('SELECT resident, qid, phone FROM pilgrims')).toEqual({ resident: 0, qid: null, phone: '+201001234567' })
+  })
+  test('a person with a Qatari ID is stored as a resident', async () => {
+    await createBooking(db, registration(), NOW)
+    expect(await db.first('SELECT resident FROM pilgrims')).toEqual({ resident: 1 })
+  })
+})
+
 describe('seatsTaken', () => {
   test('counts pending, review and paid trip bookings, not expired ones or visa-only requests', async () => {
     const ids: string[] = []

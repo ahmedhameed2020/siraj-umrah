@@ -249,3 +249,49 @@ html.app .reg-actions { padding-bottom: 12px; }
 .btn.wide { display: block; }
 @media (max-width: 380px) { .pair { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .step, .smart { animation: none; } }
+
+/* Staff screens */
+body:has(.adm) { background: var(--surface); }
+.adm-auth { max-width: 400px; margin: 0 auto; padding: 48px 20px; display: flex; flex-direction: column; gap: 14px; }
+.adm-auth img { align-self: center; }
+.adm-auth h1 { text-align: center; font-size: 28px; }
+.adm-auth .btn { min-height: 50px; font-size: 17px; }
+.adm-main { max-width: 860px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px 60px; font-size: 16px; }
+.adm-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.adm-top h1 { font-size: 30px; line-height: 1.4; }
+.adm-top p { margin: 0; color: var(--muted); font-size: 15px; }
+.adm-link { font: inherit; background: none; border: 0; color: var(--green); font-weight: 600; cursor: pointer; text-decoration: none; padding: 8px 0; display: inline-block; }
+.adm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.adm-stats > div { background: #fff; border-radius: 12px; padding: 12px 14px; }
+.adm-stats small { display: block; color: var(--muted); font-size: 14px; }
+.adm-stats b { font-family: var(--font-heading); font-size: 26px; color: var(--green); line-height: 1.4; }
+.adm-stats b span { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--muted); }
+.adm-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.adm-search { flex: 1 1 280px; min-width: 0; display: flex; gap: 8px; }
+.adm-search input { flex: 1; min-width: 0; width: 0; font: inherit; padding: 11px 14px; border: 1.5px solid var(--border-strong); border-radius: 10px; min-height: 50px; }
+.adm-tools .btn { padding: 12px 20px; }
+.adm a.chip { text-decoration: none; display: inline-flex; align-items: center; }
+.adm a.chip[aria-current] { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.adm-empty { background: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; color: var(--muted); }
+.adm-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.adm-list a { display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 12px; padding: 12px 14px; text-decoration: none; color: var(--text); border: 1.5px solid transparent; }
+.adm-list a:hover { border-color: var(--green); color: var(--text); }
+.adm-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adm-row.sub { color: var(--muted); font-size: 15px; }
+.adm-row.sub b { color: var(--green); }
+.tag { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 12px; white-space: nowrap; background: #FDF3E1; color: #5C3B00; }
+.tag.paid { background: #E7F1EA; color: var(--green); }
+.tag.cancelled, .tag.expired { background: #ECEFED; color: var(--muted); }
+.adm-ok { background: #E7F1EA; color: var(--green); border-radius: 10px; padding: 10px 14px; font-weight: 500; margin: 0 0 12px; }
+.adm-person, .adm-form { background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 10px; }
+.adm-person h2, .adm-form h2 { margin: 0 0 8px; font-size: 18px; }
+.adm-person h2 small { font-weight: 500; color: var(--muted); font-size: 14px; }
+.adm-person dl { margin: 0; display: grid; gap: 6px; }
+.adm-person dl div { display: flex; gap: 10px; }
+.adm-person dt { color: var(--muted); min-width: 5.5em; flex: none; }
+.adm-person dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.adm mark { background: #FDF3E1; color: #5C3B00; border-radius: 6px; padding: 0 6px; }
+.adm-actions { margin-top: 18px; }
+.adm-form { display: flex; flex-direction: column; gap: 10px; }
+.back.danger { border-color: #B3261E; color: #B3261E; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }

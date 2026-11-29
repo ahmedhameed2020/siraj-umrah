@@ -1,0 +1,93 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getBookingDetail, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
+import { getDb } from '@/lib/env'
+import { money } from '@/lib/format'
+import { ageOn } from '@/lib/rules'
+import { requireStaff } from '@/lib/session'
+import { getTrip } from '@/lib/trips'
+
+export const dynamic = 'force-dynamic'
+const DONE: Record<string, string> = { paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const ERRORS: Record<string, string> = {
+  not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
+  no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
+  invalid: 'اكتب مبلغًا صحيحًا وسببًا للتعديل.',
+  not_found: 'الحجز غير موجود.',
+}
+
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string }> }) {
+  const db = await getDb()
+  const staff = await requireStaff(db)
+  const detail = await getBookingDetail(db, (await params).id)
+  if (!detail) notFound()
+  const { booking, pilgrims } = detail
+  const trip = await getTrip(db, booking.trip_id)
+  const flash = await searchParams
+  const open = booking.status === 'pending' || booking.status === 'review'
+  const canEdit = open && staff.role !== 'supervisor'
+  const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
+
+  return (
+    <main className="adm-main">
+      <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+      <header className="adm-top">
+        <div>
+          <h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{booking.number}</h1>
+          <p>{serviceLabel(booking.service)}{booking.room_type ? ` · غرفة ${roomLabel(booking.room_type)}` : ''} · {booking.pay_method === 'cash' ? 'نقدًا' : 'فورًا'} · سُجّل {booking.created_at.slice(0, 10)}</p>
+        </div>
+        <span className={`tag ${booking.status}`}>{statusLabel(booking.status)}</span>
+      </header>
+      {flash.done && DONE[flash.done] && <p className="adm-ok" role="status">{DONE[flash.done]}</p>}
+      {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
+
+      <div className="adm-stats">
+        <div><small>الإجمالي</small><b>{booking.amount != null ? <>{money(booking.amount)} <span>ريال</span></> : <span>لم يُحدَّد</span>}</b></div>
+        <div><small>الأفراد</small><b>{booking.people_count}</b></div>
+        <div><small>المقاعد</small><b>{booking.seats}</b></div>
+        {booking.hold_until && <div><small>ينتهي حجز المقعد</small><b><span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></b></div>}
+      </div>
+      {wa && <p><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
+
+      {pilgrims.map((p) => (
+        <section key={p.id} className="adm-person">
+          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small></h2>
+          <dl>
+            <div><dt>بالإنجليزية</dt><dd dir="ltr">{p.name_en}</dd></div>
+            <div><dt>الجنسية</dt><dd>{p.nationality} · {p.gender === 'male' ? 'ذكر' : 'أنثى'} · {p.resident ? 'مقيم' : <mark>زائر بدون إقامة</mark>}</dd></div>
+            <div><dt>الميلاد</dt><dd><span dir="ltr">{p.birth_date}</span>{trip ? ` · ${ageOn(p.birth_date, trip.depart_date)} سنة يوم السفر` : ''}</dd></div>
+            {p.qid && <div><dt>البطاقة</dt><dd dir="ltr">{p.qid}</dd></div>}
+            <div><dt>الجواز</dt><dd><span dir="ltr">{p.passport_no}</span> · ينتهي <span dir="ltr">{p.passport_expiry}</span> {p.passport_warning ? <mark>أقل من 6 أشهر</mark> : null}</dd></div>
+            {p.phone && <div><dt>الجوال</dt><dd><span dir="ltr">{p.phone}</span>{p.has_whatsapp ? ' · واتساب' : ''}</dd></div>}
+            {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
+            <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
+          </dl>
+        </section>
+      ))}
+
+      {canEdit && (
+        <section className="adm-actions">
+          <form method="post" action="/admin/do/paid" className="adm-form">
+            <h2>تأكيد استلام المبلغ</h2>
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <label className="f">ملاحظة <small>اختياري، مثل رقم الإيصال</small><input name="note" type="text" /></label>
+            <button className="btn" type="submit" disabled={booking.amount == null}>تم استلام {booking.amount != null ? `${money(booking.amount)} ريال` : 'المبلغ'}</button>
+          </form>
+          <form method="post" action="/admin/do/amount" className="adm-form">
+            <h2>{booking.amount == null ? 'تحديد المبلغ' : 'تعديل المبلغ (خصم مجموعة مثلًا)'}</h2>
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <label className="f">المبلغ الإجمالي بالريال<input name="amount" type="text" inputMode="numeric" dir="ltr" defaultValue={booking.amount ?? ''} required /></label>
+            <label className="f">السبب<input name="note" type="text" required /></label>
+            <button className="back" type="submit">حفظ المبلغ</button>
+          </form>
+          <form method="post" action="/admin/do/cancelled" className="adm-form">
+            <h2>إلغاء الحجز</h2>
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <label className="f">سبب الإلغاء<input name="note" type="text" required /></label>
+            <button className="back danger" type="submit">إلغاء الحجز وتحرير المقاعد</button>
+          </form>
+        </section>
+      )}
+    </main>
+  )
+}

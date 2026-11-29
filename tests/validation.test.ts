@@ -24,6 +24,14 @@ describe('personErrors', () => {
   test('a passport that has already expired is refused', () => {
     expect(errors({ passport_expiry: '2026-11-30' })).toHaveProperty('passport_expiry')
   })
+  test('a resident must give the Qatari ID, a visitor has none', () => {
+    expect(errors({ resident: true, qid: '' })).toHaveProperty('qid')
+    expect(errors({ resident: false, qid: '' })).toEqual({})
+  })
+  test('a visitor can give a foreign number with its country code', () => {
+    expect(errors({ resident: false, qid: '', phone: '+20 100 123 4567' })).toEqual({})
+    expect(cleanPerson(person({ phone: '+20 100 123 4567' })).phone).toBe('+201001234567')
+  })
   test('a phone number that is too short is refused', () => {
     expect(errors({ phone: '5550' })).toHaveProperty('phone')
   })

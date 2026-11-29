@@ -60,8 +60,8 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   }
   const insertPeople: SqlStatement[] = people.map((p, i) => ({
     sql: `INSERT INTO pilgrims (id, booking_id, is_lead, relation, name_ar, name_en, nationality, gender, birth_date, qid,
-                                passport_no, passport_expiry, phone, has_whatsapp, emergency_name, emergency_phone, needs_assistance, passport_warning, price, takes_seat)
-          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                                passport_no, passport_expiry, phone, has_whatsapp, emergency_name, emergency_phone, needs_assistance, passport_warning, price, takes_seat, resident)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
           WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ?)`,
     params: [
       crypto.randomUUID(), bookingId, i === 0 ? 1 : 0, i === 0 ? null : p.relation ?? null,
@@ -69,7 +69,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
       p.passport_no, p.passport_expiry, p.phone ?? null, p.has_whatsapp === false ? 0 : 1,
       p.emergency_name ?? null, p.emergency_phone ?? null, p.needs_assistance ? 1 : 0,
       passportOk(p.passport_expiry, trip.depart_date) ? 0 : 1,
-      priced.people[i].price, priced.people[i].takesSeat ? 1 : 0,
+      priced.people[i].price, priced.people[i].takesSeat ? 1 : 0, p.resident === false || !p.qid ? 0 : 1,
       bookingId,
     ],
   }))

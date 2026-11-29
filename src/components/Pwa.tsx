@@ -41,7 +41,7 @@ export function Pwa() {
     }
   }, [])
 
-  if (!installEvent && !iosHint) return null
+  if ((!installEvent && !iosHint) || (typeof location !== 'undefined' && location.pathname.startsWith('/admin'))) return null
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch { /* private mode: ask again next visit */ }
