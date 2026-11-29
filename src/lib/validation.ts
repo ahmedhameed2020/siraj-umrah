@@ -1,0 +1,113 @@
+import { ROOM_TYPES, normalizeDigits, toAsciiDigits, type RoomType, type Service } from './rules'
+
+export interface PersonInput {
+  name_ar: string
+  name_en: string
+  nationality: string
+  gender: 'male' | 'female'
+  birth_date: string
+  qid?: string
+  passport_no: string
+  passport_expiry: string
+  phone?: string
+  has_whatsapp?: boolean
+  emergency_name?: string
+  emergency_phone?: string
+  needs_assistance?: boolean
+  /** Relation to the lead pilgrim; companions only. */
+  relation?: string
+}
+
+export interface RegistrationInput {
+  tripId: string
+  service: Service
+  roomType?: RoomType
+  payMethod: 'fawran' | 'cash'
+  lead: PersonInput
+  companions: PersonInput[]
+  acceptedTerms: boolean
+}
+
+const REQUIRED = 'هذه الخانة مطلوبة'
+const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
+export const MAX_COMPANIONS = 9
+
+/** A real calendar date written YYYY-MM-DD. */
+function isDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [y, m, d] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+}
+
+/** Digits only, with +974 added to a bare 8-digit Qatari number and 00 read as +. */
+function cleanPhone(value?: string): string | undefined {
+  if (!value) return undefined
+  const raw = normalizeDigits(value)
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return undefined
+  if (raw.startsWith('+')) return `+${digits}`
+  if (digits.startsWith('00')) return `+${digits.slice(2)}`
+  if (digits.length === 8) return `+974${digits}`
+  return `+${digits}`
+}
+
+export function cleanPerson(person: PersonInput): PersonInput {
+  return {
+    ...person,
+    name_ar: (person.name_ar ?? '').trim().replace(/\s+/g, ' '),
+    name_en: (person.name_en ?? '').trim().replace(/\s+/g, ' ').toUpperCase(),
+    nationality: (person.nationality ?? '').trim(),
+    birth_date: toAsciiDigits(person.birth_date ?? '').trim(),
+    passport_expiry: toAsciiDigits(person.passport_expiry ?? '').trim(),
+    passport_no: normalizeDigits(person.passport_no ?? '').toUpperCase(),
+    qid: person.qid ? normalizeDigits(person.qid) || undefined : undefined,
+    phone: cleanPhone(person.phone),
+    emergency_phone: cleanPhone(person.emergency_phone),
+    emergency_name: person.emergency_name?.trim() || undefined,
+    relation: person.relation?.trim() || undefined,
+  }
+}
+
+/** Field errors for one cleaned person, keyed by field name. `today` is YYYY-MM-DD. */
+export function personErrors(p: PersonInput, isLead: boolean, today: string): Record<string, string> {
+  const errors: Record<string, string> = {}
+  const need = (key: keyof PersonInput) => { if (!p[key]) errors[key] = REQUIRED }
+  need('name_ar'); need('name_en'); need('nationality'); need('passport_no')
+  if (p.name_en && !/^[A-Z][A-Z .'-]+$/.test(p.name_en)) errors.name_en = 'اكتب الاسم بالحروف الإنجليزية كما في الجواز'
+  if (p.gender !== 'male' && p.gender !== 'female') errors.gender = REQUIRED
+  if (!isDate(p.birth_date) || p.birth_date > today || p.birth_date < '1900-01-01') errors.birth_date = 'اكتب تاريخ الميلاد'
+  if (!isDate(p.passport_expiry)) errors.passport_expiry = 'اكتب تاريخ انتهاء الجواز'
+  else if (p.passport_expiry < today) errors.passport_expiry = 'هذا الجواز منتهي'
+  if (p.passport_no && !/^[A-Z0-9]{5,12}$/.test(p.passport_no)) errors.passport_no = 'رقم الجواز غير صحيح'
+  if (p.qid && !/^[23]\d{10}$/.test(p.qid)) errors.qid = 'رقم البطاقة 11 رقمًا'
+  const phoneOk = (v?: string) => !!v && v.replace(/\D/g, '').length >= 10
+  if (isLead) {
+    if (!p.phone) errors.phone = REQUIRED
+    else if (!phoneOk(p.phone)) errors.phone = 'رقم الجوال غير مكتمل'
+    need('emergency_name')
+    if (!p.emergency_phone) errors.emergency_phone = REQUIRED
+    else if (!phoneOk(p.emergency_phone)) errors.emergency_phone = 'رقم الجوال غير مكتمل'
+  } else need('relation')
+  return errors
+}
+
+/** Every field error in a registration; people must already be cleaned, lead first. */
+export function registrationErrors(input: RegistrationInput, people: PersonInput[], today: string): Record<string, string> {
+  const fields: Record<string, string> = {}
+  if (!SERVICES.includes(input.service)) fields.service = 'اختر الخدمة'
+  if (input.service !== 'visa_only' && !ROOM_TYPES.includes(input.roomType as RoomType)) fields.roomType = 'اختر نوع الغرفة'
+  if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'اختر طريقة الدفع'
+  if (input.acceptedTerms !== true) fields.acceptedTerms = 'يجب الموافقة على الشروط'
+  if (people.length - 1 > MAX_COMPANIONS) fields.companions = `أقصى عدد للمرافقين ${MAX_COMPANIONS}. للمجموعات الأكبر اتصل بنا.`
+  const prefix = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)
+  people.forEach((p, i) => {
+    for (const [key, message] of Object.entries(personErrors(p, i === 0, today))) fields[prefix(i) + key] = message
+  })
+  const seen = new Set<string>()
+  people.forEach((p, i) => {
+    if (p.passport_no && seen.has(p.passport_no)) fields[prefix(i) + 'passport_no'] = 'رقم الجواز مكرر في هذا الطلب'
+    seen.add(p.passport_no)
+  })
+  return fields
+}

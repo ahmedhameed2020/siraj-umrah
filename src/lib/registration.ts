@@ -1,88 +1,17 @@
 import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
-import {
-  ROOM_TYPES, ageOn, bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, quote, toAsciiDigits, type RoomType, type Service,
-} from './rules'
+import { ageOn, bookingNumber, capacity, holdUntil, passportOk, quote } from './rules'
+import { cleanPerson, registrationErrors, type PersonInput, type RegistrationInput } from './validation'
+
+export type { PersonInput, RegistrationInput } from './validation'
 import { SEAT_HOLDING, getPriceTable, getTrip, qatarDate } from './trips'
-
-export interface PersonInput {
-  name_ar: string
-  name_en: string
-  nationality: string
-  gender: 'male' | 'female'
-  birth_date: string
-  qid?: string
-  passport_no: string
-  passport_expiry: string
-  phone?: string
-  has_whatsapp?: boolean
-  emergency_name?: string
-  emergency_phone?: string
-  needs_assistance?: boolean
-  /** Relation to the lead pilgrim; companions only. */
-  relation?: string
-}
-
-export interface RegistrationInput {
-  tripId: string
-  service: Service
-  roomType?: RoomType
-  payMethod: 'fawran' | 'cash'
-  lead: PersonInput
-  companions: PersonInput[]
-  acceptedTerms: boolean
-}
 
 export type RegistrationResult =
   | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null }
   | { ok: false; error: 'trip_closed' | 'trip_full' | 'duplicate_passport' }
   | { ok: false; error: 'invalid'; fields: Record<string, string> }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
-const REQUIRED = 'هذه الخانة مطلوبة'
 const ADULT_AGE = 18
-const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
-
-function clean(person: PersonInput): PersonInput {
-  const digits = (v?: string) => (v ? normalizeDigits(v) : undefined)
-  return {
-    ...person,
-    name_ar: person.name_ar?.trim() ?? '',
-    name_en: person.name_en?.trim() ?? '',
-    birth_date: toAsciiDigits(person.birth_date ?? '').trim(),
-    passport_expiry: toAsciiDigits(person.passport_expiry ?? '').trim(),
-    passport_no: normalizeDigits(person.passport_no ?? '').toUpperCase(),
-    qid: digits(person.qid),
-    phone: digits(person.phone),
-    emergency_phone: digits(person.emergency_phone),
-    emergency_name: person.emergency_name?.trim(),
-    relation: person.relation?.trim(),
-  }
-}
-
-function validatePerson(p: PersonInput, isLead: boolean, prefix: string, fields: Record<string, string>) {
-  const need = (key: keyof PersonInput) => { if (!p[key]) fields[prefix + key] = REQUIRED }
-  need('name_ar'); need('name_en'); need('nationality'); need('passport_no')
-  if (p.gender !== 'male' && p.gender !== 'female') fields[prefix + 'gender'] = REQUIRED
-  if (!DATE.test(p.birth_date)) fields[prefix + 'birth_date'] = 'اكتب تاريخ الميلاد'
-  if (!DATE.test(p.passport_expiry)) fields[prefix + 'passport_expiry'] = 'اكتب تاريخ انتهاء الجواز'
-  if (isLead) { need('phone'); need('emergency_name'); need('emergency_phone') } else need('relation')
-}
-
-function validate(input: RegistrationInput, people: PersonInput[]): Record<string, string> {
-  const fields: Record<string, string> = {}
-  if (!SERVICES.includes(input.service)) fields.service = 'اختر الخدمة'
-  if (input.service !== 'visa_only' && !ROOM_TYPES.includes(input.roomType as RoomType)) fields.roomType = 'اختر نوع الغرفة'
-  if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'اختر طريقة الدفع'
-  if (input.acceptedTerms !== true) fields.acceptedTerms = 'يجب الموافقة على الشروط'
-  people.forEach((p, i) => validatePerson(p, i === 0, i === 0 ? '' : `companions.${i - 1}.`, fields))
-  const seen = new Set<string>()
-  people.forEach((p, i) => {
-    if (p.passport_no && seen.has(p.passport_no)) fields[(i === 0 ? '' : `companions.${i - 1}.`) + 'passport_no'] = 'رقم الجواز مكرر في هذا الطلب'
-    seen.add(p.passport_no)
-  })
-  return fields
-}
 
 const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(', ')
 
@@ -92,8 +21,8 @@ function duplicateFilter(count: number): string {
 }
 
 export async function createBooking(db: Db, input: RegistrationInput, now: Date): Promise<RegistrationResult> {
-  const people = [input.lead, ...(input.companions ?? [])].map(clean)
-  const fields = validate(input, people)
+  const people: PersonInput[] = [input.lead, ...(input.companions ?? [])].map(cleanPerson)
+  const fields = registrationErrors(input, people, qatarDate(now))
   if (Object.keys(fields).length > 0) return { ok: false, error: 'invalid', fields }
 
   const trip = await getTrip(db, input.tripId)

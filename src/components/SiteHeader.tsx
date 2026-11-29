@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-export function SiteHeader({ nav = false }: { nav?: boolean }) {
+export function SiteHeader({ nav = false, mini = false, phone }: { nav?: boolean; mini?: boolean; phone?: string }) {
   return (
     <header className="site-header">
       <div className="wrap">
@@ -15,10 +15,14 @@ export function SiteHeader({ nav = false }: { nav?: boolean }) {
             <a href="#prices">الأسعار</a>
           </nav>
         )}
-        <div className="header-actions">
-          <Link className="ghost" href="/login">متابعة حجزي</Link>
-          <Link className="btn" href="/register">سجّل الآن</Link>
-        </div>
+        {mini ? (
+          phone ? <a className="header-call" href={`tel:+${phone.replace(/\D/g, '')}`}>اتصل بنا</a> : null
+        ) : (
+          <div className="header-actions">
+            <Link className="ghost" href="/login">متابعة حجزي</Link>
+            <Link className="btn" href="/register">سجّل الآن</Link>
+          </div>
+        )}
       </div>
     </header>
   )

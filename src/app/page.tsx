@@ -44,10 +44,10 @@ export default async function HomePage() {
   const varies = prices.rooms.length > 1 || prices.childBands.length > 0
   const full = taken >= capacity(trip)
   const days = tripDays(trip.depart_date, trip.return_date)
-  const Register = ({ className, children }: { className: string; children: string }) =>
+  const Register = ({ className, children, service }: { className: string; children: string; service?: string }) =>
     full
       ? <a className={className} href={tel}>اكتملت المقاعد · اتصل بنا</a>
-      : <Link className={className} href="/register">{children}</Link>
+      : <Link className={className} href={service ? `/register?service=${service}` : '/register'}>{children}</Link>
 
   return (
     <>
@@ -130,20 +130,20 @@ export default async function HomePage() {
             <strong>بدون تأشيرة</strong>
             <small>للمواطنين ومن لديه تأشيرة سارية</small>
             <div className="price">{money(cheapest.price_no_visa)} <span>ريال قطري</span></div>
-            <Register className="ghost">اختر هذه الباقة</Register>
+            <Register className="ghost" service="trip">اختر هذه الباقة</Register>
           </div>
           <div className="plan main">
             <strong>شامل التأشيرة</strong>
             <small>للمقيمين، والحملة تتولى استخراج التأشيرة</small>
             <div className="price">{money(cheapest.price_with_visa)} <span>ريال قطري</span></div>
-            <Register className="btn">اختر هذه الباقة</Register>
+            <Register className="btn" service="trip_visa">اختر هذه الباقة</Register>
           </div>
           <div className="plan quiet">
             <strong>تأشيرة فقط</strong>
             <small>لمن يسافر بسيارته أو بترتيبه الخاص</small>
             <div className="price words">أرخص وأسرع</div>
             <small>السعر نؤكده لك عند التواصل</small>
-            <Link className="ghost" href="/register" style={{ background: '#fff' }}>اطلب التأشيرة</Link>
+            <Link className="ghost" href="/register?service=visa_only" style={{ background: '#fff' }}>اطلب التأشيرة</Link>
           </div>
         </div>
       </section>
