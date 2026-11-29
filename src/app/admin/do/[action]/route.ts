@@ -5,7 +5,7 @@ import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { endStaffSession, getStaff, startStaffSession } from '@/lib/session'
-import { createFirstAdmin, staffLogin, type StaffMember } from '@/lib/staff'
+import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, setStaffActive, setStaffRole, staffLogin, type StaffMember } from '@/lib/staff'
 
 // Plain form posts answered with a redirect: the staff screens work without any page script.
 const EDITORS: Role[] = ['admin', 'booking']
@@ -26,7 +26,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const result = await staffLogin(db, text('email'), text('password'), new Date())
     if (!result.ok) return to(`/admin/login?error=${result.error}`)
     await startStaffSession(db, result.staff)
-    return to('/admin')
+    return to(result.staff.must_change ? '/admin/password' : '/admin')
   }
   if (action === 'setup') {
     const password = text('password')
@@ -44,6 +44,29 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const staff = await getStaff(db)
   if (!staff) return to('/admin/login')
+
+  if (action === 'password') {
+    if (text('next') !== text('next2')) return to('/admin/password?error=mismatch')
+    const result = await changePassword(db, staff.id, text('current'), text('next'))
+    return to(result.ok ? '/admin?done=password' : `/admin/password?error=${result.error}`)
+  }
+  if (staff.must_change) return to('/admin/password')
+
+  if (action.startsWith('staff-')) {
+    if (staff.role !== 'admin') return to('/admin')
+    const id = text('staffId')
+    if (action === 'staff-add') {
+      const result = await addStaff(db, { name: text('name'), email: text('email'), role: text('role') as Role, password: text('password') }, staff.id)
+      return to(result.ok ? '/admin/staff?done=added' : `/admin/staff?error=${result.error === 'invalid' ? Object.keys(result.fields)[0] : result.error}`)
+    }
+    const result =
+      action === 'staff-active' ? await setStaffActive(db, id, text('active') === '1', staff.id)
+      : action === 'staff-role' ? await setStaffRole(db, id, text('role') as Role, staff.id)
+      : action === 'staff-reset' ? await resetStaffPassword(db, id, text('password'), staff.id)
+      : null
+    if (!result) return new Response('Not found', { status: 404 })
+    return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
+  }
   const bookingId = text('bookingId')
   const result = await bookingAction(db, action, staff, bookingId, text)
   if (!result) return new Response('Not found', { status: 404 })

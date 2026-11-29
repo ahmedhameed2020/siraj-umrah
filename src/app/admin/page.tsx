@@ -11,7 +11,7 @@ const FILTERS: { key: BookingStatus | ''; label: string }[] = [
   { key: '', label: 'الكل' }, { key: 'pending', label: 'بانتظار الدفع' }, { key: 'paid', label: 'مدفوع' }, { key: 'cancelled', label: 'ملغي' }, { key: 'expired', label: 'انتهت المهلة' },
 ]
 
-export default async function AdminHome({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const trip = await getOpenTrip(db)
@@ -27,8 +27,13 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <h1 className="h">المسجلون</h1>
           <p>{trip ? `${trip.name} · ${dateRange(trip.depart_date, trip.return_date)}` : 'لا توجد رحلة مفتوحة'}</p>
         </div>
-        <form method="post" action="/admin/do/logout"><button className="adm-link" type="submit">خروج ({staff.name})</button></form>
+        <nav className="adm-nav">
+          {staff.role === 'admin' && <Link className="adm-link" href="/admin/staff">الموظفون</Link>}
+          <Link className="adm-link" href="/admin/password">كلمة المرور</Link>
+          <form method="post" action="/admin/do/logout"><button className="adm-link" type="submit">خروج ({staff.name})</button></form>
+        </nav>
       </header>
+      {params.done === 'password' && <p className="adm-ok" role="status">تم تغيير كلمة المرور.</p>}
       {trip && <Trip tripId={trip.id} seats={capacity(trip)} q={q} status={status} link={link} />}
     </main>
   )

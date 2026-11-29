@@ -27,12 +27,14 @@ export async function getStaff(db: Db): Promise<StaffMember | null> {
   if (!token) return null
   const session = await readSession(token, await key(db))
   if (!session || session.kind !== 'staff') return null
-  return db.first<StaffMember>('SELECT id, name, role FROM staff WHERE id = ? AND active = 1', session.id)
+  return db.first<StaffMember>('SELECT id, name, role, must_change FROM staff WHERE id = ? AND active = 1', session.id)
 }
 
-export async function requireStaff(db: Db, roles?: Role[]): Promise<StaffMember> {
+export async function requireStaff(db: Db, roles?: Role[], options: { allowMustChange?: boolean } = {}): Promise<StaffMember> {
   const staff = await getStaff(db)
   if (!staff) redirect('/admin/login')
+  // A starting password set by someone else must be replaced before anything else is shown.
+  if (staff.must_change && !options.allowMustChange) redirect('/admin/password')
   if (roles && !roles.includes(staff.role)) redirect('/admin')
   return staff
 }
