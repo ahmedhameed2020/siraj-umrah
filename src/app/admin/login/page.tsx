@@ -24,6 +24,12 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
         <label className="f">كلمة المرور<input name="password" type="password" dir="ltr" autoComplete="current-password" required /></label>
         <button className="btn" type="submit">دخول</button>
       </form>
+      <details className="adm-install">
+        <summary>أضِف اللوحة إلى شاشة جوالك</summary>
+        <p><b>آيفون:</b> من سفاري اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</p>
+        <p><b>أندرويد:</b> من قائمة كروم (النقاط الثلاث) اختر «إضافة إلى الشاشة الرئيسية».</p>
+        <p>تظهر أيقونة «سراج · الإدارة» وتفتح على اللوحة مباشرة.</p>
+      </details>
     </main>
   )
 }

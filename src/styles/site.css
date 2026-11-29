@@ -617,3 +617,10 @@ html.app body:has(.hero) .site-footer .h { font-size: 18px; }
   html.app .facts .wrap { padding-top: 18px; padding-bottom: 18px; }
 }
 html.app .tabbar a.on { background: rgba(110, 20, 51, .1); color: var(--maroon); }
+
+/* Staff login: how to put the panel on the home screen */
+.adm-install { margin-top: 18px; font-size: 14px; color: var(--muted); text-align: start; }
+.adm-install summary { cursor: pointer; color: var(--green); font-weight: 600; text-align: center; padding: 8px; list-style: none; }
+.adm-install summary::-webkit-details-marker { display: none; }
+.adm-install p { margin: 6px 0 0; line-height: 1.7; }
+html.app .adm-install { display: none; }
