@@ -64,9 +64,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       </div>
       {wa && <p><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
       {staff.role !== 'supervisor' && (
-        <form method="post" action="/admin/do/code">
+        <form method="post" action="/admin/do/code" className="adm-form">
+          <h2>رمز دخول المعتمر</h2>
           <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="phone" value={booking.lead_phone ?? ''} />
-          <button className="adm-link" type="submit">المعتمر نسي رمز الدخول؟ أنشئ رمزًا جديدًا</button>
+          <p className="reg-hint">يدخل به المعتمر إلى «متابعة حجزي». إن نسيه، أنشئ له رمزًا جديدًا وأرسله على واتساب؛ الرمز القديم يتوقف.</p>
+          <button className="back" type="submit">إنشاء رمز دخول جديد</button>
         </form>
       )}
 
