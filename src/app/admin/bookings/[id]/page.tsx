@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getBookingDetail, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
+import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
 import { getDb } from '@/lib/env'
 import { money } from '@/lib/format'
 import { ageOn } from '@/lib/rules'
@@ -8,11 +9,12 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
   invalid: 'اكتب مبلغًا صحيحًا وسببًا للتعديل.',
+  doc: 'اكتب سبب عدم وضوح المستند.',
   not_found: 'الحجز غير موجود.',
 }
 
@@ -24,6 +26,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const { booking, pilgrims } = detail
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
+  const docs = await documentsFor(db, booking.id)
   const rooms = booking.service === 'visa_only' ? [] : (await getPriceTable(db, booking.trip_id)).rooms
   const live = ['pending', 'review', 'paid'].includes(booking.status) && staff.role !== 'supervisor'
   const open = booking.status === 'pending' || booking.status === 'review'
@@ -64,6 +67,34 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
             <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
           </dl>
+          <div className="adm-docs" id="docs">
+            {requiredKinds(!!p.resident).map((kind) => {
+              const doc = docs.find((d) => d.pilgrim_id === p.id && d.kind === kind)
+              if (!doc) return <div key={kind} className="adm-doc missing"><span>{KIND_NAMES[kind]}</span><span className="tag">لم تُرفع</span></div>
+              return (
+                <div key={kind} className="adm-doc">
+                  <span>{KIND_NAMES[kind]} <span className={`tag ${doc.status === 'accepted' ? 'paid' : doc.status === 'unclear' ? 'cancelled' : ''}`}>{doc.status === 'accepted' ? 'مقبولة' : doc.status === 'unclear' ? 'غير واضحة' : 'للمراجعة'}</span></span>
+                  {doc.note && <small>{doc.note}</small>}
+                  <span className="adm-doc-actions">
+                    <a className="adm-link" href={`/admin/documents/${doc.id}`} target="_blank" rel="noreferrer">عرض</a>
+                    {staff.role !== 'supervisor' && doc.status !== 'accepted' && (
+                      <form method="post" action="/admin/do/doc-accepted">
+                        <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
+                        <button className="adm-link" type="submit">قبول</button>
+                      </form>
+                    )}
+                    {staff.role !== 'supervisor' && (
+                      <form method="post" action="/admin/do/doc-unclear">
+                        <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
+                        <input name="note" type="text" placeholder="سبب عدم الوضوح" aria-label="سبب عدم الوضوح" required />
+                        <button className="adm-link danger" type="submit">غير واضحة</button>
+                      </form>
+                    )}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
         </section>
       ))}
 

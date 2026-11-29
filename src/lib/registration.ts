@@ -7,7 +7,7 @@ export type { PersonInput, RegistrationInput } from './validation'
 import { SEAT_HOLDING, getPriceTable, getTrip, qatarDate } from './trips'
 
 export type RegistrationResult =
-  | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null }
+  | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null; pilgrims: { id: string; name_ar: string; resident: boolean }[] }
   | { ok: false; error: 'trip_closed' | 'trip_full' | 'duplicate_passport' }
   | { ok: false; error: 'invalid'; fields: Record<string, string> }
 
@@ -58,25 +58,30 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
       trip.id, ...passports,
     ],
   }
+  const ids = people.map(() => crypto.randomUUID())
+  const isResident = (p: PersonInput) => !(p.resident === false || !p.qid)
   const insertPeople: SqlStatement[] = people.map((p, i) => ({
     sql: `INSERT INTO pilgrims (id, booking_id, is_lead, relation, name_ar, name_en, nationality, gender, birth_date, qid,
                                 passport_no, passport_expiry, phone, has_whatsapp, emergency_name, emergency_phone, needs_assistance, passport_warning, price, takes_seat, resident)
           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
           WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ?)`,
     params: [
-      crypto.randomUUID(), bookingId, i === 0 ? 1 : 0, i === 0 ? null : p.relation ?? null,
+      ids[i], bookingId, i === 0 ? 1 : 0, i === 0 ? null : p.relation ?? null,
       p.name_ar, p.name_en, p.nationality, p.gender, p.birth_date, p.qid ?? null,
       p.passport_no, p.passport_expiry, p.phone ?? null, p.has_whatsapp === false ? 0 : 1,
       p.emergency_name ?? null, p.emergency_phone ?? null, p.needs_assistance ? 1 : 0,
       passportOk(p.passport_expiry, trip.depart_date) ? 0 : 1,
-      priced.people[i].price, priced.people[i].takesSeat ? 1 : 0, p.resident === false || !p.qid ? 0 : 1,
+      priced.people[i].price, priced.people[i].takesSeat ? 1 : 0, isResident(p) ? 1 : 0,
       bookingId,
     ],
   }))
   await db.batch([insertBooking, ...insertPeople])
 
   const created = await db.first<{ number: string }>('SELECT number FROM bookings WHERE id = ?', bookingId)
-  if (created) return { ok: true, bookingId, number: created.number, accessCode, amount }
+  if (created) {
+    const pilgrims = people.map((p, i) => ({ id: ids[i], name_ar: p.name_ar, resident: isResident(p) }))
+    return { ok: true, bookingId, number: created.number, accessCode, amount, pilgrims }
+  }
 
   const duplicate = await db.first(duplicateFilter(passports.length), trip.id, ...passports)
   return { ok: false, error: duplicate ? 'duplicate_passport' : 'trip_full' }

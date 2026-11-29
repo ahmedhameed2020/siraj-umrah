@@ -9,6 +9,7 @@ import type { RegistrationResult } from '@/lib/registration'
 import { ageOn, passportOk, quote, type PriceTable, type Service } from '@/lib/rules'
 import { MAX_COMPANIONS, cleanPerson, personErrors, type PersonInput, type RegistrationInput } from '@/lib/validation'
 import { DateField, emptyDate, isoDate, type DateParts } from './DateField'
+import { DocumentUploads } from './DocumentUploads'
 
 interface PersonDraft {
   name_ar: string; name_en: string; nationality: string; gender: '' | 'male' | 'female'
@@ -448,6 +449,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
       ) : (
         <div className="done-box"><strong>الخطوة التالية</strong><p>سنتواصل معك على واتساب لتأكيد سعر التأشيرة وموعد استلامها.</p></div>
       )}
+      {done.pilgrims?.length ? <DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /> : null}
       <a className="btn wide" href={wa}>أرسل رقم الحجز على واتساب</a>
       <p className="reg-hint center">صوّر هذه الشاشة الآن لتحتفظ برقم الحجز ورمز الدخول.</p>
       <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>

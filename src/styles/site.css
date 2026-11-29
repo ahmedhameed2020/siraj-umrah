@@ -344,3 +344,25 @@ body:has(.adm) { background: var(--surface); }
 .adm-staff-actions select, .adm-staff-actions input[type="text"] { flex: 1 1 160px; min-width: 0; font: inherit; padding: 10px 12px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: #fff; min-height: 50px; }
 .adm-form select { font: inherit; font-size: 17px; }
 .reg-label small { font-weight: 400; color: var(--muted); font-size: 14px; }
+
+/* Document uploads */
+.docs { background: #fff; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.docs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.docs-head strong { font-size: 18px; }
+.docs-head span { color: var(--green); font-weight: 600; font-size: 15px; }
+.docs-person { display: flex; flex-direction: column; gap: 8px; }
+.docs-name { font-weight: 600; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.up { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1.5px dashed #8FA097; border-radius: 12px; padding: 12px 14px; cursor: pointer; min-height: 60px; }
+.up small { color: var(--muted); font-size: 14px; }
+.up-act { color: var(--green); font-weight: 600; white-space: nowrap; font-size: 15px; }
+.up.ok { border-style: solid; border-color: var(--green); background: #E7F1EA; }
+.up input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.up:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.adm-docs { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; display: grid; gap: 6px; }
+.adm-doc { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adm-doc small { color: #B3261E; flex-basis: 100%; }
+.adm-doc.missing { color: var(--muted); }
+.adm-doc-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adm-doc-actions form { display: flex; gap: 6px; align-items: center; }
+.adm-doc-actions input[type="text"] { font: inherit; font-size: 14px; padding: 6px 10px; border: 1.5px solid var(--border-strong); border-radius: 8px; width: 9.5em; min-height: 40px; }
+.adm-link.danger { color: #B3261E; }

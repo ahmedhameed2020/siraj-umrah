@@ -1,4 +1,5 @@
 import { cancelBooking, markPaid, setBookingAmount, setBookingRoom, type ActionResult } from '@/lib/admin'
+import { reviewDocument } from '@/lib/documents'
 import type { RoomType } from '@/lib/rules'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
@@ -68,6 +69,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
   }
   const bookingId = text('bookingId')
+  if (action === 'doc-accepted' || action === 'doc-unclear') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const reviewed = await reviewDocument(db, text('documentId'), action === 'doc-accepted' ? 'accepted' : 'unclear', staff.id, text('note'))
+    return to(`/admin/bookings/${encodeURIComponent(bookingId)}?${reviewed.ok ? 'done=doc' : 'error=doc'}#docs`)
+  }
   const result = await bookingAction(db, action, staff, bookingId, text)
   if (!result) return new Response('Not found', { status: 404 })
   return to(`/admin/bookings/${encodeURIComponent(bookingId)}?${result.ok ? `done=${action}` : `error=${result.error}`}`)

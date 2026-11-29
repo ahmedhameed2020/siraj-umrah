@@ -1,0 +1,103 @@
+import { LOCK_MINUTES, MAX_FAILED_LOGINS, verifySecret } from './auth'
+import type { Db } from './db'
+import type { BucketLike } from './env'
+
+export type DocumentKind = 'passport' | 'residence' | 'photo'
+export type DocumentStatus = 'uploaded' | 'accepted' | 'unclear'
+export const KIND_NAMES: Record<DocumentKind, string> = { passport: 'صورة الجواز', residence: 'صورة الإقامة', photo: 'صورة شخصية' }
+export const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
+
+const KINDS: DocumentKind[] = ['passport', 'residence', 'photo']
+const EXTENSION: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
+
+/** What each person must provide: a visitor has no residence permit to show. */
+export function requiredKinds(resident: boolean): DocumentKind[] {
+  return resident ? ['passport', 'residence', 'photo'] : ['passport', 'photo']
+}
+
+/** The real type of a file from its first bytes. The name and the browser's claim are not trusted. */
+export function sniffType(bytes: Uint8Array): string | null {
+  const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b)
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg'
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return 'image/png'
+  if (starts(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'image/webp'
+  if (starts(0x25, 0x50, 0x44, 0x46)) return 'application/pdf'
+  return null
+}
+
+export type SaveResult = { ok: true; id: string } | { ok: false; error: 'not_found' | 'wrong_code' | 'locked' | 'bad_file' | 'too_large' | 'invalid' }
+
+/**
+ * Stores one document for one pilgrim. The caller proves the booking is theirs with its access code;
+ * repeated wrong codes lock the booking's uploads for a while, like a login would.
+ */
+export async function saveDocument(
+  db: Db, bucket: BucketLike,
+  input: { bookingId: string; accessCode: string; pilgrimId: string; kind: DocumentKind; bytes: Uint8Array },
+  now: Date,
+): Promise<SaveResult> {
+  if (!KINDS.includes(input.kind)) return { ok: false, error: 'invalid' }
+  const booking = await db.first<{ trip_id: string; code_hash: string; code_salt: string; failed_logins: number; locked_until: string | null }>(
+    'SELECT trip_id, code_hash, code_salt, failed_logins, locked_until FROM bookings WHERE id = ?', input.bookingId)
+  if (!booking) return { ok: false, error: 'not_found' }
+  if (booking.locked_until && booking.locked_until > now.toISOString()) return { ok: false, error: 'locked' }
+
+  if (!(await verifySecret(String(input.accessCode ?? '').replace(/\D/g, ''), booking.code_hash, booking.code_salt))) {
+    const failed = booking.failed_logins + 1
+    const lock = failed >= MAX_FAILED_LOGINS ? new Date(now.getTime() + LOCK_MINUTES * 60_000).toISOString() : null
+    await db.run('UPDATE bookings SET failed_logins = ?, locked_until = ? WHERE id = ?', lock ? 0 : failed, lock, input.bookingId)
+    return { ok: false, error: lock ? 'locked' : 'wrong_code' }
+  }
+  if (booking.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', input.bookingId)
+
+  if (!(await db.first('SELECT 1 AS one FROM pilgrims WHERE id = ? AND booking_id = ?', input.pilgrimId, input.bookingId))) return { ok: false, error: 'not_found' }
+  if (input.bytes.byteLength > MAX_DOCUMENT_BYTES) return { ok: false, error: 'too_large' }
+  const type = input.bytes.byteLength ? sniffType(input.bytes) : null
+  if (!type) return { ok: false, error: 'bad_file' }
+
+  const previous = await db.first<{ r2_key: string }>('SELECT r2_key FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
+  const id = crypto.randomUUID()
+  const key = `trips/${booking.trip_id}/${input.bookingId}/${input.pilgrimId}/${input.kind}-${id}.${EXTENSION[type]}`
+  const copy = new Uint8Array(input.bytes).buffer as ArrayBuffer
+  await bucket.put(key, copy, { httpMetadata: { contentType: type } })
+  await db.run(
+    `INSERT INTO documents (id, pilgrim_id, kind, r2_key, status, note) VALUES (?, ?, ?, ?, 'uploaded', NULL)
+     ON CONFLICT (pilgrim_id, kind) DO UPDATE SET r2_key = excluded.r2_key, status = 'uploaded', note = NULL,
+       created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    id, input.pilgrimId, input.kind, key,
+  )
+  if (previous && previous.r2_key !== key) await bucket.delete(previous.r2_key)
+  const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
+  return { ok: true, id: saved!.id }
+}
+
+export interface DocumentRow { id: string; pilgrim_id: string; kind: DocumentKind; status: DocumentStatus; note: string | null; created_at: string }
+
+export function documentsFor(db: Db, bookingId: string): Promise<DocumentRow[]> {
+  return db.all<DocumentRow>(
+    `SELECT d.id, d.pilgrim_id, d.kind, d.status, d.note, d.created_at FROM documents d
+     JOIN pilgrims p ON p.id = d.pilgrim_id WHERE p.booking_id = ? ORDER BY d.kind`, bookingId)
+}
+
+/** The stored file for staff to look at. Callers must have checked that a staff member is signed in. */
+export async function loadDocument(db: Db, bucket: BucketLike, documentId: string): Promise<{ body: ReadableStream; contentType: string } | null> {
+  const row = await db.first<{ r2_key: string }>('SELECT r2_key FROM documents WHERE id = ?', documentId)
+  if (!row) return null
+  const object = await bucket.get(row.r2_key)
+  if (!object) return null
+  return { body: object.body, contentType: object.httpMetadata?.contentType ?? 'application/octet-stream' }
+}
+
+export async function reviewDocument(
+  db: Db, documentId: string, status: 'accepted' | 'unclear', staffId: string, note?: string,
+): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'invalid' }> {
+  const reason = (note ?? '').trim()
+  if ((status !== 'accepted' && status !== 'unclear') || (status === 'unclear' && !reason)) return { ok: false, error: 'invalid' }
+  if (!(await db.first('SELECT 1 AS one FROM documents WHERE id = ?', documentId))) return { ok: false, error: 'not_found' }
+  await db.batch([
+    { sql: 'UPDATE documents SET status = ?, note = ? WHERE id = ?', params: [status, status === 'unclear' ? reason : null, documentId] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, ?, 'document', ?, ?)`,
+      params: [crypto.randomUUID(), staffId, `document.${status}`, documentId, reason ? JSON.stringify({ note: reason }) : null] },
+  ])
+  return { ok: true }
+}
