@@ -18,9 +18,9 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   openGraph: {
     type: 'website', locale: 'ar_QA', url: '/', siteName: TITLE, title: TITLE, description: DESCRIPTION,
-    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'عمرة بالحافلة من الدوحة مع حملة سراج الحرمين' }],
+    images: [{ url: '/og-v2.jpg', width: 1200, height: 630, alt: 'من الدوحة إلى الحرمين: عمرة بالحافلة مع حملة سراج الحرمين' }],
   },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og.jpg'] },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og-v2.jpg'] },
 }
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#14402F' }
