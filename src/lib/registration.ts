@@ -1,4 +1,5 @@
 import { hashSecret, newAccessCode } from './auth'
+import { expireHolds } from './expiry'
 import { notifyStatement } from './notifications'
 import type { Db, SqlStatement } from './db'
 import { ageOn, bookingNumber, capacity, holdUntil, passportOk, quote } from './rules'
@@ -26,6 +27,8 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   const fields = registrationErrors(input, people, qatarDate(now))
   if (Object.keys(fields).length > 0) return { ok: false, error: 'invalid', fields }
 
+  // Holds whose deadline has passed give their seats back before these are counted.
+  await expireHolds(db, now)
   const trip = await getTrip(db, input.tripId)
   if (!trip || trip.status !== 'open' || qatarDate(now) > trip.register_until) return { ok: false, error: 'trip_closed' }
 

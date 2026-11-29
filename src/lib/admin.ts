@@ -53,6 +53,21 @@ export function listBookings(db: Db, tripId: string, filter: { q?: string; statu
   )
 }
 
+export interface SearchHit extends BookingRow { trip_id: string; trip_name: string; depart_date: string }
+
+/** Bookings in any trip matching a name, phone, passport, ID or booking number; newest trip first. */
+export function searchAll(db: Db, query: string): Promise<SearchHit[]> {
+  const q = (query ?? '').trim().replace(/[%_]/g, '')
+  if (q.length < 2) return Promise.resolve([])
+  const like = `%${q}%`
+  return db.all<SearchHit>(
+    `SELECT ${BOOKING_COLUMNS}, b.trip_id, t.name AS trip_name, t.depart_date, l.name_ar AS lead_name, l.phone AS lead_phone
+     FROM bookings b JOIN trips t ON t.id = b.trip_id JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
+     WHERE b.number LIKE ? OR EXISTS (SELECT 1 FROM pilgrims p WHERE p.booking_id = b.id
+           AND (p.name_ar LIKE ? OR p.name_en LIKE ? OR p.phone LIKE ? OR p.passport_no LIKE ? OR p.qid LIKE ?))
+     ORDER BY t.depart_date DESC, b.created_at DESC, b.number DESC LIMIT 50`, like, like, like, like, like, like)
+}
+
 export async function getBookingDetail(db: Db, bookingId: string): Promise<{ booking: BookingRow & { trip_id: string }; pilgrims: PilgrimRow[]; payments: PaymentRow[]; placement: { room_no: string | null; bus_no: string | null }; paid: number; remaining: number | null } | null> {
   const booking = await db.first<BookingRow & { trip_id: string }>(
     `SELECT ${BOOKING_COLUMNS}, b.trip_id, l.name_ar AS lead_name, l.phone AS lead_phone

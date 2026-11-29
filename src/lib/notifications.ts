@@ -1,7 +1,7 @@
 import type { Db, SqlStatement } from './db'
 import { SEAT_HOLDING } from './trips'
 
-export type NotificationKind = 'booking.created' | 'document.uploaded'
+export type NotificationKind = 'booking.created' | 'document.uploaded' | 'booking.expired'
 export interface NotificationRow { id: string; kind: NotificationKind; booking_id: string; number: string; text: string; created_at: string }
 
 /** A statement that records a notification, only if its booking exists (so a refused booking leaves none). */
