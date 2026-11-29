@@ -11,7 +11,7 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { placement: 'تم حفظ رقم الغرفة والحافلة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
@@ -144,6 +144,21 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             ))}
           </div>
           <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
+        </form>
+      )}
+      {live && booking.service !== 'visa_only' && (
+        <form method="post" action="/admin/do/placement" className="adm-form">
+          <h2>رقم الغرفة والحافلة</h2>
+          <input type="hidden" name="bookingId" value={booking.id} />
+          <div className="pair">
+            <label className="f">رقم الغرفة<input name="roomNo" type="text" dir="ltr" inputMode="numeric" maxLength={12} defaultValue={detail.placement.room_no ?? ''} /></label>
+            <label className="f">رقم الحافلة<input name="busNo" type="text" dir="ltr" inputMode="numeric" maxLength={12} defaultValue={detail.placement.bus_no ?? ''} /></label>
+          </div>
+          <div className="adm-row">
+            <button className="back" type="submit">حفظ</button>
+            <Link className="adm-link" href={`/admin/cards?booking=${booking.id}`}>بطاقات هذا الحجز</Link>
+          </div>
+          <p className="reg-hint">يظهران على بطاقة المعتمر. اتركهما فارغين إن لم يُحدَّدا بعد.</p>
         </form>
       )}
 

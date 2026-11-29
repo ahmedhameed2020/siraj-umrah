@@ -1,4 +1,4 @@
-import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingAmount, setBookingRoom, setTripHoldHours, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingPlacement, setBookingAmount, setBookingRoom, setTripHoldHours, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { reviewDocument } from '@/lib/documents'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
@@ -122,7 +122,7 @@ ${phone ? `<a class="w" href="https://wa.me/${phone}?text=${message}">أرسله
 }
 
 async function bookingAction(db: Db, action: string, staff: StaffMember, bookingId: string, text: (name: string) => string): Promise<ActionResult | null> {
-  if (!['paid', 'payment', 'amount', 'cancelled', 'room'].includes(action)) return null
+  if (!['paid', 'payment', 'amount', 'cancelled', 'room', 'placement'].includes(action)) return null
   if (!EDITORS.includes(staff.role)) return { ok: false, error: 'not_open' }
   if (action === 'paid') return markPaid(db, bookingId, staff.id, new Date(), text('note'))
   if (action === 'payment') {
@@ -130,6 +130,7 @@ async function bookingAction(db: Db, action: string, staff: StaffMember, booking
     return recordPayment(db, bookingId, paid, text('method') as 'fawran' | 'cash', staff.id, new Date(), text('note'))
   }
   if (action === 'cancelled') return cancelBooking(db, bookingId, staff.id, text('note'))
+  if (action === 'placement') return setBookingPlacement(db, bookingId, { roomNo: text('roomNo'), busNo: text('busNo') }, staff.id)
   if (action === 'room') return setBookingRoom(db, bookingId, text('room') as RoomType, staff.id)
   const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
   return setBookingAmount(db, bookingId, amount, staff.id, text('note'))

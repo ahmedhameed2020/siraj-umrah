@@ -331,7 +331,10 @@ body:has(.adm) { background: var(--surface); }
 .roster tr { break-inside: avoid; }
 .roster thead { display: table-header-group; }
 .adm:has(.roster) { overflow-x: auto; }
-@page { size: A4 landscape; margin: 10mm; }
+@page roster { size: A4 landscape; margin: 10mm; }
+@page cards { size: A4 portrait; margin: 10mm; }
+.roster { page: roster; }
+.cards { page: cards; }
 @media print {
   .roster-tools, .tabbar, .install { display: none !important; }
   .roster { padding: 0; font-size: 10.5pt; }
@@ -380,3 +383,30 @@ body:has(.adm) { background: var(--surface); }
 .adm-upload:focus-within { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }
 .back.wide { display: block; text-align: center; text-decoration: none; }
 .adm-edit { float: left; font-size: 15px; padding: 0; }
+
+/* Pilgrim cards: 90 × 130 mm, four to an A4 sheet */
+.cards { padding: 16px; background: #fff; min-height: 100vh; }
+.card-sheet { display: grid; grid-template-columns: repeat(2, 90mm); gap: 10mm; justify-content: center; }
+.pcard { width: 90mm; height: 130mm; border: 0.3mm solid #B9C4BC; border-radius: 4mm; overflow: hidden; display: flex; flex-direction: column; background: #fff; color: #1E2622; break-inside: avoid; font-size: 3.1mm; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pcard header { background: #14402F; color: #fff; display: flex; align-items: center; gap: 2.5mm; padding: 4mm 4.5mm 15mm; }
+.pcard header img { width: 11mm; height: 11mm; border-radius: 2.5mm; background: #fff; }
+.pcard header b { display: block; font-family: var(--font-heading); font-size: 5.4mm; line-height: 1.3; }
+.pcard header small { display: block; color: #E2CF9A; font-size: 2.7mm; }
+.pcard-photo { width: 30mm; height: 37mm; margin: -12mm auto 0; border-radius: 15mm 15mm 3mm 3mm; overflow: hidden; border: 1mm solid #fff; box-shadow: 0 0 0 0.4mm #C9B37A; background: #F3F6F2; flex: none; }
+.pcard-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+.pcard-photo.empty { display: grid; place-items: center; text-align: center; color: #8FA097; font-size: 2.8mm; border-style: dashed; border-color: #B9C4BC; }
+.pcard-name { text-align: center; padding: 2mm 4mm 0; }
+.pcard-name b { display: block; font-family: var(--font-heading); font-size: 6mm; color: #14402F; line-height: 1.35; }
+.pcard-name span { font-size: 3.1mm; font-weight: 600; color: #55605A; letter-spacing: .03em; }
+.pcard dl { margin: 2.5mm 0 0; padding: 0 5.5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 3mm; }
+.pcard dt { color: #55605A; font-size: 2.6mm; }
+.pcard dd { margin: 0; font-weight: 600; font-size: 3.4mm; }
+.pcard-number { margin: auto 5.5mm 0; padding: 2mm 0; border-top: 0.5mm solid #C9B37A; display: flex; justify-content: space-between; align-items: center; }
+.pcard-number small { display: block; color: #55605A; font-size: 2.6mm; }
+.pcard-number b { font-family: var(--font-heading); font-size: 6mm; color: #6E1433; letter-spacing: .03em; }
+.pcard-qr { width: 15mm; height: 15mm; display: block; }
+.pcard-qr svg { width: 100%; height: 100%; display: block; }
+.pcard footer { background: #6E1433; color: #fff; text-align: center; padding: 1.6mm 2mm; font-size: 2.7mm; }
+.pcard footer b { font-size: 3.3mm; font-weight: 600; }
+@media screen and (max-width: 720px) { .card-sheet { grid-template-columns: 90mm; } }
+@media print { .cards { padding: 0; } .pcard { border-color: #9AA7A0; } }

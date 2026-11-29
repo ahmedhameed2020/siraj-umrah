@@ -1,6 +1,6 @@
 import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
-import { passportOk, type RoomType, type Service } from './rules'
+import { passportOk, toAsciiDigits, type RoomType, type Service } from './rules'
 import { cleanPerson, personErrors, type PersonInput } from './validation'
 import { SEAT_HOLDING } from './trips'
 
@@ -53,7 +53,7 @@ export function listBookings(db: Db, tripId: string, filter: { q?: string; statu
   )
 }
 
-export async function getBookingDetail(db: Db, bookingId: string): Promise<{ booking: BookingRow & { trip_id: string }; pilgrims: PilgrimRow[]; payments: PaymentRow[]; paid: number; remaining: number | null } | null> {
+export async function getBookingDetail(db: Db, bookingId: string): Promise<{ booking: BookingRow & { trip_id: string }; pilgrims: PilgrimRow[]; payments: PaymentRow[]; placement: { room_no: string | null; bus_no: string | null }; paid: number; remaining: number | null } | null> {
   const booking = await db.first<BookingRow & { trip_id: string }>(
     `SELECT ${BOOKING_COLUMNS}, b.trip_id, l.name_ar AS lead_name, l.phone AS lead_phone
      FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1 WHERE b.id = ?`,
@@ -64,7 +64,8 @@ export async function getBookingDetail(db: Db, bookingId: string): Promise<{ boo
   const payments = await db.all<PaymentRow>(
     `SELECT p.id, p.amount, p.method, p.note, p.decided_at, s.name AS staff_name FROM payments p LEFT JOIN staff s ON s.id = p.decided_by
      WHERE p.booking_id = ? AND p.status = 'confirmed' ORDER BY p.decided_at`, bookingId)
-  return { booking, pilgrims, payments, paid: booking.paid, remaining: booking.amount === null ? null : Math.max(0, booking.amount - booking.paid) }
+  const placement = (await db.first<{ room_no: string | null; bus_no: string | null }>('SELECT room_no, bus_no FROM bookings WHERE id = ?', bookingId))!
+  return { booking, pilgrims, payments, placement, paid: booking.paid, remaining: booking.amount === null ? null : Math.max(0, booking.amount - booking.paid) }
 }
 
 async function why(db: Db, bookingId: string): Promise<ActionResult> {
@@ -267,4 +268,35 @@ export async function resetAccessCode(db: Db, bookingId: string, staffId: string
   if (changes !== 1) return { ok: false, error: 'not_found' }
   await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.code_reset', 'booking', ?, NULL)`, crypto.randomUUID(), staffId, bookingId)
   return { ok: true, accessCode }
+}
+
+/** The room and bus numbers the office assigns. Free text up to 12 characters; empty clears it. */
+export async function setBookingPlacement(db: Db, bookingId: string, input: { roomNo: string; busNo: string }, staffId: string): Promise<ActionResult> {
+  const tidy = (value: string) => toAsciiDigits(value ?? '').trim() || null
+  const roomNo = tidy(input.roomNo)
+  const busNo = tidy(input.busNo)
+  if ((roomNo?.length ?? 0) > 12 || (busNo?.length ?? 0) > 12) return { ok: false, error: 'invalid' }
+  const { changes } = await db.run('UPDATE bookings SET room_no = ?, bus_no = ? WHERE id = ?', roomNo, busNo, bookingId)
+  if (changes !== 1) return { ok: false, error: 'not_found' }
+  await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.placement', 'booking', ?, ?)`,
+    crypto.randomUUID(), staffId, bookingId, JSON.stringify({ roomNo, busNo }))
+  return { ok: true }
+}
+
+export interface CardRow {
+  pilgrim_id: string; booking_id: string; number: string; name_ar: string; name_en: string; nationality: string
+  room_type: RoomType | null; room_no: string | null; bus_no: string | null
+  /** The uploaded personal photo, if any: a document id for /admin/documents/<id>. */
+  photo_id: string | null
+}
+
+/** What is printed on each pilgrim's card. Names and placement only: no passport or ID numbers. */
+export function cardRows(db: Db, scope: { tripId: string; bookingId?: string }): Promise<CardRow[]> {
+  return db.all<CardRow>(
+    `SELECT p.id AS pilgrim_id, b.id AS booking_id, b.number, p.name_ar, p.name_en, p.nationality, b.room_type, b.room_no, b.bus_no,
+            (SELECT d.id FROM documents d WHERE d.pilgrim_id = p.id AND d.kind = 'photo') AS photo_id
+     FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
+     WHERE b.trip_id = ? AND b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only' AND (? IS NULL OR b.id = ?)
+     ORDER BY b.number, p.is_lead DESC, p.created_at, p.rowid`,
+    scope.tripId, scope.bookingId ?? null, scope.bookingId ?? null)
 }
