@@ -19,6 +19,7 @@ function describe(r: Raw): string {
     case 'booking.room': return `نوع الغرفة: ${ROOMS[String(d.to)] ?? d.to}`
     case 'booking.cancelled': return `أُلغي الحجز${note}`
     case 'booking.expired': return 'انتهت مهلة الدفع وتحرّرت المقاعد'
+    case 'booking.reopened': return 'أُعيد فتح الحجز بمهلة جديدة'
     case 'booking.code_reset': return 'أُنشئ رمز دخول جديد'
     case 'booking.bus': return d.bus ? `حافلة ${d.bus}` : 'أُنزل الحجز من الحافلة'
     case 'booking.placement': return 'تحديث رقم الغرفة والحافلة'

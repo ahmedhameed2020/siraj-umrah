@@ -17,7 +17,7 @@ const log = (staffId: string, action: string, bookingId: string, detail: unknown
 export async function addCompanion(db: Db, bookingId: string, input: PersonInput, staffId: string, now: Date): Promise<AddCompanion> {
   const booking = await db.first<{ trip_id: string; service: Service; room_type: RoomType | null; status: string; amount: number | null }>('SELECT trip_id, service, room_type, status, amount FROM bookings WHERE id = ?', bookingId)
   if (!booking) return { ok: false, error: 'not_found' }
-  if (booking.status !== 'pending' && booking.status !== 'review') return { ok: false, error: 'not_open' }
+  if (!['pending', 'review', 'paid'].includes(booking.status)) return { ok: false, error: 'not_open' }
   const trip = (await getTrip(db, booking.trip_id))!
   const p = cleanPerson(input)
   const fields = personErrors(p, false, qatarDate(now))
@@ -34,15 +34,18 @@ export async function addCompanion(db: Db, bookingId: string, input: PersonInput
     { sql: `INSERT INTO pilgrims (id, booking_id, is_lead, relation, name_ar, name_en, nationality, gender, birth_date, qid, passport_no, passport_expiry, phone, has_whatsapp,
                                   emergency_name, emergency_phone, needs_assistance, passport_warning, price, takes_seat, resident)
             SELECT ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-            WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${OPEN})
+            WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ('pending', 'review', 'paid'))
               AND (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= ?
               AND NOT EXISTS (${duplicate})`,
       params: [id, bookingId, p.relation ?? null, p.name_ar, p.name_en, p.nationality, p.gender, p.birth_date, p.qid ?? null, p.passport_no, p.passport_expiry,
         p.phone ?? null, p.has_whatsapp === false ? 0 : 1, p.emergency_name ?? null, p.emergency_phone ?? null, p.needs_assistance ? 1 : 0,
         passportOk(p.passport_expiry, trip.depart_date) ? 0 : 1, one.price, seat, p.resident === false || !p.qid ? 0 : 1,
         bookingId, trip.id, seat, capacity(trip), trip.id, p.passport_no] },
-    { sql: `UPDATE bookings SET people_count = people_count + 1, seats = seats + ?, amount = CASE WHEN amount IS NULL OR ? IS NULL THEN amount ELSE amount + ? END WHERE id = ? AND ${added}`,
-      params: [seat, one.price, one.price, bookingId, id] },
+    { sql: `UPDATE bookings SET people_count = people_count + 1, seats = seats + ?, amount = CASE WHEN amount IS NULL OR ? IS NULL THEN amount ELSE amount + ? END,
+                   -- A paid booking owes the newcomer's share; it waits for that payment without a deadline.
+                   status = CASE WHEN status = 'paid' AND COALESCE(?, 0) > 0 THEN 'pending' ELSE status END
+            WHERE id = ? AND ${added}`,
+      params: [seat, one.price, one.price, one.price, bookingId, id] },
     log(staffId, 'booking.companion_added', bookingId, { name: p.name_ar, price: one.price }, added, [id]),
   ])
   if (results[0].changes === 1) return { ok: true, pilgrimId: id, price: one.price }

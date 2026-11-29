@@ -26,6 +26,8 @@ export async function checkFormToken(token: string | undefined | null, key: stri
 export interface Limit { minutes: number; max: number }
 /** Bookings one device may make: enough for a family or two, far too few for a flood. */
 export const REGISTER_LIMITS: Limit[] = [{ minutes: 60, max: 5 }, { minutes: 24 * 60, max: 12 }]
+/** Wrong sign-ins one device may make across all accounts, on top of each account's own lock. */
+export const LOGIN_LIMITS: Limit[] = [{ minutes: 15, max: 20 }, { minutes: 24 * 60, max: 100 }]
 
 /**
  * Counts this attempt against the visitor and says whether it is within the limits.
@@ -36,7 +38,7 @@ export async function rateLimit(db: Db, scope: string, visitor: string, key: str
   const who = await hmac(`rate:${scope}:${visitor}`, key)
   const longest = Math.max(...limits.map((l) => l.minutes))
   const since = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString()
-  await db.run('DELETE FROM rate_hits WHERE at < ?', since(longest))
+  await db.run('DELETE FROM rate_hits WHERE scope = ? AND at < ?', scope, since(longest))
   for (const limit of limits) {
     const used = await db.first<{ n: number; first: string | null }>('SELECT COUNT(*) AS n, MIN(at) AS first FROM rate_hits WHERE scope = ? AND who = ? AND at > ?', scope, who, since(limit.minutes))
     if (used!.n >= limit.max) {

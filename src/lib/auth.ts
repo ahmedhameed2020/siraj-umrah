@@ -4,6 +4,8 @@ export interface SessionPayload {
   kind: 'pilgrim' | 'staff'
   id: string
   role?: Role
+  /** Fingerprint of the secret the session was opened with; see sessionStamp. */
+  v?: string
   /** Expiry as milliseconds since the epoch. */
   exp: number
 }

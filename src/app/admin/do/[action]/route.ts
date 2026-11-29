@@ -1,4 +1,4 @@
-import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, reopenBooking, recordPayment, resetAccessCode, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
@@ -13,7 +13,8 @@ import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
-import { endStaffSession, getStaff, startStaffSession } from '@/lib/session'
+import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
+import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, setStaffActive, setStaffRole, staffLogin, type StaffMember } from '@/lib/staff'
 
 /** Where a form asks to return: only a path inside the staff panel, never another site. */
@@ -35,8 +36,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const db = await getDb()
 
   if (action === 'login') {
-    const result = await staffLogin(db, text('email'), text('password'), new Date())
-    if (!result.ok) return to(`/admin/login?error=${result.error}`)
+    const now = new Date()
+    const key = await signingKey(db)
+    const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
+    if (!(await rateLimit(db, 'staff-login', visitor, key, now, LOGIN_LIMITS, false)).ok) return to('/admin/login?error=locked')
+    const result = await staffLogin(db, text('email'), text('password'), now)
+    if (!result.ok) { await rateLimit(db, 'staff-login', visitor, key, now, LOGIN_LIMITS); return to(`/admin/login?error=${result.error}`) }
     await startStaffSession(db, result.staff)
     return to(result.staff.must_change ? '/admin/password' : '/admin')
   }
@@ -60,6 +65,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'password') {
     if (text('next') !== text('next2')) return to('/admin/password?error=mismatch')
     const result = await changePassword(db, staff.id, text('current'), text('next'))
+    // The new password signs other devices out; this one gets a fresh session.
+    if (result.ok) { const fresh = await getStaff(db, { ignoreStamp: true }); if (fresh) await startStaffSession(db, fresh) }
     return to(result.ok ? '/admin?done=password' : `/admin/password?error=${result.error}`)
   }
   if (staff.must_change) return to('/admin/password')
@@ -169,6 +176,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === 'board') await checkIn(db, text('tripId'), text('pilgrimId'), text('leg') as Leg, staff.id, new Date())
     else await undoCheckIn(db, text('pilgrimId'), text('leg') as Leg)
     return to(back)
+  }
+  if (action === 'reopen') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    const result = await reopenBooking(db, id, staff.id, new Date())
+    if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
+    return to(`/admin/bookings/${encodeURIComponent(id)}?${result.ok ? 'done=reopen' : `error=${result.error === 'not_closed' ? 'not_open' : result.error}`}`)
   }
   if (action === 'note') {
     if (!EDITORS.includes(staff.role)) return to('/admin')

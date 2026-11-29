@@ -39,8 +39,11 @@ export async function addRoom(db: Db, tripId: string, input: RoomInput, staffId:
 export async function deleteRoom(db: Db, roomId: string, staffId: string): Promise<{ ok: true } | Fail<'not_found' | 'occupied'>> {
   const room = await db.first<{ trip_id: string; label: string }>('SELECT trip_id, label FROM rooms WHERE id = ?', roomId)
   if (!room) return { ok: false, error: 'not_found' }
-  const [removed] = await db.batch([
-    { sql: 'DELETE FROM rooms WHERE id = ? AND NOT EXISTS (SELECT 1 FROM pilgrims WHERE room_id = ?)', params: [roomId, roomId] },
+  const occupied = `EXISTS (SELECT 1 FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.room_id = ? AND ${TRAVELLING})`
+  const [, removed] = await db.batch([
+    // People on cancelled or expired bookings no longer hold a bed; their old room is let go.
+    { sql: `UPDATE pilgrims SET room_id = NULL WHERE room_id = ? AND NOT ${occupied}`, params: [roomId, roomId] },
+    { sql: `DELETE FROM rooms WHERE id = ? AND NOT ${occupied}`, params: [roomId, roomId] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'room.removed', 'trip', ?, ? WHERE NOT EXISTS (SELECT 1 FROM rooms WHERE id = ?)`,
       params: [crypto.randomUUID(), staffId, room.trip_id, JSON.stringify({ label: room.label }), roomId] },
   ])
@@ -67,7 +70,7 @@ export async function assignRoom(db: Db, pilgrimIds: string[], roomId: string | 
   // The beds are counted inside the update itself, so two staff filling the last bed cannot both succeed.
   const [moved] = await db.batch([
     { sql: `UPDATE pilgrims SET room_id = ? WHERE id IN (${marks(ids.length)})
-            AND (SELECT COUNT(*) FROM pilgrims WHERE room_id = ? AND id NOT IN (${marks(ids.length)})) + ? <= ?`,
+            AND (SELECT COUNT(*) FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.room_id = ? AND ${TRAVELLING} AND p.id NOT IN (${marks(ids.length)})) + ? <= ?`,
       params: [roomId, ...ids, roomId, ...ids, ids.length, room.capacity] },
     ...ids.map((id) => ({
       sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'pilgrim.room', 'pilgrim', ?, ? WHERE EXISTS (SELECT 1 FROM pilgrims WHERE id = ? AND room_id = ?)`,

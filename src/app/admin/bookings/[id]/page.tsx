@@ -14,7 +14,7 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
@@ -22,6 +22,7 @@ const ERRORS: Record<string, string> = {
   doc: 'اكتب سبب عدم وضوح المستند.',
   not_found: 'الحجز غير موجود.',
   note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
+  trip_full: 'لا توجد مقاعد كافية في الرحلة لإعادة فتح الحجز.', duplicate_passport: 'أحد جوازات هذا الحجز مسجّل في حجز آخر الآن.',
   paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
 }
 
@@ -185,7 +186,15 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
         </form>
       )}
-      {tab === 'info' && canEdit && <p className="adm-contact"><Link className="back" href={`/admin/bookings/${booking.id}/companion`}>＋ إضافة مرافق</Link></p>}
+      {tab === 'info' && live && <p className="adm-contact"><Link className="back" href={`/admin/bookings/${booking.id}/companion`}>＋ إضافة مرافق</Link></p>}
+      {(booking.status === 'expired' || booking.status === 'cancelled') && staff.role !== 'supervisor' && (
+        <form method="post" action="/admin/do/reopen" className="adm-form">
+          <h2>{booking.status === 'expired' ? 'انتهت مهلة الدفع' : 'الحجز ملغي'}</h2>
+          <input type="hidden" name="bookingId" value={booking.id} />
+          <p className="reg-hint">إن دفع المعتمر متأخرًا أو تراجع عن الإلغاء، أعِد فتح الحجز بمهلة جديدة، ما دامت المقاعد متاحة.</p>
+          <button className="back" type="submit">إعادة فتح الحجز</button>
+        </form>
+      )}
       {tab === 'info' && booking.service !== 'visa_only' && (
         <p className="adm-contact">
           <Link className="back" href={`/admin/rooms?trip=${booking.trip_id}`}>توزيع الغرف والحافلات</Link>

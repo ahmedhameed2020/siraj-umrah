@@ -135,7 +135,8 @@ export async function setBookingAmount(db: Db, bookingId: string, amount: number
   if (!booking) return { ok: false, error: 'not_found' }
   if (booking.status !== 'pending' && booking.status !== 'review') return { ok: false, error: 'not_open' }
   if (amount < booking.paid) return { ok: false, error: 'invalid' }
-  const settled = booking.paid > 0 && amount === booking.paid
+  // Nothing left to pay, including a booking the office makes free, is settled.
+  const settled = amount === booking.paid
   const open = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${OPEN})`
   const log = audit(staffId, 'booking.amount', bookingId, { from: booking.amount, to: amount, note: reason }, open)
   log.params.push(bookingId)
@@ -276,6 +277,29 @@ export async function updatePilgrim(
 }
 
 /** A pilgrim lost the access code: make a new one. It is returned once for staff to pass on, and never stored in the log. */
+/** Brings back a cancelled or expired booking, with a fresh payment deadline, if its seats are still free and none of its passports was booked again. */
+export async function reopenBooking(db: Db, bookingId: string, staffId: string, now: Date): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'not_closed' | 'trip_full' | 'duplicate_passport' }> {
+  const b = await db.first<{ status: BookingStatus; trip_id: string; seats: number; hold_hours: number | null; buses: number; seats_per_bus: number }>(
+    'SELECT b.status, b.trip_id, b.seats, t.hold_hours, t.buses, t.seats_per_bus FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?', bookingId)
+  if (!b) return { ok: false, error: 'not_found' }
+  if (b.status !== 'expired' && b.status !== 'cancelled') return { ok: false, error: 'not_closed' }
+  const clash = await db.first(
+    `SELECT 1 FROM pilgrims p JOIN bookings c ON c.id = p.booking_id
+     WHERE c.trip_id = ? AND c.id != ? AND c.status NOT IN ('expired', 'cancelled')
+       AND p.passport_no IN (SELECT passport_no FROM pilgrims WHERE booking_id = ?)`, b.trip_id, bookingId, bookingId)
+  if (clash) return { ok: false, error: 'duplicate_passport' }
+  const hold = b.seats > 0 && b.hold_hours ? new Date(now.getTime() + b.hold_hours * 3600_000).toISOString() : null
+  const reopened = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'pending')`
+  const results = await db.batch([
+    { sql: `UPDATE bookings SET status = 'pending', hold_until = ? WHERE id = ? AND status IN ('expired', 'cancelled')
+            AND (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= ?`,
+      params: [hold, bookingId, b.trip_id, b.seats, b.buses * b.seats_per_bus] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'booking.reopened', 'booking', ?, ? WHERE ${reopened}`,
+      params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ from: b.status }), bookingId] },
+  ])
+  return results[0].changes === 1 ? { ok: true } : { ok: false, error: 'trip_full' }
+}
+
 export async function resetAccessCode(db: Db, bookingId: string, staffId: string): Promise<{ ok: true; accessCode: string } | { ok: false; error: 'not_found' }> {
   const accessCode = newAccessCode()
   const { hash, salt } = await hashSecret(accessCode)

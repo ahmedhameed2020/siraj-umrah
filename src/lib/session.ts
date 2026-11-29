@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { PILGRIM_SESSION_DAYS, STAFF_SESSION_HOURS, readSession, signSession, type Role } from './auth'
 import type { Db } from './db'
 import { getEnv } from './env'
+import { sessionStamp } from './stamp'
 import { sessionKey, type StaffMember } from './staff'
 
 const STAFF_COOKIE = 'siraj_staff'
@@ -19,7 +20,7 @@ async function key(db: Db): Promise<string> {
 
 export async function startStaffSession(db: Db, staff: StaffMember): Promise<void> {
   const maxAge = STAFF_SESSION_HOURS * 3600
-  const token = await signSession({ kind: 'staff', id: staff.id, role: staff.role, exp: Date.now() + maxAge * 1000 }, await key(db))
+  const token = await signSession({ kind: 'staff', id: staff.id, role: staff.role, v: (await sessionStamp(db, 'staff', staff.id)) ?? '', exp: Date.now() + maxAge * 1000 }, await key(db))
   ;(await cookies()).set(STAFF_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge })
 }
 
@@ -28,12 +29,16 @@ export async function endStaffSession(): Promise<void> {
 }
 
 /** The signed-in staff member, re-checked against the database so a deactivated account loses access at once. */
-export async function getStaff(db: Db): Promise<StaffMember | null> {
+export async function getStaff(db: Db, options: { ignoreStamp?: boolean } = {}): Promise<StaffMember | null> {
   const token = (await cookies()).get(STAFF_COOKIE)?.value
   if (!token) return null
   const session = await readSession(token, await key(db))
   if (!session || session.kind !== 'staff') return null
-  return db.first<StaffMember>('SELECT id, name, role, must_change FROM staff WHERE id = ? AND active = 1', session.id)
+  const row = await db.first<StaffMember & { salt: string }>('SELECT id, name, role, must_change, pass_salt AS salt FROM staff WHERE id = ? AND active = 1', session.id)
+  // A password changed since this cookie was issued ends the session.
+  if (!row || (!options.ignoreStamp && session.v !== row.salt.slice(0, 12))) return null
+  const { salt: _salt, ...staff } = row
+  return staff
 }
 
 export async function requireStaff(db: Db, roles?: Role[], options: { allowMustChange?: boolean } = {}): Promise<StaffMember> {
@@ -48,7 +53,7 @@ export async function requireStaff(db: Db, roles?: Role[], options: { allowMustC
 /** Remembers on this device which booking the pilgrim opened, so they need the access code only once. */
 export async function startPilgrimSession(db: Db, bookingId: string): Promise<void> {
   const maxAge = PILGRIM_SESSION_DAYS * 86_400
-  const token = await signSession({ kind: 'pilgrim', id: bookingId, exp: Date.now() + maxAge * 1000 }, await key(db))
+  const token = await signSession({ kind: 'pilgrim', id: bookingId, v: (await sessionStamp(db, 'pilgrim', bookingId)) ?? '', exp: Date.now() + maxAge * 1000 }, await key(db))
   ;(await cookies()).set(PILGRIM_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge })
 }
 
@@ -61,5 +66,7 @@ export async function getPilgrimBooking(db: Db): Promise<string | null> {
   const token = (await cookies()).get(PILGRIM_COOKIE)?.value
   if (!token) return null
   const session = await readSession(token, await key(db))
-  return session && session.kind === 'pilgrim' ? session.id : null
+  if (!session || session.kind !== 'pilgrim') return null
+  // A new access code ends every session opened with the old one.
+  return session.v && session.v === (await sessionStamp(db, 'pilgrim', session.id)) ? session.id : null
 }
