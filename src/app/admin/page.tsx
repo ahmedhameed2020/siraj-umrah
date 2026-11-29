@@ -3,7 +3,6 @@ import { listBookings, serviceLabel, statusLabel, tripStats, type BookingStatus 
 import { getDb } from '@/lib/env'
 import { dateRange, dayMonth, money } from '@/lib/format'
 import { capacity } from '@/lib/rules'
-import { unreadNotifications } from '@/lib/notifications'
 import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { qatarDate } from '@/lib/trips'
@@ -17,7 +16,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const db = await getDb()
   const staff = await requireStaff(db)
   const params = await searchParams
-  const [trip, trips, unread] = await Promise.all([pickTrip(db, qatarDate(new Date()), params.trip), listTrips(db), unreadNotifications(db, staff.id)])
+  const [trip, trips] = await Promise.all([pickTrip(db, qatarDate(new Date()), params.trip), listTrips(db)])
   // Only a trip other than the default one is carried in links.
   const tripParam: Record<string, string> = trip && params.trip === trip.id ? { trip: trip.id } : {}
   const status = FILTERS.find((f) => f.key && f.key === params.status)?.key as BookingStatus | undefined
@@ -32,10 +31,6 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <p>{trip ? `${trip.name} · ${dateRange(trip.depart_date, trip.return_date)}` : 'لا توجد رحلات بعد'}</p>
         </div>
         <nav className="adm-nav">
-          <Link className="adm-link" href="/admin/notifications">الإشعارات{unread > 0 && <span className="badge">{unread}</span>}</Link>
-          {staff.role === 'admin' && <Link className="adm-link" href="/admin/trips">الرحلات</Link>}
-          {staff.role === 'admin' && <Link className="adm-link" href="/admin/messages">الرسائل</Link>}
-          {staff.role === 'admin' && <Link className="adm-link" href="/admin/staff">الموظفون</Link>}
           <Link className="adm-link" href="/admin/password">كلمة المرور</Link>
           <form method="post" action="/admin/do/logout"><button className="adm-link" type="submit">خروج ({staff.name})</button></form>
         </nav>
