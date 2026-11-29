@@ -1,0 +1,64 @@
+import type { Metadata } from 'next'
+import { SiteFooter } from '@/components/SiteFooter'
+import { SiteHeader } from '@/components/SiteHeader'
+import { getDb } from '@/lib/env'
+import { getSettings } from '@/lib/trips'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: 'الشروط وسياسة الإلغاء · سراج الحرمين' }
+
+export default async function TermsPage() {
+  const settings = await getSettings(await getDb())
+  const phone = settings.phone ?? ''
+  return (
+    <>
+      <SiteHeader />
+      <main className="page-narrow">
+        <h1 className="h">الشروط وسياسة الإلغاء</h1>
+        <p className="draft-note">مسودة للمراجعة: البنود بين الأقواس تحددها إدارة الحملة قبل النشر.</p>
+
+        <h2 className="h">الحجز والدفع</h2>
+        <ul>
+          <li>يُحجز المقعد عند إتمام التسجيل، ويُؤكَّد بعد استلام المبلغ.</li>
+          <li>الدفع عبر «فورًا» أو نقدًا في مكتب الحملة.</li>
+          <li>الحجز غير المدفوع يُلغى تلقائيًّا بعد 48 ساعة.</li>
+        </ul>
+
+        <h2 className="h">الإلغاء والاسترداد</h2>
+        <ul>
+          <li>الإلغاء قبل السفر بأكثر من [عدد] أيام: يُستردّ [نسبة]% من المبلغ.</li>
+          <li>الإلغاء خلال [عدد] أيام من السفر: يُستردّ [نسبة]%.</li>
+          <li>بعد إصدار التأشيرة: رسوم التأشيرة [تُستردّ / لا تُستردّ].</li>
+          <li>إن ألغت الحملة الرحلة يُستردّ المبلغ كاملًا.</li>
+        </ul>
+
+        <h2 className="h">التأشيرة والمستندات</h2>
+        <ul>
+          <li>يجب أن يكون الجواز ساريًا 6 أشهر على الأقل من تاريخ السفر.</li>
+          <li>المطلوب لكل فرد: صورة الجواز، صورة الإقامة، وصورة شخصية بخلفية بيضاء.</li>
+          <li>إصدار التأشيرة قرار الجهات السعودية المختصة. عند الرفض: [سياسة الاسترداد عند رفض التأشيرة].</li>
+        </ul>
+
+        <h2 className="h">السكن والنقل</h2>
+        <ul>
+          <li>السكن في غرف مشتركة حسب الباقة المختارة، وتُسكَّن العائلة الواحدة معًا قدر الإمكان.</li>
+          <li>الفندق المعلن قد يُستبدل بفندق من المستوى نفسه، ونبلّغك قبل السفر.</li>
+          <li>يلتزم المعتمر بموعد ومكان التجمع، والحافلة لا تنتظر المتأخرين أكثر من [مدة].</li>
+        </ul>
+
+        <h2 className="h">بياناتك</h2>
+        <ul>
+          <li>نستخدم بياناتك ومستنداتك لتنظيم رحلتك واستخراج تأشيرتك فقط.</li>
+          <li>لا يطّلع عليها إلا موظفو الحملة، وتُحذف صور المستندات بعد انتهاء الرحلة بـ[مدة].</li>
+        </ul>
+
+        <h2 className="h">التواصل</h2>
+        <p style={{ margin: '6px 0 0' }}>
+          حملة سراج الحرمين للعمرة · ترخيص وزارة الأوقاف رقم {settings.license_no}<br />
+          <a href={`tel:+${phone.replace(/\D/g, '')}`} dir="ltr">{phone}</a> · {settings.office_address}
+        </p>
+      </main>
+      <SiteFooter settings={settings} />
+    </>
+  )
+}
