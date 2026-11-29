@@ -15,8 +15,7 @@
     {
       "binding": "DB",
       "database_name": "siraj",
-      // Replace with the id shown after creating the D1 database "siraj".
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "f647e64b-c793-4f47-92ce-9930517d532b",
       "migrations_dir": "migrations"
     }
   ],
