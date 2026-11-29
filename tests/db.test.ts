@@ -18,9 +18,10 @@ describe('schema and seed', () => {
     const rows = await db.all<{ key: string; value: string }>('SELECT key, value FROM settings')
     const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]))
     expect(Object.keys(settings).sort()).toEqual(
-      ['bank_name', 'company_name_ar', 'company_name_en', 'fawran_cr', 'iban', 'license_no', 'meeting_point', 'office_address', 'phone'],
+      ['bank_name', 'company_name_ar', 'company_name_en', 'email', 'fawran_cr', 'iban', 'license_no', 'meeting_point', 'office_address', 'phone', 'phone_2', 'phone_3'],
     )
     expect(settings.phone).toBe('+974 7035 0263')
+    expect(settings.office_address).toBe('أبو هامور، بجوار مركز مسيمير الصحي')
   })
 
   test('a booking status outside the allowed set is refused', async () => {

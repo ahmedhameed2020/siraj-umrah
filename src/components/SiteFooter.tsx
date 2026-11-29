@@ -16,6 +16,10 @@ export function SiteFooter({ settings }: { settings: Record<string, string> }) {
           <div>للحجز والاستفسار</div>
           <a className="phone" href={`tel:+${digits(phone)}`} dir="ltr">{phone}</a>
           <div><a href={`https://wa.me/${digits(phone)}`}>راسلنا على واتساب</a></div>
+          {[settings.phone_2, settings.phone_3].filter(Boolean).map((p) => (
+            <div key={p}><a href={`tel:+${digits(p)}`} dir="ltr">{p}</a></div>
+          ))}
+          {settings.email && <div><a href={`mailto:${settings.email}`} dir="ltr">{settings.email}</a></div>}
         </div>
       </div>
     </footer>
