@@ -5,10 +5,10 @@ import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
 import { reviewDocument } from '@/lib/documents'
 import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
-import { addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteRoom, type RoomKind } from '@/lib/rooms'
+import { addHotel, addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteHotel, deleteRoom, renameHotel, type City, type RoomKind } from '@/lib/rooms'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
 import { ROOM_TYPES, type RoomType } from '@/lib/rules'
-import { deleteChildBand, saveChildBand, saveTrip, setTripHotel, type TripInput } from '@/lib/tripAdmin'
+import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { getDb, getEnv } from '@/lib/env'
@@ -127,7 +127,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const result = await setVisaStatus(db, ids, text('status') as VisaStatus, staff.id)
     return to(`${back}${back.includes('?') ? '&' : '?'}${result.ok ? 'done=visa' : 'error=invalid'}`)
   }
-  if (action.startsWith('room-') || action.startsWith('bus-')) {
+  if (action.startsWith('room-') || action.startsWith('bus-') || action.startsWith('hotel-')) {
     if (!EDITORS.includes(staff.role)) return to('/admin/rooms')
     const tripId = text('tripId')
     const back = localPath(text('back'), '/admin/rooms')
@@ -138,20 +138,36 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const label = toAsciiDigits(text('label')).trim()
       const range = /^(\d{1,5})\s*[-–]\s*(\d{1,5})$/.exec(label)
       if (!range) {
-        const result = await addRoom(db, tripId, { label, kind, capacity }, staff.id)
+        const result = await addRoom(db, tripId, { label, kind, capacity, hotel_id: text('hotelId') || undefined }, staff.id)
         return answer(result.ok ? 'done=room' : `error=${result.error}`)
       }
       const [from, until] = [Number(range[1]), Number(range[2])]
       if (until < from || until - from >= 60) return answer('error=invalid')
       for (let n = from; n <= until; n++) {
-        const result = await addRoom(db, tripId, { label: String(n), kind, capacity }, staff.id)
+        const result = await addRoom(db, tripId, { label: String(n), kind, capacity, hotel_id: text('hotelId') || undefined }, staff.id)
         if (!result.ok && result.error !== 'label_taken') return answer(`error=${result.error}`)
       }
       return answer('done=rooms')
     }
-    if (action === 'room-hotel') {
-      const result = await setTripHotel(db, tripId, text('hotel'), staff.id)
-      return answer(result.ok ? 'done=hotel' : 'error=hotel')
+    if (action === 'hotel-add') {
+      const result = await addHotel(db, tripId, text('city') as City, text('name'), staff.id)
+      if (!result.ok) return answer(`error=hotel-${result.error}`)
+      // Open the new hotel straight away, so its rooms can be added next.
+      const url = new URL(back, request.url)
+      url.searchParams.set('hotel', result.id); url.searchParams.set('done', 'hotel-added')
+      for (const k of ['q', 'f', 'error']) url.searchParams.delete(k)
+      return to(`${url.pathname}${url.search}`)
+    }
+    if (action === 'hotel-rename') {
+      const result = await renameHotel(db, text('hotelId'), text('name'), staff.id)
+      return answer(result.ok ? 'done=hotel' : `error=hotel-${result.error}`)
+    }
+    if (action === 'hotel-remove') {
+      const result = await deleteHotel(db, text('hotelId'), staff.id)
+      if (!result.ok) return answer(`error=hotel-${result.error}`)
+      const url = new URL(back, request.url)
+      url.searchParams.delete('hotel'); url.searchParams.set('done', 'hotel-removed')
+      return to(`${url.pathname}${url.search}`)
     }
     if (action === 'room-remove') {
       const result = await deleteRoom(db, text('roomId'), staff.id)
@@ -161,7 +177,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const ids = form.getAll('pilgrimId').map(String).filter(Boolean)
       if (ids.length === 0) return answer('error=none')
       const roomId = text('roomId') || null
-      const result = await assignRoom(db, ids, roomId, staff.id)
+      const result = await assignRoom(db, ids, roomId, staff.id, text('city') === 'madinah' ? 'madinah' : 'makkah')
       return answer(result.ok ? `done=${roomId ? 'placed' : 'out'}` : `error=${result.error}`)
     }
     if (action === 'bus-assign') {
@@ -170,7 +186,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return answer(result.ok ? `done=${busNo ? 'bus' : 'bus-out'}` : `error=${result.error}`)
     }
     if (action === 'room-auto' || action === 'bus-auto') {
-      const result = action === 'room-auto' ? await autoAssignRooms(db, tripId, staff.id) : await autoAssignBuses(db, tripId, staff.id)
+      const result = action === 'room-auto' ? await autoAssignRooms(db, tripId, staff.id, text('hotelId') || undefined) : await autoAssignBuses(db, tripId, staff.id)
       return answer(`done=auto&placed=${result.placed}&left=${result.left}`)
     }
     return new Response('Not found', { status: 404 })

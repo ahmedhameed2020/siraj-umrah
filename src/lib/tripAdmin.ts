@@ -68,6 +68,11 @@ export async function saveTrip(db: Db, input: TripInput, staffId: string, id?: s
     id
       ? { sql: `UPDATE trips SET name = ?, depart_date = ?, return_date = ?, register_until = ?, buses = ?, seats_per_bus = ?, hotel = ?, price_no_visa = ?, price_with_visa = ?, visits_madinah = ?, hold_hours = ?, status = ?, pay_timing = ? WHERE id = ?`, params: [...values, tripId] }
       : { sql: `INSERT INTO trips (name, depart_date, return_date, register_until, buses, seats_per_bus, hotel, price_no_visa, price_with_visa, visits_madinah, hold_hours, status, pay_timing, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, params: [...values, tripId] },
+    // The hotel typed on the trip is its Makkah hotel, as long as it has just one; with several, they are managed from rooming.
+    { sql: `INSERT INTO hotels (id, trip_id, city, name) SELECT ?, ?, 'makkah', ? WHERE NOT EXISTS (SELECT 1 FROM hotels WHERE trip_id = ? AND city = 'makkah')`,
+      params: [crypto.randomUUID(), tripId, t.hotel, tripId] },
+    { sql: `UPDATE hotels SET name = ? WHERE trip_id = ? AND city = 'makkah' AND (SELECT COUNT(*) FROM hotels WHERE trip_id = ? AND city = 'makkah') = 1`,
+      params: [t.hotel, tripId, tripId] },
     { sql: 'DELETE FROM trip_prices WHERE trip_id = ?', params: [tripId] },
     ...t.rooms.map((room) => ({ sql: 'INSERT INTO trip_prices (trip_id, room_type, price_no_visa, price_with_visa) VALUES (?, ?, ?, ?)', params: [tripId, room, t.price_no_visa, t.price_with_visa] })),
     audit(staffId, id ? 'trip.updated' : 'trip.created', tripId, id ? changes(before!, t) : { name: t.name, depart_date: t.depart_date }),
@@ -136,16 +141,3 @@ export async function pickTrip(db: Db, today: string, tripId?: string | null): P
   )
 }
 
-/** Changes only the trip's hotel name, from wherever the office notices it is wrong or missing. */
-export async function setTripHotel(db: Db, tripId: string, hotel: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'invalid' | 'not_found' }> {
-  const name = hotel.trim()
-  if (!name || name.length > 80) return { ok: false, error: 'invalid' }
-  const before = await getTrip(db, tripId)
-  if (!before) return { ok: false, error: 'not_found' }
-  await db.batch([
-    { sql: 'UPDATE trips SET hotel = ? WHERE id = ?', params: [name, tripId] },
-    { sql: 'INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?, ?)',
-      params: [crypto.randomUUID(), staffId, 'trip.hotel', 'trip', tripId, JSON.stringify({ from: before.hotel, to: name })] },
-  ])
-  return { ok: true }
-}

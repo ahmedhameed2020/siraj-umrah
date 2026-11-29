@@ -1,0 +1,28 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { expect, test } from 'vitest'
+import { createDb } from '@/lib/db'
+import { createBooking } from '@/lib/registration'
+import { memoryD1 } from './helpers/d1'
+import { TRIP_ID, passportNo, person, registration } from './helpers/fixtures'
+
+const DIR = fileURLToPath(new URL('../migrations', import.meta.url))
+
+test('adding hotels keeps every room and everyone already placed in one', async () => {
+  const d1 = memoryD1()
+  const files = readdirSync(DIR).sort()
+  for (const f of files.filter((f) => f < '0016')) await d1.exec(readFileSync(`${DIR}/${f}`, 'utf8'))
+  const db = createDb(d1)
+  const r = await createBooking(db, registration({ lead: person({ passport_no: passportNo(1), qid: '28481800001' }) }), new Date('2026-12-01T10:00:00Z'))
+  if (!r.ok) throw new Error('booking')
+  await db.batch([
+    { sql: "INSERT INTO rooms (id, trip_id, label, kind, capacity) VALUES ('r1', ?, '401', 'men', 4)", params: [TRIP_ID] },
+    { sql: "UPDATE pilgrims SET room_id = 'r1' WHERE booking_id = ?", params: [r.bookingId] },
+  ])
+
+  for (const f of files.filter((f) => f >= '0016')) await d1.exec(readFileSync(`${DIR}/${f}`, 'utf8'))
+
+  expect(await db.all('SELECT id, label, hotel_id FROM rooms')).toEqual([{ id: 'r1', label: '401', hotel_id: `hotel-${TRIP_ID}-makkah` }])
+  expect(await db.all('SELECT room_id, madinah_room_id FROM pilgrims WHERE booking_id = ?', r.bookingId)).toEqual([{ room_id: 'r1', madinah_room_id: null }])
+  expect(await db.all('PRAGMA foreign_key_check')).toEqual([])
+})

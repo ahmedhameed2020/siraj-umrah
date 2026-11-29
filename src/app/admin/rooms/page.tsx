@@ -10,24 +10,24 @@ import { qatarDate } from '@/lib/trips'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'التسكين' }
 const DONE: Record<string, string> = {
-  room: 'أُضيفت الغرفة.', rooms: 'أُضيفت الغرف.', removed: 'حُذفت الغرفة.', placed: 'تم التسكين.', out: 'أُخرج من الغرفة.', bus: 'تم تحديد الحافلة.', 'bus-out': 'أُنزل من الحافلة.', hotel: 'حُفظ اسم الفندق.',
+  room: 'أُضيفت الغرفة.', rooms: 'أُضيفت الغرف.', removed: 'حُذفت الغرفة.', placed: 'تم التسكين.', out: 'أُخرج من الغرفة.', bus: 'تم تحديد الحافلة.', 'bus-out': 'أُنزل من الحافلة.', hotel: 'حُفظ اسم الفندق.', 'hotel-added': 'أُضيف الفندق. أضف غرفه الآن.', 'hotel-removed': 'حُذف الفندق.',
 }
 const ERRORS: Record<string, string> = {
   full: 'لا يوجد مكان كافٍ. اختر غرفة أو حافلة أخرى.', gender: 'غرف الرجال للرجال وغرف النساء للنساء. العائلة توضع في غرفة «عائلة».',
   label_taken: 'يوجد غرفة بهذا الرقم.', invalid: 'راجع البيانات: رقم الغرفة مطلوب وعدد الأسرّة من 1 إلى 10.', occupied: 'أخرج مَن في الغرفة قبل حذفها.',
-  not_found: 'غير موجود.', none: 'اختر شخصًا واحدًا على الأقل.', hotel: 'اكتب اسم الفندق (حتى 80 حرفًا).',
+  not_found: 'غير موجود.', none: 'اختر شخصًا واحدًا على الأقل.', 'hotel-invalid': 'اكتب اسم الفندق (حتى 80 حرفًا).', 'hotel-name_taken': 'يوجد فندق بهذا الاسم في المدينة نفسها.', 'hotel-has_rooms': 'احذف غرف الفندق قبل حذفه.', 'hotel-last': 'الرحلة تحتاج فندقًا واحدًا على الأقل في مكة.', 'hotel-not_found': 'الفندق غير موجود.',
 }
 
-export default async function RoomsPage({ searchParams }: { searchParams: Promise<{ trip?: string; view?: string; done?: string; error?: string; placed?: string; left?: string; q?: string; f?: string }> }) {
+export default async function RoomsPage({ searchParams }: { searchParams: Promise<{ trip?: string; view?: string; hotel?: string; done?: string; error?: string; placed?: string; left?: string; q?: string; f?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const q = await searchParams
   const [trip, trips] = await Promise.all([pickTrip(db, qatarDate(new Date()), q.trip), listTrips(db)])
   if (!trip) return <main className="adm-main"><header className="adm-top"><div><h1 className="h">التسكين</h1></div></header><p className="adm-empty">لا توجد رحلات بعد.</p></main>
-  const board = await roomingBoard(db, trip.id)
+  const board = await roomingBoard(db, trip.id, q.hotel)
   const buses = q.view === 'buses'
   const keepTrip: Record<string, string> = q.trip === trip.id ? { trip: trip.id } : {}
-  const here = (view: string) => `/admin/rooms?${new URLSearchParams({ ...keepTrip, ...(view ? { view } : {}) })}`
+  const here = (view: string) => `/admin/rooms?${new URLSearchParams({ ...keepTrip, ...(q.hotel && board.hotel?.id === q.hotel ? { hotel: q.hotel } : {}), ...(view ? { view } : {}) })}`
   const tripQuery = q.trip === trip.id ? `?trip=${encodeURIComponent(trip.id)}` : ''
   const toSeat = board.unbussed.reduce((n, b) => n + b.seats, 0)
 
@@ -49,10 +49,10 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
         <Link href={here('buses')} replace scroll={false} aria-current={buses ? 'page' : undefined}>الحافلات{toSeat > 0 && <b>{toSeat}</b>}</Link>
       </nav>
       <RoomsBoard
-        key={buses ? 'buses' : 'rooms'}
+        key={buses ? 'buses' : `rooms-${board.hotel?.id ?? ''}`}
         board={board} view={buses ? 'buses' : 'rooms'} canEdit={staff.role !== 'supervisor'}
-        trip={{ id: trip.id, name: trip.name, hotel: trip.hotel, seats_per_bus: trip.seats_per_bus, visits_madinah: !!trip.visits_madinah }}
-        tripQuery={tripQuery} initial={{ q: q.q, f: q.f }} flash={flash}
+        trip={{ id: trip.id, name: trip.name, seats_per_bus: trip.seats_per_bus, visits_madinah: !!trip.visits_madinah }}
+        tripQuery={tripQuery} tripParam={new URLSearchParams(keepTrip).toString()} initial={{ q: q.q, f: q.f }} flash={flash}
       />
     </main>
   )

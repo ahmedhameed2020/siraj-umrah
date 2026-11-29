@@ -3,18 +3,19 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { Board, BoardBooking, BoardPerson, BoardRoom, RoomKind } from '@/lib/rooms'
+import type { Board, BoardBooking, BoardPerson, BoardRoom, City, RoomKind } from '@/lib/rooms'
 import { AdmIcon } from './AdmIcon'
 
 type RoomFilter = 'all' | 'unplaced' | 'space' | 'full' | RoomKind
 type BusFilter = 'all' | 'unbussed' | 'space' | 'full'
 type Bus = Board['buses'][number]
 type Sheet =
-  | { kind: 'hotel' } | { kind: 'add' }
+  | { kind: 'hotel' } | { kind: 'hotel-add' } | { kind: 'add' }
   | { kind: 'place'; booking: string } | { kind: 'room'; id: string }
   | { kind: 'seat'; booking: string } | { kind: 'bus'; no: number }
 
 const KIND_NAMES: Record<RoomKind, string> = { men: 'رجال', women: 'نساء', family: 'عائلة' }
+const CITY: Record<City, string> = { makkah: 'مكة المكرمة', madinah: 'المدينة المنورة' }
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
 const norm = (s: string) => digits(s).toLowerCase().replace(/[\s+-]+/g, ' ').trim()
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join(' ')
@@ -26,13 +27,15 @@ const fits = (kind: RoomKind, people: Pick<BoardPerson, 'gender'>[]) => kind ===
 
 interface Props {
   board: Board; view: 'rooms' | 'buses'; canEdit: boolean
-  trip: { id: string; name: string; hotel: string; seats_per_bus: number; visits_madinah: boolean }
+  trip: { id: string; name: string; seats_per_bus: number; visits_madinah: boolean }
   tripQuery: string
+  /** The trip part of the address, kept when switching hotel. */
+  tripParam: string
   initial: { q?: string; f?: string }
   flash?: { text: string; tone: 'ok' | 'warn' } | null
 }
 
-export function RoomsBoard({ board, view, canEdit, trip, tripQuery, initial, flash }: Props) {
+export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, initial, flash }: Props) {
   const [q, setQ] = useState(initial.q ?? '')
   const roomFilters: RoomFilter[] = ['all', 'unplaced', 'space', 'full', 'men', 'women', 'family']
   const busFilters: BusFilter[] = ['all', 'unbussed', 'space', 'full']
@@ -42,6 +45,8 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, initial, fla
   const [mounted, setMounted] = useState(false)
   const search = useRef<HTMLInputElement>(null)
   useEffect(() => setMounted(true), [])
+  // Bring the chosen hotel into view when the strip is wider than the screen.
+  useEffect(() => { document.querySelector('.rhotels .rhotel.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [board.hotel?.id])
 
   useEffect(() => {
     const url = new URL(location.href)
@@ -59,7 +64,9 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, initial, fla
   }, [sheet])
 
   const back = () => `${location.pathname}${location.search}`
-  const Hidden = () => <><input type="hidden" name="tripId" value={trip.id} /><input type="hidden" name="back" value={mounted ? back() : ''} /></>
+  const hotel = board.hotel
+  const Hidden = () => <><input type="hidden" name="tripId" value={trip.id} />{hotel && <input type="hidden" name="hotelId" value={hotel.id} />}<input type="hidden" name="back" value={mounted ? back() : ''} /></>
+  const hotelQuery = hotel ? `${tripQuery}${tripQuery ? '&' : '?'}hotel=${encodeURIComponent(hotel.id)}` : tripQuery
   const words = norm(q).split(' ').filter(Boolean)
   const hit = (text: string) => words.every((w) => norm(text).includes(w))
 
@@ -98,14 +105,20 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, initial, fla
     <>
       {flash && <p className={flash.tone === 'ok' ? 'adm-ok' : 'reg-warn'} role={flash.tone === 'ok' ? 'status' : 'alert'}>{flash.text}</p>}
 
-      <section className="rhotel" aria-label="الفندق">
-        <i aria-hidden="true"><AdmIcon name="hotel" size={22} /></i>
-        <div>
-          <small>{trip.visits_madinah ? 'الفندق في مكة المكرمة' : 'الفندق'}</small>
-          <b>{trip.hotel || 'لم يُحدَّد الفندق بعد'}</b>
-        </div>
-        {canEdit && <button type="button" className="back btool" onClick={() => setSheet({ kind: 'hotel' })}><AdmIcon name="edit" size={16} /><span>تعديل</span></button>}
-      </section>
+      {view === 'rooms' && (
+        <nav className="rhotels" aria-label="الفنادق">
+          {board.hotels.map((h) => (
+            <div key={h.id} className={`rhotel${h.id === hotel?.id ? ' on' : ''}`}>
+              <Link href={`/admin/rooms?${tripParam}${tripParam ? '&' : ''}hotel=${encodeURIComponent(h.id)}`} replace scroll={false} aria-current={h.id === hotel?.id ? 'true' : undefined}>
+                <i aria-hidden="true"><AdmIcon name="hotel" size={20} /></i>
+                <span><small>{CITY[h.city]}</small><b>{h.name}</b><small>{h.rooms === 0 ? 'لا غرف بعد' : `${h.rooms} ${h.rooms <= 10 && h.rooms > 2 ? 'غرف' : 'غرفة'}`}</small></span>
+              </Link>
+              {canEdit && h.id === hotel?.id && <button type="button" onClick={() => setSheet({ kind: 'hotel' })} aria-label={`تعديل ${h.name}`}><AdmIcon name="edit" size={16} /></button>}
+            </div>
+          ))}
+          {canEdit && <button type="button" className="rhotel add" onClick={() => setSheet({ kind: 'hotel-add' })}><AdmIcon name="plus" size={20} /><span>إضافة فندق</span></button>}
+        </nav>
+      )}
 
       {view === 'rooms' ? (
         <section className="bstats rstats" aria-label="ملخص التسكين">
@@ -144,7 +157,7 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, initial, fla
         <details className="adm-menu">
           <summary className="back btool"><AdmIcon name="print" size={18} /><span>طباعة</span></summary>
           <div>
-            <Link href={`/admin/rooms/print${tripQuery}`}>كشف التسكين<small>الغرف ومن فيها، مع اسم الفندق</small></Link>
+            <Link href={`/admin/rooms/print${hotelQuery}`}>كشف التسكين<small>{hotel ? `غرف ${hotel.name}` : 'الغرف ومن فيها'}</small></Link>
             <Link href={`/admin/rooms/print${tripQuery}${tripQuery ? '&' : '?'}view=buses`}>كشف الحافلات<small>ركاب كل حافلة</small></Link>
             <Link href={`/admin/boarding${tripQuery}`}>تحضير الركاب<small>مسح بطاقات المعتمرين يوم السفر</small></Link>
           </div>
@@ -166,7 +179,8 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, initial, fla
             ))}
       </nav>
 
-      {view === 'rooms' && board.rooms.length === 0 && everyone === 0 && <p className="adm-empty">لا يوجد مسافرون ولا غرف بعد. ابدأ بإضافة غرف {trip.hotel || 'الفندق'}.</p>}
+      {view === 'rooms' && board.rooms.length === 0 && everyone > 0 && <p className="adm-empty">لا غرف في {hotel?.name ?? 'هذا الفندق'} بعد. اضغط «إضافة غرف» ثم وزِّع المعتمرين.</p>}
+      {view === 'rooms' && board.rooms.length === 0 && everyone === 0 && <p className="adm-empty">لا يوجد مسافرون ولا غرف بعد. ابدأ بإضافة غرف {hotel?.name ?? 'الفندق'}.</p>}
       {(searching || (view === 'rooms' ? rf : bf) !== 'all') && nothing && (
         <div className="adm-empty">لا شيء بهذا البحث أو الاختيار. <button type="button" className="linkish" onClick={resetView}>عرض الكل</button></div>
       )}
@@ -273,14 +287,43 @@ function Head({ title, sub, close, avatar }: { title: string; sub?: React.ReactN
 }
 
 function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }: BodyProps) {
+  const hotel = board.hotel
   if (sheet.kind === 'hotel') {
+    if (!hotel) return <Head title="لا يوجد فندق" close={close} />
+    const makkahCount = board.hotels.filter((h) => h.city === 'makkah').length
+    const removable = hotel.rooms === 0 && !(hotel.city === 'makkah' && makkahCount <= 1)
     return (
-      <form method="post" action="/admin/do/room-hotel">
-        <Head title="اسم الفندق" sub={trip.name} close={close} avatar={<i className="rhotel-ic" aria-hidden="true"><AdmIcon name="hotel" size={22} /></i>} />
-        <Hidden />
-        <label className="f">{trip.visits_madinah ? 'الفندق في مكة المكرمة' : 'الفندق'}<input name="hotel" type="text" defaultValue={trip.hotel} maxLength={80} required autoFocus /></label>
-        <p className="reg-hint">يظهر الاسم في هذه الصفحة وفي كشف التسكين وعلى بطاقات المعتمرين.</p>
-        <footer><button type="button" className="back" onClick={close}>إلغاء</button><button className="btn" type="submit">حفظ</button></footer>
+      <>
+        <form method="post" action="/admin/do/hotel-rename">
+          <Head title={hotel.name} sub={`فندق في ${CITY[hotel.city]}`} close={close} avatar={<i className="rhotel-ic" aria-hidden="true"><AdmIcon name="hotel" size={22} /></i>} />
+          <Hidden />
+          <label className="f">اسم الفندق<input name="name" type="text" defaultValue={hotel.name} maxLength={80} required autoFocus /></label>
+          <p className="reg-hint">{hotel.city === 'makkah' ? 'فنادق مكة تظهر على بطاقات المعتمرين وفي صفحة الحملة.' : 'يظهر في كشف تسكين المدينة.'}</p>
+          <footer><button type="button" className="back" onClick={close}>إلغاء</button><button className="btn" type="submit">حفظ الاسم</button></footer>
+        </form>
+        {removable && (
+          <form method="post" action="/admin/do/hotel-remove" className="rdel"><Hidden /><button className="adm-link danger" type="submit">حذف هذا الفندق</button></form>
+        )}
+        {!removable && <p className="reg-hint rdel">{hotel.rooms > 0 ? 'لحذف الفندق احذف غرفه أولًا.' : 'الرحلة تحتاج فندقًا واحدًا على الأقل في مكة.'}</p>}
+      </>
+    )
+  }
+
+  if (sheet.kind === 'hotel-add') {
+    const hasMadinah = board.hotels.some((h) => h.city === 'madinah')
+    return (
+      <form method="post" action="/admin/do/hotel-add">
+        <Head title="إضافة فندق" sub={trip.name} close={close} avatar={<i className="rhotel-ic" aria-hidden="true"><AdmIcon name="hotel" size={22} /></i>} />
+        <input type="hidden" name="tripId" value={trip.id} /><input type="hidden" name="back" value={`${location.pathname}${location.search}`} />
+        <h3>المدينة</h3>
+        <div className="rkinds">
+          {(['makkah', 'madinah'] as City[]).map((c) => (
+            <label key={c}><input type="radio" name="city" value={c} defaultChecked={c === (hasMadinah || !trip.visits_madinah ? 'makkah' : 'madinah')} /><span>{CITY[c]}</span></label>
+          ))}
+        </div>
+        <label className="f" style={{ marginTop: 12 }}>اسم الفندق<input name="name" type="text" maxLength={80} placeholder="مثل: دار الإيمان" required /></label>
+        <p className="reg-hint">كل معتمر يأخذ غرفة واحدة في مكة وغرفة واحدة في المدينة. لو في مكة أكثر من فندق، يسكن المعتمر في واحد منها.</p>
+        <footer><button type="button" className="back" onClick={close}>إلغاء</button><button className="btn" type="submit">إضافة الفندق</button></footer>
       </form>
     )
   }
@@ -288,7 +331,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }:
   if (sheet.kind === 'add') {
     return (
       <form method="post" action="/admin/do/room-add">
-        <Head title="إضافة غرف" sub={trip.hotel ? `في ${trip.hotel}` : undefined} close={close} />
+        <Head title="إضافة غرف" sub={hotel ? `في ${hotel.name} · ${CITY[hotel.city]}` : undefined} close={close} />
         <Hidden />
         <label className="f">رقم الغرفة <small>أو مجموعة غرف: 401-410</small><input name="label" type="text" dir="ltr" inputMode="numeric" placeholder="412" required autoFocus /></label>
         <h3>النوع</h3>
@@ -315,7 +358,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }:
     const candidates = board.unplaced.filter((p) => fits(r.kind, [p]))
     return (
       <>
-        <Head title={`غرفة ${r.label}`} sub={`${KIND_NAMES[r.kind]} · ${r.people.length} من ${r.capacity}${trip.hotel ? ` · ${trip.hotel}` : ''}`} close={close} avatar={<i className={`rbadge ${r.kind}`} aria-hidden="true"><AdmIcon name="bed" size={20} /></i>} />
+        <Head title={`غرفة ${r.label}`} sub={`${KIND_NAMES[r.kind]} · ${r.people.length} من ${r.capacity}${hotel ? ` · ${hotel.name}` : ''}`} close={close} avatar={<i className={`rbadge ${r.kind}`} aria-hidden="true"><AdmIcon name="bed" size={20} /></i>} />
         <span className="beds big">{Array.from({ length: r.capacity }, (_, i) => <i key={i} className={r.people[i] ? r.people[i].gender : undefined} />)}</span>
         <h3>في الغرفة</h3>
         {r.people.length === 0 && <p className="reg-hint">الغرفة فاضية.</p>}
@@ -326,7 +369,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }:
               <span><strong>{p.name_ar}</strong><small>{p.gender === 'male' ? 'ذكر' : 'أنثى'} · <span dir="ltr">{p.number}</span></small></span>
               {canEdit && (
                 <form method="post" action="/admin/do/room-assign">
-                  <Hidden /><input type="hidden" name="pilgrimId" value={p.pilgrim_id} /><input type="hidden" name="roomId" value="" />
+                  <Hidden /><input type="hidden" name="pilgrimId" value={p.pilgrim_id} /><input type="hidden" name="roomId" value="" /><input type="hidden" name="city" value={hotel?.city ?? 'makkah'} />
                   <button type="submit" className="rx" aria-label={`إخراج ${p.name_ar} من الغرفة`}>إخراج</button>
                 </form>
               )}
