@@ -15,6 +15,8 @@ export function AdminTitleBar() {
   const [title, setTitle] = useState('')
   const [back, setBack] = useState<{ href: string; label: string } | null>(null)
   const [scrolled, setScrolled] = useState(false)
+  // A page that names itself differently from its big heading (the dashboard) shows that name at all times.
+  const [named, setNamed] = useState(false)
 
   useEffect(() => {
     let watcher: IntersectionObserver | null = null
@@ -22,7 +24,9 @@ export function AdminTitleBar() {
     const read = () => {
       const heading = document.querySelector<HTMLElement>('.adm-main h1')
       const link = document.querySelector<HTMLAnchorElement>('.adm-main a.adm-back')
-      setTitle(document.querySelector<HTMLElement>('.adm-main[data-title]')?.dataset.title ?? heading?.textContent ?? '')
+      const own = document.querySelector<HTMLElement>('.adm-main[data-title]')?.dataset.title
+      setNamed(!!own)
+      setTitle(own ?? heading?.textContent ?? '')
       setBack(link ? { href: link.getAttribute('href') ?? '/admin', label: (link.textContent ?? '').replace('→', '').trim() } : null)
       watcher?.disconnect()
       if (heading) {
@@ -59,7 +63,7 @@ export function AdminTitleBar() {
   }, [])
 
   return (
-    <div className={`adm-bar nav${scrolled ? ' on' : ''}`}>
+    <div className={`adm-bar nav${scrolled ? ' on' : ''}${named ? ' named' : ''}`}>
       {back ? (
         <Link href={back.href} className="adm-bar-back">
           <svg viewBox="0 0 12 20" width="11" height="19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 2l8 8-8 8" /></svg>

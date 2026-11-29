@@ -130,7 +130,7 @@ async function Trip({ sort, tripId, buses, canEdit, seats, q, status, link, trip
       </ul>
       {rows.length > 0 && (
         <div className="pipe-bulk">
-          <SelectAll name="bookingId" label="الكل" />
+          <SelectAll name="bookingId" label="تحديد الكل" />
           <button className="back" type="submit" name="do" value="remind">تذكير</button>
           <button className="back" type="submit" name="do" value="cards">بطاقات</button>
           {canEdit && buses > 0 && (

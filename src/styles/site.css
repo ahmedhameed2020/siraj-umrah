@@ -994,7 +994,8 @@ details.task[open] > ul { animation: fade-in .2s ease both; }
 @media print { .adm-side, .adm-scrim { display: none !important; } .adm.with-side { padding-inline-start: 0; } }
 
 /* Always name the screen in the phone's top bar */
-.adm-bar .adm-bar-title { opacity: 1; font-size: 15px; color: var(--text-soft); }
+.adm-bar .adm-bar-title { font-size: 15px; color: var(--text-soft); }
+.adm-bar.named .adm-bar-title { opacity: 1; }
 .adm-bar.on .adm-bar-title { color: var(--maroon); }
 
 /* Bookings: two-line rows on a phone, a table with sortable headings on a wide screen */
@@ -1047,3 +1048,11 @@ details.task[open] > ul { animation: fade-in .2s ease both; }
 }
 .dash-main > .task-group { order: 5; }
 .blist .bhead a { display: inline !important; background: none !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; font: inherit; }
+
+/* Bulk actions appear only once something is ticked; until then a small «تحديد الكل» chip waits at the bottom */
+.pipe-bulk { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.pipe-bulk .bulk-bus select { max-width: 96px; }
+form:not(:has(input[type="checkbox"][name]:checked)) .pipe-bulk { width: max-content; margin-inline-start: auto; padding: 4px 6px; background: rgba(255, 255, 255, .9); }
+form:not(:has(input[type="checkbox"][name]:checked)) .pipe-bulk > :not(.pick-all) { display: none; }
+form:not(:has(input[type="checkbox"][name]:checked)) .pick-all { margin: 0; padding: 4px 8px; font-size: 13px; color: var(--muted); }
+.pick-all { white-space: nowrap; }
