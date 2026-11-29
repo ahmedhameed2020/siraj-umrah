@@ -378,3 +378,5 @@ body:has(.adm) { background: var(--surface); }
 .adm-upload { position: relative; cursor: pointer; }
 .adm-upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .adm-upload:focus-within { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }
+.back.wide { display: block; text-align: center; text-decoration: none; }
+.adm-edit { float: left; font-size: 15px; padding: 0; }

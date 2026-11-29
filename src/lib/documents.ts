@@ -51,9 +51,21 @@ export async function saveDocument(
   }
   if (booking.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', input.bookingId)
 
-  const pilgrim = await db.first<{ name_ar: string }>('SELECT name_ar FROM pilgrims WHERE id = ? AND booking_id = ?', input.pilgrimId, input.bookingId)
+  return savePilgrimDocument(db, bucket, input)
+}
+
+/**
+ * Stores a document for a pilgrim on a booking the caller is already known to own
+ * (a signed-in pilgrim session, or an access code checked by saveDocument).
+ */
+export async function savePilgrimDocument(
+  db: Db, bucket: BucketLike, input: { bookingId: string; pilgrimId: string; kind: DocumentKind; bytes: Uint8Array },
+): Promise<SaveResult> {
+  if (!KINDS.includes(input.kind)) return { ok: false, error: 'invalid' }
+  const pilgrim = await db.first<{ name_ar: string; trip_id: string }>(
+    'SELECT p.name_ar, b.trip_id FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ? AND p.booking_id = ?', input.pilgrimId, input.bookingId)
   if (!pilgrim) return { ok: false, error: 'not_found' }
-  const stored = await store(db, bucket, { tripId: booking.trip_id, bookingId: input.bookingId, pilgrimId: input.pilgrimId, kind: input.kind, bytes: input.bytes })
+  const stored = await store(db, bucket, { tripId: pilgrim.trip_id, bookingId: input.bookingId, pilgrimId: input.pilgrimId, kind: input.kind, bytes: input.bytes })
   if (stored.ok) await db.batch([notifyStatement('document.uploaded', input.bookingId, `${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}`)])
   return stored
 }

@@ -11,7 +11,7 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
@@ -63,6 +63,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         {booking.hold_until && paid === 0 && <div><small>مهلة الدفع تنتهي</small><b><span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></b></div>}
       </div>
       {wa && <p><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
+      {staff.role !== 'supervisor' && (
+        <form method="post" action="/admin/do/code">
+          <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="phone" value={booking.lead_phone ?? ''} />
+          <button className="adm-link" type="submit">المعتمر نسي رمز الدخول؟ أنشئ رمزًا جديدًا</button>
+        </form>
+      )}
 
       {booking.lead_phone && (
         <section className="adm-person">
@@ -78,7 +84,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
       {pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
-          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small></h2>
+          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
           <dl>
             <div><dt>بالإنجليزية</dt><dd dir="ltr">{p.name_en}</dd></div>
             <div><dt>الجنسية</dt><dd>{p.nationality} · {p.gender === 'male' ? 'ذكر' : 'أنثى'} · {p.resident ? 'مقيم' : <mark>زائر بدون إقامة</mark>}</dd></div>

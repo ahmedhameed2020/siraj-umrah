@@ -20,11 +20,19 @@ const ERRORS: Record<string, string> = {
   not_found: 'الحجز غير موجود.',
   invalid: 'تعذّر رفع الملف.',
 }
-export function DocumentUploads({ bookingId, accessCode, pilgrims }: { bookingId: string; accessCode: string; pilgrims: Person[] }) {
+export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, notes = {} }: {
+  bookingId: string; accessCode?: string; pilgrims: Person[]
+  /** What the server already has, keyed `pilgrimId.kind`; overrides what this tab remembers. */
+  initial?: Record<string, 'done'>
+  /** Staff remarks on documents that must be re-taken, keyed the same way. */
+  notes?: Record<string, string>
+}) {
   const storeKey = `siraj.docs.${bookingId}`
   const [states, setStates] = useState<Record<string, State>>({})
   useEffect(() => {
+    if (initial) return setStates(initial)
     try { setStates(JSON.parse(sessionStorage.getItem(storeKey) ?? '{}')) } catch { /* nothing remembered */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeKey])
   const set = (key: string, state: State) => setStates((all) => {
     const next = { ...all, [key]: state }
@@ -39,7 +47,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims }: { bookingId
     let blob: Blob
     try { blob = await prepare(file) } catch { return set(key, 'تعذّر قراءة هذه الصورة. صوّر المستند بكاميرا الجوال مباشرة.') }
     const form = new FormData()
-    form.set('bookingId', bookingId); form.set('accessCode', accessCode); form.set('pilgrimId', pilgrimId); form.set('kind', kind); form.set('file', blob, 'document')
+    form.set('bookingId', bookingId); if (accessCode) form.set('accessCode', accessCode); form.set('pilgrimId', pilgrimId); form.set('kind', kind); form.set('file', blob, 'document')
     try {
       const response = await fetch('/api/documents', { method: 'POST', body: form })
       const result = (await response.json()) as { ok: boolean; error?: string }
@@ -56,7 +64,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims }: { bookingId
         <strong>ارفع المستندات</strong>
         <span>{doneCount === all.length ? 'اكتملت المستندات ✓' : `${doneCount} من ${all.length}`}</span>
       </div>
-      <p className="reg-hint">صوّرها بكاميرا الجوال الآن، أو أرسلها لاحقًا على واتساب. لا يراها إلا موظفو الحملة.</p>
+      <p className="reg-hint">صوّرها بكاميرا الجوال الآن، أو ارجع لاحقًا من «متابعة حجزي». لا يراها إلا موظفو الحملة.</p>
       {pilgrims.map((p) => (
         <div key={p.id} className="docs-person">
           {pilgrims.length > 1 && <div className="docs-name">{p.name_ar}</div>}
@@ -72,6 +80,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims }: { bookingId
                     onChange={(e) => { void send(p.id, kind, e.target.files?.[0]); e.target.value = '' }} />
                 </label>
                 {failed && <span className="field-error" role="alert">{state}</span>}
+                {state !== 'done' && state !== 'busy' && !failed && notes[`${p.id}.${kind}`] && <span className="field-error">ملاحظة المكتب: {notes[`${p.id}.${kind}`]}. أعد التصوير.</span>}
               </div>
             )
           })}

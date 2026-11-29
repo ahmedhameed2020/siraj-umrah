@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/env'
 import { createBooking, type RegistrationInput } from '@/lib/registration'
+import { startPilgrimSession } from '@/lib/session'
 
 const MAX_BODY_BYTES = 64_000
 const STATUS = { invalid: 422, trip_closed: 409, trip_full: 409, duplicate_passport: 409 } as const
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ ok: false, error: 'invalid', fields: {} }, { status: 400 })
   }
-  const result = await createBooking(await getDb(), input, new Date())
+  const db = await getDb()
+  const result = await createBooking(db, input, new Date())
+  if (result.ok) await startPilgrimSession(db, result.bookingId)
   return Response.json(result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }

@@ -454,6 +454,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
       )}
       {done.pilgrims?.length ? <DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /> : null}
       <a className="btn wide" href={wa}>أرسل رقم الحجز على واتساب</a>
+      <Link className="back wide" href="/portal">متابعة حجزي</Link>
       <p className="reg-hint center">صوّر هذه الشاشة الآن لتحتفظ برقم الحجز ورمز الدخول.</p>
       <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>
     </main>

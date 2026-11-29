@@ -1,5 +1,7 @@
+import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
-import type { RoomType, Service } from './rules'
+import { passportOk, type RoomType, type Service } from './rules'
+import { cleanPerson, personErrors, type PersonInput } from './validation'
 import { SEAT_HOLDING } from './trips'
 
 export type BookingStatus = 'pending' | 'review' | 'paid' | 'expired' | 'cancelled'
@@ -214,4 +216,55 @@ export function toCsv(rows: Record<string, string | number>[]): string {
   }
   const header = Object.keys(rows[0])
   return '﻿' + [header.map(cell).join(','), ...rows.map((r) => header.map((h) => cell(r[h] ?? '')).join(','))].join('\r\n')
+}
+
+const EDITABLE = ['name_ar', 'name_en', 'nationality', 'gender', 'birth_date', 'qid', 'passport_no', 'passport_expiry', 'phone', 'has_whatsapp',
+  'emergency_name', 'emergency_phone', 'needs_assistance', 'relation', 'resident'] as const
+
+/**
+ * Staff correct a pilgrim's details. The same checks as registration apply. Prices are not recalculated:
+ * if a corrected birth date changes what the person should pay, staff adjust the booking amount.
+ */
+export async function updatePilgrim(
+  db: Db, pilgrimId: string, input: PersonInput, staffId: string, today: string,
+): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'duplicate_passport' } | { ok: false; error: 'invalid'; fields: Record<string, string> }> {
+  const current = await db.first<PilgrimRow & { booking_id: string; trip_id: string; depart_date: string }>(
+    `SELECT p.*, b.trip_id, t.depart_date FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN trips t ON t.id = b.trip_id WHERE p.id = ?`, pilgrimId)
+  if (!current) return { ok: false, error: 'not_found' }
+  const person = cleanPerson(input)
+  const fields = personErrors(person, !!current.is_lead, today)
+  if (Object.keys(fields).length) return { ok: false, error: 'invalid', fields }
+  const clash = await db.first(
+    `SELECT 1 AS one FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
+     WHERE b.trip_id = ? AND b.status NOT IN ('expired', 'cancelled') AND p.passport_no = ? AND p.id != ?`, current.trip_id, person.passport_no, pilgrimId)
+  if (clash) return { ok: false, error: 'duplicate_passport' }
+
+  const resident = !(person.resident === false || !person.qid)
+  const next: Record<(typeof EDITABLE)[number], string | number | null> = {
+    name_ar: person.name_ar, name_en: person.name_en, nationality: person.nationality, gender: person.gender, birth_date: person.birth_date,
+    qid: resident ? person.qid ?? null : null, passport_no: person.passport_no, passport_expiry: person.passport_expiry, phone: person.phone ?? null,
+    has_whatsapp: person.has_whatsapp === false ? 0 : 1, emergency_name: person.emergency_name ?? null, emergency_phone: person.emergency_phone ?? null,
+    needs_assistance: person.needs_assistance ? 1 : 0, relation: current.is_lead ? null : person.relation ?? null, resident: resident ? 1 : 0,
+  }
+  const changed = EDITABLE.filter((key) => (current[key] ?? null) !== next[key])
+  if (!changed.length) return { ok: true }
+  await db.batch([
+    {
+      sql: `UPDATE pilgrims SET ${EDITABLE.map((k) => `${k} = ?`).join(', ')}, passport_warning = ? WHERE id = ?`,
+      params: [...EDITABLE.map((k) => next[k]), passportOk(person.passport_expiry, current.depart_date) ? 0 : 1, pilgrimId],
+    },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'pilgrim.updated', 'pilgrim', ?, ?)`,
+      params: [crypto.randomUUID(), staffId, pilgrimId, JSON.stringify({ changed })] },
+  ])
+  return { ok: true }
+}
+
+/** A pilgrim lost the access code: make a new one. It is returned once for staff to pass on, and never stored in the log. */
+export async function resetAccessCode(db: Db, bookingId: string, staffId: string): Promise<{ ok: true; accessCode: string } | { ok: false; error: 'not_found' }> {
+  const accessCode = newAccessCode()
+  const { hash, salt } = await hashSecret(accessCode)
+  const { changes } = await db.run('UPDATE bookings SET code_hash = ?, code_salt = ?, failed_logins = 0, locked_until = NULL WHERE id = ?', hash, salt, bookingId)
+  if (changes !== 1) return { ok: false, error: 'not_found' }
+  await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.code_reset', 'booking', ?, NULL)`, crypto.randomUUID(), staffId, bookingId)
+  return { ok: true, accessCode }
 }

@@ -1,4 +1,5 @@
-import { MAX_DOCUMENT_BYTES, saveDocument, type DocumentKind } from '@/lib/documents'
+import { MAX_DOCUMENT_BYTES, saveDocument, savePilgrimDocument, type DocumentKind } from '@/lib/documents'
+import { getPilgrimBooking } from '@/lib/session'
 import { getDb, getEnv } from '@/lib/env'
 
 const STATUS = { not_found: 404, wrong_code: 403, locked: 429, bad_file: 415, too_large: 413, invalid: 400 } as const
@@ -13,9 +14,11 @@ export async function POST(request: Request) {
   if (file.size > MAX_DOCUMENT_BYTES) return Response.json({ ok: false, error: 'too_large' }, { status: 413 })
 
   const text = (name: string) => String(form.get(name) ?? '')
-  const result = await saveDocument(await getDb(), (await getEnv()).DOCS, {
-    bookingId: text('bookingId'), accessCode: text('accessCode'), pilgrimId: text('pilgrimId'),
-    kind: text('kind') as DocumentKind, bytes: new Uint8Array(await file.arrayBuffer()),
-  }, new Date())
+  const db = await getDb()
+  const bucket = (await getEnv()).DOCS
+  const upload = { bookingId: text('bookingId'), pilgrimId: text('pilgrimId'), kind: text('kind') as DocumentKind, bytes: new Uint8Array(await file.arrayBuffer()) }
+  // A device already signed in to this booking needs no code; otherwise the access code proves ownership.
+  const signedIn = !text('accessCode') && (await getPilgrimBooking(db)) === upload.bookingId
+  const result = signedIn ? await savePilgrimDocument(db, bucket, upload) : await saveDocument(db, bucket, { ...upload, accessCode: text('accessCode') }, new Date())
   return Response.json(result.ok ? { ok: true } : result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }

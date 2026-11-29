@@ -17,7 +17,7 @@ export function TabBar() {
   return (
     <nav className="tabbar" aria-label="التنقل">
       {TABS.map((t) => {
-        const active = t.href === '/' ? path === '/' : path.startsWith(t.href)
+        const active = t.href === '/' ? path === '/' : path.startsWith(t.href) || (t.href === '/login' && path.startsWith('/portal'))
         return (
           <Link key={t.href} href={t.href} className={active ? 'on' : undefined} aria-current={active ? 'page' : undefined}>
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.icon} /></svg>
