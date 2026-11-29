@@ -40,8 +40,9 @@ export default async function HomePage() {
 
   const [prices, taken] = await Promise.all([getPriceTable(db, trip.id), seatsTaken(db, trip.id)])
   const cheapest = prices.rooms[0] ?? trip
-  const from = prices.rooms.length > 1 ? 'يبدأ من ' : ''
-  const varies = prices.rooms.length > 1 || prices.childBands.length > 0
+  const roomsDiffer = new Set(prices.rooms.map((r) => `${r.price_no_visa}/${r.price_with_visa}`)).size > 1
+  const from = roomsDiffer ? 'يبدأ من ' : ''
+  const varies = roomsDiffer || prices.childBands.length > 0
   const full = taken >= capacity(trip)
   const days = tripDays(trip.depart_date, trip.return_date)
   const Register = ({ className, children, service }: { className: string; children: string; service?: string }) =>

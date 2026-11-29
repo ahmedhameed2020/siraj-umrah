@@ -208,7 +208,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
           {full && <p className="reg-warn" role="status">اكتملت مقاعد هذه الرحلة. يمكنك طلب «تأشيرة فقط»، أو الاتصال بنا.</p>}
           {(['trip', 'trip_visa', 'visa_only'] as Service[]).map((s) => {
             const cheapest = prices.rooms[0]
-            const price = s === 'visa_only' ? 'أرخص وأسرع' : cheapest ? `${prices.rooms.length > 1 ? 'من ' : ''}${money(s === 'trip' ? cheapest.price_no_visa : cheapest.price_with_visa)} ريال` : ''
+            const price = s === 'visa_only' ? 'أرخص وأسرع' : cheapest ? `${new Set(prices.rooms.map((r) => r.price_no_visa)).size > 1 ? 'من ' : ''}${money(s === 'trip' ? cheapest.price_no_visa : cheapest.price_with_visa)} ريال` : ''
             const note = s === 'trip' ? 'للمواطنين ومن لديه تأشيرة سارية' : s === 'trip_visa' ? 'للمقيمين، والحملة تتولى استخراج التأشيرة' : 'لمن يسافر بسيارته أو بترتيبه الخاص'
             const off = full && s !== 'visa_only'
             return (
