@@ -1,5 +1,6 @@
 import { cancelBooking, markPaid, recordPayment, setBookingAmount, setBookingRoom, setTripHoldHours, type ActionResult } from '@/lib/admin'
 import { reviewDocument } from '@/lib/documents'
+import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
 import type { RoomType } from '@/lib/rules'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
@@ -67,6 +68,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       : null
     if (!result) return new Response('Not found', { status: 404 })
     return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
+  }
+  if (action === 'message-save' || action === 'message-reset') {
+    if (staff.role !== 'admin') return to('/admin')
+    const key = text('key') as MessageKey
+    const result = action === 'message-save' ? await saveTemplate(db, key, text('body'), staff.id) : await resetTemplate(db, key)
+    return to(result.ok ? `/admin/messages?done=${action === 'message-save' ? 'saved' : 'reset'}` : '/admin/messages?error=invalid')
   }
   if (action === 'trip-hold') {
     if (staff.role !== 'admin') return to('/admin')

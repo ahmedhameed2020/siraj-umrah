@@ -366,3 +366,12 @@ body:has(.adm) { background: var(--surface); }
 .adm-doc-actions form { display: flex; gap: 6px; align-items: center; }
 .adm-doc-actions input[type="text"] { font: inherit; font-size: 14px; padding: 6px 10px; border: 1.5px solid var(--border-strong); border-radius: 8px; width: 9.5em; min-height: 40px; }
 .adm-link.danger { color: #B3261E; }
+.badge { display: inline-block; min-width: 22px; text-align: center; background: var(--maroon); color: #fff; border-radius: 999px; font-size: 13px; font-weight: 600; padding: 0 6px; margin-inline-start: 6px; line-height: 22px; }
+.adm-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-notes a { text-decoration: none; color: var(--text); display: block; }
+.adm-list a.fresh { border-color: var(--green); }
+.adm-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.adm-tokens code { background: var(--surface); border-radius: 6px; padding: 2px 8px; font-family: inherit; font-size: 15px; direction: rtl; }
+.adm-form textarea { font: inherit; font-size: 16px; line-height: 1.8; padding: 12px 14px; border: 1.5px solid var(--border-strong); border-radius: 10px; width: 100%; resize: vertical; }
+.adm-form h2 small { font-size: 13px; }
+.adm a.chip { text-decoration: none; display: inline-flex; align-items: center; color: var(--text); }

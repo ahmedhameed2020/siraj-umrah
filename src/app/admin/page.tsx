@@ -3,6 +3,7 @@ import { listBookings, serviceLabel, statusLabel, tripStats, type BookingStatus 
 import { getDb } from '@/lib/env'
 import { dateRange, money } from '@/lib/format'
 import { capacity } from '@/lib/rules'
+import { unreadNotifications } from '@/lib/notifications'
 import { requireStaff } from '@/lib/session'
 import { getOpenTrip } from '@/lib/trips'
 
@@ -14,7 +15,7 @@ const FILTERS: { key: BookingStatus | ''; label: string }[] = [
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
-  const trip = await getOpenTrip(db)
+  const [trip, unread] = await Promise.all([getOpenTrip(db), unreadNotifications(db, staff.id)])
   const params = await searchParams
   const status = FILTERS.find((f) => f.key && f.key === params.status)?.key as BookingStatus | undefined
   const q = (params.q ?? '').trim()
@@ -28,6 +29,8 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <p>{trip ? `${trip.name} · ${dateRange(trip.depart_date, trip.return_date)}` : 'لا توجد رحلة مفتوحة'}</p>
         </div>
         <nav className="adm-nav">
+          <Link className="adm-link" href="/admin/notifications">الإشعارات{unread > 0 && <span className="badge">{unread}</span>}</Link>
+          {staff.role === 'admin' && <Link className="adm-link" href="/admin/messages">الرسائل</Link>}
           {staff.role === 'admin' && <Link className="adm-link" href="/admin/staff">الموظفون</Link>}
           <Link className="adm-link" href="/admin/password">كلمة المرور</Link>
           <form method="post" action="/admin/do/logout"><button className="adm-link" type="submit">خروج ({staff.name})</button></form>

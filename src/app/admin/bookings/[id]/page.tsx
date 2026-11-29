@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation'
 import { getBookingDetail, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
 import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
 import { getDb } from '@/lib/env'
-import { money } from '@/lib/format'
+import { dayLabel, money } from '@/lib/format'
+import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
 import { ageOn } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
-import { getPriceTable, getTrip } from '@/lib/trips'
+import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 const DONE: Record<string, string> = { payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
@@ -32,6 +33,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const open = booking.status === 'pending' || booking.status === 'review'
   const canEdit = open && staff.role !== 'supervisor'
   const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
+  const [templates, settings] = await Promise.all([getTemplates(db), getSettings(db)])
+  const values: Record<string, string> = {
+    'الاسم': booking.lead_name, 'رقم_الحجز': booking.number, 'الرحلة': trip?.name ?? '', 'تاريخ_السفر': trip ? dayLabel(trip.depart_date) : '',
+    'المبلغ': booking.amount != null ? money(booking.amount) : '—', 'المدفوع': money(paid), 'المتبقي': remaining != null ? money(remaining) : '—',
+    'مكان_التجمع': settings.meeting_point ?? '', 'رقم_المكتب': settings.phone ?? '',
+  }
 
   return (
     <main className="adm-main">
@@ -55,6 +62,18 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         {booking.hold_until && paid === 0 && <div><small>مهلة الدفع تنتهي</small><b><span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></b></div>}
       </div>
       {wa && <p><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
+
+      {booking.lead_phone && (
+        <section className="adm-person">
+          <h2>رسائل واتساب جاهزة</h2>
+          <div className="chips">
+            {templates.map((t) => (
+              <a key={t.key} className="chip" href={whatsappLink(booking.lead_phone!, renderTemplate(t.body, values))} target="_blank" rel="noreferrer">{t.name}</a>
+            ))}
+          </div>
+          <p className="reg-hint">يفتح واتساب والرسالة مكتوبة باسم المعتمر وبيانات حجزه. راجعها ثم اضغط إرسال.</p>
+        </section>
+      )}
 
       {pilgrims.map((p) => (
         <section key={p.id} className="adm-person">

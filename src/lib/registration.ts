@@ -1,4 +1,5 @@
 import { hashSecret, newAccessCode } from './auth'
+import { notifyStatement } from './notifications'
 import type { Db, SqlStatement } from './db'
 import { ageOn, bookingNumber, capacity, holdUntil, passportOk, quote } from './rules'
 import { cleanPerson, registrationErrors, type PersonInput, type RegistrationInput } from './validation'
@@ -75,7 +76,9 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
       bookingId,
     ],
   }))
-  await db.batch([insertBooking, ...insertPeople])
+  const what = input.service === 'visa_only' ? 'تأشيرة فقط' : input.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'
+  const announce = notifyStatement('booking.created', bookingId, `حجز جديد: ${people[0].name_ar} · ${people.length > 1 ? `${people.length} أفراد` : 'فرد'} · ${what}`)
+  await db.batch([insertBooking, ...insertPeople, announce])
 
   const created = await db.first<{ number: string }>('SELECT number FROM bookings WHERE id = ?', bookingId)
   if (created) {

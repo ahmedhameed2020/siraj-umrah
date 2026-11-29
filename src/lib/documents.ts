@@ -1,6 +1,7 @@
 import { LOCK_MINUTES, MAX_FAILED_LOGINS, verifySecret } from './auth'
 import type { Db } from './db'
 import type { BucketLike } from './env'
+import { notifyStatement } from './notifications'
 
 export type DocumentKind = 'passport' | 'residence' | 'photo'
 export type DocumentStatus = 'uploaded' | 'accepted' | 'unclear'
@@ -50,7 +51,8 @@ export async function saveDocument(
   }
   if (booking.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', input.bookingId)
 
-  if (!(await db.first('SELECT 1 AS one FROM pilgrims WHERE id = ? AND booking_id = ?', input.pilgrimId, input.bookingId))) return { ok: false, error: 'not_found' }
+  const pilgrim = await db.first<{ name_ar: string }>('SELECT name_ar FROM pilgrims WHERE id = ? AND booking_id = ?', input.pilgrimId, input.bookingId)
+  if (!pilgrim) return { ok: false, error: 'not_found' }
   if (input.bytes.byteLength > MAX_DOCUMENT_BYTES) return { ok: false, error: 'too_large' }
   const type = input.bytes.byteLength ? sniffType(input.bytes) : null
   if (!type) return { ok: false, error: 'bad_file' }
@@ -67,6 +69,7 @@ export async function saveDocument(
     id, input.pilgrimId, input.kind, key,
   )
   if (previous && previous.r2_key !== key) await bucket.delete(previous.r2_key)
+  await db.batch([notifyStatement('document.uploaded', input.bookingId, `${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}`)])
   const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   return { ok: true, id: saved!.id }
 }
