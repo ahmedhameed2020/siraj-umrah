@@ -88,9 +88,8 @@ export function personErrors(p: PersonInput, isLead: boolean, today: string): Re
   if (isLead) {
     if (!p.phone) errors.phone = REQUIRED
     else if (!phoneOk(p.phone)) errors.phone = 'رقم الجوال غير مكتمل'
-    need('emergency_name')
-    if (!p.emergency_phone) errors.emergency_phone = REQUIRED
-    else if (!phoneOk(p.emergency_phone)) errors.emergency_phone = 'رقم الجوال غير مكتمل'
+    // The emergency contact is optional; a number, when given, must be usable.
+    if (p.emergency_phone && !phoneOk(p.emergency_phone)) errors.emergency_phone = 'رقم الجوال غير مكتمل'
   } else need('relation')
   return errors
 }

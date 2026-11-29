@@ -403,7 +403,7 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
             <FieldError text={err('phone')} />
           </label>
           <label className="check"><input type="checkbox" checked={person.has_whatsapp} onChange={(e) => onChange({ has_whatsapp: e.target.checked })} /><span>هذا الرقم عليه واتساب</span></label>
-          <div className="reg-label">شخص نتصل به عند الطوارئ</div>
+          <div className="reg-label">شخص نتصل به عند الطوارئ <small>اختياري</small></div>
           <label className="f">اسمه وصلة القرابة
             <input type="text" autoComplete="off" placeholder="مثال: أحمد (أخي)" {...field('emergency_name')} />
             <FieldError text={err('emergency_name')} />

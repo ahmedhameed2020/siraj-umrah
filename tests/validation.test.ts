@@ -32,6 +32,10 @@ describe('personErrors', () => {
     expect(errors({ resident: false, qid: '', phone: '+20 100 123 4567' })).toEqual({})
     expect(cleanPerson(person({ phone: '+20 100 123 4567' })).phone).toBe('+201001234567')
   })
+  test('the emergency contact may be left empty, but a number given must be complete', () => {
+    expect(errors({ emergency_name: '', emergency_phone: '' })).toEqual({})
+    expect(errors({ emergency_phone: '555' })).toHaveProperty('emergency_phone')
+  })
   test('a phone number that is too short is refused', () => {
     expect(errors({ phone: '5550' })).toHaveProperty('phone')
   })

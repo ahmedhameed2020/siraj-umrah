@@ -96,10 +96,10 @@ describe('createBooking', () => {
     expect(row).toEqual({ passport_no: 'A123456', phone: '+97455500147' })
   })
 
-  test('a lead without an emergency phone is invalid, naming the field', async () => {
-    const result = await createBooking(db, registration({ lead: person({ emergency_phone: '' }) }), NOW)
-    expect(result).toMatchObject({ ok: false, error: 'invalid' })
-    if (!result.ok && result.error === 'invalid') expect(result.fields).toHaveProperty('emergency_phone')
+  test('the emergency contact is optional', async () => {
+    const result = await createBooking(db, registration({ lead: person({ emergency_name: '', emergency_phone: '' }) }), NOW)
+    expect(result).toMatchObject({ ok: true })
+    expect(await db.first('SELECT emergency_name, emergency_phone FROM pilgrims')).toEqual({ emergency_name: null, emergency_phone: null })
   })
 
   test('terms must be accepted', async () => {
