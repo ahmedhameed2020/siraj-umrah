@@ -1,14 +1,19 @@
 import { getDb } from '@/lib/env'
+import { REGISTER_LIMITS, checkFormToken, rateLimit } from '@/lib/guard'
 import { createBooking, type RegistrationInput } from '@/lib/registration'
-import { startPilgrimSession } from '@/lib/session'
+import { getStaff, signingKey, startPilgrimSession } from '@/lib/session'
 
 const MAX_BODY_BYTES = 64_000
 const STATUS = { invalid: 422, trip_closed: 409, trip_full: 409, duplicate_passport: 409 } as const
+/** Sent instead of a booking when the request does not look like a person using the form. */
+export type Blocked = { ok: false; error: 'blocked'; reason: 'rate' | 'reload' | 'retry'; retryMinutes?: number }
+const blocked = (status: number, body: Omit<Blocked, 'ok' | 'error'>) =>
+  Response.json({ ok: false, error: 'blocked', ...body } satisfies Blocked, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export async function POST(request: Request) {
   const text = await request.text()
   if (text.length > MAX_BODY_BYTES) return Response.json({ ok: false, error: 'invalid', fields: {} }, { status: 413 })
-  let input: RegistrationInput
+  let input: RegistrationInput & { guard?: string; website?: string }
   try {
     input = JSON.parse(text)
     if (!input || typeof input !== 'object' || !input.lead || typeof input.lead !== 'object') throw new Error('shape')
@@ -17,7 +22,24 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: 'invalid', fields: {} }, { status: 400 })
   }
   const db = await getDb()
-  const result = await createBooking(db, input, new Date())
-  if (result.ok) await startPilgrimSession(db, result.bookingId)
+  const now = new Date()
+  // Staff entering walk-in pilgrims from the office are not limited.
+  const staff = await getStaff(db)
+  const key = await signingKey(db)
+  const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
+  if (!staff) {
+    // A field people never see: only a script fills it in.
+    if (input.website) return blocked(400, { reason: 'reload' })
+    const token = await checkFormToken(input.guard, key, now)
+    if (token === 'too_fast') return blocked(429, { reason: 'retry' })
+    if (token !== 'ok') return blocked(400, { reason: 'reload' })
+    const allowed = await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS, false)
+    if (!allowed.ok) return blocked(429, { reason: 'rate', retryMinutes: allowed.retryMinutes })
+  }
+  const result = await createBooking(db, input, now)
+  if (result.ok) {
+    if (!staff) await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)
+    await startPilgrimSession(db, result.bookingId)
+  }
   return Response.json(result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }

@@ -4,6 +4,8 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { capacity, type Service } from '@/lib/rules'
+import { issueFormToken } from '@/lib/guard'
+import { signingKey } from '@/lib/session'
 import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken } from '@/lib/trips'
 
 export const metadata = { title: 'التسجيل' }
@@ -20,6 +22,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     return <ComingSoon title="التسجيل مغلق الآن" text="لا توجد رحلة مفتوحة للتسجيل في هذه اللحظة. اتصل بنا أو راسلنا على واتساب." />
   }
   const [prices, settings, taken] = await Promise.all([getPriceTable(db, trip.id), getSettings(db), seatsTaken(db, trip.id)])
+  const guard = await issueFormToken(await signingKey(db), new Date())
   const wanted = SERVICES.find((s) => s === params.service)
   return (
     <>
@@ -31,6 +34,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         seatsLeft={Math.max(0, capacity(trip) - taken)}
         today={today}
         initialService={wanted}
+        guard={guard}
         pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '' }}
       />
     </>

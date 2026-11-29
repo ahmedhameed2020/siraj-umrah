@@ -26,6 +26,8 @@ interface Props {
   seatsLeft: number
   today: string
   initialService?: Service
+  /** Proof of when this page was opened, sent back with the booking. */
+  guard: string
   pay: { phone: string; cr: string; companyEn: string }
 }
 type Errors = Record<string, string>
@@ -67,7 +69,7 @@ function load<T>(key: string, session = false): T | null {
   try { return JSON.parse((session ? sessionStorage : localStorage).getItem(key) ?? 'null') } catch { return null }
 }
 
-export function RegisterForm({ trip, prices, seatsLeft, today, initialService, pay }: Props) {
+export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay }: Props) {
   const full = seatsLeft <= 0
   const fresh = (): Draft => ({
     service: full ? 'visa_only' : initialService ?? '',
@@ -79,7 +81,8 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
   const [editing, setEditing] = useState<number | null>(null)
   const [resumed, setResumed] = useState(false)
   const [sending, setSending] = useState(false)
-  const [problem, setProblem] = useState<{ text: string; login?: boolean } | null>(null)
+  const [problem, setProblem] = useState<{ text: string; login?: boolean; reload?: boolean } | null>(null)
+  const trap = useRef<HTMLInputElement>(null)
   const [done, setDone] = useState<Done | null>(null)
   const ready = useRef(false)
   const top = useRef<HTMLDivElement>(null)
@@ -169,9 +172,14 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
       payMethod: draft.payMethod as 'fawran' | 'cash', lead: toInput(draft.lead), companions: draft.companions.map(toInput), acceptedTerms: true,
     }
     try {
-      const response = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      const result = (await response.json()) as RegistrationResult
-      if (result.ok) {
+      const response = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, guard, website: trap.current?.value ?? '' }) })
+      const result = (await response.json()) as RegistrationResult | { ok: false; error: 'blocked'; reason: 'rate' | 'reload' | 'retry'; retryMinutes?: number }
+      if (!result.ok && result.error === 'blocked') {
+        setProblem(
+          result.reason === 'rate' ? { text: `سُجّلت عدة حجوزات من هذا الجهاز خلال وقت قصير. حاول بعد ${result.retryMinutes && result.retryMinutes > 90 ? 'عدة ساعات' : `${result.retryMinutes ?? 60} دقيقة`}، أو اتصل بنا لنسجّل لك.` }
+          : result.reason === 'retry' ? { text: 'لحظة من فضلك، ثم اضغط «تأكيد الحجز» مرة أخرى.' }
+          : { text: 'مرّ وقت طويل على فتح الصفحة. حدّثها ثم أكّد الحجز؛ بياناتك محفوظة.', reload: true })
+      } else if (result.ok) {
         const finished = { ...result, service: body.service, holdHours: trip.holdHours }
         store(DONE_KEY, finished, true); store(DRAFT_KEY, null)
         setDone(finished); window.scrollTo({ top: 0 })
@@ -288,7 +296,8 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
             <span>قرأت <Link href="/terms" target="_blank">شروط الحملة وسياسة الإلغاء</Link> وأوافق عليها.</span>
           </label>
           <FieldError text={errors.acceptedTerms} />
-          {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">متابعة حجزي</Link>}</p>}
+          {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">متابعة حجزي</Link>}{problem.reload && <button type="button" className="linkish" onClick={() => location.reload()}>تحديث الصفحة</button>}</p>}
+          <div className="hp" aria-hidden="true"><label>Website<input ref={trap} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label></div>
         </div>
       )}
 

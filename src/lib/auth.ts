@@ -53,7 +53,7 @@ export async function hashSecret(secret: string, salt?: string): Promise<{ hash:
   return { hash: await pbkdf2(secret, saltBytes), salt: toBase64Url(saltBytes) }
 }
 
-function sameText(a: string, b: string): boolean {
+export function sameText(a: string, b: string): boolean {
   if (a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
@@ -65,7 +65,7 @@ export async function verifySecret(secret: string, hash: string, salt: string): 
   return sameText(candidate.hash, hash)
 }
 
-async function hmac(text: string, key: string): Promise<string> {
+export async function hmac(text: string, key: string): Promise<string> {
   const cryptoKey = await crypto.subtle.importKey(
     'raw', encoder.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
   )

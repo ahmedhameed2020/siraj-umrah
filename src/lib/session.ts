@@ -8,6 +8,11 @@ import { sessionKey, type StaffMember } from './staff'
 const STAFF_COOKIE = 'siraj_staff'
 const PILGRIM_COOKIE = 'siraj_booking'
 
+/** The server's signing key, for sessions and form tokens. */
+export async function signingKey(db: Db): Promise<string> {
+  return key(db)
+}
+
 async function key(db: Db): Promise<string> {
   return sessionKey(db, (await getEnv()).SESSION_SECRET || undefined)
 }

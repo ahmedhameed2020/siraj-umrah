@@ -789,3 +789,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: start; min-height:
 
 .pick-all { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; margin-inline-end: auto; cursor: pointer; }
 .pick-all input { width: 20px; height: 20px; accent-color: var(--maroon); }
+
+/* A field for scripts only: people never see or reach it */
+.hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.linkish { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; color: var(--green); text-decoration: underline; cursor: pointer; }
