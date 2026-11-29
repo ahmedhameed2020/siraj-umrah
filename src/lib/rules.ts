@@ -12,17 +12,21 @@ export interface Trip {
 const ARABIC_INDIC_ZERO = 0x0660
 const PERSIAN_ZERO = 0x06f0
 
-/** Arabic-Indic and Persian digits become ASCII; spaces and dashes are removed. */
-export function normalizeDigits(s: string): string {
+/** Arabic-Indic and Persian digits become ASCII; everything else is kept. */
+export function toAsciiDigits(s: string): string {
   let out = ''
   for (const ch of s) {
     const code = ch.codePointAt(0)!
     if (code >= ARABIC_INDIC_ZERO && code <= ARABIC_INDIC_ZERO + 9) out += String(code - ARABIC_INDIC_ZERO)
     else if (code >= PERSIAN_ZERO && code <= PERSIAN_ZERO + 9) out += String(code - PERSIAN_ZERO)
-    else if (ch === '-' || /\s/.test(ch)) continue
     else out += ch
   }
   return out
+}
+
+/** For identifiers: digits become ASCII, spaces and dashes are removed. */
+export function normalizeDigits(s: string): string {
+  return toAsciiDigits(s).replace(/[\s-]/g, '')
 }
 
 /** Total in QAR, or null when the price is set by staff ("visa only"). */

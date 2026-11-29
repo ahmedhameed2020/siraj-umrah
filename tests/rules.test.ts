@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, priceFor, seatsNeeded,
+  bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, priceFor, seatsNeeded, toAsciiDigits,
   type Trip,
 } from '@/lib/rules'
 
@@ -18,6 +18,12 @@ describe('normalizeDigits', () => {
   })
   test('keeps Latin letters of a passport number', () => {
     expect(normalizeDigits('A١٢٣ 456')).toBe('A123456')
+  })
+})
+
+describe('toAsciiDigits', () => {
+  test('converts digits but keeps the dashes of a date', () => {
+    expect(toAsciiDigits('٢٠٣١-٠٣-٠١')).toBe('2031-03-01')
   })
 })
 
