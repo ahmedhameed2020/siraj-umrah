@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'vitest'
+import { createDb } from '@/lib/db'
+import { migratedD1 } from './helpers/d1'
+
+describe('schema and seed', () => {
+  test('the seed trip carries the agreed prices, buses and status', async () => {
+    const db = createDb(await migratedD1())
+    const trip = await db.first<Record<string, unknown>>('SELECT * FROM trips')
+    expect(trip).toMatchObject({
+      depart_date: '2026-12-18', return_date: '2026-12-28',
+      price_no_visa: 575, price_with_visa: 1025,
+      buses: 2, seats_per_bus: 49, status: 'open', hotel: 'الأرض المتميزة',
+    })
+  })
+
+  test('settings hold every placeholder the pages read', async () => {
+    const db = createDb(await migratedD1())
+    const rows = await db.all<{ key: string; value: string }>('SELECT key, value FROM settings')
+    const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]))
+    expect(Object.keys(settings).sort()).toEqual(
+      ['fawran_name', 'license_no', 'meeting_point', 'office_address', 'phone'],
+    )
+    expect(settings.phone).toBe('+974 7035 0263')
+  })
+
+  test('a booking status outside the allowed set is refused', async () => {
+    const db = createDb(await migratedD1())
+    const trip = await db.first<{ id: string }>('SELECT id FROM trips')
+    await expect(db.run(
+      `INSERT INTO bookings (id, number, trip_id, service, people_count, pay_method, status, code_hash, code_salt)
+       VALUES ('b1', 'SH-1218-001', ?, 'trip', 1, 'cash', 'bogus', 'h', 's')`, trip!.id,
+    )).rejects.toThrow()
+  })
+
+  test('a batch that fails part-way leaves nothing behind', async () => {
+    const db = createDb(await migratedD1())
+    await expect(db.batch([
+      { sql: `INSERT INTO settings (key, value) VALUES ('x', '1')`, params: [] },
+      { sql: `INSERT INTO settings (key, value) VALUES ('phone', 'dup')`, params: [] },
+    ])).rejects.toThrow()
+    expect(await db.first(`SELECT 1 FROM settings WHERE key = 'x'`)).toBeNull()
+  })
+})
