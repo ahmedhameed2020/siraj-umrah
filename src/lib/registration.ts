@@ -32,7 +32,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   if (ageOn(lead.birth_date, trip.depart_date) < ADULT_AGE) {
     return { ok: false, error: 'invalid', fields: { birth_date: 'صاحب الحجز لازم يكون 18 سنة أو أكثر' } }
   }
-  const priced = quote(await getPriceTable(db, trip.id), input.service, input.roomType, people.map((p) => p.birth_date), trip.depart_date)
+  const priced = quote(await getPriceTable(db, trip.id), input.service, input.roomType ?? undefined, people.map((p) => p.birth_date), trip.depart_date)
   if (!priced) return { ok: false, error: 'invalid', fields: { roomType: 'هذه الغرفة غير متاحة في هذه الرحلة' } }
 
   const bookingId = crypto.randomUUID()
@@ -52,7 +52,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
             AND NOT EXISTS (${duplicateFilter(passports.length)})`,
     params: [
       bookingId, numberPrefix, trip.id, numberPrefix,
-      trip.id, input.service, input.service === 'visa_only' ? null : input.roomType, people.length, seats, amount, input.payMethod,
+      trip.id, input.service, input.service === 'visa_only' ? null : input.roomType ?? null, people.length, seats, amount, input.payMethod,
       seats > 0 ? holdUntil(now) : null, hash, salt,
       trip.id, seats, capacity(trip),
       trip.id, ...passports,

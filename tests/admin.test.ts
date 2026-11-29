@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { cancelBooking, getBookingDetail, listBookings, markPaid, setBookingAmount, toCsv, exportRows, tripStats } from '@/lib/admin'
+import { cancelBooking, getBookingDetail, listBookings, markPaid, setBookingAmount, setBookingRoom, toCsv, exportRows, tripStats } from '@/lib/admin'
 import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
@@ -78,6 +78,21 @@ describe('setBookingAmount', () => {
   test('a paid booking keeps its amount', async () => {
     await markPaid(db, family, staffId, NOW)
     expect(await setBookingAmount(db, family, 100, staffId, 'خصم')).toEqual({ ok: false, error: 'not_open' })
+  })
+})
+
+describe('setBookingRoom', () => {
+  test('the office assigns a room the trip offers, even after payment, and it is logged', async () => {
+    await markPaid(db, single, staffId, NOW)
+    expect(await setBookingRoom(db, single, 'quint', staffId)).toEqual({ ok: true })
+    expect(await db.first('SELECT room_type, amount FROM bookings WHERE id = ?', single)).toEqual({ room_type: 'quint', amount: 575 })
+    expect(await db.first("SELECT detail FROM audit_log WHERE action = 'booking.room'")).toEqual({ detail: JSON.stringify({ from: 'quad', to: 'quint' }) })
+  })
+  test('a room the trip does not offer, a visa-only request or a cancelled booking is refused', async () => {
+    expect(await setBookingRoom(db, single, 'double', staffId)).toEqual({ ok: false, error: 'invalid' })
+    expect(await setBookingRoom(db, visa, 'quad', staffId)).toEqual({ ok: false, error: 'invalid' })
+    await cancelBooking(db, family, staffId, 'طلب المعتمر')
+    expect(await setBookingRoom(db, family, 'quint', staffId)).toEqual({ ok: false, error: 'not_open' })
   })
 })
 

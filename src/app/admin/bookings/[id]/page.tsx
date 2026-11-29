@@ -5,10 +5,10 @@ import { getDb } from '@/lib/env'
 import { money } from '@/lib/format'
 import { ageOn } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
-import { getTrip } from '@/lib/trips'
+import { getPriceTable, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
@@ -24,6 +24,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const { booking, pilgrims } = detail
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
+  const rooms = booking.service === 'visa_only' ? [] : (await getPriceTable(db, booking.trip_id)).rooms
+  const live = ['pending', 'review', 'paid'].includes(booking.status) && staff.role !== 'supervisor'
   const open = booking.status === 'pending' || booking.status === 'review'
   const canEdit = open && staff.role !== 'supervisor'
   const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
@@ -34,7 +36,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <header className="adm-top">
         <div>
           <h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{booking.number}</h1>
-          <p>{serviceLabel(booking.service)}{booking.room_type ? ` · غرفة ${roomLabel(booking.room_type)}` : ''} · {booking.pay_method === 'cash' ? 'نقدًا' : 'فورًا'} · سُجّل {booking.created_at.slice(0, 10)}</p>
+          <p>{serviceLabel(booking.service)}{booking.service === 'visa_only' ? '' : booking.room_type ? ` · غرفة ${roomLabel(booking.room_type)}` : ' · الغرفة لم تُحدَّد'} · {booking.pay_method === 'cash' ? 'نقدًا' : 'فورًا'} · سُجّل {booking.created_at.slice(0, 10)}</p>
         </div>
         <span className={`tag ${booking.status}`}>{statusLabel(booking.status)}</span>
       </header>
@@ -64,6 +66,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </dl>
         </section>
       ))}
+
+      {live && rooms.length > 0 && (
+        <form method="post" action="/admin/do/room" className="adm-form">
+          <h2>الغرفة</h2>
+          <input type="hidden" name="bookingId" value={booking.id} />
+          <div className="chips">
+            {rooms.map((r) => (
+              <button key={r.room_type} className="chip" type="submit" name="room" value={r.room_type} aria-pressed={booking.room_type === r.room_type}>{roomLabel(r.room_type)}</button>
+            ))}
+          </div>
+          <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
+        </form>
+      )}
 
       {canEdit && (
         <section className="adm-actions">

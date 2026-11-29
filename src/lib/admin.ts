@@ -94,6 +94,20 @@ export async function setBookingAmount(db: Db, bookingId: string, amount: number
   return results[1].changes === 1 ? { ok: true } : why(db, bookingId)
 }
 
+/** The office assigns the room. The price does not change: the trip price covers either room. */
+export async function setBookingRoom(db: Db, bookingId: string, roomType: RoomType, staffId: string): Promise<ActionResult> {
+  const booking = await db.first<{ trip_id: string; service: Service; room_type: RoomType | null }>('SELECT trip_id, service, room_type FROM bookings WHERE id = ?', bookingId)
+  if (!booking) return { ok: false, error: 'not_found' }
+  const offered = await db.first('SELECT 1 AS one FROM trip_prices WHERE trip_id = ? AND room_type = ?', booking.trip_id, roomType)
+  if (booking.service === 'visa_only' || !offered) return { ok: false, error: 'invalid' }
+  const live = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${SEAT_HOLDING})`
+  const log = audit(staffId, 'booking.room', bookingId, { from: booking.room_type, to: roomType }, live)
+  log.params.push(bookingId)
+  const update: SqlStatement = { sql: `UPDATE bookings SET room_type = ? WHERE id = ? AND status IN ${SEAT_HOLDING}`, params: [roomType, bookingId] }
+  const results = await db.batch([log, update])
+  return results[1].changes === 1 ? { ok: true } : why(db, bookingId)
+}
+
 export async function cancelBooking(db: Db, bookingId: string, staffId: string, note: string): Promise<ActionResult> {
   const reason = (note ?? '').trim()
   if (!reason) return { ok: false, error: 'invalid' }

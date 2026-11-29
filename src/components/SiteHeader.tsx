@@ -10,9 +10,10 @@ export function SiteHeader({ nav = false, mini = false, phone }: { nav?: boolean
         </Link>
         {nav && (
           <nav className="nav">
+            <a href="#trips">الرحلات</a>
             <a href="#program">برنامج الرحلة</a>
             <a href="#hotel">السكن</a>
-            <a href="#prices">الأسعار</a>
+            <a href="#prices">الخدمات</a>
           </nav>
         )}
         {mini ? (

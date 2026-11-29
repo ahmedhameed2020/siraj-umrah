@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
-import { seatsTaken } from '@/lib/trips'
+import { listOpenTrips, seatsTaken } from '@/lib/trips'
 import { verifySecret } from '@/lib/auth'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, passportNo, person, registration } from './helpers/fixtures'
@@ -108,10 +108,10 @@ describe('createBooking', () => {
     if (!result.ok && result.error === 'invalid') expect(result.fields).toHaveProperty('acceptedTerms')
   })
 
-  test('a trip package needs a room type', async () => {
+  test('a booking without a room gets the base price and leaves the room for the office to assign', async () => {
     const result = await createBooking(db, registration({ roomType: undefined }), NOW)
-    expect(result).toMatchObject({ ok: false, error: 'invalid' })
-    if (!result.ok && result.error === 'invalid') expect(result.fields).toHaveProperty('roomType')
+    expect(result).toMatchObject({ ok: true, amount: 1025 })
+    expect(await db.first('SELECT room_type FROM bookings')).toEqual({ room_type: null })
   })
 
   test('a passport expiring one day short of six months is accepted with a warning flag', async () => {
@@ -193,5 +193,22 @@ describe('seatsTaken', () => {
     await db.run(`UPDATE bookings SET status = 'expired' WHERE id = ?`, ids[2])
     await db.run(`UPDATE bookings SET status = 'paid' WHERE id = ?`, ids[3])
     expect(await seatsTaken(db, TRIP_ID)).toBe(5)
+  })
+})
+
+describe('listOpenTrips', () => {
+  const addTrip = (id: string, depart: string, until: string, status: string) => db.run(
+    `INSERT INTO trips (id, name, depart_date, return_date, register_until, buses, hotel, price_no_visa, price_with_visa, status)
+     VALUES (?, ?, ?, ?, ?, 1, 'الرابح', 600, 1050, ?)`, id, `رحلة ${id}`, depart, depart, until, status)
+
+  test('lists trips still open for registration, nearest first', async () => {
+    await addTrip('feb', '2027-02-10', '2027-02-01', 'open')
+    await addTrip('jan', '2027-01-15', '2027-01-08', 'open')
+    await addTrip('draft', '2027-03-01', '2027-02-20', 'draft')
+    expect((await listOpenTrips(db, '2026-12-01')).map((t) => t.id)).toEqual([TRIP_ID, 'jan', 'feb'])
+  })
+  test('a trip past its last registration date is left out', async () => {
+    await addTrip('jan', '2027-01-15', '2027-01-08', 'open')
+    expect((await listOpenTrips(db, '2026-12-11')).map((t) => t.id)).toEqual(['jan'])
   })
 })

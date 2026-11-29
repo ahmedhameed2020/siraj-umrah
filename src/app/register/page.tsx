@@ -4,27 +4,29 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { capacity, type Service } from '@/lib/rules'
-import { getOpenTrip, getPriceTable, getSettings, qatarDate, seatsTaken } from '@/lib/trips'
+import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken } from '@/lib/trips'
 
 export const metadata = { title: 'التسجيل' }
 export const dynamic = 'force-dynamic'
 
 const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ service?: string; trip?: string }> }) {
   const db = await getDb()
-  const trip = await getOpenTrip(db)
   const today = qatarDate(new Date())
-  if (!trip || today > trip.register_until) {
+  const [open, params] = await Promise.all([listOpenTrips(db, today), searchParams])
+  const trip = open.find((t) => t.id === params.trip) ?? open[0]
+  if (!trip) {
     return <ComingSoon title="التسجيل مغلق الآن" text="لا توجد رحلة مفتوحة للتسجيل في هذه اللحظة. اتصل بنا أو راسلنا على واتساب." />
   }
-  const [prices, settings, taken, params] = await Promise.all([getPriceTable(db, trip.id), getSettings(db), seatsTaken(db, trip.id), searchParams])
+  const [prices, settings, taken] = await Promise.all([getPriceTable(db, trip.id), getSettings(db), seatsTaken(db, trip.id)])
   const wanted = SERVICES.find((s) => s === params.service)
   return (
     <>
       <SiteHeader mini phone={settings.phone} />
       <RegisterForm
         trip={{ id: trip.id, departDate: trip.depart_date, dates: dateRange(trip.depart_date, trip.return_date) }}
+        key={trip.id}
         prices={prices}
         seatsLeft={Math.max(0, capacity(trip) - taken)}
         today={today}

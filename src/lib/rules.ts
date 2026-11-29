@@ -50,16 +50,21 @@ export function ageOn(birthDate: string, onDate: string): number {
   return onDate.slice(5) < birthDate.slice(5) ? years - 1 : years
 }
 
-/** Prices every person on a booking. Null when the trip does not offer the room. */
+/**
+ * Prices every person on a booking. With no room chosen (the office assigns it later) the price is the
+ * cheapest room for the service. Null when the trip does not offer the room, or has no prices at all.
+ */
 export function quote(
   table: PriceTable, service: Service, roomType: RoomType | undefined, birthDates: string[], departDate: string,
 ): Quote | null {
   if (service === 'visa_only') {
     return { total: null, seats: 0, people: birthDates.map(() => ({ price: null, takesSeat: false })) }
   }
-  const room = table.rooms.find((r) => r.room_type === roomType)
-  if (!room) return null
   const pick = (p: { price_no_visa: number; price_with_visa: number }) => (service === 'trip_visa' ? p.price_with_visa : p.price_no_visa)
+  const room = roomType
+    ? table.rooms.find((r) => r.room_type === roomType)
+    : [...table.rooms].sort((x, y) => pick(x) - pick(y))[0]
+  if (!room) return null
   const bands = [...table.childBands].sort((x, y) => x.under_age - y.under_age)
   const people = birthDates.map((birth) => {
     const band = bands.find((b) => ageOn(birth, departDate) < b.under_age)

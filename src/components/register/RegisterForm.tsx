@@ -3,10 +3,10 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CopyButton } from '@/components/CopyButton'
-import { ROOM_NAMES, money } from '@/lib/format'
+import { money, roomsLabel } from '@/lib/format'
 import { NATIONALITIES, readQid } from '@/lib/qid'
 import type { RegistrationResult } from '@/lib/registration'
-import { ageOn, passportOk, quote, type PriceTable, type RoomType, type Service } from '@/lib/rules'
+import { ageOn, passportOk, quote, type PriceTable, type Service } from '@/lib/rules'
 import { MAX_COMPANIONS, cleanPerson, personErrors, type PersonInput, type RegistrationInput } from '@/lib/validation'
 import { DateField, emptyDate, isoDate, type DateParts } from './DateField'
 
@@ -16,7 +16,7 @@ interface PersonDraft {
   phone: string; has_whatsapp: boolean; emergency_name: string; emergency_phone: string; needs_assistance: boolean; relation: string
 }
 interface Draft {
-  service: Service | ''; roomType: RoomType | ''; payMethod: 'fawran' | 'cash' | ''
+  service: Service | ''; payMethod: 'fawran' | 'cash' | ''
   lead: PersonDraft; companions: PersonDraft[]; acceptedTerms: boolean
 }
 interface Props {
@@ -65,9 +65,8 @@ function load<T>(key: string, session = false): T | null {
 
 export function RegisterForm({ trip, prices, seatsLeft, today, initialService, pay }: Props) {
   const full = seatsLeft <= 0
-  const firstRoom = prices.rooms[0]?.room_type ?? ''
   const fresh = (): Draft => ({
-    service: full ? 'visa_only' : initialService ?? '', roomType: prices.rooms.length === 1 ? firstRoom : '',
+    service: full ? 'visa_only' : initialService ?? '',
     payMethod: '', lead: emptyPerson(), companions: [], acceptedTerms: false,
   })
   const [draft, setDraft] = useState<Draft>(fresh)
@@ -87,8 +86,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
     if (finished) setDone(finished)
     const saved = load<{ tripId: string; draft: Draft; step: number }>(DRAFT_KEY)
     if (!finished && saved?.tripId === trip.id && saved.draft?.lead) {
-      const roomOk = prices.rooms.some((r) => r.room_type === saved.draft.roomType)
-      setDraft({ ...saved.draft, roomType: roomOk ? saved.draft.roomType : '', service: full ? 'visa_only' : initialService ?? saved.draft.service, acceptedTerms: false })
+      setDraft({ ...saved.draft, service: full ? 'visa_only' : initialService ?? saved.draft.service, acceptedTerms: false })
       setStep(Math.min(saved.step ?? 0, 2))
       setResumed(true)
     }
@@ -107,16 +105,15 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
   const priced = useMemo(() => {
     if (!draft.service) return null
     const births = people.map((p) => isoDate(p.birth) || '1980-01-01')
-    return quote(prices, draft.service, draft.roomType || undefined, births, trip.departDate)
+    return quote(prices, draft.service, undefined, births, trip.departDate)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.service, draft.roomType, JSON.stringify(people.map((p) => p.birth)), prices, trip.departDate])
+  }, [draft.service, JSON.stringify(people.map((p) => p.birth)), prices, trip.departDate])
   const tooMany = !!priced && priced.seats > seatsLeft && draft.service !== 'visa_only'
 
   function stepErrors(n: number): Errors {
     const found: Errors = {}
     if (n === 0) {
       if (!draft.service) found.service = 'اختر الخدمة التي تريدها'
-      else if (draft.service !== 'visa_only' && !draft.roomType) found.roomType = 'اختر نوع الغرفة'
     }
     if (n === 1) {
       const lead = toInput(draft.lead)
@@ -164,7 +161,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
   async function submit() {
     setSending(true); setProblem(null)
     const body: RegistrationInput = {
-      tripId: trip.id, service: draft.service as Service, roomType: draft.service === 'visa_only' ? undefined : (draft.roomType as RoomType),
+      tripId: trip.id, service: draft.service as Service,
       payMethod: draft.payMethod as 'fawran' | 'cash', lead: toInput(draft.lead), companions: draft.companions.map(toInput), acceptedTerms: true,
     }
     try {
@@ -219,20 +216,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
             )
           })}
           <FieldError text={errors.service} />
-          {draft.service && !visaOnly && prices.rooms.length > 1 && (
-            <div className="f" role="group" aria-label="نوع الغرفة">
-              نوع الغرفة
-              <div className="chips">
-                {prices.rooms.map((r) => (
-                  <button key={r.room_type} type="button" className="chip" aria-pressed={draft.roomType === r.room_type} onClick={() => { set({ roomType: r.room_type }); clearError('roomType') }}>
-                    {ROOM_NAMES[r.room_type]} · {money(draft.service === 'trip' ? r.price_no_visa : r.price_with_visa)}
-                  </button>
-                ))}
-              </div>
-              <FieldError text={errors.roomType} />
-            </div>
-          )}
-          {draft.service && !visaOnly && prices.rooms.length === 1 && <p className="reg-hint">السكن في غرفة {ROOM_NAMES[prices.rooms[0].room_type]} مشتركة.</p>}
+          {draft.service && !visaOnly && <p className="reg-hint">السعر شامل النقل والسكن. السكن في {roomsLabel(prices.rooms.map((r) => r.room_type))} مشتركة، ويحدد مكتب الحملة غرفتك.</p>}
           {visaOnly && <p className="reg-hint">خدمة التأشيرة فقط لا تشمل الحافلة ولا السكن. نستخرج لك تأشيرة العمرة ونرسلها على واتساب، والسعر نؤكده لك عند التواصل.</p>}
         </div>
       )}
@@ -281,7 +265,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
         <div className="step" key="s3">
           <div className="summary">
             <div><span>الخدمة</span><strong>{SERVICE_NAMES[draft.service as Service]}</strong></div>
-            {!visaOnly && draft.roomType && <div><span>الغرفة</span><strong>{ROOM_NAMES[draft.roomType]}</strong></div>}
+            {!visaOnly && <div><span>السكن</span><strong>شامل · يحدده المكتب</strong></div>}
             {people.map((p, i) => (
               <div key={i}><span>{p.name_ar || (i === 0 ? 'أنت' : `مرافق ${i}`)}</span><strong>{perPerson(i)?.price != null ? `${money(perPerson(i)!.price!)} ريال` : '—'}</strong></div>
             ))}

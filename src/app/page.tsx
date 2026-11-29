@@ -2,10 +2,11 @@ import Link from 'next/link'
 import { Motion } from '@/components/Motion'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
-import { dateRange, dayLabel, dayMonth, daysWord, money, roomsLabel, tripDays } from '@/lib/format'
+import { dateRange, dayLabel, daysWord, money, roomsLabel, tripDays } from '@/lib/format'
 import { capacity } from '@/lib/rules'
-import { getOpenTrip, getPriceTable, getSettings, seatsTaken } from '@/lib/trips'
+import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken, type TripRow } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,37 +19,47 @@ function Clip({ name, label }: { name: string; label?: string }) {
   )
 }
 
+/** One upcoming trip: everything here comes from the database, so a new trip appears by itself. */
+async function TripCard({ db, trip, tel, featured }: { db: Db; trip: TripRow; tel: string; featured: boolean }) {
+  const [prices, taken] = await Promise.all([getPriceTable(db, trip.id), seatsTaken(db, trip.id)])
+  const base = prices.rooms[0] ?? trip
+  const left = capacity(trip) - taken
+  const full = left <= 0
+  return (
+    <article className={`trip${featured ? ' featured' : ''}`}>
+      <div className="trip-head">
+        {featured && <span className="trip-badge">الرحلة القادمة</span>}
+        <h3 className="h">{trip.name}</h3>
+        <p>{dateRange(trip.depart_date, trip.return_date)} · {daysWord(tripDays(trip.depart_date, trip.return_date))}</p>
+      </div>
+      <dl className="trip-facts">
+        <div><dt>الذهاب من الدوحة</dt><dd>{dayLabel(trip.depart_date)}</dd></div>
+        <div><dt>العودة إلى الدوحة</dt><dd>{dayLabel(trip.return_date)}</dd></div>
+        <div><dt>السكن</dt><dd>{prices.rooms.length ? roomsLabel(prices.rooms.map((r) => r.room_type)) : 'يُعلن قريبًا'}</dd></div>
+        <div><dt>البرنامج</dt><dd>{trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'}</dd></div>
+      </dl>
+      <div className="trip-prices">
+        <div><small>بدون تأشيرة</small><b>{money(base.price_no_visa)} <span>ريال</span></b></div>
+        <div><small>شامل التأشيرة</small><b>{money(base.price_with_visa)} <span>ريال</span></b></div>
+      </div>
+      <p className="trip-note">السعر للفرد، وشامل النقل بالحافلة والسكن.</p>
+      <div className="cta-row">
+        {full
+          ? <a className="btn" href={tel}>اكتملت المقاعد · اتصل بنا</a>
+          : <Link className="btn" href={`/register?trip=${trip.id}`}>سجّل في هذه الرحلة</Link>}
+        {!full && left <= 15 && <span className="trip-left">بقي {left} مقعدًا</span>}
+      </div>
+      <p className="trip-note">آخر موعد للتسجيل: {dayLabel(trip.register_until)}.</p>
+    </article>
+  )
+}
+
 export default async function HomePage() {
   const db = await getDb()
-  const [trip, settings] = await Promise.all([getOpenTrip(db), getSettings(db)])
+  const [trips, settings] = await Promise.all([listOpenTrips(db, qatarDate(new Date())), getSettings(db)])
   const phone = settings.phone ?? ''
-  const tel = `tel:+${phone.replace(/\D/g, '')}`
-
-  if (!trip) {
-    return (
-      <>
-        <SiteHeader />
-        <main className="notice wrap">
-          <h1 className="h" style={{ fontSize: 34 }}>لا توجد رحلة مفتوحة للحجز الآن</h1>
-          <p className="soft">نعلن عن الرحلة القادمة قريبًا. للاستفسار اتصل بنا.</p>
-          <div className="cta-row"><a className="btn" href={tel} dir="ltr">{phone}</a></div>
-        </main>
-        <SiteFooter settings={settings} />
-      </>
-    )
-  }
-
-  const [prices, taken] = await Promise.all([getPriceTable(db, trip.id), seatsTaken(db, trip.id)])
-  const cheapest = prices.rooms[0] ?? trip
-  const roomsDiffer = new Set(prices.rooms.map((r) => `${r.price_no_visa}/${r.price_with_visa}`)).size > 1
-  const from = roomsDiffer ? 'يبدأ من ' : ''
-  const varies = roomsDiffer || prices.childBands.length > 0
-  const full = taken >= capacity(trip)
-  const days = tripDays(trip.depart_date, trip.return_date)
-  const Register = ({ className, children, service }: { className: string; children: string; service?: string }) =>
-    full
-      ? <a className={className} href={tel}>اكتملت المقاعد · اتصل بنا</a>
-      : <Link className={className} href={service ? `/register?service=${service}` : '/register'}>{children}</Link>
+  const digits = phone.replace(/\D/g, '')
+  const tel = `tel:+${digits}`
 
   return (
     <>
@@ -58,22 +69,14 @@ export default async function HomePage() {
         <video className="hero-bg" data-clip src="/media/tawaf.mp4" poster="/media/tawaf.jpg" preload="none" muted loop playsInline aria-hidden />
         <section className="wrap hero-in">
           <div className="hero-text rise">
-            <p className="kicker">{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</p>
-            <h1 className="h">{daysWord(days)} عمرة،<br />بالحافلة من الدوحة</h1>
-            <p className="lede">
-              {trip.visits_madinah
-                ? 'ثمانية أيام في مكة المكرمة، ثم زيارة مسجد قباء والمسجد النبوي الشريف في طريق العودة.'
-                : 'أداء العمرة والصلاة في المسجد الحرام، مع مشرف من الحملة طوال الرحلة.'}
-            </p>
-            <div className="hero-prices">
-              <div><small>{from}بدون تأشيرة</small><b>{money(cheapest.price_no_visa)} <span>ريال</span></b></div>
-              <div><small>{from}شامل التأشيرة</small><b>{money(cheapest.price_with_visa)} <span>ريال</span></b></div>
-            </div>
+            <p className="kicker">حملة مرخّصة من وزارة الأوقاف والشؤون الإسلامية</p>
+            <h1 className="h">من الدوحة<br />إلى الحرمين</h1>
+            <p className="lede">عمرة بالحافلة مع حملة سراج الحرمين: نقل مريح، سكن في مكة المكرمة، ومشرف يرافقك من أول الطريق إلى العودة.</p>
             <div className="cta-row">
-              <Register className="btn">سجّل في الرحلة</Register>
+              <a className="btn" href="#trips">{trips.length ? 'الرحلات القادمة' : 'تعرّف على رحلاتنا'}</a>
               <a className="ghost" href={tel} dir="ltr">{phone}</a>
             </div>
-            <p className="note">المقاعد محدودة، وللمجموعات خصم خاص.</p>
+            <p className="note">سجّل من جوالك في خمس دقائق، وللمجموعات خصم خاص.</p>
           </div>
           <div className="arches">
             <div className="arch side rise" style={{ animationDelay: '.3s' }}><Clip name="highway" label="الحافلة على الطريق" /></div>
@@ -85,66 +88,78 @@ export default async function HomePage() {
 
       <section className="facts">
         <div className="wrap">
-          <div><small>الذهاب من الدوحة</small><b>{dayLabel(trip.depart_date)}</b></div>
-          <div><small>العودة إلى الدوحة</small><b>{dayLabel(trip.return_date)}</b></div>
           <div><small>السفر</small><b>برًّا بحافلة مكيّفة</b></div>
-          <div><small>التسكين</small><b>{roomsLabel(prices.rooms.map((r) => r.room_type))}</b></div>
+          <div><small>السكن</small><b>فندق في مكة المكرمة</b></div>
+          <div><small>معك دائمًا</small><b>مشرف من الحملة</b></div>
+          <div><small>التأشيرة</small><b>نستخرجها لك</b></div>
         </div>
       </section>
 
-      <section id="program" className="wrap sec rv program">
-        <img src="/media/boarding.jpg" alt="معتمرون يصعدون إلى الحافلة" loading="lazy" />
-        <div>
-          <h2 className="h">برنامج الرحلة</h2>
-          <ol className="steps">
-            <li><span className="num">١</span><div><strong>الانطلاق من الدوحة</strong><br /><span className="soft">نتحرك بالحافلة يوم {dayMonth(trip.depart_date)} عبر منفذ أبو سمرة، مع مشرف من الحملة طوال الطريق.</span></div></li>
-            <li><span className="num">٢</span><div><strong>مكة المكرمة</strong><br /><span className="soft">أداء العمرة، والصلاة في المسجد الحرام، والسكن في فندق قريب.</span></div></li>
-            {trip.visits_madinah ? (
-              <li><span className="num">٣</span><div><strong>المدينة المنورة</strong><br /><span className="soft">في طريق العودة نزور مسجد قباء ونصلّي في المسجد النبوي الشريف.</span></div></li>
-            ) : null}
-            <li><span className="num">{trip.visits_madinah ? '٤' : '٣'}</span><div><strong>العودة إلى الدوحة</strong><br /><span className="soft">نصل بإذن الله يوم {dayMonth(trip.return_date)}.</span></div></li>
-          </ol>
+      <section id="trips" className="wrap sec rv">
+        <h2 className="h">الرحلات القادمة</h2>
+        {trips.length === 0 ? (
+          <div className="trip empty">
+            <p>نعلن عن الرحلة القادمة قريبًا. راسلنا لنبلّغك أول ما يُفتح التسجيل.</p>
+            <div className="cta-row"><a className="btn" href={`https://wa.me/${digits}`}>راسلنا على واتساب</a><a className="ghost" href={tel} dir="ltr">{phone}</a></div>
+          </div>
+        ) : (
+          <div className="trips">
+            {trips.map((trip, i) => <TripCard key={trip.id} db={db} trip={trip} tel={tel} featured={i === 0} />)}
+          </div>
+        )}
+      </section>
+
+      <section id="program" className="band">
+        <div className="wrap sec rv program">
+          <img src="/media/boarding.jpg" alt="معتمرون يصعدون إلى الحافلة" loading="lazy" />
+          <div>
+            <h2 className="h">كيف تسير الرحلة</h2>
+            <ol className="steps">
+              <li><span className="num">١</span><div><strong>الانطلاق من الدوحة</strong><br /><span className="soft">نتحرك بالحافلة عبر منفذ أبو سمرة، ومعكم مشرف من الحملة طوال الطريق.</span></div></li>
+              <li><span className="num">٢</span><div><strong>مكة المكرمة</strong><br /><span className="soft">أداء العمرة، والصلاة في المسجد الحرام، والسكن في فندق قريب.</span></div></li>
+              <li><span className="num">٣</span><div><strong>المدينة المنورة</strong><br /><span className="soft">في الرحلات التي تشمل المدينة نزور مسجد قباء ونصلّي في المسجد النبوي الشريف.</span></div></li>
+              <li><span className="num">٤</span><div><strong>العودة إلى الدوحة</strong><br /><span className="soft">نعود معًا بالحافلة نفسها إلى نقطة التجمع.</span></div></li>
+            </ol>
+          </div>
         </div>
       </section>
 
-      <section id="hotel" className="band">
+      <section id="hotel" className="wrap sec rv">
+        <h2 className="h">السكن في مكة المكرمة</h2>
+        <p className="soft" style={{ margin: '8px 0 12px', maxWidth: '38em' }}>نسكن في فنادق مثل الأرض المتميزة والرابح، في غرف رباعية أو خماسية مشتركة. الفندق يُحدَّد لكل رحلة ونبلّغك به قبل السفر، ومكتب الحملة يوزّع الغرف ويُسكّن العائلة الواحدة معًا قدر الإمكان.</p>
+        <p className="soft" style={{ margin: '0 0 28px', maxWidth: '38em' }}><strong>فندق الرابح:</strong> ثلاث نجوم، على بعد نحو خمس دقائق بالسيارة من المسجد الحرام، ويوفّر حافلة تنقلك إلى الحرم. الصور التالية حقيقية من فندق الأرض المتميزة.</p>
+        <div className="photos">
+          <img src="/media/hotel_room1.jpg" alt="غرفة في الفندق" loading="lazy" />
+          <img src="/media/hotel_room2.jpg" alt="غرفة في الفندق" loading="lazy" />
+          <img src="/media/hotel_lobby.jpg" alt="بهو الفندق" loading="lazy" />
+          <img src="/media/hotel_ext.jpg" alt="واجهة الفندق" loading="lazy" />
+        </div>
+      </section>
+
+      <section id="prices" className="band">
         <div className="wrap sec rv">
-          <h2 className="h">السكن في هذه الرحلة</h2>
-          <p className="soft" style={{ margin: '8px 0 12px', maxWidth: '38em' }}>فندق الأرض المتميزة أو فندق الرابح في مكة المكرمة، ويُحدَّد الفندق قبل السفر. الصور التالية حقيقية من فندق الأرض المتميزة.</p>
-          <p className="soft" style={{ margin: '0 0 28px', maxWidth: '38em' }}><strong>فندق الرابح:</strong> ثلاث نجوم، على بعد نحو خمس دقائق بالسيارة من المسجد الحرام، ويوفّر حافلة تنقلك إلى الحرم.</p>
-          <div className="photos">
-            <img src="/media/hotel_room1.jpg" alt="غرفة في الفندق" loading="lazy" />
-            <img src="/media/hotel_room2.jpg" alt="غرفة في الفندق" loading="lazy" />
-            <img src="/media/hotel_lobby.jpg" alt="بهو الفندق" loading="lazy" />
-            <img src="/media/hotel_ext.jpg" alt="واجهة الفندق" loading="lazy" />
-          </div>
-        </div>
-      </section>
-
-      <section id="prices" className="wrap sec rv">
-        <h2 className="h">الباقات والخدمات</h2>
-        <p className="soft" style={{ margin: '8px 0 28px' }}>
-          السعر للفرد. باقتا الرحلة تشملان النقل بالحافلة والسكن.{varies ? ' ويختلف السعر حسب نوع الغرفة وسن الطفل، ويظهر لك الإجمالي أثناء التسجيل.' : ''}
-        </p>
-        <div className="plans">
-          <div className="plan">
-            <strong>بدون تأشيرة</strong>
-            <small>للمواطنين ومن لديه تأشيرة سارية</small>
-            <div className="price">{money(cheapest.price_no_visa)} <span>ريال قطري</span></div>
-            <Register className="ghost" service="trip">اختر هذه الباقة</Register>
-          </div>
-          <div className="plan main">
-            <strong>شامل التأشيرة</strong>
-            <small>للمقيمين، والحملة تتولى استخراج التأشيرة</small>
-            <div className="price">{money(cheapest.price_with_visa)} <span>ريال قطري</span></div>
-            <Register className="btn" service="trip_visa">اختر هذه الباقة</Register>
-          </div>
-          <div className="plan quiet">
-            <strong>تأشيرة فقط</strong>
-            <small>لمن يسافر بسيارته أو بترتيبه الخاص</small>
-            <div className="price words">أرخص وأسرع</div>
-            <small>السعر نؤكده لك عند التواصل</small>
-            <Link className="ghost" href="/register?service=visa_only" style={{ background: '#fff' }}>اطلب التأشيرة</Link>
+          <h2 className="h">خدماتنا</h2>
+          <p className="soft" style={{ margin: '8px 0 28px' }}>السعر يُعلن مع كل رحلة، وهو للفرد وشامل النقل والسكن.</p>
+          <div className="plans">
+            <div className="plan">
+              <strong>رحلة بدون تأشيرة</strong>
+              <small>للمواطنين ومن لديه تأشيرة سارية</small>
+              <p className="soft">الحافلة والسكن والإشراف، وأنت تأتي بتأشيرتك.</p>
+              <Link className="ghost" href="/register?service=trip">سجّل</Link>
+            </div>
+            <div className="plan main">
+              <strong>رحلة شاملة التأشيرة</strong>
+              <small>للمقيمين والزائرين</small>
+              <p className="soft">نستخرج تأشيرة العمرة ونرتّب الحافلة والسكن والإشراف.</p>
+              <Link className="btn" href="/register?service=trip_visa">سجّل</Link>
+            </div>
+            <div className="plan">
+              <strong>تأشيرة فقط</strong>
+              <small>لمن يسافر بسيارته أو بترتيبه الخاص</small>
+              <div className="price words">أرخص وأسرع</div>
+              <small>السعر نؤكده لك عند التواصل</small>
+              <Link className="ghost" href="/register?service=visa_only">اطلب التأشيرة</Link>
+            </div>
           </div>
         </div>
       </section>
@@ -153,11 +168,11 @@ export default async function HomePage() {
         <div className="wrap sec rv" style={{ paddingTop: 72, paddingBottom: 72 }}>
           <h2 className="h">الحجز في ثلاث خطوات</h2>
           <div className="how-grid">
-            <div><b>سجّل بياناتك</b><p>املأ الاستمارة وارفع صورة الجواز من جوالك، في خمس دقائق.</p></div>
+            <div><b>سجّل بياناتك</b><p>املأ الاستمارة من جوالك في خمس دقائق، لك ولمن يسافر معك.</p></div>
             <div><b>ادفع بالطريقة التي تناسبك</b><p>تحويل «فورًا» من تطبيق بنكك، أو نقدًا في مكتب الحملة. <Link href="/pay">تفاصيل التحويل</Link></p></div>
             <div><b>تابع حجزك</b><p>ادخل برقم بطاقتك أو جوازك لترى حالة التأشيرة ورقم الحافلة والغرفة.</p></div>
           </div>
-          <div style={{ marginTop: 34 }}><Register className="btn">ابدأ التسجيل</Register></div>
+          <div style={{ marginTop: 34 }}><Link className="btn" href="/register">ابدأ التسجيل</Link></div>
         </div>
       </section>
 
@@ -167,7 +182,7 @@ export default async function HomePage() {
           <div>
             <h2 className="h">مكانك في الحافلة ينتظرك</h2>
             <p className="soft" style={{ margin: '10px 0 24px', fontSize: 19 }}>التسجيل يأخذ خمس دقائق من جوالك، ونحن نتولى الباقي.</p>
-            <Register className="btn">{`سجّل في رحلة ${dayMonth(trip.depart_date)}`}</Register>
+            <a className="btn" href="#trips">اختر رحلتك</a>
           </div>
         </div>
       </section>

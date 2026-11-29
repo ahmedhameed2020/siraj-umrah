@@ -1,4 +1,5 @@
-import { cancelBooking, markPaid, setBookingAmount, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, setBookingAmount, setBookingRoom, type ActionResult } from '@/lib/admin'
+import type { RoomType } from '@/lib/rules'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
@@ -50,10 +51,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 }
 
 async function bookingAction(db: Db, action: string, staff: StaffMember, bookingId: string, text: (name: string) => string): Promise<ActionResult | null> {
-  if (!['paid', 'amount', 'cancelled'].includes(action)) return null
+  if (!['paid', 'amount', 'cancelled', 'room'].includes(action)) return null
   if (!EDITORS.includes(staff.role)) return { ok: false, error: 'not_open' }
   if (action === 'paid') return markPaid(db, bookingId, staff.id, new Date(), text('note'))
   if (action === 'cancelled') return cancelBooking(db, bookingId, staff.id, text('note'))
+  if (action === 'room') return setBookingRoom(db, bookingId, text('room') as RoomType, staff.id)
   const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
   return setBookingAmount(db, bookingId, amount, staff.id, text('note'))
 }

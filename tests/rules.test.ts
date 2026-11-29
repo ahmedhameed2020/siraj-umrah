@@ -101,7 +101,11 @@ describe('quote', () => {
   })
   test('a room the trip does not offer has no quote', () => {
     expect(quote(table, 'trip', 'double', [ADULT], DEPART)).toBeNull()
-    expect(quote(table, 'trip', undefined, [ADULT], DEPART)).toBeNull()
+  })
+  test('with no room chosen the price is the cheapest room for that service', () => {
+    expect(quote(table, 'trip', undefined, [ADULT, ADULT], DEPART)).toMatchObject({ total: 1150, seats: 2 })
+    expect(quote(table, 'trip_visa', undefined, [ADULT], DEPART)?.total).toBe(1025)
+    expect(quote({ rooms: [], childBands: [] }, 'trip', undefined, [ADULT], DEPART)).toBeNull()
   })
   test('visa only has no price and takes no seats', () => {
     expect(quote(table, 'visa_only', undefined, [ADULT, ADULT], DEPART)).toMatchObject({ total: null, seats: 0 })

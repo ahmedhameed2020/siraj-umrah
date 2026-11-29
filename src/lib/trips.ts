@@ -22,6 +22,11 @@ export function getOpenTrip(db: Db): Promise<TripRow | null> {
   return db.first<TripRow>(`SELECT * FROM trips WHERE status = 'open' ORDER BY depart_date LIMIT 1`)
 }
 
+/** Trips a visitor can still register for on `today` (YYYY-MM-DD, Qatar), nearest departure first. */
+export function listOpenTrips(db: Db, today: string): Promise<TripRow[]> {
+  return db.all<TripRow>(`SELECT * FROM trips WHERE status = 'open' AND register_until >= ? ORDER BY depart_date`, today)
+}
+
 /** The rooms a trip offers with their prices, and its child age bands. */
 export async function getPriceTable(db: Db, tripId: string): Promise<PriceTable> {
   const [rooms, childBands] = await Promise.all([

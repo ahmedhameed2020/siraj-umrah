@@ -99,7 +99,7 @@ export function personErrors(p: PersonInput, isLead: boolean, today: string): Re
 export function registrationErrors(input: RegistrationInput, people: PersonInput[], today: string): Record<string, string> {
   const fields: Record<string, string> = {}
   if (!SERVICES.includes(input.service)) fields.service = 'اختر الخدمة'
-  if (input.service !== 'visa_only' && !ROOM_TYPES.includes(input.roomType as RoomType)) fields.roomType = 'اختر نوع الغرفة'
+  if (input.roomType != null && !ROOM_TYPES.includes(input.roomType)) fields.roomType = 'نوع الغرفة غير صحيح'
   if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'اختر طريقة الدفع'
   if (input.acceptedTerms !== true) fields.acceptedTerms = 'يجب الموافقة على الشروط'
   if (people.length - 1 > MAX_COMPANIONS) fields.companions = `أقصى عدد للمرافقين ${MAX_COMPANIONS}. للمجموعات الأكبر اتصل بنا.`
