@@ -22,7 +22,7 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
     : 'مفتوحة للتسجيل'
   return (
     <main className="adm-main">
-      <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+      <Link className="adm-link adm-back" href="/admin">→ كل المسجلين</Link>
       <header className="adm-top">
         <div><h1 className="h">الرحلات</h1><p>الرحلة المفتوحة تظهر في الموقع ويسجّل فيها الناس حتى آخر موعد للتسجيل.</p></div>
         <Link className="btn" href="/admin/trips/new">رحلة جديدة</Link>

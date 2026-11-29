@@ -20,7 +20,7 @@ export default async function EditPilgrim({ params, searchParams }: { params: Pr
   const error = (await searchParams).error
   return (
     <main className="adm-main">
-      <Link className="adm-link" href={`/admin/bookings/${p.booking_id}`}>→ رجوع للحجز</Link>
+      <Link className="adm-link adm-back" href={`/admin/bookings/${p.booking_id}`}>→ رجوع للحجز</Link>
       <header className="adm-top"><div><h1 className="h">تعديل بيانات {p.name_ar}</h1><p>اكتب البيانات كما في الجواز تمامًا. كل تعديل يُسجَّل باسمك.</p></div></header>
       {error && <p className="reg-warn" role="alert">{error === 'duplicate_passport' ? FIELD_NAMES[error] : `راجع خانة: ${error.split(',').map((f) => FIELD_NAMES[f] ?? f).join('، ')}`}. لم يُحفظ شيء.</p>}
       <form method="post" action="/admin/do/pilgrim" className="adm-form">

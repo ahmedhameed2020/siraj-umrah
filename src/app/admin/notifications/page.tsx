@@ -32,7 +32,7 @@ export default async function NotificationsPage() {
 
   return (
     <main className="adm-main">
-      <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+      <Link className="adm-link adm-back" href="/admin">→ كل المسجلين</Link>
       <header className="adm-top"><div><h1 className="h">الإشعارات</h1></div></header>
 
       {(alerts.expiring.length > 0 || alerts.passports.length > 0) && (

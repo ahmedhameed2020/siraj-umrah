@@ -12,7 +12,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const [templates, flash] = await Promise.all([getTemplates(db), searchParams])
   return (
     <main className="adm-main">
-      <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+      <Link className="adm-link adm-back" href="/admin">→ كل المسجلين</Link>
       <header className="adm-top"><div>
         <h1 className="h">رسائل واتساب</h1>
         <p>هذه نصوص الرسائل الجاهزة التي يرسلها الموظف من صفحة الحجز. عدّل الصياغة كما تحب.</p>

@@ -43,7 +43,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
   return (
     <main className="adm-main">
-      <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+      <Link className="adm-link adm-back" href="/admin">→ كل المسجلين</Link>
       <header className="adm-top">
         <div>
           <h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{booking.number}</h1>
