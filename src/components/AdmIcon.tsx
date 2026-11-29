@@ -1,0 +1,39 @@
+/** Line icons for the staff panel, drawn at 24×24 and coloured by the text around them. */
+const PATHS = {
+  today: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 14h3v3H8z',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c.7-3.6 3.2-5 6.5-5s5.8 1.4 6.5 5M16 4.4a3.5 3.5 0 0 1 0 6.2M18.5 15.3c1.7.6 2.7 2 3 4.7',
+  route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 17h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16',
+  bed: 'M3 18.5v-12M3 14.5h18v4M21 14.5V12a3 3 0 0 0-3-3h-7v5.5M7 12.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z',
+  bus: 'M5 16V6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5V16M4 16h16v2.5H4zM5 10.5h14M7.5 18.5V20M16.5 18.5V20',
+  scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9h3v3H8zM13 13h3v3h-3zM13 9h3M8 15h3',
+  trips: 'M3 12h4l3-7 4 14 3-7h4',
+  bell: 'M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0',
+  chat: 'M4 5.5h16v11H10l-4.5 3.5v-3.5H4zM8 9.5h8M8 12.5h5',
+  team: 'M4 5h16v14H4zM9 12.2a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 16c.4-1.6 1.5-2.2 3-2.2s2.6.6 3 2.2M14.5 9.5h3M14.5 12.5h3',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
+  docs: 'M7 3.5h7l4 4V20H7zM14 3.5V8h4M10 12h5M10 15.5h5',
+  pay: 'M3 7h18v11H3zM3 11h18M7 15h4',
+  visa: 'M6 3.5h12V20H6zM9 8h6M12 11.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
+  passport: 'M6 3.5h12V20H6zM12 15a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM8.5 11.5h7M9 18h6',
+  card: 'M3 6h18v12H3zM7 10.5a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 0 0-3.6 0ZM6 15.5c.4-1.3 1.3-1.8 2.8-1.8s2.4.5 2.8 1.8M14 10h4M14 13h3',
+  download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14',
+  print: 'M7 8V4h10v4M5 8h14v8h-2M7 16H5M7 13h10v7H7z',
+  plus: 'M12 5v14M5 12h14',
+  key: 'M14.5 13a4.5 4.5 0 1 0-4.2-2.9L4 16.4V20h3.6l.9-.9v-2h2v-2h2l.8-.8',
+  logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6 6 18',
+  money: 'M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.8 0-4.5 1.3-4.5 3.2 0 4.4 9.5 2.3 9.5 6.8 0 2-1.9 3.3-4.8 3.3-2.3 0-4-.8-4.9-2.3',
+  seat: 'M7 4v9h10M7 13l-1 7M17 13l1 7M9 9h8a2 2 0 0 1 2 2v2',
+  check: 'M5 12.5 10 17 19 7',
+} as const
+export type IconName = keyof typeof PATHS
+
+export function AdmIcon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

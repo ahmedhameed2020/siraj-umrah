@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { AdminTabs, type AdminTab } from '@/components/AdminTabs'
+import { AdminSidebar } from '@/components/AdminSidebar'
 import { AdminTitleBar } from '@/components/AdminTitleBar'
 import { getDb } from '@/lib/env'
 import { expireHolds } from '@/lib/expiry'
 import { unreadNotifications } from '@/lib/notifications'
 import { getStaff } from '@/lib/session'
+import { ROLE_NAMES } from '@/lib/staff'
 
 export const metadata: Metadata = {
   title: 'لوحة الإدارة',
@@ -25,19 +27,21 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const signedIn = staff && !staff.must_change
   // Holds past their deadline are released as soon as anyone on staff looks.
   if (signedIn) await expireHolds(db, new Date())
+  const unread = signedIn ? await unreadNotifications(db, staff.id) : 0
   const tabs: AdminTab[] = signedIn
     ? [
         { href: '/admin', label: 'اليوم', icon: 'today' },
         { href: '/admin/bookings', label: 'المسجلون', icon: 'people' },
         { href: '/admin/rooms', label: 'التسكين', icon: 'bed' },
         ...(staff.role === 'admin' ? [{ href: '/admin/trips', label: 'الرحلات', icon: 'trips' } as AdminTab] : []),
-        { href: '/admin/more', label: 'المزيد', icon: 'more', badge: await unreadNotifications(db, staff.id) },
+        { href: '/admin/more', label: 'المزيد', icon: 'more', badge: unread },
       ]
     : []
   return (
-    <div className="adm">
-      {signedIn && <AdminTitleBar name={staff.name} />}
-      {children}
+    <div className={`adm${signedIn ? ' with-side' : ''}`}>
+      {signedIn && <AdminTitleBar />}
+      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} /></Suspense>}
+      <div className="adm-content">{children}</div>
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>
   )
