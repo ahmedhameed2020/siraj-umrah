@@ -19,20 +19,23 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="black"/g, 'fill="#14402F"')
 }
 
-export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string }> }) {
+export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string }> }) {
   const db = await getDb()
   await requireStaff(db)
-  const { booking: bookingId, trip: tripId } = await searchParams
+  const { booking: one, trip: tripId, bookings } = await searchParams
+  const picked = (bookings ?? '').split(',').filter((x) => /^[\w-]{8,64}$/.test(x))
+  const bookingId = one ?? picked[0]
   const scoped = bookingId ? await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', bookingId) : null
   const trip = scoped ? await getTrip(db, scoped.trip_id) : await pickTrip(db, qatarDate(new Date()), tripId)
   if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة.</p></main>
-  const [cards, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped ? bookingId : undefined }), getSettings(db)])
+  const [all, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped && picked.length < 2 ? bookingId : undefined }), getSettings(db)])
+  const cards = picked.length > 1 ? all.filter((c) => picked.includes(c.booking_id)) : all
   const missing = cards.filter((c) => !c.photo_id).length
 
   return (
     <main className="cards">
       <div className="roster-tools">
-        <Link className="adm-link" href={scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin/bookings?trip=${trip.id}` : '/admin/bookings'}>→ رجوع</Link>
+        <Link className="adm-link" href={picked.length > 1 ? '/admin/bookings' : scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin/bookings?trip=${trip.id}` : '/admin/bookings'}>→ رجوع</Link>
         <PrintButton label="طباعة البطاقات / حفظ PDF" />
         <span className="reg-hint">{cards.length} بطاقة · 4 في كل ورقة A4{missing ? ` · ${missing} بدون صورة شخصية` : ''}. راجع الصور قبل الطباعة.</span>
       </div>
@@ -56,7 +59,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
             </dl>
             <div className="pcard-number">
               <div><small>رقم الحجز</small><b dir="ltr">{c.number}</b></div>
-              <span className="pcard-qr" dangerouslySetInnerHTML={{ __html: qrSvg(`https://sirajumrah.com/admin/bookings/${c.booking_id}`) }} />
+              <span className="pcard-qr" dangerouslySetInnerHTML={{ __html: qrSvg(`https://sirajumrah.com/admin/b/${c.pilgrim_id}`) }} />
             </div>
             <footer>في حال العثور على حامل البطاقة اتصل: <b dir="ltr">{settings.phone}</b></footer>
           </article>

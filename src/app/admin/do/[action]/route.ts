@@ -1,5 +1,8 @@
 import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
+import { addNote } from '@/lib/activity'
+import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
+import { addCompanion, removeCompanion } from '@/lib/companions'
 import { reviewDocument } from '@/lib/documents'
 import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
 import { addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteRoom, type RoomKind } from '@/lib/rooms'
@@ -8,7 +11,7 @@ import { ROOM_TYPES, type RoomType } from '@/lib/rules'
 import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
-import { getDb } from '@/lib/env'
+import { getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { endStaffSession, getStaff, startStaffSession } from '@/lib/session'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, setStaffActive, setStaffRole, staffLogin, type StaffMember } from '@/lib/staff'
@@ -160,6 +163,54 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return answer(`done=auto&placed=${result.placed}&left=${result.left}`)
     }
     return new Response('Not found', { status: 404 })
+  }
+  if (action === 'board' || action === 'board-undo') {
+    const back = localPath(text('back'), '/admin/boarding')
+    if (action === 'board') await checkIn(db, text('tripId'), text('pilgrimId'), text('leg') as Leg, staff.id, new Date())
+    else await undoCheckIn(db, text('pilgrimId'), text('leg') as Leg)
+    return to(back)
+  }
+  if (action === 'note') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const result = await addNote(db, text('bookingId'), text('text'), staff.id)
+    return to(`/admin/bookings/${encodeURIComponent(text('bookingId'))}?tab=log&${result.ok ? 'done=note' : 'error=note'}`)
+  }
+  if (action === 'companion-add') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    const result = await addCompanion(db, id, {
+      relation: text('relation'), name_ar: text('name_ar'), name_en: text('name_en'), nationality: text('nationality'), gender: text('gender') as 'male' | 'female',
+      birth_date: text('birth_date'), resident: text('resident') === '1', qid: text('resident') === '1' ? text('qid') : '', passport_no: text('passport_no'),
+      passport_expiry: text('passport_expiry'), phone: text('phone'), has_whatsapp: true, needs_assistance: form.has('needs_assistance'),
+    }, staff.id, new Date())
+    if (result.ok) return to(`/admin/bookings/${encodeURIComponent(id)}?done=companion`)
+    if (result.error === 'not_found') return new Response('Not found', { status: 404 })
+    const back = new URLSearchParams({ error: result.error === 'invalid' ? Object.keys(result.fields).join(',') : result.error })
+    form.forEach((value, key) => { if (key !== 'bookingId' && typeof value === 'string') back.set(key, value) })
+    return to(`/admin/bookings/${encodeURIComponent(id)}/companion?${back}`)
+  }
+  if (action === 'companion-remove') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const result = await removeCompanion(db, (await getEnv()).DOCS, text('pilgrimId'), staff.id, text('note'))
+    if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
+    return to(`/admin/bookings/${encodeURIComponent(text('bookingId'))}?${result.ok ? 'done=companion-removed' : `error=${result.error === 'invalid' ? 'reason' : result.error}`}`)
+  }
+  if (action === 'bulk') {
+    const ids = form.getAll('bookingId').map(String).filter((x) => /^[\w-]{8,64}$/.test(x)).slice(0, 60)
+    const back = localPath(text('back'), '/admin/bookings')
+    const join = back.includes('?') ? '&' : '?'
+    if (ids.length === 0) return to(`${back}${join}error=none`)
+    const what = text('do')
+    if (what === 'cards') return to(`/admin/cards?bookings=${ids.join(',')}`)
+    if (what === 'remind') return to(`/admin/remind?ids=${ids.join(',')}`)
+    if (what === 'bus') {
+      if (!EDITORS.includes(staff.role)) return to(back)
+      const busNo = Number(text('busNo'))
+      let placed = 0
+      for (const id of ids) if ((await assignBus(db, id, busNo, staff.id)).ok) placed++
+      return to(`${back}${join}done=bus&placed=${placed}&left=${ids.length - placed}`)
+    }
+    return to(back)
   }
   if (action === 'pilgrim') {
     if (!EDITORS.includes(staff.role)) return to('/admin')

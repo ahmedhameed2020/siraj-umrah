@@ -54,7 +54,7 @@ export default async function NotificationsPage() {
           {events.map((n) => (
             <li key={n.id}>
               <Link href={`/admin/bookings/${n.booking_id}`} className={isNew(n.created_at) ? 'fresh' : undefined}>
-                <span className="adm-row"><strong>{n.kind === 'booking.created' ? n.text : `مستند جديد: ${n.text}`}</strong>{isNew(n.created_at) && <span className="tag paid">جديد</span>}</span>
+                <span className="adm-row"><strong>{n.kind === 'document.uploaded' ? `مستند جديد: ${n.text}` : n.text}</strong>{isNew(n.created_at) && <span className="tag paid">جديد</span>}</span>
                 <span className="adm-row sub"><span dir="ltr">{n.number}</span><span>{ago(n.created_at, now.getTime())}</span></span>
               </Link>
             </li>

@@ -19,7 +19,7 @@ export interface AdminTab { href: string; label: string; icon: keyof typeof ICON
 /** Floating navigation for the staff screens. */
 export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
   const path = usePathname()
-  if (['/admin/login', '/admin/setup', '/admin/print', '/admin/cards', '/admin/rooms/print'].some((p) => path.startsWith(p))) return null
+  if (['/admin/login', '/admin/setup', '/admin/print', '/admin/cards', '/admin/rooms/print', '/admin/receipts'].some((p) => path.startsWith(p))) return null
   return (
     <nav className="tabbar adm-tabs" aria-label="أقسام اللوحة">
       {tabs.map((t) => {

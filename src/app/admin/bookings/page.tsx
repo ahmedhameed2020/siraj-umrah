@@ -16,7 +16,7 @@ const FILTERS: { key: BookingStatus | ''; label: string }[] = [
   { key: '', label: 'الكل' }, { key: 'pending', label: 'بانتظار الدفع' }, { key: 'paid', label: 'مدفوع' }, { key: 'cancelled', label: 'ملغي' }, { key: 'expired', label: 'انتهت المهلة' },
 ]
 
-export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string }> }) {
+export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; placed?: string; left?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const params = await searchParams
@@ -37,6 +37,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
           <p>{trip ? `${trip.name} · ${dateRange(trip.depart_date, trip.return_date)}` : 'لا توجد رحلات بعد'}</p>
         </div>
       </header>
+      {params.done === 'bus' && <p className="adm-ok" role="status">وُضع {params.placed} على الحافلة{Number(params.left) > 0 ? `، ولم يتسع المكان لـ ${params.left}` : ''}.</p>}
+      {params.error === 'none' && <p className="reg-warn" role="alert">علِّم على حجز واحد على الأقل.</p>}
       {params.done === 'visa' && <p className="adm-ok" role="status">تم تحديث حالة التأشيرة.</p>}
       {trips.length > 1 && (
         <nav className="adm-trips" aria-label="الرحلة">
@@ -51,12 +53,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </nav>
       )}
       {trip && pipeline && <Pipeline tripId={trip.id} timing={trip.pay_timing} stage={params.stage} tripParam={tripParam} canEdit={staff.role !== 'supervisor'} />}
-      {trip && !pipeline && <Trip tripId={trip.id} seats={capacity(trip)} q={q} status={status} link={link} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} />}
+      {trip && !pipeline && <Trip buses={trip.buses} canEdit={staff.role !== 'supervisor'} tripId={trip.id} seats={capacity(trip)} q={q} status={status} link={link} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} />}
     </main>
   )
 }
 
-async function Trip({ tripId, seats, q, status, link, tripQuery }: { tripId: string; seats: number; q: string; status?: BookingStatus; link: (s: string) => string; tripQuery: string }) {
+async function Trip({ tripId, buses, canEdit, seats, q, status, link, tripQuery }: { buses: number; canEdit: boolean; tripId: string; seats: number; q: string; status?: BookingStatus; link: (s: string) => string; tripQuery: string }) {
   const db = await getDb()
   const [stats, rows] = await Promise.all([tripStats(db, tripId), listBookings(db, tripId, { q, status })])
   return (
@@ -93,9 +95,12 @@ async function Trip({ tripId, seats, q, status, link, tripQuery }: { tripId: str
         {FILTERS.map((f) => <Link key={f.key} href={link(f.key)} className="chip" aria-current={(status ?? '') === f.key ? 'true' : undefined}>{f.label}</Link>)}
       </nav>
       {rows.length === 0 && <p className="adm-empty">{q || status ? 'لا توجد نتائج بهذا البحث.' : 'لم يسجّل أحد بعد. ستظهر الحجوزات هنا فور وصولها.'}</p>}
+      <form method="post" action="/admin/do/bulk">
+      <input type="hidden" name="back" value={link(status ?? '')} />
       <ul className="adm-list">
         {rows.map((b) => (
-          <li key={b.id}>
+          <li key={b.id} className="pick">
+            <input type="checkbox" name="bookingId" value={b.id} aria-label={`اختيار حجز ${b.lead_name}`} />
             <Link href={`/admin/bookings/${b.id}`}>
               <span className="adm-row">
                 <strong>{b.lead_name}</strong>
@@ -110,6 +115,20 @@ async function Trip({ tripId, seats, q, status, link, tripQuery }: { tripId: str
           </li>
         ))}
       </ul>
+      {rows.length > 0 && (
+        <div className="pipe-bulk">
+          <SelectAll name="bookingId" label="الكل" />
+          <button className="back" type="submit" name="do" value="remind">تذكير</button>
+          <button className="back" type="submit" name="do" value="cards">بطاقات</button>
+          {canEdit && buses > 0 && (
+            <span className="bulk-bus">
+              <select name="busNo" aria-label="الحافلة" defaultValue="1">{Array.from({ length: buses }, (_, i) => <option key={i} value={i + 1}>حافلة {i + 1}</option>)}</select>
+              <button className="back" type="submit" name="do" value="bus">ضع</button>
+            </span>
+          )}
+        </div>
+      )}
+      </form>
     </>
   )
 }

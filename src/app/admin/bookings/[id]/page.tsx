@@ -6,6 +6,7 @@ import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
 import { getDb } from '@/lib/env'
 import { dayLabel, money } from '@/lib/format'
 import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
+import { bookingActivity } from '@/lib/activity'
 import { VISA_NAMES, VISA_STATUSES, tripProgress } from '@/lib/pipeline'
 import { Steps } from '@/components/Steps'
 import { ageOn } from '@/lib/rules'
@@ -13,13 +14,15 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
   invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي ولا يقل عن المدفوع، ومع السبب عند تعديل الإجمالي.',
   doc: 'اكتب سبب عدم وضوح المستند.',
   not_found: 'الحجز غير موجود.',
+  note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
+  paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
 }
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; tab?: string }> }) {
@@ -30,7 +33,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const { booking, pilgrims, payments, paid, remaining } = detail
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
-  const tab = flash.tab === 'docs' || flash.tab === 'pay' ? flash.tab : 'info'
+  const tab = flash.tab === 'docs' || flash.tab === 'pay' || flash.tab === 'log' ? flash.tab : 'info'
+  const activity = tab === 'log' ? await bookingActivity(db, booking.id) : []
   const docs = await documentsFor(db, booking.id)
   const progress = (await tripProgress(db, booking.trip_id)).filter((r) => r.booking_id === booking.id)
   const places = await db.all<{ id: string; visa_status: string; bus_no: number | null; room: string | null }>(
@@ -74,6 +78,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <Link href={`/admin/bookings/${booking.id}`} replace scroll={false} aria-current={tab === 'info' ? 'page' : undefined}>البيانات</Link>
         <Link href={`/admin/bookings/${booking.id}?tab=docs`} replace scroll={false} aria-current={tab === 'docs' ? 'page' : undefined}>المستندات{toReview + missingDocs > 0 && <b>{toReview + missingDocs}</b>}</Link>
         <Link href={`/admin/bookings/${booking.id}?tab=pay`} replace scroll={false} aria-current={tab === 'pay' ? 'page' : undefined}>الدفع</Link>
+        <Link href={`/admin/bookings/${booking.id}?tab=log`} replace scroll={false} aria-current={tab === 'log' ? 'page' : undefined}>السجل</Link>
       </nav>
 
       {tab === 'info' && wa && <p className="adm-contact"><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
@@ -89,7 +94,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      {tab !== 'pay' && pilgrims.map((p) => (
+      {(tab === 'info' || tab === 'docs') && pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
           <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
           {progress.find((r) => r.pilgrim_id === p.id) && <p className="adm-steps"><Steps p={progress.find((r) => r.pilgrim_id === p.id)!} /></p>}
@@ -112,6 +117,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </label>
               <button className="back" type="submit">حفظ</button>
             </form>
+          )}
+          {tab === 'info' && !p.is_lead && canEdit && (
+            <details className="adm-menu inline">
+              <summary className="adm-link danger">حذف هذا المرافق</summary>
+              <div>
+                <form method="post" action="/admin/do/companion-remove" className="menu-form">
+                  <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="pilgrimId" value={p.id} />
+                  <label>سبب الحذف<input name="note" type="text" placeholder="مثل: لن يسافر" required /></label>
+                  <p className="reg-hint">يُحرَّر مقعده، وينقص سعره من الإجمالي، وتُحذف مستنداته نهائيًّا.</p>
+                  <button className="back danger" type="submit">حذف {p.name_ar}</button>
+                </form>
+              </div>
+            </details>
           )}
           {tab === 'docs' && <div className="adm-docs" id="docs">
             {requiredKinds(!!p.resident).map((kind) => {
@@ -167,6 +185,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
         </form>
       )}
+      {tab === 'info' && canEdit && <p className="adm-contact"><Link className="back" href={`/admin/bookings/${booking.id}/companion`}>＋ إضافة مرافق</Link></p>}
       {tab === 'info' && booking.service !== 'visa_only' && (
         <p className="adm-contact">
           <Link className="back" href={`/admin/rooms?trip=${booking.trip_id}`}>توزيع الغرف والحافلات</Link>
@@ -188,7 +207,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <h2>الدفعات</h2>
           <dl>
             {payments.map((p) => (
-              <div key={p.id}><dt>{money(p.amount)} ريال</dt><dd>{p.method === 'cash' ? 'نقدًا' : 'فورًا'} · <span dir="ltr">{p.decided_at.slice(0, 10)}</span>{p.staff_name ? ` · ${p.staff_name}` : ''}{p.note ? ` · ${p.note}` : ''}</dd></div>
+              <div key={p.id}><dt>{money(p.amount)} ريال</dt><dd>{p.method === 'cash' ? 'نقدًا' : 'فورًا'} · <span dir="ltr">{p.decided_at.slice(0, 10)}</span>{p.staff_name ? ` · ${p.staff_name}` : ''}{p.note ? ` · ${p.note}` : ''} · <Link href={`/admin/receipts/${p.id}`}>إيصال</Link></dd></div>
             ))}
           </dl>
         </section>
@@ -227,6 +246,26 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <button className="back danger" type="submit">إلغاء الحجز وتحرير المقاعد</button>
           </form>
         </section>
+      )}
+      {tab === 'log' && (
+        <>
+          {staff.role !== 'supervisor' && (
+            <form method="post" action="/admin/do/note" className="adm-form">
+              <h2>ملاحظة داخلية <small>لا يراها المعتمر</small></h2>
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <label className="f"><textarea name="text" rows={2} maxLength={500} placeholder="مثل: اتصل وطلب مهلة حتى آخر الشهر" aria-label="الملاحظة" required /></label>
+              <button className="back" type="submit">حفظ الملاحظة</button>
+            </form>
+          )}
+          <ol className="timeline">
+            {activity.map((e, i) => (
+              <li key={i} className={e.action === 'booking.note' ? 'note' : e.action === 'booking.payment' ? 'pay' : e.action === 'booking.cancelled' || e.action === 'booking.expired' ? 'stop' : undefined}>
+                <p>{e.text}</p>
+                <small>{e.who ?? (e.action === 'booking.created' ? 'المعتمر' : 'النظام')} · <span dir="ltr">{new Date(Date.parse(e.at) + 3 * 3600_000).toISOString().slice(0, 16).replace('T', ' ')}</span></small>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </main>
   )

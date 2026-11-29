@@ -139,6 +139,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
           <div className="adm-tools">
             {canEdit && board.unbussed.length > 0 && <form method="post" action="/admin/do/bus-auto"><Hidden /><button className="btn" type="submit">توزيع تلقائي</button></form>}
             <Link className="back" href={`/admin/rooms/print?trip=${trip.id}&view=buses`}>كشف الحافلات</Link>
+            <Link className="back" href={`/admin/boarding?trip=${trip.id}`}>تحضير الركاب</Link>
           </div>
 
           {board.unbussed.length > 0 && <h2 className="adm-h">بدون حافلة <small>{toSeat}</small></h2>}

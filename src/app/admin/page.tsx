@@ -51,6 +51,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   return (
     <main className="adm-main">
       <header className="adm-top"><div><h1 className="h">اليوم</h1><p>{greeting} · {trip.name} · {dateRange(trip.depart_date, trip.return_date)}</p></div></header>
+      <form className="adm-search top" action="/admin/search" role="search">
+        <input type="search" name="q" placeholder="ابحث في كل الرحلات: اسم، جوال، جواز، رقم حجز" aria-label="بحث في كل الرحلات" enterKeyHint="search" />
+      </form>
       {params.done === 'password' && <p className="adm-ok" role="status">تم تغيير كلمة المرور.</p>}
       {trips.length > 1 && (
         <nav className="adm-trips" aria-label="الرحلة">

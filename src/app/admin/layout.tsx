@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AdminTabs, type AdminTab } from '@/components/AdminTabs'
 import { AdminTitleBar } from '@/components/AdminTitleBar'
 import { getDb } from '@/lib/env'
+import { expireHolds } from '@/lib/expiry'
 import { unreadNotifications } from '@/lib/notifications'
 import { getStaff } from '@/lib/session'
 
@@ -22,6 +23,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const db = await getDb()
   const staff = await getStaff(db)
   const signedIn = staff && !staff.must_change
+  // Holds past their deadline are released as soon as anyone on staff looks.
+  if (signedIn) await expireHolds(db, new Date())
   const tabs: AdminTab[] = signedIn
     ? [
         { href: '/admin', label: 'اليوم', icon: 'today' },

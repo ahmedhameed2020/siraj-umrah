@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { roomLabel, serviceLabel } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange, dayLabel, money } from '@/lib/format'
+import { expireHolds } from '@/lib/expiry'
 import { getPortal } from '@/lib/portal'
 import { getPilgrimBooking } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
@@ -24,6 +25,7 @@ const STATE: Record<string, { label: string; text: string }> = {
 export default async function PortalPage() {
   const db = await getDb()
   const bookingId = await getPilgrimBooking(db)
+  await expireHolds(db, new Date())
   const [portal, settings] = await Promise.all([bookingId ? getPortal(db, bookingId) : null, getSettings(db)])
   if (!portal) redirect('/login')
   const live = portal.status === 'pending' || portal.status === 'review' || portal.status === 'paid'
