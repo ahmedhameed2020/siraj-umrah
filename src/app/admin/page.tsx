@@ -52,23 +52,33 @@ async function Trip({ tripId, seats, q, status, link, tripQuery }: { tripId: str
   const [stats, rows] = await Promise.all([tripStats(db, tripId), listBookings(db, tripId, { q, status })])
   return (
     <>
-      <div className="adm-stats">
-        <div><small>المقاعد المحجوزة</small><b>{stats.seats} <span>من {seats}</span></b></div>
-        <div><small>دفعوا</small><b>{stats.paid} <span>حجز</span></b></div>
-        <div><small>بانتظار الدفع</small><b>{stats.waiting} <span>حجز</span></b></div>
-        <div><small>المحصَّل</small><b>{money(stats.collected)} <span>ريال</span></b></div>
-        <div><small>المنتظَر تحصيله</small><b>{money(stats.due)} <span>ريال</span></b></div>
-      </div>
+      <section className="adm-summary" aria-label="ملخص الرحلة">
+        <div className="seats">
+          <small>المقاعد المحجوزة</small>
+          <b>{stats.seats} <span>من {seats}</span></b>
+          <i className="meter"><i style={{ width: `${Math.min(100, Math.round((stats.seats / Math.max(1, seats)) * 100))}%` }} /></i>
+        </div>
+        <dl>
+          <div><dt>دفعوا</dt><dd>{stats.paid}</dd></div>
+          <div><dt>بانتظار الدفع</dt><dd>{stats.waiting}</dd></div>
+          <div><dt>المحصَّل</dt><dd>{money(stats.collected)}</dd></div>
+          <div><dt>المنتظَر</dt><dd>{money(stats.due)}</dd></div>
+        </dl>
+      </section>
       <div className="adm-tools">
-        <form className="adm-search" action="/admin">
+        <form className="adm-search" action="/admin" role="search">
           {tripQuery && <input type="hidden" name="trip" value={tripId} />}
           {status && <input type="hidden" name="status" value={status} />}
-          <input type="search" name="q" defaultValue={q} placeholder="ابحث بالاسم أو الجوال أو الجواز أو رقم الحجز" aria-label="بحث" />
-          <button className="back" type="submit">بحث</button>
+          <input type="search" name="q" defaultValue={q} placeholder="ابحث بالاسم أو الجوال أو الجواز أو رقم الحجز" aria-label="بحث" enterKeyHint="search" />
         </form>
-        <a className="btn" href={`/admin/export${tripQuery}`}>تصدير Excel</a>
-        <Link className="back" href={`/admin/print${tripQuery}`}>كشف PDF</Link>
-        <Link className="back" href={`/admin/cards${tripQuery}`}>بطاقات المعتمرين</Link>
+        <details className="adm-menu">
+          <summary className="back">تصدير وطباعة</summary>
+          <div>
+            <a href={`/admin/export${tripQuery}`}>ملف Excel<small>كل المسجلين في جدول</small></a>
+            <Link href={`/admin/print${tripQuery}`}>كشف PDF<small>كشف المعتمرين للطباعة</small></Link>
+            <Link href={`/admin/cards${tripQuery}`}>بطاقات المعتمرين<small>4 بطاقات في كل ورقة</small></Link>
+          </div>
+        </details>
       </div>
       <nav className="chips" aria-label="تصفية">
         {FILTERS.map((f) => <Link key={f.key} href={link(f.key)} className="chip" aria-current={(status ?? '') === f.key ? 'true' : undefined}>{f.label}</Link>)}

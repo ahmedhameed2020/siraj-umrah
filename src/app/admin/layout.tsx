@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { AdminTabs, type AdminTab } from '@/components/AdminTabs'
+import { AdminTitleBar } from '@/components/AdminTitleBar'
 import { getDb } from '@/lib/env'
 import { unreadNotifications } from '@/lib/notifications'
 import { getStaff } from '@/lib/session'
@@ -22,6 +23,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     : []
   return (
     <div className="adm">
+      {signedIn && <AdminTitleBar />}
       {children}
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>
