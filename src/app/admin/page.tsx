@@ -11,7 +11,7 @@ const FILTERS: { key: BookingStatus | ''; label: string }[] = [
   { key: '', label: 'الكل' }, { key: 'pending', label: 'بانتظار الدفع' }, { key: 'paid', label: 'مدفوع' }, { key: 'cancelled', label: 'ملغي' }, { key: 'expired', label: 'انتهت المهلة' },
 ]
 
-export default async function AdminHome({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string }> }) {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const trip = await getOpenTrip(db)
@@ -34,7 +34,22 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         </nav>
       </header>
       {params.done === 'password' && <p className="adm-ok" role="status">تم تغيير كلمة المرور.</p>}
+      {params.done === 'hold' && <p className="adm-ok" role="status">تم حفظ مهلة الدفع. تُطبَّق على الحجوزات الجديدة.</p>}
       {trip && <Trip tripId={trip.id} seats={capacity(trip)} q={q} status={status} link={link} />}
+      {trip && staff.role === 'admin' && (
+        <form method="post" action="/admin/do/trip-hold" className="adm-form" style={{ marginTop: 24 }}>
+          <h2>مهلة الدفع لهذه الرحلة</h2>
+          <input type="hidden" name="tripId" value={trip.id} />
+          <label className="f">كم يبقى المقعد محجوزًا قبل الدفع؟
+            <select name="hours" defaultValue={trip.hold_hours ?? ''}>
+              <option value="">بدون مهلة (الدفع لاحقًا، بعد التأشيرة مثلًا)</option>
+              <option value="24">24 ساعة</option><option value="48">48 ساعة</option><option value="72">3 أيام</option><option value="168">أسبوع</option>
+            </select>
+          </label>
+          <p className="reg-hint">ما تختاره هنا يظهر للمعتمر في الاستمارة وشاشة التأكيد. تسجيل أي دفعة (عربون) يثبّت المقعد.</p>
+          <button className="back" type="submit">حفظ</button>
+        </form>
+      )}
     </main>
   )
 }
@@ -70,12 +85,12 @@ async function Trip({ tripId, seats, q, status, link }: { tripId: string; seats:
             <Link href={`/admin/bookings/${b.id}`}>
               <span className="adm-row">
                 <strong>{b.lead_name}</strong>
-                <span className={`tag ${b.status}`}>{statusLabel(b.status)}</span>
+                <span className={`tag ${b.status}`}>{b.status === 'pending' && b.paid > 0 ? 'دفع عربونًا' : statusLabel(b.status)}</span>
               </span>
               <span className="adm-row sub">
                 <span dir="ltr">{b.number}</span>
                 <span>{serviceLabel(b.service)} · {b.people_count > 1 ? `${b.people_count} أفراد` : 'فرد'}</span>
-                <b>{b.amount != null ? `${money(b.amount)} ريال` : 'السعر لم يُحدَّد'}</b>
+                <b>{b.amount == null ? 'السعر لم يُحدَّد' : b.paid > 0 && b.paid < b.amount ? `دفع ${money(b.paid)} من ${money(b.amount)}` : `${money(b.amount)} ريال`}</b>
               </span>
             </Link>
           </li>

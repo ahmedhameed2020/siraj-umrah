@@ -9,11 +9,11 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
-  invalid: 'اكتب مبلغًا صحيحًا وسببًا للتعديل.',
+  invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي ولا يقل عن المدفوع، ومع السبب عند تعديل الإجمالي.',
   doc: 'اكتب سبب عدم وضوح المستند.',
   not_found: 'الحجز غير موجود.',
 }
@@ -23,7 +23,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const staff = await requireStaff(db)
   const detail = await getBookingDetail(db, (await params).id)
   if (!detail) notFound()
-  const { booking, pilgrims } = detail
+  const { booking, pilgrims, payments, paid, remaining } = detail
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
   const docs = await documentsFor(db, booking.id)
@@ -41,16 +41,18 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{booking.number}</h1>
           <p>{serviceLabel(booking.service)}{booking.service === 'visa_only' ? '' : booking.room_type ? ` · غرفة ${roomLabel(booking.room_type)}` : ' · الغرفة لم تُحدَّد'} · {booking.pay_method === 'cash' ? 'نقدًا' : 'فورًا'} · سُجّل {booking.created_at.slice(0, 10)}</p>
         </div>
-        <span className={`tag ${booking.status}`}>{statusLabel(booking.status)}</span>
+        <span className={`tag ${booking.status}`}>{booking.status === 'pending' && paid > 0 ? 'دفع عربونًا' : statusLabel(booking.status)}</span>
       </header>
       {flash.done && DONE[flash.done] && <p className="adm-ok" role="status">{DONE[flash.done]}</p>}
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
 
       <div className="adm-stats">
         <div><small>الإجمالي</small><b>{booking.amount != null ? <>{money(booking.amount)} <span>ريال</span></> : <span>لم يُحدَّد</span>}</b></div>
+        <div><small>المدفوع</small><b>{money(paid)} <span>ريال</span></b></div>
+        <div><small>المتبقي</small><b>{remaining != null ? <>{money(remaining)} <span>ريال</span></> : <span>—</span>}</b></div>
         <div><small>الأفراد</small><b>{booking.people_count}</b></div>
         <div><small>المقاعد</small><b>{booking.seats}</b></div>
-        {booking.hold_until && <div><small>ينتهي حجز المقعد</small><b><span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></b></div>}
+        {booking.hold_until && paid === 0 && <div><small>مهلة الدفع تنتهي</small><b><span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></b></div>}
       </div>
       {wa && <p><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
 
@@ -111,13 +113,34 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </form>
       )}
 
+      {payments.length > 0 && (
+        <section className="adm-person">
+          <h2>الدفعات</h2>
+          <dl>
+            {payments.map((p) => (
+              <div key={p.id}><dt>{money(p.amount)} ريال</dt><dd>{p.method === 'cash' ? 'نقدًا' : 'فورًا'} · <span dir="ltr">{p.decided_at.slice(0, 10)}</span>{p.staff_name ? ` · ${p.staff_name}` : ''}{p.note ? ` · ${p.note}` : ''}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {canEdit && (
         <section className="adm-actions">
-          <form method="post" action="/admin/do/paid" className="adm-form">
-            <h2>تأكيد استلام المبلغ</h2>
+          <form method="post" action="/admin/do/payment" className="adm-form">
+            <h2>تسجيل دفعة</h2>
             <input type="hidden" name="bookingId" value={booking.id} />
-            <label className="f">ملاحظة <small>اختياري، مثل رقم الإيصال</small><input name="note" type="text" /></label>
-            <button className="btn" type="submit" disabled={booking.amount == null}>تم استلام {booking.amount != null ? `${money(booking.amount)} ريال` : 'المبلغ'}</button>
+            {remaining == null ? <p className="reg-hint">حدّد المبلغ الإجمالي أولًا.</p> : (
+              <>
+                <label className="f">المبلغ المستلم بالريال <small>عربون أو الباقي كله ({money(remaining)})</small>
+                  <input name="amount" type="text" inputMode="numeric" dir="ltr" defaultValue={remaining} required />
+                </label>
+                <label className="f">طريقة الدفع
+                  <select name="method" defaultValue={booking.pay_method}><option value="fawran">فورًا / تحويل</option><option value="cash">نقدًا</option></select>
+                </label>
+                <label className="f">ملاحظة <small>اختياري، مثل رقم الإيصال</small><input name="note" type="text" /></label>
+                <button className="btn" type="submit">تسجيل الدفعة</button>
+              </>
+            )}
           </form>
           <form method="post" action="/admin/do/amount" className="adm-form">
             <h2>{booking.amount == null ? 'تحديد المبلغ' : 'تعديل المبلغ (خصم مجموعة مثلًا)'}</h2>

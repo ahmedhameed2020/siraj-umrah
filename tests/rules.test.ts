@@ -111,3 +111,13 @@ describe('quote', () => {
     expect(quote(table, 'visa_only', undefined, [ADULT, ADULT], DEPART)).toMatchObject({ total: null, seats: 0 })
   })
 })
+
+describe('holdUntil with a trip deadline', () => {
+  const now = new Date('2026-12-01T10:00:00Z')
+  test('uses the number of hours the trip sets', () => {
+    expect(holdUntil(now, 24)).toBe('2026-12-02T10:00:00.000Z')
+  })
+  test('a trip with no deadline gives none', () => {
+    expect(holdUntil(now, null)).toBeNull()
+  })
+})

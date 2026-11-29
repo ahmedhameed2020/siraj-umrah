@@ -8,6 +8,8 @@ export interface TripRow extends Trip {
   hotel: string
   visits_madinah: number
   status: 'draft' | 'open' | 'full' | 'closed'
+  /** Hours an unpaid booking keeps its seat; null for no deadline. */
+  hold_hours: number | null
 }
 
 /** Booking statuses that hold a seat. */

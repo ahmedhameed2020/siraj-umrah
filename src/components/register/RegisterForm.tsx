@@ -21,7 +21,7 @@ interface Draft {
   lead: PersonDraft; companions: PersonDraft[]; acceptedTerms: boolean
 }
 interface Props {
-  trip: { id: string; departDate: string; dates: string }
+  trip: { id: string; departDate: string; dates: string; holdHours: number | null }
   prices: PriceTable
   seatsLeft: number
   today: string
@@ -29,7 +29,10 @@ interface Props {
   pay: { phone: string; cr: string; companyEn: string }
 }
 type Errors = Record<string, string>
-type Done = Extract<RegistrationResult, { ok: true }> & { service: Service }
+type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null }
+
+/** "48 ساعة", "3 أيام": the payment deadline in words. */
+const holdWords = (hours: number) => (hours % 24 === 0 && hours > 48 ? (hours === 168 ? 'أسبوعًا' : `${hours / 24} أيام`) : `${hours} ساعة`)
 
 const DRAFT_KEY = 'siraj.register.v1'
 const DONE_KEY = 'siraj.register.done'
@@ -169,7 +172,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
       const response = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const result = (await response.json()) as RegistrationResult
       if (result.ok) {
-        const finished = { ...result, service: body.service }
+        const finished = { ...result, service: body.service, holdHours: trip.holdHours }
         store(DONE_KEY, finished, true); store(DRAFT_KEY, null)
         setDone(finished); window.scrollTo({ top: 0 })
       } else if (result.error === 'invalid') {
@@ -277,7 +280,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, p
             <strong>تحويل «فورًا»</strong><span className="opt-note">من تطبيق بنكك، ثم أرسل صورة الإيصال</span>
           </button>
           <button type="button" className="opt" aria-pressed={draft.payMethod === 'cash'} onClick={() => { set({ payMethod: 'cash' }); clearError('payMethod') }}>
-            <strong>نقدًا في مكتب الحملة</strong><span className="opt-note">{visaOnly ? 'تدفع عند تأكيد السعر' : 'نحجز مقعدك 48 ساعة حتى تدفع'}</span>
+            <strong>نقدًا في مكتب الحملة</strong><span className="opt-note">{visaOnly ? 'تدفع عند تأكيد السعر' : trip.holdHours ? `نحجز مقعدك ${holdWords(trip.holdHours)} حتى تدفع` : 'تدفع في المكتب، وننسّق معك الموعد'}</span>
           </button>
           <FieldError text={errors.payMethod} />
           <label className="check">
@@ -444,7 +447,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
             <li>تأكد أن الاسم الظاهر: <strong dir="ltr">{pay.companyEn}</strong></li>
             <li>أرسل صورة الإيصال مع رقم الحجز على واتساب.</li>
           </ol>
-          <p>أو ادفع نقدًا في مكتب الحملة. المقعد محجوز لك 48 ساعة. <Link href="/pay">كل طرق الدفع</Link></p>
+          <p>أو ادفع نقدًا في مكتب الحملة. {done.holdHours ? `المقعد محجوز لك ${holdWords(done.holdHours)}، ودفع عربون يثبّته.` : 'سنتواصل معك لتنسيق موعد الدفع.'} <Link href="/pay">كل طرق الدفع</Link></p>
         </div>
       ) : (
         <div className="done-box"><strong>الخطوة التالية</strong><p>سنتواصل معك على واتساب لتأكيد سعر التأشيرة وموعد استلامها.</p></div>

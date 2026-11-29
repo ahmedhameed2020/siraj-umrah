@@ -1,4 +1,4 @@
-import { cancelBooking, markPaid, setBookingAmount, setBookingRoom, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, recordPayment, setBookingAmount, setBookingRoom, setTripHoldHours, type ActionResult } from '@/lib/admin'
 import { reviewDocument } from '@/lib/documents'
 import type { RoomType } from '@/lib/rules'
 import type { Role } from '@/lib/auth'
@@ -68,6 +68,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (!result) return new Response('Not found', { status: 404 })
     return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
   }
+  if (action === 'trip-hold') {
+    if (staff.role !== 'admin') return to('/admin')
+    const hours = text('hours') === '' ? null : Number(text('hours'))
+    const result = await setTripHoldHours(db, text('tripId'), hours, staff.id)
+    return to(result.ok ? '/admin?done=hold' : '/admin?error=hold')
+  }
   const bookingId = text('bookingId')
   if (action === 'doc-accepted' || action === 'doc-unclear') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
@@ -80,9 +86,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 }
 
 async function bookingAction(db: Db, action: string, staff: StaffMember, bookingId: string, text: (name: string) => string): Promise<ActionResult | null> {
-  if (!['paid', 'amount', 'cancelled', 'room'].includes(action)) return null
+  if (!['paid', 'payment', 'amount', 'cancelled', 'room'].includes(action)) return null
   if (!EDITORS.includes(staff.role)) return { ok: false, error: 'not_open' }
   if (action === 'paid') return markPaid(db, bookingId, staff.id, new Date(), text('note'))
+  if (action === 'payment') {
+    const paid = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
+    return recordPayment(db, bookingId, paid, text('method') as 'fawran' | 'cash', staff.id, new Date(), text('note'))
+  }
   if (action === 'cancelled') return cancelBooking(db, bookingId, staff.id, text('note'))
   if (action === 'room') return setBookingRoom(db, bookingId, text('room') as RoomType, staff.id)
   const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))

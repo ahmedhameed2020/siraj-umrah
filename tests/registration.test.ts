@@ -168,6 +168,19 @@ describe('pricing by room and age', () => {
   })
 })
 
+describe('payment deadline', () => {
+  test('a trip with no deadline holds the seat without an expiry', async () => {
+    await db.run('UPDATE trips SET hold_hours = NULL')
+    await createBooking(db, registration(), NOW)
+    expect(await db.first('SELECT hold_until FROM bookings')).toEqual({ hold_until: null })
+  })
+  test('a trip with a 24-hour deadline holds the seat for 24 hours', async () => {
+    await db.run('UPDATE trips SET hold_hours = 24')
+    await createBooking(db, registration(), NOW)
+    expect(await db.first('SELECT hold_until FROM bookings')).toEqual({ hold_until: '2026-12-02T10:00:00.000Z' })
+  })
+})
+
 describe('visitors without a residence permit', () => {
   test('a visitor books with a passport only and is stored as a non-resident', async () => {
     const result = await createBooking(db, registration({ lead: person({ resident: false, qid: undefined, phone: '+201001234567' }) }), NOW)

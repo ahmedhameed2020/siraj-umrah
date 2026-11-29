@@ -25,7 +25,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     <>
       <SiteHeader mini phone={settings.phone} />
       <RegisterForm
-        trip={{ id: trip.id, departDate: trip.depart_date, dates: dateRange(trip.depart_date, trip.return_date) }}
+        trip={{ id: trip.id, departDate: trip.depart_date, dates: dateRange(trip.depart_date, trip.return_date), holdHours: trip.hold_hours }}
         key={trip.id}
         prices={prices}
         seatsLeft={Math.max(0, capacity(trip) - taken)}

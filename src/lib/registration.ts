@@ -53,7 +53,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
     params: [
       bookingId, numberPrefix, trip.id, numberPrefix,
       trip.id, input.service, input.service === 'visa_only' ? null : input.roomType ?? null, people.length, seats, amount, input.payMethod,
-      seats > 0 ? holdUntil(now) : null, hash, salt,
+      seats > 0 ? holdUntil(now, trip.hold_hours) : null, hash, salt,
       trip.id, seats, capacity(trip),
       trip.id, ...passports,
     ],

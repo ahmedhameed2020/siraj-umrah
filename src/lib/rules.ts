@@ -96,8 +96,9 @@ export function bookingNumber(service: Service, departDate: string, seq: number)
   return `${prefix}-${month}${day}-${String(seq).padStart(3, '0')}`
 }
 
-const HOLD_HOURS = 48
+export const DEFAULT_HOLD_HOURS = 48
 
-export function holdUntil(now: Date): string {
-  return new Date(now.getTime() + HOLD_HOURS * 3600_000).toISOString()
+/** When an unpaid booking stops holding its seat. Null when the trip sets no payment deadline. */
+export function holdUntil(now: Date, hours: number | null = DEFAULT_HOLD_HOURS): string | null {
+  return hours ? new Date(now.getTime() + hours * 3600_000).toISOString() : null
 }

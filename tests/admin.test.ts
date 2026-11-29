@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { cancelBooking, getBookingDetail, listBookings, markPaid, setBookingAmount, setBookingRoom, toCsv, exportRows, tripStats } from '@/lib/admin'
+import { cancelBooking, getBookingDetail, listBookings, markPaid, recordPayment, setBookingAmount, setBookingRoom, setTripHoldHours, toCsv, exportRows, tripStats } from '@/lib/admin'
 import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
@@ -52,7 +52,7 @@ describe('markPaid', () => {
     expect(await markPaid(db, family, staffId, NOW)).toEqual({ ok: true })
     expect(await db.first('SELECT status, hold_until FROM bookings WHERE id = ?', family)).toEqual({ status: 'paid', hold_until: null })
     expect(await db.first('SELECT amount, method, status, decided_by FROM payments WHERE booking_id = ?', family)).toEqual({ amount: 2050, method: 'fawran', status: 'confirmed', decided_by: staffId })
-    expect(await db.first('SELECT action, entity_id, staff_id FROM audit_log')).toEqual({ action: 'booking.paid', entity_id: family, staff_id: staffId })
+    expect(await db.first('SELECT action, entity_id, staff_id FROM audit_log')).toEqual({ action: 'booking.payment', entity_id: family, staff_id: staffId })
   })
   test('a booking with no agreed amount cannot be marked paid', async () => {
     expect(await markPaid(db, visa, staffId, NOW)).toEqual({ ok: false, error: 'no_amount' })
@@ -135,5 +135,57 @@ describe('export', () => {
   test('cells that could run as a formula or break a column are made safe', () => {
     const csv = toCsv([{ 'الاسم': '=HYPERLINK("x")', 'ملاحظة': 'a,b "c"' }])
     expect(csv.split('\r\n')[1]).toBe(`"'=HYPERLINK(""x"")","a,b ""c"""`)
+  })
+})
+
+describe('recordPayment', () => {
+  test('a deposit keeps the booking open, secures the seat and shows what is left', async () => {
+    expect(await recordPayment(db, family, 500, 'cash', staffId, NOW, 'عربون')).toEqual({ ok: true })
+    expect(await db.first('SELECT status, hold_until FROM bookings WHERE id = ?', family)).toEqual({ status: 'pending', hold_until: null })
+    const detail = await getBookingDetail(db, family)
+    expect(detail).toMatchObject({ paid: 500, remaining: 1550 })
+    expect(detail?.payments.map((p) => [p.amount, p.method, p.note])).toEqual([[500, 'cash', 'عربون']])
+    expect((await listBookings(db, TRIP_ID)).find((r) => r.id === family)).toMatchObject({ paid: 500 })
+  })
+  test('the payment that completes the amount marks the booking paid', async () => {
+    await recordPayment(db, family, 500, 'cash', staffId, NOW)
+    expect(await recordPayment(db, family, 1550, 'fawran', staffId, NOW)).toEqual({ ok: true })
+    expect(await db.first('SELECT status FROM bookings WHERE id = ?', family)).toEqual({ status: 'paid' })
+    expect(await db.first("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'booking.payment'")).toEqual({ n: 2 })
+  })
+  test('more than what is left, nothing, or a booking with no amount is refused', async () => {
+    expect(await recordPayment(db, family, 2051, 'cash', staffId, NOW)).toEqual({ ok: false, error: 'invalid' })
+    expect(await recordPayment(db, family, 0, 'cash', staffId, NOW)).toEqual({ ok: false, error: 'invalid' })
+    expect(await recordPayment(db, visa, 100, 'cash', staffId, NOW)).toEqual({ ok: false, error: 'no_amount' })
+    expect(await db.first('SELECT COUNT(*) AS n FROM payments')).toEqual({ n: 0 })
+  })
+  test('after a deposit, confirming full payment records only what was left', async () => {
+    await recordPayment(db, family, 500, 'cash', staffId, NOW)
+    expect(await markPaid(db, family, staffId, NOW)).toEqual({ ok: true })
+    expect(await db.all('SELECT amount FROM payments WHERE booking_id = ? ORDER BY amount', family)).toEqual([{ amount: 500 }, { amount: 1550 }])
+  })
+  test('trip totals count deposits as collected and the rest as due', async () => {
+    await recordPayment(db, family, 500, 'cash', staffId, NOW)
+    expect(await tripStats(db, TRIP_ID)).toMatchObject({ paid: 0, waiting: 3, collected: 500, due: 2125 })
+  })
+  test('the amount cannot be set below what was already paid, and matching it completes the booking', async () => {
+    await recordPayment(db, family, 500, 'cash', staffId, NOW)
+    expect(await setBookingAmount(db, family, 400, staffId, 'خصم')).toEqual({ ok: false, error: 'invalid' })
+    expect(await setBookingAmount(db, family, 500, staffId, 'خصم مجموعة')).toEqual({ ok: true })
+    expect(await db.first('SELECT status, amount FROM bookings WHERE id = ?', family)).toEqual({ status: 'paid', amount: 500 })
+  })
+})
+
+describe('setTripHoldHours', () => {
+  test('an admin sets the payment deadline or removes it, and it is logged', async () => {
+    expect(await setTripHoldHours(db, TRIP_ID, 72, staffId)).toEqual({ ok: true })
+    expect(await db.first('SELECT hold_hours FROM trips')).toEqual({ hold_hours: 72 })
+    expect(await setTripHoldHours(db, TRIP_ID, null, staffId)).toEqual({ ok: true })
+    expect(await db.first('SELECT hold_hours FROM trips')).toEqual({ hold_hours: null })
+    expect(await db.first("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'trip.hold_hours'")).toEqual({ n: 2 })
+  })
+  test('a nonsense value is refused', async () => {
+    expect(await setTripHoldHours(db, TRIP_ID, 0, staffId)).toEqual({ ok: false, error: 'invalid' })
+    expect(await setTripHoldHours(db, TRIP_ID, 5000, staffId)).toEqual({ ok: false, error: 'invalid' })
   })
 })
