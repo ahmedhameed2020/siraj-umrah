@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { prepareImage as prepare } from '@/components/prepareImage'
 import { KIND_NAMES, requiredKinds, type DocumentKind } from '@/lib/documents'
 
 interface Person { id: string; name_ar: string; resident: boolean }
@@ -19,27 +20,6 @@ const ERRORS: Record<string, string> = {
   not_found: 'الحجز غير موجود.',
   invalid: 'تعذّر رفع الملف.',
 }
-const MAX_SIDE = 2000
-
-/** Phone cameras produce 5–12 MB photos: shrink them in the browser so the upload is quick on mobile data. */
-async function prepare(file: File): Promise<Blob> {
-  if (file.type === 'application/pdf') return file
-  const url = URL.createObjectURL(file)
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image()
-      el.onload = () => resolve(el); el.onerror = () => reject(new Error('decode')); el.src = url
-    })
-    const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(image.naturalWidth * scale); canvas.height = Math.round(image.naturalHeight * scale)
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
-    if (!blob) throw new Error('encode')
-    return blob
-  } finally { URL.revokeObjectURL(url) }
-}
-
 export function DocumentUploads({ bookingId, accessCode, pilgrims }: { bookingId: string; accessCode: string; pilgrims: Person[] }) {
   const storeKey = `siraj.docs.${bookingId}`
   const [states, setStates] = useState<Record<string, State>>({})

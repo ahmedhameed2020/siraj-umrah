@@ -375,3 +375,6 @@ body:has(.adm) { background: var(--surface); }
 .adm-form textarea { font: inherit; font-size: 16px; line-height: 1.8; padding: 12px 14px; border: 1.5px solid var(--border-strong); border-radius: 10px; width: 100%; resize: vertical; }
 .adm-form h2 small { font-size: 13px; }
 .adm a.chip { text-decoration: none; display: inline-flex; align-items: center; color: var(--text); }
+.adm-upload { position: relative; cursor: pointer; }
+.adm-upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.adm-upload:focus-within { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }

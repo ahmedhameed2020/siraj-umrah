@@ -53,13 +53,22 @@ export async function saveDocument(
 
   const pilgrim = await db.first<{ name_ar: string }>('SELECT name_ar FROM pilgrims WHERE id = ? AND booking_id = ?', input.pilgrimId, input.bookingId)
   if (!pilgrim) return { ok: false, error: 'not_found' }
+  const stored = await store(db, bucket, { tripId: booking.trip_id, bookingId: input.bookingId, pilgrimId: input.pilgrimId, kind: input.kind, bytes: input.bytes })
+  if (stored.ok) await db.batch([notifyStatement('document.uploaded', input.bookingId, `${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}`)])
+  return stored
+}
+
+/** Checks the file, writes it to the private bucket and records it, replacing any earlier one of the same kind. */
+async function store(
+  db: Db, bucket: BucketLike, input: { tripId: string; bookingId: string; pilgrimId: string; kind: DocumentKind; bytes: Uint8Array },
+): Promise<SaveResult> {
   if (input.bytes.byteLength > MAX_DOCUMENT_BYTES) return { ok: false, error: 'too_large' }
   const type = input.bytes.byteLength ? sniffType(input.bytes) : null
   if (!type) return { ok: false, error: 'bad_file' }
 
   const previous = await db.first<{ r2_key: string }>('SELECT r2_key FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   const id = crypto.randomUUID()
-  const key = `trips/${booking.trip_id}/${input.bookingId}/${input.pilgrimId}/${input.kind}-${id}.${EXTENSION[type]}`
+  const key = `trips/${input.tripId}/${input.bookingId}/${input.pilgrimId}/${input.kind}-${id}.${EXTENSION[type]}`
   const copy = new Uint8Array(input.bytes).buffer as ArrayBuffer
   await bucket.put(key, copy, { httpMetadata: { contentType: type } })
   await db.run(
@@ -69,9 +78,23 @@ export async function saveDocument(
     id, input.pilgrimId, input.kind, key,
   )
   if (previous && previous.r2_key !== key) await bucket.delete(previous.r2_key)
-  await db.batch([notifyStatement('document.uploaded', input.bookingId, `${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}`)])
   const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   return { ok: true, id: saved!.id }
+}
+
+/** A staff member attaches a document the pilgrim handed over or sent by WhatsApp. The caller has checked the staff role. */
+export async function saveDocumentAsStaff(
+  db: Db, bucket: BucketLike, input: { pilgrimId: string; kind: DocumentKind; bytes: Uint8Array }, staffId: string,
+): Promise<SaveResult & { bookingId?: string }> {
+  if (!KINDS.includes(input.kind)) return { ok: false, error: 'invalid' }
+  const pilgrim = await db.first<{ booking_id: string; trip_id: string }>(
+    'SELECT p.booking_id, b.trip_id FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ?', input.pilgrimId)
+  if (!pilgrim) return { ok: false, error: 'not_found' }
+  const stored = await store(db, bucket, { tripId: pilgrim.trip_id, bookingId: pilgrim.booking_id, pilgrimId: input.pilgrimId, kind: input.kind, bytes: input.bytes })
+  if (!stored.ok) return stored
+  await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'document.uploaded_by_staff', 'document', ?, ?)`,
+    crypto.randomUUID(), staffId, stored.id, JSON.stringify({ kind: input.kind }))
+  return { ...stored, bookingId: pilgrim.booking_id }
 }
 
 export interface DocumentRow { id: string; pilgrim_id: string; kind: DocumentKind; status: DocumentStatus; note: string | null; created_at: string }

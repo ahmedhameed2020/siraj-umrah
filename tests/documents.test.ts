@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createDb, type Db } from '@/lib/db'
-import { MAX_DOCUMENT_BYTES, documentsFor, loadDocument, requiredKinds, reviewDocument, saveDocument, sniffType } from '@/lib/documents'
+import { MAX_DOCUMENT_BYTES, documentsFor, loadDocument, requiredKinds, reviewDocument, saveDocument, saveDocumentAsStaff, sniffType } from '@/lib/documents'
 import type { BucketLike } from '@/lib/env'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
@@ -124,5 +124,32 @@ describe('documentsFor, loadDocument and reviewDocument', () => {
     expect(await db.first('SELECT status, note FROM documents')).toEqual({ status: 'uploaded', note: null })
     const [again] = await documentsFor(db, booking.bookingId)
     expect(await reviewDocument(db, again.id, 'accepted', admin.id)).toEqual({ ok: true })
+  })
+})
+
+describe('saveDocumentAsStaff', () => {
+  let staffId: string
+  beforeEach(async () => {
+    const admin = await createFirstAdmin(db, { name: 'أحمد', email: 'a@example.com', password: 'a-long-passphrase' })
+    if (!admin.ok) throw new Error('admin')
+    staffId = admin.id
+  })
+  test('staff attach a document a pilgrim sent another way, and it is logged under their name', async () => {
+    expect(await saveDocumentAsStaff(db, store.bucket, { pilgrimId: booking.pilgrims[1].id, kind: 'passport', bytes: JPEG }, staffId)).toMatchObject({ ok: true })
+    expect(await db.first('SELECT pilgrim_id, kind, status FROM documents')).toEqual({ pilgrim_id: booking.pilgrims[1].id, kind: 'passport', status: 'uploaded' })
+    expect(await db.first("SELECT staff_id, action FROM audit_log WHERE entity = 'document'")).toEqual({ staff_id: staffId, action: 'document.uploaded_by_staff' })
+    expect(store.objects.size).toBe(1)
+  })
+  test('it replaces what the pilgrim uploaded', async () => {
+    await upload()
+    await saveDocumentAsStaff(db, store.bucket, { pilgrimId: booking.pilgrims[0].id, kind: 'passport', bytes: PNG }, staffId)
+    expect(store.objects.size).toBe(1)
+    expect([...store.objects.values()][0].type).toBe('image/png')
+  })
+  test('a wrong file, an unknown pilgrim or an unknown kind is refused', async () => {
+    expect(await saveDocumentAsStaff(db, store.bucket, { pilgrimId: booking.pilgrims[0].id, kind: 'passport', bytes: HTML }, staffId)).toEqual({ ok: false, error: 'bad_file' })
+    expect(await saveDocumentAsStaff(db, store.bucket, { pilgrimId: 'nope', kind: 'passport', bytes: JPEG }, staffId)).toEqual({ ok: false, error: 'not_found' })
+    expect(await saveDocumentAsStaff(db, store.bucket, { pilgrimId: booking.pilgrims[0].id, kind: 'x' as never, bytes: JPEG }, staffId)).toEqual({ ok: false, error: 'invalid' })
+    expect(store.objects.size).toBe(0)
   })
 })

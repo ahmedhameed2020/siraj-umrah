@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { StaffDocUpload } from '@/components/StaffDocUpload'
 import { notFound } from 'next/navigation'
 import { getBookingDetail, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
 import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
@@ -91,13 +92,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <div className="adm-docs" id="docs">
             {requiredKinds(!!p.resident).map((kind) => {
               const doc = docs.find((d) => d.pilgrim_id === p.id && d.kind === kind)
-              if (!doc) return <div key={kind} className="adm-doc missing"><span>{KIND_NAMES[kind]}</span><span className="tag">لم تُرفع</span></div>
+              if (!doc) return (
+                <div key={kind} className="adm-doc missing">
+                  <span>{KIND_NAMES[kind]} <span className="tag">لم تُرفع</span></span>
+                  {staff.role !== 'supervisor' && <span className="adm-doc-actions"><StaffDocUpload pilgrimId={p.id} kind={kind} label="رفع" /></span>}
+                </div>
+              )
               return (
                 <div key={kind} className="adm-doc">
                   <span>{KIND_NAMES[kind]} <span className={`tag ${doc.status === 'accepted' ? 'paid' : doc.status === 'unclear' ? 'cancelled' : ''}`}>{doc.status === 'accepted' ? 'مقبولة' : doc.status === 'unclear' ? 'غير واضحة' : 'للمراجعة'}</span></span>
                   {doc.note && <small>{doc.note}</small>}
                   <span className="adm-doc-actions">
                     <a className="adm-link" href={`/admin/documents/${doc.id}`} target="_blank" rel="noreferrer">عرض</a>
+                    {staff.role !== 'supervisor' && <StaffDocUpload pilgrimId={p.id} kind={kind} label="استبدال" />}
                     {staff.role !== 'supervisor' && doc.status !== 'accepted' && (
                       <form method="post" action="/admin/do/doc-accepted">
                         <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
