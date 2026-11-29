@@ -262,6 +262,9 @@ ${phone ? `<a class="w" href="https://wa.me/${phone}?text=${message}">أرسله
   }
   const result = await bookingAction(db, action, staff, bookingId, text)
   if (!result) return new Response('Not found', { status: 404 })
+  // A payment taken from the list's quick view goes back to the list.
+  const back = action === 'payment' && text('back') ? localPath(text('back'), '') : ''
+  if (back) { const url = new URL(back, request.url); url.searchParams.set(result.ok ? 'done' : 'error', result.ok ? 'payment' : result.error); return to(`${url.pathname}${url.search}`) }
   const tab = ['paid', 'payment', 'amount', 'cancelled'].includes(action) ? 'tab=pay&' : ''
   return to(`/admin/bookings/${encodeURIComponent(bookingId)}?${tab}${result.ok ? `done=${action}` : `error=${result.error}`}`)
 }

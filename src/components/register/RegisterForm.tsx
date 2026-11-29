@@ -28,16 +28,18 @@ interface Props {
   initialService?: Service
   /** Proof of when this page was opened, sent back with the booking. */
   guard: string
+  /** Entered by staff at the office: no pilgrim sign-in, and the finish screen hands the code over to send. */
+  office?: boolean
   pay: { phone: string; cr: string; companyEn: string }
 }
 type Errors = Record<string, string>
-type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null }
+type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null; leadPhone?: string }
 
 /** "48 ساعة", "3 أيام": the payment deadline in words. */
 const holdWords = (hours: number) => (hours % 24 === 0 && hours > 48 ? (hours === 168 ? 'أسبوعًا' : `${hours / 24} أيام`) : `${hours} ساعة`)
 
-const DRAFT_KEY = 'siraj.register.v1'
-const DONE_KEY = 'siraj.register.done'
+const DRAFT_STORE = 'siraj.register.v1'
+const DONE_STORE = 'siraj.register.done'
 const ADULT_AGE = 18
 const STEPS = ['اختر الخدمة', 'بياناتك', 'المرافقون', 'الدفع والتأكيد']
 const RELATIONS: { label: string; gender: 'male' | 'female' }[] = [
@@ -69,7 +71,9 @@ function load<T>(key: string, session = false): T | null {
   try { return JSON.parse((session ? sessionStorage : localStorage).getItem(key) ?? 'null') } catch { return null }
 }
 
-export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay }: Props) {
+export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay, office }: Props) {
+  const DRAFT_KEY = office ? `${DRAFT_STORE}.office` : DRAFT_STORE
+  const DONE_KEY = office ? `${DONE_STORE}.office` : DONE_STORE
   const full = seatsLeft <= 0
   const fresh = (): Draft => ({
     service: full ? 'visa_only' : initialService ?? '',
@@ -180,7 +184,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
           : result.reason === 'retry' ? { text: 'لحظة من فضلك، ثم اضغط «تأكيد الحجز» مرة أخرى.' }
           : { text: 'مرّ وقت طويل على فتح الصفحة. حدّثها ثم أكّد الحجز؛ بياناتك محفوظة.', reload: true })
       } else if (result.ok) {
-        const finished = { ...result, service: body.service, holdHours: trip.holdHours }
+        const finished = { ...result, service: body.service, holdHours: trip.holdHours, leadPhone: body.lead.phone ?? '' }
         store(DONE_KEY, finished, true); store(DRAFT_KEY, null)
         setDone(finished); window.scrollTo({ top: 0 })
       } else if (result.error === 'invalid') {
@@ -197,6 +201,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
 
   function restart() { store(DRAFT_KEY, null); setDraft(fresh()); setStep(0); setErrors({}); setResumed(false); setEditing(null) }
 
+  if (done && office) return <OfficeSuccess done={done} phone={done.leadPhone ?? draft.lead.phone} onNew={() => { store(DONE_KEY, null, true); setDone(null); restart() }} />
   if (done) return <Success done={done} pay={pay} onNew={() => { store(DONE_KEY, null, true); setDone(null); restart() }} />
 
   const perPerson = (i: number) => priced?.people[i]
@@ -466,6 +471,30 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
       <Link className="back wide" href="/portal">متابعة حجزي</Link>
       <p className="reg-hint center">صوّر هذه الشاشة الآن لتحتفظ برقم الحجز ورمز الدخول.</p>
       <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>
+    </main>
+  )
+}
+
+/** What staff see after entering a booking at the office: the number, the pilgrim's code to pass on, and where to go next. */
+function OfficeSuccess({ done, phone, onNew }: { done: Done; phone: string; onNew: () => void }) {
+  const code = `${done.accessCode.slice(0, 3)} ${done.accessCode.slice(3)}`
+  const raw = (phone ?? '').replace(/\D/g, '')
+  const digits = raw.length === 8 ? `974${raw}` : raw
+  const text = `السلام عليكم، تم تسجيل حجزكم في حملة سراج الحرمين.\nرقم الحجز: ${done.number}\nرمز الدخول: ${done.accessCode}\nتابعوا حجزكم من sirajumrah.com/login برقم البطاقة أو الجواز مع الرمز.${done.amount != null ? `\nالمبلغ: ${money(done.amount)} ريال.` : ''}`
+  return (
+    <main className="reg done step">
+      <div className="done-head">
+        <svg aria-hidden width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#14402F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="32" cy="32" r="28" /><path d="M20 33l8 8 16-18" /></svg>
+        <h1 className="h">تم تسجيل الحجز</h1>
+        <div className="h done-number" dir="ltr">{done.number}</div>
+      </div>
+      <div className="done-code">
+        <div><strong>رمز دخول المعتمر</strong><span>يظهر الآن فقط. أرسله له ليتابع حجزه ويرفع مستنداته.</span></div>
+        <div className="code-row"><b dir="ltr">{code}</b><CopyButton value={done.accessCode} /></div>
+      </div>
+      {digits && <a className="btn wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">أرسل الرقم والرمز على واتساب</a>}
+      <Link className="back wide" href={`/admin/bookings/${done.bookingId}`}>افتح الحجز</Link>
+      <button type="button" className="back wide" onClick={onNew}>تسجيل حجز آخر</button>
     </main>
   )
 }

@@ -39,7 +39,8 @@ export async function POST(request: Request) {
   const result = await createBooking(db, input, now)
   if (result.ok) {
     if (!staff) await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)
-    await startPilgrimSession(db, result.bookingId)
+    // A booking typed in at the office does not sign the staff member's browser in as the pilgrim.
+    if (!staff) await startPilgrimSession(db, result.bookingId)
   }
   return Response.json(result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }

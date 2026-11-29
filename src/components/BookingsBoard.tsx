@@ -1,0 +1,307 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { BoardRow, StatusCounts } from '@/lib/board'
+import { AdmIcon } from './AdmIcon'
+
+type Status = 'all' | 'pending' | 'review' | 'paid' | 'cancelled' | 'expired'
+type Sort = 'new' | 'name' | 'due'
+type Flag = 'docs_missing' | 'docs_review' | 'visa_open' | 'no_bus' | 'new'
+type Svc = '' | 'trip' | 'trip_visa' | 'visa_only'
+
+const STATUS_NAMES: Record<Exclude<Status, 'all'>, string> = { pending: 'بانتظار الدفع', review: 'قيد المراجعة', paid: 'مدفوع', cancelled: 'ملغي', expired: 'انتهت المهلة' }
+const CHIPS: Status[] = ['all', 'pending', 'paid', 'cancelled', 'expired']
+const SERVICE_NAMES: Record<Exclude<Svc, ''>, string> = { trip: 'رحلة بدون تأشيرة', trip_visa: 'رحلة شاملة التأشيرة', visa_only: 'تأشيرة فقط' }
+const FLAG_NAMES: Record<Flag, string> = { docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
+const FLAGS = Object.keys(FLAG_NAMES) as Flag[]
+const SORT_NAMES: Record<Sort, string> = { new: 'الأحدث', name: 'الاسم', due: 'الأكثر متبقيًا' }
+
+const money = (n: number) => n.toLocaleString('en-US')
+const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+const norm = (s: string) => digits(s).toLowerCase().replace(/[\s+-]+/g, ' ').trim()
+const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join(' ')
+const phoneDigits = (p: string) => p.replace(/\D/g, '')
+const statusText = (r: BoardRow) => (r.status === 'pending' && r.paid > 0 ? 'دفع عربونًا' : STATUS_NAMES[r.status])
+
+interface Stats { seats: number; capacity: number; paid: number; waiting: number; collected: number; due: number }
+interface Props {
+  rows: BoardRow[]; counts: StatusCounts; stats: Stats
+  tripId: string; tripQuery: string; canEdit: boolean; buses: number
+  initial: { status?: string; q?: string; sort?: string; flags?: string; svc?: string }
+  flash?: { text: string; tone: 'ok' | 'warn' } | null
+}
+
+export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit, buses, initial, flash }: Props) {
+  const [status, setStatus] = useState<Status>(CHIPS.includes(initial.status as Status) || initial.status === 'review' ? (initial.status as Status) : 'all')
+  const [q, setQ] = useState(initial.q ?? '')
+  const [sort, setSort] = useState<Sort>((['name', 'due'] as Sort[]).includes(initial.sort as Sort) ? (initial.sort as Sort) : 'new')
+  const [flags, setFlags] = useState<Flag[]>((initial.flags ?? '').split(',').filter((f): f is Flag => FLAGS.includes(f as Flag)))
+  const [svc, setSvc] = useState<Svc>((['trip', 'trip_visa', 'visa_only'] as Svc[]).includes(initial.svc as Svc) ? (initial.svc as Svc) : '')
+  const [sheet, setSheet] = useState<BoardRow | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const search = useRef<HTMLInputElement>(null)
+  // The sheets live at the top of the page so nothing on it (the page's fade-in, the tab bar) can sit above them.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+
+  // Keep the address in step with what is shown, so a refresh, a shared link or coming back lands on the same view.
+  useEffect(() => {
+    const url = new URL(location.href)
+    const set = (k: string, v: string) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k))
+    set('status', status === 'all' ? '' : status); set('q', q.trim()); set('sort', sort === 'new' ? '' : sort); set('f', flags.join(',')); set('svc', svc)
+    for (const k of ['done', 'error']) url.searchParams.delete(k)
+    history.replaceState(history.state, '', url)
+  }, [status, q, sort, flags, svc])
+  useEffect(() => {
+    document.documentElement.classList.toggle('adm-sheet-open', !!sheet || filtersOpen)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSheet(null); setFiltersOpen(false) } }
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); document.documentElement.classList.remove('adm-sheet-open') }
+  }, [sheet, filtersOpen])
+
+  const shown = useMemo(() => {
+    const words = norm(q).split(' ').filter(Boolean)
+    const list = rows.filter((r) =>
+      (status === 'all' || r.status === status) &&
+      (!svc || r.service === svc) &&
+      words.every((w) => r.search.includes(w)) &&
+      flags.every((f) =>
+        f === 'docs_missing' ? r.docs_need > r.docs_have
+        : f === 'docs_review' ? r.docs_review
+        : f === 'visa_open' ? r.visa_need > r.visa_done
+        : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status)
+        : r.is_new))
+    if (sort === 'name') return [...list].sort((a, b) => a.lead_name.localeCompare(b.lead_name, 'ar'))
+    if (sort === 'due') return [...list].sort((a, b) => (b.remaining ?? -1) - (a.remaining ?? -1))
+    return list
+  }, [rows, status, q, sort, flags, svc])
+
+  const toggleFlag = (f: Flag) => setFlags((all) => (all.includes(f) ? all.filter((x) => x !== f) : [...all, f]))
+  const filtering = flags.length > 0 || !!svc
+  const clearAll = () => { setFlags([]); setSvc(''); setQ(''); setStatus('all') }
+  const listUrl = () => `${location.pathname}${location.search}`
+  const open = (r: BoardRow) => (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    event.preventDefault()
+    setSheet(r)
+  }
+
+  return (
+    <>
+      {flash && <p className={flash.tone === 'ok' ? 'adm-ok' : 'reg-warn'} role={flash.tone === 'ok' ? 'status' : 'alert'}>{flash.text}</p>}
+
+      <section className="bstats" aria-label="ملخص الرحلة">
+        <button type="button" onClick={() => setStatus('all')} className={status === 'all' ? 'on' : undefined}>
+          <small>المقاعد</small><b>{stats.seats}<span> / {stats.capacity}</span></b>
+          <i className="meter"><i style={{ width: `${Math.min(100, Math.round((stats.seats / Math.max(1, stats.capacity)) * 100))}%` }} /></i>
+        </button>
+        <button type="button" onClick={() => setStatus('paid')} className={status === 'paid' ? 'on' : undefined}><small>دفعوا</small><b>{stats.paid}</b></button>
+        <button type="button" onClick={() => setStatus('pending')} className={status === 'pending' ? 'on' : undefined}><small>بانتظار الدفع</small><b>{stats.waiting}</b></button>
+        <button type="button" onClick={() => setStatus('paid')}><small>المحصَّل</small><b>{money(stats.collected)}</b></button>
+        <button type="button" onClick={() => { setStatus('pending'); setSort('due') }}><small>المنتظَر</small><b>{money(stats.due)}</b></button>
+      </section>
+
+      <div className="btools">
+        <label className="bsearch">
+          <AdmIcon name="search" size={18} />
+          <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الجوال أو الجواز أو رقم الحجز" aria-label="بحث" enterKeyHint="search" />
+          {q && <button type="button" onClick={() => { setQ(''); search.current?.focus() }} aria-label="مسح البحث"><AdmIcon name="close" size={16} /></button>}
+        </label>
+        <button type="button" className={`back btool${filtering ? ' on' : ''}`} onClick={() => setFiltersOpen(true)}>
+          <AdmIcon name="filter" size={18} /><span>فلترة</span>{filtering && <b>{flags.length + (svc ? 1 : 0)}</b>}
+        </button>
+        <label className="bsort">
+          <span className="sr-only">ترتيب</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="ترتيب">
+            {(Object.keys(SORT_NAMES) as Sort[]).map((s) => <option key={s} value={s}>{SORT_NAMES[s]}</option>)}
+          </select>
+        </label>
+        <details className="adm-menu">
+          <summary className="back btool"><AdmIcon name="download" size={18} /><span>تصدير</span></summary>
+          <div>
+            <a href={`/admin/export${tripQuery}`}>ملف Excel<small>كل المسجلين في جدول</small></a>
+            <Link href={`/admin/print${tripQuery}`}>كشف PDF<small>كشف المعتمرين للطباعة</small></Link>
+            <Link href={`/admin/cards${tripQuery}`}>بطاقات المعتمرين<small>4 بطاقات في كل ورقة</small></Link>
+          </div>
+        </details>
+        {canEdit && <Link className="btn btool add" href={`/admin/bookings/new?trip=${tripId}`}><AdmIcon name="plus" size={18} /><span>حجز جديد</span></Link>}
+      </div>
+
+      <nav className="chips bchips" aria-label="الحالة">
+        {CHIPS.map((s) => (
+          <button key={s} type="button" className="chip" aria-pressed={status === s} onClick={() => setStatus(s)}>
+            {s === 'all' ? 'الكل' : STATUS_NAMES[s]} <b>{s === 'all' ? counts.all : counts[s] + (s === 'pending' ? counts.review : 0)}</b>
+          </button>
+        ))}
+      </nav>
+      {filtering && (
+        <div className="bactive">
+          {svc && <button type="button" onClick={() => setSvc('')}>{SERVICE_NAMES[svc]} <AdmIcon name="close" size={14} /></button>}
+          {flags.map((f) => <button key={f} type="button" onClick={() => toggleFlag(f)}>{FLAG_NAMES[f]} <AdmIcon name="close" size={14} /></button>)}
+          <button type="button" className="clear" onClick={() => { setFlags([]); setSvc('') }}>مسح الفلاتر</button>
+        </div>
+      )}
+
+      {rows.length === 0 && <p className="adm-empty">لم يسجّل أحد في هذه الرحلة بعد. ستظهر الحجوزات هنا فور وصولها.</p>}
+      {rows.length > 0 && shown.length === 0 && (
+        <div className="adm-empty">لا توجد حجوزات بهذا البحث أو الفلتر. <button type="button" className="linkish" onClick={clearAll}>عرض الكل</button></div>
+      )}
+
+      <form method="post" action="/admin/do/bulk" className="bform">
+        <input type="hidden" name="back" value={`/admin/bookings${tripQuery}`} />
+        {shown.length > 0 && <p className="bcount">{shown.length === rows.length ? `${rows.length} حجزًا` : `${shown.length} من ${rows.length} حجزًا`}</p>}
+        <ul className="adm-list blist">
+          {shown.length > 0 && (
+            <li className="bhead" aria-hidden="true">
+              <span /><span className="c-name">صاحب الحجز</span><span className="c-num">رقم الحجز</span><span className="c-what">التقدّم</span><span className="c-status">الحالة</span><span className="c-money">المبلغ</span>
+            </li>
+          )}
+          {shown.map((r) => {
+            const share = r.amount ? Math.min(100, Math.round((r.paid / r.amount) * 100)) : 0
+            const live = ['pending', 'review', 'paid'].includes(r.status)
+            return (
+              <li key={r.id} className={`pick${live ? '' : ' dim'}`}>
+                <input type="checkbox" name="bookingId" value={r.id} aria-label={`اختيار حجز ${r.lead_name}`} />
+                <Link href={`/admin/bookings/${r.id}`} className="brow" onClick={open(r)}>
+                  <span className="c-name">
+                    <i className={`avatar s-${r.status}`} aria-hidden="true">{initials(r.lead_name)}</i>
+                    <strong>{r.lead_name}</strong>
+                    {r.people > 1 && <em className="ppl">+{r.people - 1}</em>}
+                    {r.is_new && <em className="new">جديد</em>}
+                  </span>
+                  <span className="c-num" dir="ltr">{r.number}</span>
+                  <span className="c-what">
+                    {live ? (
+                      <span className="marks">
+                        <i className={r.docs_unclear ? 'warn' : r.docs_have >= r.docs_need ? (r.docs_review ? 'mid' : 'yes') : 'no'} title="المستندات"><AdmIcon name="docs" size={13} />{r.docs_have}/{r.docs_need}</i>
+                        {r.visa_need > 0 && <i className={r.visa_rejected ? 'warn' : r.visa_done >= r.visa_need ? 'yes' : 'no'} title="التأشيرة"><AdmIcon name="visa" size={13} />{r.visa_done}/{r.visa_need}</i>}
+                        {r.service !== 'visa_only' && <i className={r.on_bus ? 'yes' : 'no'} title="الحافلة"><AdmIcon name="bus" size={13} />{r.on_bus ? '✓' : '—'}</i>}
+                      </span>
+                    ) : <span className="muted">{r.service === 'visa_only' ? 'تأشيرة فقط' : r.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'}</span>}
+                  </span>
+                  <span className="c-status"><span className={`tag ${r.status}`}>{statusText(r)}</span></span>
+                  <span className="c-money">
+                    <b>{r.amount == null ? 'لم يُحدَّد' : `${money(r.amount)} ريال`}</b>
+                    {r.amount != null && r.amount > 0 && <><i className="paybar"><i style={{ width: `${share}%` }} /></i><small>{r.paid >= r.amount ? 'مدفوع' : r.paid > 0 ? `باقٍ ${money(r.remaining ?? 0)}` : 'لم يدفع'}</small></>}
+                  </span>
+                </Link>
+                <span className="hover-actions" aria-hidden="true">
+                  {r.lead_phone && <a href={`https://wa.me/${phoneDigits(r.lead_phone)}`} target="_blank" rel="noreferrer" tabIndex={-1} title="واتساب"><AdmIcon name="chat" size={17} /></a>}
+                  {r.lead_phone && <a href={`tel:${r.lead_phone}`} tabIndex={-1} title="اتصال"><AdmIcon name="phone" size={17} /></a>}
+                  {live && canEdit && (r.remaining ?? 0) > 0 && <a href={`/admin/bookings/${r.id}?tab=pay`} tabIndex={-1} title="تسجيل دفعة"><AdmIcon name="pay" size={17} /></a>}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        {shown.length > 0 && (
+          <div className="pipe-bulk">
+            <SelectShown label="تحديد الكل" />
+            <button className="back" type="submit" name="do" value="remind">تذكير</button>
+            <button className="back" type="submit" name="do" value="cards">بطاقات</button>
+            {canEdit && buses > 0 && (
+              <span className="bulk-bus">
+                <select name="busNo" aria-label="الحافلة" defaultValue="1">{Array.from({ length: buses }, (_, i) => <option key={i} value={i + 1}>حافلة {i + 1}</option>)}</select>
+                <button className="back" type="submit" name="do" value="bus">ضع</button>
+              </span>
+            )}
+          </div>
+        )}
+      </form>
+
+      {mounted && createPortal(<div className="adm adm-portal">
+      <div className={`bsheet-scrim${sheet || filtersOpen ? ' on' : ''}`} onClick={() => { setSheet(null); setFiltersOpen(false) }} aria-hidden="true" />
+
+      <section className={`bsheet${filtersOpen ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label="فلترة الحجوزات" aria-hidden={!filtersOpen}>
+        <i className="grip" aria-hidden="true" />
+        <header><h2>فلترة</h2><button type="button" onClick={() => setFiltersOpen(false)} aria-label="إغلاق"><AdmIcon name="close" size={20} /></button></header>
+        <h3>الخدمة</h3>
+        <div className="chips">
+          {(['', 'trip', 'trip_visa', 'visa_only'] as Svc[]).map((s) => <button key={s || 'all'} type="button" className="chip" aria-pressed={svc === s} onClick={() => setSvc(s)}>{s ? SERVICE_NAMES[s] : 'الكل'}</button>)}
+        </div>
+        <h3>تحتاج متابعة</h3>
+        <div className="bflags">
+          {FLAGS.map((f) => {
+            const count = rows.filter((r) => (f === 'docs_missing' ? r.docs_need > r.docs_have : f === 'docs_review' ? r.docs_review : f === 'visa_open' ? r.visa_need > r.visa_done : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status) : r.is_new)).length
+            return (
+              <label key={f} className="adm-check">
+                <input type="checkbox" checked={flags.includes(f)} onChange={() => toggleFlag(f)} /> <span>{FLAG_NAMES[f]}</span> <b>{count}</b>
+              </label>
+            )
+          })}
+        </div>
+        <footer>
+          <button type="button" className="back" onClick={() => { setFlags([]); setSvc('') }}>مسح</button>
+          <button type="button" className="btn" onClick={() => setFiltersOpen(false)}>عرض {shown.length} حجزًا</button>
+        </footer>
+      </section>
+
+      <section className={`bsheet peek${sheet ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label={sheet ? `حجز ${sheet.lead_name}` : 'حجز'} aria-hidden={!sheet}>
+        <i className="grip" aria-hidden="true" />
+        {sheet && <Peek r={sheet} canEdit={canEdit} back={listUrl} onClose={() => setSheet(null)} />}
+      </section>
+      </div>, document.body)}
+    </>
+  )
+}
+
+/** Ticks every booking currently shown. */
+function SelectShown({ label }: { label: string }) {
+  return (
+    <label className="pick-all">
+      <input type="checkbox" onChange={(e) => e.currentTarget.form?.querySelectorAll<HTMLInputElement>('input[name="bookingId"]').forEach((box) => { box.checked = e.currentTarget.checked })} />
+      {label}
+    </label>
+  )
+}
+
+/** The quick view of one booking: its numbers, its progress and what to do next, without leaving the list. */
+function Peek({ r, canEdit, back, onClose }: { r: BoardRow; canEdit: boolean; back: () => string; onClose: () => void }) {
+  const live = ['pending', 'review', 'paid'].includes(r.status)
+  const payable = live && canEdit && r.status !== 'paid' && (r.remaining ?? 0) > 0
+  const share = r.amount ? Math.min(100, Math.round((r.paid / r.amount) * 100)) : 0
+  const hold = r.hold_until && r.paid === 0 && live ? new Date(r.hold_until) : null
+  return (
+    <>
+      <header>
+        <i className={`avatar big s-${r.status}`} aria-hidden="true">{initials(r.lead_name)}</i>
+        <div><h2>{r.lead_name}</h2><p><span dir="ltr">{r.number}</span> · {r.people > 1 ? `${r.people} أفراد` : 'فرد واحد'}</p></div>
+        <button type="button" onClick={onClose} aria-label="إغلاق"><AdmIcon name="close" size={20} /></button>
+      </header>
+      <div className="peek-money">
+        <div><small>الإجمالي</small><b>{r.amount == null ? '—' : money(r.amount)}</b></div>
+        <div><small>المدفوع</small><b>{money(r.paid)}</b></div>
+        <div><small>المتبقي</small><b className={r.remaining ? 'due' : undefined}>{r.remaining == null ? '—' : money(r.remaining)}</b></div>
+        {r.amount != null && r.amount > 0 && <i className="paybar wide"><i style={{ width: `${share}%` }} /></i>}
+      </div>
+      <dl className="peek-facts">
+        <div><dt>الحالة</dt><dd><span className={`tag ${r.status}`}>{statusText(r)}</span>{hold && <small> · المهلة حتى {hold.toLocaleString('ar-QA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}</small>}</dd></div>
+        <div><dt>الخدمة</dt><dd>{r.service === 'visa_only' ? 'تأشيرة فقط' : r.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'} · {r.pay_method === 'cash' ? 'نقدًا' : 'فورًا'}</dd></div>
+        {live && <div><dt>المستندات</dt><dd>{r.docs_have} من {r.docs_need}{r.docs_review ? ' · فيها ما ينتظر المراجعة' : ''}{r.docs_unclear ? ' · فيها صورة غير واضحة' : ''}</dd></div>}
+        {live && r.visa_need > 0 && <div><dt>التأشيرة</dt><dd>صدرت {r.visa_done} من {r.visa_need}{r.visa_rejected ? ' · فيها رفض' : ''}</dd></div>}
+        {live && r.service !== 'visa_only' && <div><dt>الحافلة</dt><dd>{r.on_bus ? 'محدّدة' : 'لم تُحدَّد بعد'}</dd></div>}
+        {r.lead_phone && <div><dt>الجوال</dt><dd dir="ltr">{r.lead_phone}</dd></div>}
+      </dl>
+      <div className="peek-actions">
+        {r.lead_phone && <a className="back" href={`https://wa.me/${phoneDigits(r.lead_phone)}`} target="_blank" rel="noreferrer"><AdmIcon name="chat" size={18} />واتساب</a>}
+        {r.lead_phone && <a className="back" href={`tel:${r.lead_phone}`}><AdmIcon name="phone" size={18} />اتصال</a>}
+        <Link className="back" href={`/admin/bookings/${r.id}${r.docs_review ? '?tab=docs' : ''}`}><AdmIcon name="docs" size={18} />افتح الحجز</Link>
+      </div>
+      {payable && (
+        <form method="post" action="/admin/do/payment" className="peek-pay">
+          <h3>تسجيل دفعة</h3>
+          <input type="hidden" name="bookingId" value={r.id} />
+          <input type="hidden" name="back" value={back()} />
+          <div className="peek-pay-row">
+            <label><span>المبلغ</span><input name="amount" type="text" inputMode="numeric" dir="ltr" defaultValue={r.remaining ?? ''} required /></label>
+            <label><span>الطريقة</span><select name="method" defaultValue={r.pay_method}><option value="cash">نقدًا</option><option value="fawran">فورًا</option></select></label>
+          </div>
+          <button className="btn" type="submit">تسجيل {r.paid > 0 ? 'الدفعة' : 'الدفعة الأولى'}</button>
+          <p className="reg-hint">عربون أو المبلغ كله. يظهر الإيصال في صفحة الحجز.</p>
+        </form>
+      )}
+    </>
+  )
+}

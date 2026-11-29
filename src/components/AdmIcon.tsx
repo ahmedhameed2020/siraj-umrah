@@ -27,6 +27,8 @@ const PATHS = {
   money: 'M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.8 0-4.5 1.3-4.5 3.2 0 4.4 9.5 2.3 9.5 6.8 0 2-1.9 3.3-4.8 3.3-2.3 0-4-.8-4.9-2.3',
   seat: 'M7 4v9h10M7 13l-1 7M17 13l1 7M9 9h8a2 2 0 0 1 2 2v2',
   check: 'M5 12.5 10 17 19 7',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
 } as const
 export type IconName = keyof typeof PATHS
 

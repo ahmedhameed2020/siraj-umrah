@@ -1,7 +1,9 @@
 import Link from 'next/link'
-import { listBookings, type BookingSort, serviceLabel, statusLabel, tripStats, type BookingStatus } from '@/lib/admin'
+import { bookingBoard } from '@/lib/board'
+import { BookingsBoard } from '@/components/BookingsBoard'
+import { tripStats } from '@/lib/admin'
 import { getDb } from '@/lib/env'
-import { dateRange, dayMonth, money } from '@/lib/format'
+import { dateRange, dayMonth } from '@/lib/format'
 import { capacity } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
 import { Steps } from '@/components/Steps'
@@ -12,22 +14,22 @@ import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const FILTERS: { key: BookingStatus | ''; label: string }[] = [
-  { key: '', label: 'الكل' }, { key: 'pending', label: 'بانتظار الدفع' }, { key: 'paid', label: 'مدفوع' }, { key: 'cancelled', label: 'ملغي' }, { key: 'expired', label: 'انتهت المهلة' },
-]
 
-export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; placed?: string; left?: string; sort?: string }> }) {
+export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; placed?: string; left?: string; sort?: string; f?: string; svc?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const params = await searchParams
   const [trip, trips] = await Promise.all([pickTrip(db, qatarDate(new Date()), params.trip), listTrips(db)])
   // Only a trip other than the default one is carried in links.
   const tripParam: Record<string, string> = trip && params.trip === trip.id ? { trip: trip.id } : {}
-  const status = FILTERS.find((f) => f.key && f.key === params.status)?.key as BookingStatus | undefined
   const q = (params.q ?? '').trim()
   const pipeline = params.view === 'pipeline'
   const base = (view: string) => `/admin/bookings?${new URLSearchParams({ ...tripParam, ...(view ? { view } : {}) })}`
-  const link = (s: string) => `/admin/bookings?${new URLSearchParams({ ...tripParam, ...(q ? { q } : {}), ...(s ? { status: s } : {}) })}`
+  const PAY_ERRORS: Record<string, string> = { invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي.', not_open: 'هذا الحجز لم يعد مفتوحًا للدفع.', no_amount: 'حدّد مبلغ الحجز أولًا من صفحته.' }
+  const flash: { text: string; tone: 'ok' | 'warn' } | null =
+    params.done === 'payment' ? { text: 'تم تسجيل الدفعة. الإيصال في صفحة الحجز.', tone: 'ok' }
+    : params.done === 'booked' ? { text: 'أُضيف الحجز.', tone: 'ok' }
+    : params.error && PAY_ERRORS[params.error] ? { text: PAY_ERRORS[params.error], tone: 'warn' } : null
 
   return (
     <main className="adm-main">
@@ -53,96 +55,19 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </nav>
       )}
       {trip && pipeline && <Pipeline tripId={trip.id} timing={trip.pay_timing} stage={params.stage} tripParam={tripParam} canEdit={staff.role !== 'supervisor'} />}
-      {trip && !pipeline && <Trip sort={(['name', 'due'] as const).find((x) => x === params.sort)} buses={trip.buses} canEdit={staff.role !== 'supervisor'} tripId={trip.id} seats={capacity(trip)} q={q} status={status} link={link} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} />}
+      {trip && !pipeline && <Trip tripId={trip.id} buses={trip.buses} canEdit={staff.role !== 'supervisor'} seats={capacity(trip)} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} initial={{ status: params.status, q, sort: params.sort, flags: params.f, svc: params.svc }} flash={flash} />}
     </main>
   )
 }
 
-async function Trip({ sort, tripId, buses, canEdit, seats, q, status, link, tripQuery }: { sort?: BookingSort; buses: number; canEdit: boolean; tripId: string; seats: number; q: string; status?: BookingStatus; link: (s: string) => string; tripQuery: string }) {
+async function Trip({ tripId, buses, canEdit, seats, tripQuery, initial, flash }: { tripId: string; buses: number; canEdit: boolean; seats: number; tripQuery: string; initial: { status?: string; q?: string; sort?: string; flags?: string; svc?: string }; flash: { text: string; tone: 'ok' | 'warn' } | null }) {
   const db = await getDb()
-  const [stats, rows] = await Promise.all([tripStats(db, tripId), listBookings(db, tripId, { q, status, sort })])
-  const sortLink = (by: string) => { const base = link(status ?? ''); const join = base.includes('?') && !base.endsWith('?') ? '&' : ''; return by ? `${base}${join}sort=${by}` : base }
+  const [stats, board] = await Promise.all([tripStats(db, tripId), bookingBoard(db, tripId, new Date())])
   return (
-    <>
-      <section className="adm-summary" aria-label="ملخص الرحلة">
-        <div className="seats">
-          <small>المقاعد المحجوزة</small>
-          <b>{stats.seats} <span>من {seats}</span></b>
-          <i className="meter"><i style={{ width: `${Math.min(100, Math.round((stats.seats / Math.max(1, seats)) * 100))}%` }} /></i>
-        </div>
-        <dl>
-          <div><dt>دفعوا</dt><dd>{stats.paid}</dd></div>
-          <div><dt>بانتظار الدفع</dt><dd>{stats.waiting}</dd></div>
-          <div><dt>المحصَّل</dt><dd>{money(stats.collected)}</dd></div>
-          <div><dt>المنتظَر</dt><dd>{money(stats.due)}</dd></div>
-        </dl>
-      </section>
-      <div className="adm-tools">
-        <form className="adm-search" action="/admin/bookings" role="search">
-          {tripQuery && <input type="hidden" name="trip" value={tripId} />}
-          {status && <input type="hidden" name="status" value={status} />}
-          <input type="search" name="q" defaultValue={q} placeholder="ابحث بالاسم أو الجوال أو الجواز أو رقم الحجز" aria-label="بحث" enterKeyHint="search" />
-        </form>
-        <details className="adm-menu">
-          <summary className="back">تصدير وطباعة</summary>
-          <div>
-            <a href={`/admin/export${tripQuery}`}>ملف Excel<small>كل المسجلين في جدول</small></a>
-            <Link href={`/admin/print${tripQuery}`}>كشف PDF<small>كشف المعتمرين للطباعة</small></Link>
-            <Link href={`/admin/cards${tripQuery}`}>بطاقات المعتمرين<small>4 بطاقات في كل ورقة</small></Link>
-          </div>
-        </details>
-      </div>
-      <nav className="chips" aria-label="تصفية">
-        {FILTERS.map((f) => <Link key={f.key} href={link(f.key)} className="chip" aria-current={(status ?? '') === f.key ? 'true' : undefined}>{f.label}</Link>)}
-      </nav>
-      {rows.length === 0 && <p className="adm-empty">{q || status ? 'لا توجد نتائج بهذا البحث.' : 'لم يسجّل أحد بعد. ستظهر الحجوزات هنا فور وصولها.'}</p>}
-      <form method="post" action="/admin/do/bulk">
-      <input type="hidden" name="back" value={link(status ?? '')} />
-      <ul className="adm-list blist">
-        {rows.length > 0 && (
-          <li className="bhead" aria-hidden="true">
-            <span />
-            <span className="c-name"><Link href={sortLink('name')} aria-current={sort === 'name' ? 'true' : undefined}>صاحب الحجز</Link></span>
-            <span className="c-num"><Link href={sortLink('')} aria-current={!sort ? 'true' : undefined}>رقم الحجز</Link></span>
-            <span className="c-what">الخدمة</span>
-            <span className="c-status">الحالة</span>
-            <span className="c-money"><Link href={sortLink('due')} aria-current={sort === 'due' ? 'true' : undefined}>المبلغ</Link></span>
-          </li>
-        )}
-        {rows.map((b) => {
-          const share = b.amount ? Math.min(100, Math.round((b.paid / b.amount) * 100)) : 0
-          return (
-            <li key={b.id} className="pick">
-              <input type="checkbox" name="bookingId" value={b.id} aria-label={`اختيار حجز ${b.lead_name}`} />
-              <Link href={`/admin/bookings/${b.id}`} className="brow">
-                <strong className="c-name">{b.lead_name}</strong>
-                <span className="c-num" dir="ltr">{b.number}</span>
-                <span className="c-what">{serviceLabel(b.service)} · {b.people_count > 1 ? `${b.people_count} أفراد` : 'فرد'}</span>
-                <span className="c-status"><span className={`tag ${b.status}`}>{b.status === 'pending' && b.paid > 0 ? 'دفع عربونًا' : statusLabel(b.status)}</span></span>
-                <span className="c-money">
-                  <b>{b.amount == null ? 'لم يُحدَّد' : `${money(b.amount)} ريال`}</b>
-                  {b.amount != null && b.amount > 0 && <><i className="paybar"><i style={{ width: `${share}%` }} /></i><small>{b.paid >= b.amount ? 'مدفوع' : b.paid > 0 ? `دفع ${money(b.paid)}` : 'لم يدفع'}</small></>}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-      {rows.length > 0 && (
-        <div className="pipe-bulk">
-          <SelectAll name="bookingId" label="تحديد الكل" />
-          <button className="back" type="submit" name="do" value="remind">تذكير</button>
-          <button className="back" type="submit" name="do" value="cards">بطاقات</button>
-          {canEdit && buses > 0 && (
-            <span className="bulk-bus">
-              <select name="busNo" aria-label="الحافلة" defaultValue="1">{Array.from({ length: buses }, (_, i) => <option key={i} value={i + 1}>حافلة {i + 1}</option>)}</select>
-              <button className="back" type="submit" name="do" value="bus">ضع</button>
-            </span>
-          )}
-        </div>
-      )}
-      </form>
-    </>
+    <BookingsBoard
+      rows={board.rows} counts={board.counts} tripId={tripId} tripQuery={tripQuery} canEdit={canEdit} buses={buses} initial={initial} flash={flash}
+      stats={{ seats: stats.seats, capacity: seats, paid: stats.paid, waiting: stats.waiting, collected: stats.collected, due: stats.due }}
+    />
   )
 }
 
