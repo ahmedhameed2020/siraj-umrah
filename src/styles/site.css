@@ -561,7 +561,8 @@ html.adm-has-back .adm-main a.adm-back { display: none; }
 .adm .busy::after { content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(110, 20, 51, .25); border-top-color: var(--maroon); animation: spin .7s linear infinite; }
 .adm .btn.busy::after { border-color: rgba(255, 255, 255, .4); border-top-color: #fff; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Opacity only: a transform here would trap the bottom sheets inside the page instead of the screen. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .adm-main { animation: fade-in .22s ease both; }
 @media (prefers-reduced-motion: reduce) { .adm-main { animation: none; } .adm .busy::after { animation-duration: 2s; } }
 @media print { html.adm-has-back .adm-main { padding-top: 0; } }
@@ -582,10 +583,10 @@ html.adm-has-bar .adm-main a.adm-back { display: none; }
 .adm-summary dl.three dd { font-size: 20px; font-family: var(--font-heading); color: var(--green); }
 .adm-summary dl.three dd.due { color: var(--maroon); }
 .adm-summary .reg-hint { text-align: center; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; margin: 0 0 12px; border-radius: 12px; background: rgba(20, 64, 47, .09); position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 20; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-.seg a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border-radius: 9px; text-decoration: none; color: var(--text); font-size: 14.5px; font-weight: 500; transition: background .15s ease; }
-.seg a[aria-current] { background: #fff; color: var(--maroon); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 64, 47, .16); }
-.seg b { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: 999px; background: var(--maroon); color: #fff; font-size: 11px; text-align: center; }
+.adm-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; margin: 0 0 12px; border-radius: 12px; background: rgba(20, 64, 47, .09); position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 20; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.adm-seg a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border-radius: 9px; text-decoration: none; color: var(--text); font-size: 14.5px; font-weight: 500; transition: background .15s ease; }
+.adm-seg a[aria-current] { background: #fff; color: var(--maroon); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 64, 47, .16); }
+.adm-seg b { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: 999px; background: var(--maroon); color: #fff; font-size: 11px; text-align: center; }
 .adm-contact { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
 .adm-doc { padding: 6px 0; }
 .adm-doc + .adm-doc { border-top: 1px solid var(--border); }
@@ -624,3 +625,51 @@ html.app .tabbar a.on { background: rgba(110, 20, 51, .1); color: var(--maroon);
 .adm-install summary::-webkit-details-marker { display: none; }
 .adm-install p { margin: 6px 0 0; line-height: 1.7; }
 html.app .adm-install { display: none; }
+
+/* Fit every screen: iPhone date fields and long values may not push a page wider than the phone */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.adm, .reg, .page-narrow { overflow-x: clip; }
+.pair > *, .adm-grid > *, .adm-form > *, .adm-person > *, .step > * { min-width: 0; }
+.f input, .f select, .adm-form textarea { max-width: 100%; min-width: 0; }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; width: 100%; text-align: start; }
+input[type="date"]::-webkit-date-and-time-value { text-align: start; min-height: 1.5em; }
+.adm-person dd, .adm-row > *, .adm-top > div { min-width: 0; overflow-wrap: anywhere; }
+.adm-top > div { flex: 1 1 200px; }
+.trips { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+
+@media (max-width: 640px) {
+  /* Compact cards and forms on a phone */
+  .adm-person, .adm-form { padding: 10px 13px; margin-top: 8px; gap: 8px; }
+  .adm-person h2, .adm-form h2 { margin-bottom: 4px; font-size: 16px; }
+  .adm-person dl { gap: 3px; font-size: 14.5px; }
+  .adm-person dt { min-width: 4.8em; font-size: 13px; }
+  .adm .f { gap: 3px; font-size: 13.5px; }
+  .adm .f input, .adm .f select { min-height: 42px; padding: 7px 11px; border-radius: 9px; border-width: 1px; }
+  .adm-form textarea { font-size: 15px; line-height: 1.6; padding: 9px 11px; }
+  .adm .pair, .adm-grid { gap: 8px; }
+  .adm-grid { grid-template-columns: 1fr 1fr; }
+  .adm .check, .adm-check { min-height: 38px; font-size: 14.5px; }
+  .adm .adm-form > .btn, .adm .adm-form > .back { min-height: 44px; }
+  .adm-auth { padding: 32px 18px; }
+  .adm-list { gap: 6px; margin-top: 10px; }
+  .adm-list a { padding: 9px 12px; border-radius: 14px; }
+  .adm-actions { display: grid; gap: 0; }
+  .trip { padding: 18px; gap: 10px; border-radius: 14px; }
+  .trip-prices b { font-size: 30px; }
+  .trip-prices { gap: 22px; }
+
+  /* Menus rise from the bottom like a phone's action sheet */
+  .adm-main .adm-menu > div { position: fixed; inset-inline: 10px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; z-index: 60; border-radius: 18px; padding: 8px; background: #fff; animation: sheet .2s ease both; transform-origin: bottom; box-shadow: 0 -2px 40px rgba(20, 30, 25, .28); }
+  .adm-main .adm-menu[open] > summary::before { content: ''; position: fixed; inset: 0; z-index: 55; background: rgba(20, 30, 25, .28); cursor: default; }
+  .adm-main .adm-menu .menu-item, .adm-main .adm-menu > div a { padding: 12px 14px; font-size: 16px; }
+}
+@keyframes sheet { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* Tablets and computers: use the width instead of stretching one column */
+@media (min-width: 900px) {
+  .adm-main { max-width: 1080px; }
+  .adm-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .adm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .adm-main > form.adm-form, .adm-main > section.adm-form { max-width: 720px; }
+  .adm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
