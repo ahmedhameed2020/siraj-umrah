@@ -8,7 +8,7 @@ import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
 import { addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteRoom, type RoomKind } from '@/lib/rooms'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
 import { ROOM_TYPES, type RoomType } from '@/lib/rules'
-import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
+import { deleteChildBand, saveChildBand, saveTrip, setTripHotel, type TripInput } from '@/lib/tripAdmin'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { getDb, getEnv } from '@/lib/env'
@@ -148,6 +148,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         if (!result.ok && result.error !== 'label_taken') return answer(`error=${result.error}`)
       }
       return answer('done=rooms')
+    }
+    if (action === 'room-hotel') {
+      const result = await setTripHotel(db, tripId, text('hotel'), staff.id)
+      return answer(result.ok ? 'done=hotel' : 'error=hotel')
     }
     if (action === 'room-remove') {
       const result = await deleteRoom(db, text('roomId'), staff.id)

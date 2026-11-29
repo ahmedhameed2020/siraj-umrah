@@ -135,3 +135,17 @@ export async function pickTrip(db: Db, today: string, tripId?: string | null): P
     (await db.first<TripRow>('SELECT * FROM trips ORDER BY depart_date DESC LIMIT 1'))
   )
 }
+
+/** Changes only the trip's hotel name, from wherever the office notices it is wrong or missing. */
+export async function setTripHotel(db: Db, tripId: string, hotel: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'invalid' | 'not_found' }> {
+  const name = hotel.trim()
+  if (!name || name.length > 80) return { ok: false, error: 'invalid' }
+  const before = await getTrip(db, tripId)
+  if (!before) return { ok: false, error: 'not_found' }
+  await db.batch([
+    { sql: 'UPDATE trips SET hotel = ? WHERE id = ?', params: [name, tripId] },
+    { sql: 'INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?, ?)',
+      params: [crypto.randomUUID(), staffId, 'trip.hotel', 'trip', tripId, JSON.stringify({ from: before.hotel, to: name })] },
+  ])
+  return { ok: true }
+}

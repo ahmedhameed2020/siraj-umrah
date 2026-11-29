@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
-import { deleteChildBand, listTrips, pickTrip, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
+import { deleteChildBand, listTrips, pickTrip, saveChildBand, saveTrip, setTripHotel, type TripInput } from '@/lib/tripAdmin'
 import { getPriceTable, getTrip, listOpenTrips } from '@/lib/trips'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, passportNo, person, registration } from './helpers/fixtures'
@@ -107,5 +107,19 @@ describe('listTrips and pickTrip', () => {
     expect((await pickTrip(db, '2026-12-01'))?.id).toBe(TRIP_ID)
     await db.run("UPDATE trips SET status = 'closed'")
     expect((await pickTrip(db, '2026-12-01'))?.id).toBe(later.id)
+  })
+})
+
+describe('setTripHotel', () => {
+  test('the hotel name can be changed on its own, trimmed and logged', async () => {
+    expect(await setTripHotel(db, TRIP_ID, '  فندق الأرض المتميزة  ', staffId)).toEqual({ ok: true })
+    expect((await getTrip(db, TRIP_ID))?.hotel).toBe('فندق الأرض المتميزة')
+    const log = await db.first<{ action: string }>("SELECT action FROM audit_log WHERE action = 'trip.hotel'")
+    expect(log?.action).toBe('trip.hotel')
+  })
+  test('an empty or overlong name is refused, and an unknown trip is not found', async () => {
+    expect(await setTripHotel(db, TRIP_ID, '   ', staffId)).toEqual({ ok: false, error: 'invalid' })
+    expect(await setTripHotel(db, TRIP_ID, 'ف'.repeat(81), staffId)).toEqual({ ok: false, error: 'invalid' })
+    expect(await setTripHotel(db, 'nope', 'الرابح', staffId)).toEqual({ ok: false, error: 'not_found' })
   })
 })

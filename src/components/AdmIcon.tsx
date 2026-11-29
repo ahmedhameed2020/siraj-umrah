@@ -28,6 +28,9 @@ const PATHS = {
   seat: 'M7 4v9h10M7 13l-1 7M17 13l1 7M9 9h8a2 2 0 0 1 2 2v2',
   check: 'M5 12.5 10 17 19 7',
   filter: 'M4 6h16M7 12h10M10 18h4',
+  hotel: 'M5 20V5.5A1.5 1.5 0 0 1 6.5 4h11A1.5 1.5 0 0 1 19 5.5V20M3 20h18M9 8h2M13 8h2M9 11.5h2M13 11.5h2M10 20v-4h4v4',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  auto: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
 } as const
 export type IconName = keyof typeof PATHS
