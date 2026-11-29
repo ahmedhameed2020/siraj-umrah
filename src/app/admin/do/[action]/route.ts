@@ -1,8 +1,9 @@
-import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingPlacement, setBookingAmount, setBookingRoom, setTripHoldHours, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingPlacement, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { reviewDocument } from '@/lib/documents'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
-import type { RoomType } from '@/lib/rules'
+import { ROOM_TYPES, type RoomType } from '@/lib/rules'
+import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
@@ -76,11 +77,32 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const result = action === 'message-save' ? await saveTemplate(db, key, text('body'), staff.id) : await resetTemplate(db, key)
     return to(result.ok ? `/admin/messages?done=${action === 'message-save' ? 'saved' : 'reset'}` : '/admin/messages?error=invalid')
   }
-  if (action === 'trip-hold') {
+  if (action === 'trip-save' || action === 'trip-band' || action === 'trip-band-remove') {
     if (staff.role !== 'admin') return to('/admin')
-    const hours = text('hours') === '' ? null : Number(text('hours'))
-    const result = await setTripHoldHours(db, text('tripId'), hours, staff.id)
-    return to(result.ok ? '/admin?done=hold' : '/admin?error=hold')
+    const num = (name: string) => Number(toAsciiDigits(text(name)).replace(/[,\s]/g, '') || NaN)
+    const tripId = text('tripId')
+    if (action === 'trip-band') {
+      const result = await saveChildBand(db, tripId, { label: text('label'), under_age: num('under_age'), price_no_visa: num('price_no_visa'), price_with_visa: num('price_with_visa'), takes_seat: form.has('takes_seat') }, staff.id)
+      if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
+      return to(`/admin/trips/${encodeURIComponent(tripId)}?${result.ok ? 'done=band' : 'error=band'}#bands`)
+    }
+    if (action === 'trip-band-remove') {
+      const result = await deleteChildBand(db, tripId, text('bandId'), staff.id)
+      if (!result.ok) return new Response('Not found', { status: 404 })
+      return to(`/admin/trips/${encodeURIComponent(tripId)}?done=band-removed#bands`)
+    }
+    const result = await saveTrip(db, {
+      name: text('name'), depart_date: text('depart_date'), return_date: text('return_date'), register_until: text('register_until'),
+      buses: num('buses'), seats_per_bus: num('seats_per_bus'), hotel: text('hotel'), visits_madinah: form.has('visits_madinah'),
+      price_no_visa: num('price_no_visa'), price_with_visa: num('price_with_visa'), rooms: ROOM_TYPES.filter((r) => form.has(`room_${r}`)),
+      hold_hours: text('hold_hours') === '' ? null : num('hold_hours'), status: text('status') as TripInput['status'],
+    }, staff.id, tripId || undefined)
+    if (result.ok) return to(`/admin/trips?done=${tripId ? 'saved' : 'created'}`)
+    if (result.error === 'not_found') return new Response('Not found', { status: 404 })
+    // Send what was typed back with the reason, so the form reopens filled in.
+    const back = new URLSearchParams({ error: result.error === 'invalid' ? Object.keys(result.fields).join(',') : result.error })
+    form.forEach((value, key) => { if (key !== 'tripId' && typeof value === 'string') back.set(key, value) })
+    return to(`/admin/trips/${tripId ? encodeURIComponent(tripId) : 'new'}?${back}`)
   }
   if (action === 'pilgrim') {
     if (!EDITORS.includes(staff.role)) return to('/admin')

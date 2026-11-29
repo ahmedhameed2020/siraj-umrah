@@ -5,7 +5,8 @@ import { cardRows, roomLabel } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
-import { getOpenTrip, getSettings, getTrip } from '@/lib/trips'
+import { pickTrip } from '@/lib/tripAdmin'
+import { getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'بطاقات المعتمرين' }
@@ -18,20 +19,20 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="black"/g, 'fill="#14402F"')
 }
 
-export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string }> }) {
+export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string }> }) {
   const db = await getDb()
   await requireStaff(db)
-  const bookingId = (await searchParams).booking
+  const { booking: bookingId, trip: tripId } = await searchParams
   const scoped = bookingId ? await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', bookingId) : null
-  const trip = scoped ? await getTrip(db, scoped.trip_id) : await getOpenTrip(db)
-  if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة مفتوحة.</p></main>
+  const trip = scoped ? await getTrip(db, scoped.trip_id) : await pickTrip(db, qatarDate(new Date()), tripId)
+  if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة.</p></main>
   const [cards, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped ? bookingId : undefined }), getSettings(db)])
   const missing = cards.filter((c) => !c.photo_id).length
 
   return (
     <main className="cards">
       <div className="roster-tools">
-        <Link className="adm-link" href={scoped ? `/admin/bookings/${bookingId}` : '/admin'}>→ رجوع</Link>
+        <Link className="adm-link" href={scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin?trip=${trip.id}` : '/admin'}>→ رجوع</Link>
         <PrintButton label="طباعة البطاقات / حفظ PDF" />
         <span className="reg-hint">{cards.length} بطاقة · 4 في كل ورقة A4{missing ? ` · ${missing} بدون صورة شخصية` : ''}. راجع الصور قبل الطباعة.</span>
       </div>

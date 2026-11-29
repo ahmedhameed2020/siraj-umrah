@@ -46,13 +46,13 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   // One conditional insert: the booking row appears only if seats remain and no passport is already on the trip.
   const insertBooking: SqlStatement = {
     sql: `INSERT INTO bookings (id, number, trip_id, service, room_type, people_count, seats, amount, pay_method, status, hold_until, code_hash, code_salt)
-          SELECT ?, ? || printf('%03d', (SELECT COUNT(*) + 1 FROM bookings WHERE trip_id = ? AND number LIKE ? || '%')),
+          SELECT ?, ? || printf('%03d', (SELECT COUNT(*) + 1 FROM bookings WHERE number LIKE ? || '%')),
                  ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?
           WHERE (SELECT COALESCE(SUM(seats), 0) FROM bookings
                  WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= ?
             AND NOT EXISTS (${duplicateFilter(passports.length)})`,
     params: [
-      bookingId, numberPrefix, trip.id, numberPrefix,
+      bookingId, numberPrefix, numberPrefix,
       trip.id, input.service, input.service === 'visa_only' ? null : input.roomType ?? null, people.length, seats, amount, input.payMethod,
       seats > 0 ? holdUntil(now, trip.hold_hours) : null, hash, salt,
       trip.id, seats, capacity(trip),

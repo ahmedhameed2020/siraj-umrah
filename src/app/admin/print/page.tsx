@@ -4,23 +4,25 @@ import { exportRows } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
-import { getOpenTrip, qatarDate } from '@/lib/trips'
+import { pickTrip } from '@/lib/tripAdmin'
+import { qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'كشف المعتمرين' }
 
 const COLUMNS = ['رقم الحجز', 'الاسم بالعربية', 'الاسم بالإنجليزية', 'الجنسية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال', 'الغرفة', 'حالة الحجز']
 
-export default async function PrintRoster() {
+export default async function PrintRoster({ searchParams }: { searchParams: Promise<{ trip?: string }> }) {
   const db = await getDb()
   await requireStaff(db)
-  const trip = await getOpenTrip(db)
-  if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة مفتوحة.</p></main>
+  const asked = (await searchParams).trip
+  const trip = await pickTrip(db, qatarDate(new Date()), asked)
+  if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة.</p></main>
   const rows = await exportRows(db, trip.id)
   return (
     <main className="roster">
       <div className="roster-tools">
-        <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+        <Link className="adm-link" href={asked ? `/admin?trip=${trip.id}` : '/admin'}>→ كل المسجلين</Link>
         <PrintButton />
         <span className="reg-hint">في نافذة الطباعة اختر «حفظ كملف PDF».</span>
       </div>

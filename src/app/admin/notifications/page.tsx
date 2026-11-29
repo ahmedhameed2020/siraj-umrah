@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { listNotifications, markNotificationsSeen, tripAlerts } from '@/lib/notifications'
 import { requireStaff } from '@/lib/session'
-import { getOpenTrip } from '@/lib/trips'
+import { pickTrip } from '@/lib/tripAdmin'
+import { qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'الإشعارات' }
@@ -20,7 +21,7 @@ export default async function NotificationsPage() {
   const db = await getDb()
   const staff = await requireStaff(db)
   const now = new Date()
-  const trip = await getOpenTrip(db)
+  const trip = await pickTrip(db, qatarDate(now))
   const [seen, events, alerts] = await Promise.all([
     db.first<{ at: string | null }>('SELECT notifications_seen_at AS at FROM staff WHERE id = ?', staff.id),
     listNotifications(db),
