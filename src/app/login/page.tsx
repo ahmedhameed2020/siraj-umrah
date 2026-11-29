@@ -1,5 +1,6 @@
 import { ComingSoon } from '@/components/ComingSoon'
 
+export const metadata = { title: 'متابعة حجزي' }
 export const dynamic = 'force-dynamic'
 
 export default function LoginPage() {

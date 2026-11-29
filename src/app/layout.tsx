@@ -3,22 +3,48 @@ import type { ReactNode } from 'react'
 import '../styles/tokens.css'
 import '../styles/site.css'
 import { Pwa } from '@/components/Pwa'
+import { TabBar } from '@/components/TabBar'
+
+const TITLE = 'حملة سراج الحرمين للعمرة'
+const DESCRIPTION = 'عمرة بالحافلة من الدوحة. سجّل من جوالك وتابع حجزك وتأشيرتك.'
 
 export const metadata: Metadata = {
-  title: 'حملة سراج الحرمين للعمرة',
-  description: 'سجّل في رحلة العمرة من الدوحة وتابع حجزك وتأشيرتك.',
+  metadataBase: new URL('https://sirajumrah.com'),
+  title: { default: TITLE, template: '%s · سراج الحرمين' },
+  description: DESCRIPTION,
   applicationName: 'سراج الحرمين',
-  appleWebApp: { capable: true, title: 'سراج الحرمين', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'سراج الحرمين', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
   formatDetection: { telephone: false },
+  openGraph: {
+    type: 'website', locale: 'ar_QA', url: '/', siteName: TITLE, title: TITLE, description: DESCRIPTION,
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'عمرة بالحافلة من الدوحة مع حملة سراج الحرمين' }],
+  },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og.jpg'] },
 }
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#14402F' }
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#14402F' }
+
+/** iPhone launch screens: [css width, css height, pixel ratio]. */
+const SPLASH: [number, number, number][] = [
+  [440, 956, 3], [430, 932, 3], [428, 926, 3], [402, 874, 3], [393, 852, 3], [390, 844, 3], [375, 812, 3], [414, 896, 3], [414, 896, 2], [375, 667, 2],
+]
+
+// Runs before first paint so the app chrome never flashes the website layout.
+const APP_MODE = `if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('app')`
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        {SPLASH.map(([w, h, r]) => (
+          <link
+            key={`${w}x${h}@${r}`} rel="apple-touch-startup-image" href={`/splash/${w * r}x${h * r}.png`}
+            media={`(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`}
+          />
+        ))}
+        <script dangerouslySetInnerHTML={{ __html: APP_MODE }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
@@ -28,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <TabBar />
         <Pwa />
       </body>
     </html>

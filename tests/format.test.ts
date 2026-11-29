@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dateRange, dayLabel, dayMonth, daysWord, money, roomsLabel, tripDays } from '@/lib/format'
+import { dateRange, dayLabel, dayMonth, groupIban, daysWord, money, roomsLabel, tripDays } from '@/lib/format'
 
 describe('dayLabel', () => {
   test('names the weekday and month in Arabic', () => {
@@ -45,5 +45,11 @@ describe('roomsLabel', () => {
     expect(roomsLabel(['quint', 'quad'])).toBe('غرف رباعية وخماسية')
     expect(roomsLabel(['quad'])).toBe('غرف رباعية')
     expect(roomsLabel(['double', 'triple', 'quad'])).toBe('غرف ثنائية وثلاثية ورباعية')
+  })
+})
+
+describe('groupIban', () => {
+  test('splits an IBAN into groups of four for reading', () => {
+    expect(groupIban('QA76QIIB000000001112199008001')).toBe('QA76 QIIB 0000 0000 1112 1990 0800 1')
   })
 })

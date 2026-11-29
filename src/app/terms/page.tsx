@@ -5,7 +5,7 @@ import { getDb } from '@/lib/env'
 import { getSettings } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'الشروط وسياسة الإلغاء · سراج الحرمين' }
+export const metadata: Metadata = { title: 'الشروط وسياسة الإلغاء' }
 
 export default async function TermsPage() {
   const settings = await getSettings(await getDb())

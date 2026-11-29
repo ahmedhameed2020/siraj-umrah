@@ -1,7 +1,7 @@
 // Service worker for the Siraj Al-Haramain site.
 // Pages are never cached: they carry live seat counts and, after login, personal data.
 // Only build assets, icons and photos are kept, plus one offline notice.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const CACHE = `siraj-static-${VERSION}`
 const OFFLINE_URL = '/offline'
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/media/emblem.jpg']

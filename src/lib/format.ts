@@ -45,3 +45,8 @@ export function roomsLabel(rooms: RoomType[]): string {
   const names = ROOM_TYPES.filter((r) => rooms.includes(r)).map((r) => ROOM_NAMES[r])
   return `غرف ${names.join(' و')}`
 }
+
+/** An IBAN in groups of four, easier to read and compare. */
+export function groupIban(iban: string): string {
+  return iban.replace(/\s/g, '').replace(/(.{4})(?=.)/g, '$1 ')
+}

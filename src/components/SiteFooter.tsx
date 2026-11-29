@@ -10,7 +10,7 @@ export function SiteFooter({ settings }: { settings: Record<string, string> }) {
         <div>
           <div className="h">حملة سراج الحرمين للعمرة</div>
           <div>مرخّصة من وزارة الأوقاف والشؤون الإسلامية · ترخيص رقم {settings.license_no}</div>
-          <div>{settings.office_address} · <Link href="/terms">الشروط وسياسة الإلغاء</Link></div>
+          <div>{settings.office_address} · <Link href="/terms">الشروط وسياسة الإلغاء</Link> · <Link href="/pay">طريقة الدفع</Link></div>
         </div>
         <div>
           <div>للحجز والاستفسار</div>

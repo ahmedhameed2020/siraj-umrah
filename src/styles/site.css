@@ -118,3 +118,43 @@
   .rv.pre { opacity: 1; transform: none; }
   .install { animation: none; }
 }
+
+/* Payment details */
+.pay-card { border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 20px; margin-top: 18px; }
+.pay-card h2 { margin-top: 0; font-size: 20px; }
+.pay-card ol { margin: 8px 0 0; padding-inline-start: 22px; }
+.pay-card.after { background: var(--surface); border-color: transparent; }
+.pay-card.after .btn { margin-top: 12px; }
+.pay-value { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; background: var(--surface); border-radius: 10px; padding: 10px 14px; }
+.pay-value span { font-size: 26px; font-weight: 600; color: var(--green); letter-spacing: .04em; user-select: all; -webkit-user-select: all; }
+.pay-value.iban span { font-size: 17px; letter-spacing: 0; }
+.copy { font: inherit; font-size: 15px; font-weight: 600; background: #fff; color: var(--green); border: 1.5px solid var(--green); border-radius: 8px; padding: 6px 14px; min-height: 44px; min-width: 76px; cursor: pointer; white-space: nowrap; }
+.pay-check { margin: 12px 0 0; }
+.pay-check strong { color: var(--text); }
+.pay-facts { margin: 12px 0 0; display: grid; gap: 8px; }
+.pay-facts div { display: flex; gap: 10px; flex-wrap: wrap; }
+.pay-facts dt { color: var(--muted); min-width: 6em; }
+.pay-facts dd { margin: 0; font-weight: 500; color: var(--text); }
+
+/* Installed-app mode: the site drops its website chrome and behaves like a phone app. */
+.tabbar { display: none; }
+html.app { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; background: var(--green); }
+html.app body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior-y: none; min-height: 100vh; padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+html.app a, html.app button, html.app .site-header, html.app .tabbar { -webkit-user-select: none; user-select: none; }
+html.app .site-header { position: sticky; top: 0; z-index: 40; background: var(--green); border-bottom: 0; padding-top: env(safe-area-inset-top); }
+html.app .site-header .wrap { justify-content: center; padding-top: 8px; padding-bottom: 8px; }
+html.app .site-header .nav, html.app .site-header .header-actions { display: none; }
+html.app .brand img { width: 34px; height: 34px; border-radius: 9px; background: #fff; padding: 2px; }
+html.app .brand span { color: #fff; font-size: 19px; }
+html.app .site-footer { padding-bottom: 8px; }
+html.app .install { display: none; }
+html.app .tabbar {
+  display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
+  background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
+  border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0 6px; min-height: 56px; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.4; transition: color .15s ease, transform .15s ease; }
+.tabbar a.on { color: var(--maroon); font-weight: 600; }
+.tabbar a:active { transform: scale(.94); }
+html.app main, html.app .hero { animation: rise .35s ease both; }
+@media (prefers-reduced-motion: reduce) { html.app main, html.app .hero { animation: none; } .tabbar a { transition: none; } }

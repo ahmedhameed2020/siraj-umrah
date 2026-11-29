@@ -1,0 +1,29 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+
+const TABS = [
+  { href: '/', label: 'الرئيسية', icon: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10' },
+  { href: '/register', label: 'التسجيل', icon: 'M6 3.5h9l3.5 3.5v13.5H6zM9 11h6M9 15h6' },
+  { href: '/login', label: 'حجزي', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5' },
+  { href: '/pay', label: 'الدفع', icon: 'M3 7h18v11H3zM3 11h18M7 15h4' },
+]
+
+/** Bottom navigation, shown only when the site runs as an installed app. */
+export function TabBar() {
+  const path = usePathname()
+  return (
+    <nav className="tabbar" aria-label="التنقل">
+      {TABS.map((t) => {
+        const active = t.href === '/' ? path === '/' : path.startsWith(t.href)
+        return (
+          <Link key={t.href} href={t.href} className={active ? 'on' : undefined} aria-current={active ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.icon} /></svg>
+            <span>{t.label}</span>
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
