@@ -490,3 +490,52 @@ html.app { --tab-h: calc(84px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .adm-menu > div { animation: none; } .adm-bar { transition: none; } }
 @media print { .adm-bar, .adm-menu { display: none !important; } }
 .adm-trips .chip { white-space: nowrap; flex: none; text-decoration: none; }
+
+/* Staff screens: maroon alongside the green, and phone-sized type */
+.adm-trips a.chip[aria-current] { background: var(--maroon); border-color: var(--maroon); }
+.tabbar.adm-tabs a.on { background: rgba(110, 20, 51, .1); color: var(--maroon); }
+.adm-summary .meter i { background: var(--maroon); }
+.adm-summary .seats b { color: var(--maroon); }
+.adm-row.sub b { color: var(--maroon); }
+.adm-bar span { color: var(--maroon); }
+.adm-menu > div a:first-line { color: var(--maroon); }
+.adm-nav .adm-link { color: var(--muted); font-weight: 500; }
+@media (max-width: 640px) {
+  .adm-main { font-size: 15px; line-height: 1.7; padding-inline: 14px; }
+  .adm-top { margin-bottom: 10px; }
+  .adm-top h1 { font-size: 26px; line-height: 1.35; }
+  .adm-top p { font-size: 13.5px; }
+  .adm-link { font-size: 14px; padding: 6px 0; }
+  .adm-nav { gap: 12px; }
+  .adm .chip { font-size: 14px; padding: 5px 13px; min-height: 36px; display: inline-flex; align-items: center; }
+  .adm .chips { gap: 6px; }
+  .adm nav.chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .adm nav.chips .chip { flex: none; white-space: nowrap; }
+  .adm-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .adm-stats > div { padding: 9px 11px; }
+  .adm-stats small { font-size: 12.5px; }
+  .adm-stats b { font-size: 20px; }
+  .adm-stats b span { font-size: 12px; }
+  .adm-trips { margin-top: 8px; scrollbar-width: none; }
+  .adm-summary { padding: 12px 14px 8px; margin: 10px 0 12px; }
+  .adm-summary small { font-size: 13px; }
+  .adm-summary .seats b { font-size: 22px; }
+  .adm-summary dt { font-size: 12px; }
+  .adm-summary dd { font-size: 16px; }
+  .adm-list a { padding: 10px 13px; gap: 2px; }
+  .adm-list strong { font-size: 15.5px; }
+  .adm-row.sub { font-size: 13px; gap: 6px; }
+  .tag { font-size: 12px; padding: 1px 10px; }
+  .adm .btn, .adm .back { font-size: 15px; min-height: 42px; padding: 8px 16px; }
+  .adm-person h2, .adm-form h2 { font-size: 16.5px; }
+  .adm-person h2 small { font-size: 13px; }
+  .adm-person, .adm-form { padding: 12px 14px; }
+  .adm .reg-hint { font-size: 13.5px; }
+  .adm .f { font-size: 14px; }
+  .adm .f input, .adm .f select { font-size: 16px; min-height: 46px; padding: 9px 12px; }
+  .adm-check { font-size: 15px; }
+  .adm-ok, .adm .reg-warn { font-size: 14.5px; }
+  .adm-empty { padding: 22px 14px; }
+  .adm-menu > div a { font-size: 15px; }
+  .adm-bar span { font-size: 15px; }
+}

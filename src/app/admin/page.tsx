@@ -38,7 +38,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       {params.done === 'password' && <p className="adm-ok" role="status">تم تغيير كلمة المرور.</p>}
       {trips.length > 1 && (
         <nav className="adm-trips" aria-label="الرحلة">
-          {trips.map((t) => <Link key={t.id} href={`/admin?trip=${t.id}`} className="chip" aria-current={t.id === trip?.id ? 'true' : undefined}>{t.name} · {dayMonth(t.depart_date)}</Link>)}
+          {[...trips].sort((a, b) => Number(b.id === trip?.id) - Number(a.id === trip?.id)).map((t) => <Link key={t.id} href={`/admin?trip=${t.id}`} className="chip" aria-current={t.id === trip?.id ? 'true' : undefined}>{t.name} · {dayMonth(t.depart_date)}</Link>)}
         </nav>
       )}
       {!trip && staff.role === 'admin' && <p className="adm-empty">ابدأ بإضافة رحلة من <Link href="/admin/trips/new">هنا</Link>.</p>}
