@@ -1,6 +1,8 @@
-import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingPlacement, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, recordPayment, resetAccessCode, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { reviewDocument } from '@/lib/documents'
+import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
+import { addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteRoom, type RoomKind } from '@/lib/rooms'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
 import { ROOM_TYPES, type RoomType } from '@/lib/rules'
 import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
@@ -10,6 +12,9 @@ import { getDb } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { endStaffSession, getStaff, startStaffSession } from '@/lib/session'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, setStaffActive, setStaffRole, staffLogin, type StaffMember } from '@/lib/staff'
+
+/** Where a form asks to return: only a path inside the staff panel, never another site. */
+const localPath = (path: string, fallback: string) => (/^\/admin(\/[\w\-/]*)?(\?[\w\-=&%.]*)?$/.test(path) ? path : fallback)
 
 // Plain form posts answered with a redirect: the staff screens work without any page script.
 const EDITORS: Role[] = ['admin', 'booking']
@@ -104,6 +109,58 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     form.forEach((value, key) => { if (key !== 'tripId' && typeof value === 'string') back.set(key, value) })
     return to(`/admin/trips/${tripId ? encodeURIComponent(tripId) : 'new'}?${back}`)
   }
+  if (action === 'visa-set') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const ids = form.getAll('pilgrimId').map(String).filter(Boolean)
+    const back = localPath(text('back'), '/admin/bookings?view=pipeline&stage=visa')
+    if (ids.length === 0) return to(back)
+    const result = await setVisaStatus(db, ids, text('status') as VisaStatus, staff.id)
+    return to(`${back}${back.includes('?') ? '&' : '?'}${result.ok ? 'done=visa' : 'error=invalid'}`)
+  }
+  if (action.startsWith('room-') || action.startsWith('bus-')) {
+    if (!EDITORS.includes(staff.role)) return to('/admin/rooms')
+    const tripId = text('tripId')
+    const back = localPath(text('back'), '/admin/rooms')
+    const answer = (query: string) => to(`${back}${back.includes('?') ? '&' : '?'}${query}`)
+    if (action === 'room-add') {
+      const kind = text('kind') as RoomKind
+      const capacity = Number(toAsciiDigits(text('capacity')) || NaN)
+      const label = toAsciiDigits(text('label')).trim()
+      const range = /^(\d{1,5})\s*[-–]\s*(\d{1,5})$/.exec(label)
+      if (!range) {
+        const result = await addRoom(db, tripId, { label, kind, capacity }, staff.id)
+        return answer(result.ok ? 'done=room' : `error=${result.error}`)
+      }
+      const [from, until] = [Number(range[1]), Number(range[2])]
+      if (until < from || until - from >= 60) return answer('error=invalid')
+      for (let n = from; n <= until; n++) {
+        const result = await addRoom(db, tripId, { label: String(n), kind, capacity }, staff.id)
+        if (!result.ok && result.error !== 'label_taken') return answer(`error=${result.error}`)
+      }
+      return answer('done=rooms')
+    }
+    if (action === 'room-remove') {
+      const result = await deleteRoom(db, text('roomId'), staff.id)
+      return answer(result.ok ? 'done=removed' : `error=${result.error}`)
+    }
+    if (action === 'room-assign') {
+      const ids = form.getAll('pilgrimId').map(String).filter(Boolean)
+      if (ids.length === 0) return answer('error=none')
+      const roomId = text('roomId') || null
+      const result = await assignRoom(db, ids, roomId, staff.id)
+      return answer(result.ok ? `done=${roomId ? 'placed' : 'out'}` : `error=${result.error}`)
+    }
+    if (action === 'bus-assign') {
+      const busNo = text('busNo') === '' ? null : Number(text('busNo'))
+      const result = await assignBus(db, text('bookingId'), busNo, staff.id)
+      return answer(result.ok ? `done=${busNo ? 'bus' : 'bus-out'}` : `error=${result.error}`)
+    }
+    if (action === 'room-auto' || action === 'bus-auto') {
+      const result = action === 'room-auto' ? await autoAssignRooms(db, tripId, staff.id) : await autoAssignBuses(db, tripId, staff.id)
+      return answer(`done=auto&placed=${result.placed}&left=${result.left}`)
+    }
+    return new Response('Not found', { status: 404 })
+  }
   if (action === 'pilgrim') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const pilgrimId = text('pilgrimId')
@@ -145,7 +202,7 @@ ${phone ? `<a class="w" href="https://wa.me/${phone}?text=${message}">أرسله
 }
 
 async function bookingAction(db: Db, action: string, staff: StaffMember, bookingId: string, text: (name: string) => string): Promise<ActionResult | null> {
-  if (!['paid', 'payment', 'amount', 'cancelled', 'room', 'placement'].includes(action)) return null
+  if (!['paid', 'payment', 'amount', 'cancelled', 'room'].includes(action)) return null
   if (!EDITORS.includes(staff.role)) return { ok: false, error: 'not_open' }
   if (action === 'paid') return markPaid(db, bookingId, staff.id, new Date(), text('note'))
   if (action === 'payment') {
@@ -153,7 +210,6 @@ async function bookingAction(db: Db, action: string, staff: StaffMember, booking
     return recordPayment(db, bookingId, paid, text('method') as 'fawran' | 'cash', staff.id, new Date(), text('note'))
   }
   if (action === 'cancelled') return cancelBooking(db, bookingId, staff.id, text('note'))
-  if (action === 'placement') return setBookingPlacement(db, bookingId, { roomNo: text('roomNo'), busNo: text('busNo') }, staff.id)
   if (action === 'room') return setBookingRoom(db, bookingId, text('room') as RoomType, staff.id)
   const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
   return setBookingAmount(db, bookingId, amount, staff.id, text('note'))

@@ -32,7 +32,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   return (
     <main className="cards">
       <div className="roster-tools">
-        <Link className="adm-link" href={scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin?trip=${trip.id}` : '/admin'}>→ رجوع</Link>
+        <Link className="adm-link" href={scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin/bookings?trip=${trip.id}` : '/admin/bookings'}>→ رجوع</Link>
         <PrintButton label="طباعة البطاقات / حفظ PDF" />
         <span className="reg-hint">{cards.length} بطاقة · 4 في كل ورقة A4{missing ? ` · ${missing} بدون صورة شخصية` : ''}. راجع الصور قبل الطباعة.</span>
       </div>

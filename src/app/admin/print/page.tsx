@@ -22,7 +22,7 @@ export default async function PrintRoster({ searchParams }: { searchParams: Prom
   return (
     <main className="roster">
       <div className="roster-tools">
-        <Link className="adm-link" href={asked ? `/admin?trip=${trip.id}` : '/admin'}>→ كل المسجلين</Link>
+        <Link className="adm-link" href={asked ? `/admin/bookings?trip=${trip.id}` : '/admin/bookings'}>→ كل المسجلين</Link>
         <PrintButton />
         <span className="reg-hint">في نافذة الطباعة اختر «حفظ كملف PDF».</span>
       </div>

@@ -21,7 +21,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const [staff, flash] = await Promise.all([listStaff(db), searchParams])
   return (
     <main className="adm-main">
-      <Link className="adm-link adm-back" href="/admin">→ كل المسجلين</Link>
+      <Link className="adm-link adm-back" href="/admin/more">→ المزيد</Link>
       <header className="adm-top"><div><h1 className="h">الموظفون</h1><p>{ROLE_NOTES}</p></div></header>
       {flash.done && DONE[flash.done] && <p className="adm-ok" role="status">{DONE[flash.done]}</p>}
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}

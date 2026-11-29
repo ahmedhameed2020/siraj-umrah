@@ -24,10 +24,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const signedIn = staff && !staff.must_change
   const tabs: AdminTab[] = signedIn
     ? [
-        { href: '/admin', label: 'المسجلون', icon: 'people' },
+        { href: '/admin', label: 'اليوم', icon: 'today' },
+        { href: '/admin/bookings', label: 'المسجلون', icon: 'people' },
+        { href: '/admin/rooms', label: 'التسكين', icon: 'bed' },
         ...(staff.role === 'admin' ? [{ href: '/admin/trips', label: 'الرحلات', icon: 'trips' } as AdminTab] : []),
-        { href: '/admin/notifications', label: 'الإشعارات', icon: 'bell', badge: await unreadNotifications(db, staff.id) },
-        ...(staff.role === 'admin' ? [{ href: '/admin/messages', label: 'الرسائل', icon: 'chat' }, { href: '/admin/staff', label: 'الموظفون', icon: 'team' }] as AdminTab[] : []),
+        { href: '/admin/more', label: 'المزيد', icon: 'more', badge: await unreadNotifications(db, staff.id) },
       ]
     : []
   return (

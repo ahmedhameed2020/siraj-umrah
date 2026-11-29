@@ -6,12 +6,14 @@ import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
 import { getDb } from '@/lib/env'
 import { dayLabel, money } from '@/lib/format'
 import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
+import { VISA_NAMES, VISA_STATUSES, tripProgress } from '@/lib/pipeline'
+import { Steps } from '@/components/Steps'
 import { ageOn } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { placement: 'تم حفظ رقم الغرفة والحافلة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
@@ -30,6 +32,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const flash = await searchParams
   const tab = flash.tab === 'docs' || flash.tab === 'pay' ? flash.tab : 'info'
   const docs = await documentsFor(db, booking.id)
+  const progress = (await tripProgress(db, booking.trip_id)).filter((r) => r.booking_id === booking.id)
+  const places = await db.all<{ id: string; visa_status: string; bus_no: number | null; room: string | null }>(
+    'SELECT p.id, p.visa_status, p.bus_no, (SELECT label FROM rooms WHERE id = p.room_id) AS room FROM pilgrims p WHERE p.booking_id = ?', booking.id)
   const rooms = booking.service === 'visa_only' ? [] : (await getPriceTable(db, booking.trip_id)).rooms
   const live = ['pending', 'review', 'paid'].includes(booking.status) && staff.role !== 'supervisor'
   const open = booking.status === 'pending' || booking.status === 'review'
@@ -46,7 +51,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
   return (
     <main className="adm-main">
-      <Link className="adm-link adm-back" href="/admin">→ كل المسجلين</Link>
+      <Link className="adm-link adm-back" href="/admin/bookings">→ كل المسجلين</Link>
       <header className="adm-top">
         <div>
           <h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{booking.number}</h1>
@@ -87,6 +92,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {tab !== 'pay' && pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
           <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
+          {progress.find((r) => r.pilgrim_id === p.id) && <p className="adm-steps"><Steps p={progress.find((r) => r.pilgrim_id === p.id)!} /></p>}
           {tab === 'info' && <dl>
             <div><dt>بالإنجليزية</dt><dd dir="ltr">{p.name_en}</dd></div>
             <div><dt>الجنسية</dt><dd>{p.nationality} · {p.gender === 'male' ? 'ذكر' : 'أنثى'} · {p.resident ? 'مقيم' : <mark>زائر بدون إقامة</mark>}</dd></div>
@@ -96,7 +102,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {p.phone && <div><dt>الجوال</dt><dd><span dir="ltr">{p.phone}</span>{p.has_whatsapp ? ' · واتساب' : ''}</dd></div>}
             {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
             <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
+            {booking.service !== 'visa_only' && <div><dt>التسكين</dt><dd>{(() => { const at = places.find((x) => x.id === p.id); return at?.room || at?.bus_no ? <>{at.room ? <>غرفة <span dir="ltr">{at.room}</span></> : 'بدون غرفة'} · {at.bus_no ? `حافلة ${at.bus_no}` : 'بدون حافلة'}</> : <mark>لم يوزَّع بعد</mark> })()}</dd></div>}
           </dl>}
+          {tab === 'info' && booking.service !== 'trip' && live && (
+            <form method="post" action="/admin/do/visa-set" className="visa-row">
+              <input type="hidden" name="pilgrimId" value={p.id} /><input type="hidden" name="back" value={`/admin/bookings/${booking.id}`} />
+              <label>التأشيرة
+                <select name="status" defaultValue={places.find((x) => x.id === p.id)?.visa_status ?? 'none'}>{VISA_STATUSES.map((v) => <option key={v} value={v}>{VISA_NAMES[v]}</option>)}</select>
+              </label>
+              <button className="back" type="submit">حفظ</button>
+            </form>
+          )}
           {tab === 'docs' && <div className="adm-docs" id="docs">
             {requiredKinds(!!p.resident).map((kind) => {
               const doc = docs.find((d) => d.pilgrim_id === p.id && d.kind === kind)
@@ -151,22 +167,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
         </form>
       )}
-      {tab === 'info' && live && booking.service !== 'visa_only' && (
-        <form method="post" action="/admin/do/placement" className="adm-form">
-          <h2>رقم الغرفة والحافلة</h2>
-          <input type="hidden" name="bookingId" value={booking.id} />
-          <div className="pair">
-            <label className="f">رقم الغرفة<input name="roomNo" type="text" dir="ltr" inputMode="numeric" maxLength={12} defaultValue={detail.placement.room_no ?? ''} /></label>
-            <label className="f">رقم الحافلة<input name="busNo" type="text" dir="ltr" inputMode="numeric" maxLength={12} defaultValue={detail.placement.bus_no ?? ''} /></label>
-          </div>
-          <div className="adm-row">
-            <button className="back" type="submit">حفظ</button>
-            <Link className="adm-link" href={`/admin/cards?booking=${booking.id}`}>بطاقات هذا الحجز</Link>
-          </div>
-          <p className="reg-hint">يظهران على بطاقة المعتمر. اتركهما فارغين إن لم يُحدَّدا بعد.</p>
-        </form>
+      {tab === 'info' && booking.service !== 'visa_only' && (
+        <p className="adm-contact">
+          <Link className="back" href={`/admin/rooms?trip=${booking.trip_id}`}>توزيع الغرف والحافلات</Link>
+          <Link className="back" href={`/admin/cards?booking=${booking.id}`}>بطاقات هذا الحجز</Link>
+        </p>
       )}
-
       {tab === 'info' && staff.role !== 'supervisor' && (
         <form method="post" action="/admin/do/code" className="adm-form">
           <h2>رمز دخول المعتمر</h2>
