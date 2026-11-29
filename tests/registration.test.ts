@@ -132,6 +132,42 @@ describe('createBooking', () => {
   })
 })
 
+describe('pricing by room and age', () => {
+  const child = (birth_date: string, n: number) => person({ birth_date, passport_no: passportNo(n), relation: 'ابن' })
+  const band = (id: string, label: string, underAge: number, noVisa: number, withVisa: number, takesSeat: number) => ({
+    sql: 'INSERT INTO trip_child_bands (id, trip_id, label, under_age, price_no_visa, price_with_visa, takes_seat) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    params: [id, TRIP_ID, label, underAge, noVisa, withVisa, takesSeat],
+  })
+  const addBands = () => db.batch([band('b1', 'رضيع', 2, 0, 300, 0), band('b2', 'طفل', 12, 400, 850, 1)])
+
+  test('the amount is the sum of each person\'s price, stored per pilgrim', async () => {
+    await addBands()
+    const result = await createBooking(db, registration({ companions: [child('2018-06-01', 1), child('2025-11-01', 2)] }), NOW)
+    expect(result).toMatchObject({ ok: true, amount: 2175 })
+    const prices = await db.all<{ price: number; takes_seat: number }>('SELECT price, takes_seat FROM pilgrims ORDER BY birth_date')
+    expect(prices).toEqual([{ price: 1025, takes_seat: 1 }, { price: 850, takes_seat: 1 }, { price: 300, takes_seat: 0 }])
+  })
+
+  test('an infant on a lap does not use a bus seat', async () => {
+    await addBands()
+    await createBooking(db, registration({ companions: [child('2025-11-01', 1)] }), NOW)
+    expect(await seatsTaken(db, TRIP_ID)).toBe(1)
+    expect(await db.first('SELECT people_count, seats FROM bookings')).toEqual({ people_count: 2, seats: 1 })
+  })
+
+  test('a room the trip has no price for is refused', async () => {
+    const result = await createBooking(db, registration({ roomType: 'triple' }), NOW)
+    expect(result).toMatchObject({ ok: false, error: 'invalid' })
+    if (!result.ok && result.error === 'invalid') expect(result.fields).toHaveProperty('roomType')
+  })
+
+  test('the person who books must be an adult', async () => {
+    const result = await createBooking(db, registration({ lead: person({ birth_date: '2012-01-01' }) }), NOW)
+    expect(result).toMatchObject({ ok: false, error: 'invalid' })
+    if (!result.ok && result.error === 'invalid') expect(result.fields).toHaveProperty('birth_date')
+  })
+})
+
 describe('seatsTaken', () => {
   test('counts pending, review and paid trip bookings, not expired ones or visa-only requests', async () => {
     const ids: string[] = []

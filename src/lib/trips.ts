@@ -1,5 +1,5 @@
 import type { Db } from './db'
-import type { Trip } from './rules'
+import type { ChildBand, PriceTable, RoomPrice, Trip } from './rules'
 
 export interface TripRow extends Trip {
   name: string
@@ -22,10 +22,19 @@ export function getOpenTrip(db: Db): Promise<TripRow | null> {
   return db.first<TripRow>(`SELECT * FROM trips WHERE status = 'open' ORDER BY depart_date LIMIT 1`)
 }
 
+/** The rooms a trip offers with their prices, and its child age bands. */
+export async function getPriceTable(db: Db, tripId: string): Promise<PriceTable> {
+  const [rooms, childBands] = await Promise.all([
+    db.all<RoomPrice>('SELECT room_type, price_no_visa, price_with_visa FROM trip_prices WHERE trip_id = ? ORDER BY price_no_visa', tripId),
+    db.all<ChildBand>('SELECT under_age, price_no_visa, price_with_visa, takes_seat FROM trip_child_bands WHERE trip_id = ? ORDER BY under_age', tripId),
+  ])
+  return { rooms, childBands }
+}
+
 export async function seatsTaken(db: Db, tripId: string): Promise<number> {
   const row = await db.first<{ taken: number }>(
-    `SELECT COALESCE(SUM(people_count), 0) AS taken FROM bookings
-     WHERE trip_id = ? AND service != 'visa_only' AND status IN ${SEAT_HOLDING}`,
+    `SELECT COALESCE(SUM(seats), 0) AS taken FROM bookings
+     WHERE trip_id = ? AND status IN ${SEAT_HOLDING}`,
     tripId,
   )
   return row!.taken

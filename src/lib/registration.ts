@@ -1,9 +1,9 @@
 import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
 import {
-  bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, priceFor, seatsNeeded, toAsciiDigits, type Service,
+  ROOM_TYPES, ageOn, bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, quote, toAsciiDigits, type RoomType, type Service,
 } from './rules'
-import { SEAT_HOLDING, getTrip, qatarDate } from './trips'
+import { SEAT_HOLDING, getPriceTable, getTrip, qatarDate } from './trips'
 
 export interface PersonInput {
   name_ar: string
@@ -26,7 +26,7 @@ export interface PersonInput {
 export interface RegistrationInput {
   tripId: string
   service: Service
-  roomType?: 'quad' | 'quint'
+  roomType?: RoomType
   payMethod: 'fawran' | 'cash'
   lead: PersonInput
   companions: PersonInput[]
@@ -40,6 +40,7 @@ export type RegistrationResult =
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const REQUIRED = 'هذه الخانة مطلوبة'
+const ADULT_AGE = 18
 const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
 
 function clean(person: PersonInput): PersonInput {
@@ -71,7 +72,7 @@ function validatePerson(p: PersonInput, isLead: boolean, prefix: string, fields:
 function validate(input: RegistrationInput, people: PersonInput[]): Record<string, string> {
   const fields: Record<string, string> = {}
   if (!SERVICES.includes(input.service)) fields.service = 'اختر الخدمة'
-  if (input.service !== 'visa_only' && input.roomType !== 'quad' && input.roomType !== 'quint') fields.roomType = 'اختر نوع الغرفة'
+  if (input.service !== 'visa_only' && !ROOM_TYPES.includes(input.roomType as RoomType)) fields.roomType = 'اختر نوع الغرفة'
   if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'اختر طريقة الدفع'
   if (input.acceptedTerms !== true) fields.acceptedTerms = 'يجب الموافقة على الشروط'
   people.forEach((p, i) => validatePerson(p, i === 0, i === 0 ? '' : `companions.${i - 1}.`, fields))
@@ -98,25 +99,31 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   const trip = await getTrip(db, input.tripId)
   if (!trip || trip.status !== 'open' || qatarDate(now) > trip.register_until) return { ok: false, error: 'trip_closed' }
 
+  const lead = people[0]
+  if (ageOn(lead.birth_date, trip.depart_date) < ADULT_AGE) {
+    return { ok: false, error: 'invalid', fields: { birth_date: 'صاحب الحجز لازم يكون 18 سنة أو أكثر' } }
+  }
+  const priced = quote(await getPriceTable(db, trip.id), input.service, input.roomType, people.map((p) => p.birth_date), trip.depart_date)
+  if (!priced) return { ok: false, error: 'invalid', fields: { roomType: 'هذه الغرفة غير متاحة في هذه الرحلة' } }
+
   const bookingId = crypto.randomUUID()
   const accessCode = newAccessCode()
   const { hash, salt } = await hashSecret(accessCode)
-  const amount = priceFor(trip, input.service, people.length)
-  const seats = seatsNeeded(input.service, people.length)
+  const { total: amount, seats } = priced
   const numberPrefix = bookingNumber(input.service, trip.depart_date, 0).slice(0, -3)
   const passports = people.map((p) => p.passport_no)
 
   // One conditional insert: the booking row appears only if seats remain and no passport is already on the trip.
   const insertBooking: SqlStatement = {
-    sql: `INSERT INTO bookings (id, number, trip_id, service, room_type, people_count, amount, pay_method, status, hold_until, code_hash, code_salt)
+    sql: `INSERT INTO bookings (id, number, trip_id, service, room_type, people_count, seats, amount, pay_method, status, hold_until, code_hash, code_salt)
           SELECT ?, ? || printf('%03d', (SELECT COUNT(*) + 1 FROM bookings WHERE trip_id = ? AND number LIKE ? || '%')),
-                 ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?
-          WHERE (SELECT COALESCE(SUM(people_count), 0) FROM bookings
-                 WHERE trip_id = ? AND service != 'visa_only' AND status IN ${SEAT_HOLDING}) + ? <= ?
+                 ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?
+          WHERE (SELECT COALESCE(SUM(seats), 0) FROM bookings
+                 WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= ?
             AND NOT EXISTS (${duplicateFilter(passports.length)})`,
     params: [
       bookingId, numberPrefix, trip.id, numberPrefix,
-      trip.id, input.service, input.service === 'visa_only' ? null : input.roomType, people.length, amount, input.payMethod,
+      trip.id, input.service, input.service === 'visa_only' ? null : input.roomType, people.length, seats, amount, input.payMethod,
       seats > 0 ? holdUntil(now) : null, hash, salt,
       trip.id, seats, capacity(trip),
       trip.id, ...passports,
@@ -124,8 +131,8 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   }
   const insertPeople: SqlStatement[] = people.map((p, i) => ({
     sql: `INSERT INTO pilgrims (id, booking_id, is_lead, relation, name_ar, name_en, nationality, gender, birth_date, qid,
-                                passport_no, passport_expiry, phone, has_whatsapp, emergency_name, emergency_phone, needs_assistance, passport_warning)
-          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                                passport_no, passport_expiry, phone, has_whatsapp, emergency_name, emergency_phone, needs_assistance, passport_warning, price, takes_seat)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
           WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ?)`,
     params: [
       crypto.randomUUID(), bookingId, i === 0 ? 1 : 0, i === 0 ? null : p.relation ?? null,
@@ -133,6 +140,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
       p.passport_no, p.passport_expiry, p.phone ?? null, p.has_whatsapp === false ? 0 : 1,
       p.emergency_name ?? null, p.emergency_phone ?? null, p.needs_assistance ? 1 : 0,
       passportOk(p.passport_expiry, trip.depart_date) ? 0 : 1,
+      priced.people[i].price, priced.people[i].takesSeat ? 1 : 0,
       bookingId,
     ],
   }))

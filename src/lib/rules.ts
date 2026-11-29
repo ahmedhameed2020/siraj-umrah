@@ -29,19 +29,51 @@ export function normalizeDigits(s: string): string {
   return toAsciiDigits(s).replace(/[\s-]/g, '')
 }
 
-/** Total in QAR, or null when the price is set by staff ("visa only"). */
-export function priceFor(trip: Trip, service: Service, people: number): number | null {
-  if (service === 'visa_only') return null
-  const each = service === 'trip_visa' ? trip.price_with_visa : trip.price_no_visa
-  return each * people
+export type RoomType = 'double' | 'triple' | 'quad' | 'quint'
+export const ROOM_TYPES: RoomType[] = ['double', 'triple', 'quad', 'quint']
+
+export interface RoomPrice { room_type: RoomType; price_no_visa: number; price_with_visa: number }
+/** A child younger than under_age (full years on departure day) pays this band's price. */
+export interface ChildBand { under_age: number; price_no_visa: number; price_with_visa: number; takes_seat: number }
+export interface PriceTable { rooms: RoomPrice[]; childBands: ChildBand[] }
+
+export interface Quote {
+  /** Total in QAR, or null when the price is set by staff ("visa only"). */
+  total: number | null
+  seats: number
+  people: { price: number | null; takesSeat: boolean }[]
+}
+
+/** Age in full years on a given date; both dates are YYYY-MM-DD. */
+export function ageOn(birthDate: string, onDate: string): number {
+  const years = Number(onDate.slice(0, 4)) - Number(birthDate.slice(0, 4))
+  return onDate.slice(5) < birthDate.slice(5) ? years - 1 : years
+}
+
+/** Prices every person on a booking. Null when the trip does not offer the room. */
+export function quote(
+  table: PriceTable, service: Service, roomType: RoomType | undefined, birthDates: string[], departDate: string,
+): Quote | null {
+  if (service === 'visa_only') {
+    return { total: null, seats: 0, people: birthDates.map(() => ({ price: null, takesSeat: false })) }
+  }
+  const room = table.rooms.find((r) => r.room_type === roomType)
+  if (!room) return null
+  const pick = (p: { price_no_visa: number; price_with_visa: number }) => (service === 'trip_visa' ? p.price_with_visa : p.price_no_visa)
+  const bands = [...table.childBands].sort((x, y) => x.under_age - y.under_age)
+  const people = birthDates.map((birth) => {
+    const band = bands.find((b) => ageOn(birth, departDate) < b.under_age)
+    return band ? { price: pick(band), takesSeat: band.takes_seat !== 0 } : { price: pick(room), takesSeat: true }
+  })
+  return {
+    total: people.reduce((sum, p) => sum + p.price, 0),
+    seats: people.filter((p) => p.takesSeat).length,
+    people,
+  }
 }
 
 export function capacity(trip: Trip): number {
   return trip.buses * trip.seats_per_bus
-}
-
-export function seatsNeeded(service: Service, people: number): number {
-  return service === 'visa_only' ? 0 : people
 }
 
 /** A passport must stay valid for six months from the departure date. */

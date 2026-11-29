@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
-  bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, priceFor, seatsNeeded, toAsciiDigits,
-  type Trip,
+  bookingNumber, capacity, holdUntil, normalizeDigits, passportOk, quote, ageOn, toAsciiDigits,
+  type PriceTable, type Trip,
 } from '@/lib/rules'
 
 const trip: Trip = {
@@ -27,27 +27,9 @@ describe('toAsciiDigits', () => {
   })
 })
 
-describe('priceFor', () => {
-  test('trip without visa is 575 per person', () => {
-    expect(priceFor(trip, 'trip', 3)).toBe(1725)
-  })
-  test('trip with visa is 1025 per person', () => {
-    expect(priceFor(trip, 'trip_visa', 2)).toBe(2050)
-  })
-  test('visa only has no fixed price', () => {
-    expect(priceFor(trip, 'visa_only', 2)).toBeNull()
-  })
-})
-
 describe('seats', () => {
   test('capacity is buses times seats per bus', () => {
     expect(capacity(trip)).toBe(98)
-  })
-  test('visa only takes no seats', () => {
-    expect(seatsNeeded('visa_only', 4)).toBe(0)
-  })
-  test('a trip booking takes one seat per person', () => {
-    expect(seatsNeeded('trip', 4)).toBe(4)
   })
 })
 
@@ -76,5 +58,52 @@ describe('bookingNumber', () => {
 describe('holdUntil', () => {
   test('is 48 hours after now in UTC', () => {
     expect(holdUntil(new Date('2026-12-01T10:00:00Z'))).toBe('2026-12-03T10:00:00.000Z')
+  })
+})
+
+const table: PriceTable = {
+  rooms: [
+    { room_type: 'quad', price_no_visa: 575, price_with_visa: 1025 },
+    { room_type: 'triple', price_no_visa: 650, price_with_visa: 1100 },
+  ],
+  childBands: [
+    { under_age: 12, price_no_visa: 400, price_with_visa: 850, takes_seat: 1 },
+    { under_age: 2, price_no_visa: 0, price_with_visa: 300, takes_seat: 0 },
+  ],
+}
+const DEPART = '2026-12-18'
+const ADULT = '1980-05-01'
+
+describe('ageOn', () => {
+  test('counts full years only', () => {
+    expect(ageOn('2024-12-19', DEPART)).toBe(1)
+    expect(ageOn('2024-12-18', DEPART)).toBe(2)
+  })
+})
+
+describe('quote', () => {
+  test('adults pay the price of the room they chose', () => {
+    expect(quote(table, 'trip', 'triple', [ADULT, ADULT], DEPART)).toMatchObject({ total: 1300, seats: 2 })
+  })
+  test('a child pays the price of the narrowest age band, whatever the room', () => {
+    const q = quote(table, 'trip_visa', 'quad', [ADULT, '2018-06-01', '2025-11-01'], DEPART)
+    expect(q).toEqual({
+      total: 2175, seats: 2,
+      people: [{ price: 1025, takesSeat: true }, { price: 850, takesSeat: true }, { price: 300, takesSeat: false }],
+    })
+  })
+  test('a child who reaches the band limit on departure day pays as an adult', () => {
+    expect(quote(table, 'trip', 'quad', ['2014-12-18'], DEPART)?.total).toBe(575)
+    expect(quote(table, 'trip', 'quad', ['2014-12-19'], DEPART)?.total).toBe(400)
+  })
+  test('with no age bands a child pays the room price', () => {
+    expect(quote({ ...table, childBands: [] }, 'trip', 'quad', ['2020-01-01'], DEPART)).toMatchObject({ total: 575, seats: 1 })
+  })
+  test('a room the trip does not offer has no quote', () => {
+    expect(quote(table, 'trip', 'double', [ADULT], DEPART)).toBeNull()
+    expect(quote(table, 'trip', undefined, [ADULT], DEPART)).toBeNull()
+  })
+  test('visa only has no price and takes no seats', () => {
+    expect(quote(table, 'visa_only', undefined, [ADULT, ADULT], DEPART)).toMatchObject({ total: null, seats: 0 })
   })
 })
