@@ -1,0 +1,49 @@
+import Link from 'next/link'
+import { PrintButton } from '@/components/PrintButton'
+import { exportRows } from '@/lib/admin'
+import { getDb } from '@/lib/env'
+import { dateRange } from '@/lib/format'
+import { requireStaff } from '@/lib/session'
+import { getOpenTrip, qatarDate } from '@/lib/trips'
+
+export const dynamic = 'force-dynamic'
+export const metadata = { title: 'كشف المعتمرين' }
+
+const COLUMNS = ['رقم الحجز', 'الاسم بالعربية', 'الاسم بالإنجليزية', 'الجنسية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال', 'الغرفة', 'حالة الحجز']
+
+export default async function PrintRoster() {
+  const db = await getDb()
+  await requireStaff(db)
+  const trip = await getOpenTrip(db)
+  if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة مفتوحة.</p></main>
+  const rows = await exportRows(db, trip.id)
+  return (
+    <main className="roster">
+      <div className="roster-tools">
+        <Link className="adm-link" href="/admin">→ كل المسجلين</Link>
+        <PrintButton />
+        <span className="reg-hint">في نافذة الطباعة اختر «حفظ كملف PDF».</span>
+      </div>
+      <header className="roster-head">
+        <img src="/media/emblem.jpg" alt="" width={64} height={67} />
+        <div>
+          <h1>حملة سراج الحرمين للعمرة · كشف المعتمرين</h1>
+          <p>{trip.name} · {dateRange(trip.depart_date, trip.return_date)} · العدد {rows.length} · طُبع <span dir="ltr">{qatarDate(new Date())}</span></p>
+        </div>
+      </header>
+      {rows.length === 0 ? <p className="adm-empty">لم يسجّل أحد بعد.</p> : (
+        <table>
+          <thead><tr><th>م</th>{COLUMNS.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                <td>{i + 1}</td>
+                {COLUMNS.map((c) => <td key={c} dir={['رقم الحجز', 'الاسم بالإنجليزية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال'].includes(c) ? 'ltr' : undefined}>{r[c]}{c === 'الجنسية' && r['الإقامة'] === 'زائر' ? ' (زائر)' : ''}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  )
+}

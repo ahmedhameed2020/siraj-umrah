@@ -53,6 +53,7 @@ async function Trip({ tripId, seats, q, status, link }: { tripId: string; seats:
           <button className="back" type="submit">بحث</button>
         </form>
         <a className="btn" href="/admin/export">تصدير Excel</a>
+        <Link className="back" href="/admin/print">كشف PDF</Link>
       </div>
       <nav className="chips" aria-label="تصفية">
         {FILTERS.map((f) => <Link key={f.key} href={link(f.key)} className="chip" aria-current={(status ?? '') === f.key ? 'true' : undefined}>{f.label}</Link>)}
