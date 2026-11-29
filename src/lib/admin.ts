@@ -293,7 +293,8 @@ export interface CardRow {
 /** What is printed on each pilgrim's card. Names and placement only: no passport or ID numbers. */
 export function cardRows(db: Db, scope: { tripId: string; bookingId?: string }): Promise<CardRow[]> {
   return db.all<CardRow>(
-    `SELECT p.id AS pilgrim_id, b.id AS booking_id, b.number, p.name_ar, p.name_en, p.nationality, b.room_type, b.room_no, b.bus_no,
+    `SELECT p.id AS pilgrim_id, b.id AS booking_id, b.number, p.name_ar, p.name_en, p.nationality, b.room_type,
+            COALESCE((SELECT r.label FROM rooms r WHERE r.id = p.room_id), b.room_no) AS room_no, COALESCE(CAST(p.bus_no AS TEXT), b.bus_no) AS bus_no,
             (SELECT d.id FROM documents d WHERE d.pilgrim_id = p.id AND d.kind = 'photo') AS photo_id
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
      WHERE b.trip_id = ? AND b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only' AND (? IS NULL OR b.id = ?)
