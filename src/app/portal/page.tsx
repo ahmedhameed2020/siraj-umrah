@@ -9,7 +9,7 @@ import { roomLabel, serviceLabel } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange, dayLabel, money } from '@/lib/format'
 import { expireHolds } from '@/lib/expiry'
-import { getPortal } from '@/lib/portal'
+import { getPortal, nextStep, type NextStepInput } from '@/lib/portal'
 import { getPilgrimBooking } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
 import { getWallet } from '@/lib/wallet'
@@ -42,37 +42,53 @@ export default async function PortalPage() {
     if (doc?.status === 'unclear') notes[`${p.id}.${kind}`] = doc.note ?? 'الصورة غير واضحة'
   }
 
+  const missing: NextStepInput['missing'] = portal.pilgrims.flatMap((p) => Object.entries(p.documents)
+    .filter(([, doc]) => !doc || doc.status === 'unclear')
+    .map(([kind, doc]) => ({ name: p.name_ar, kind: kind as NextStepInput['missing'][number]['kind'], unclear: doc?.status === 'unclear' })))
+  const step = nextStep({ ...portal, depart_date: portal.trip.depart_date, missing })
+  const docsDone = live && missing.length === 0
+  const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
+
   return (
     <>
       <SiteHeader mini phone={settings.phone} />
-      <main className="reg done step">
-        <div className="done-head">
-          <p style={{ marginTop: 0 }}>رقم حجزك</p>
-          <div className="h done-number" dir="ltr">{portal.number}</div>
+      <main className="reg done step portal">
+        <div className="p-head">
+          <span>حجز رقم <b dir="ltr">{portal.number}</b></span>
           <span className={`tag ${portal.status}`}>{state.label}</span>
-          <p>{state.text}</p>
         </div>
 
-        <div className="summary">
-          <div><span>الرحلة</span><strong>{portal.trip.name}</strong></div>
-          <div><span>التاريخ</span><strong>{dateRange(portal.trip.depart_date, portal.trip.return_date)}</strong></div>
-          <div><span>الذهاب</span><strong>{dayLabel(portal.trip.depart_date)}</strong></div>
-          {portal.service !== 'visa_only' && <div><span>التجمع</span><strong>مقر الحملة في أبو هامور{settings.map_url ? <> · <a href={settings.map_url} target="_blank" rel="noopener noreferrer">الموقع على الخريطة</a></> : null}</strong></div>}
-          <div><span>الخدمة</span><strong>{serviceLabel(portal.service)}</strong></div>
-          {portal.service !== 'visa_only' && <div><span>الغرفة</span><strong>{portal.room_type ? roomLabel(portal.room_type) : 'يحددها المكتب قبل السفر'}</strong></div>}
-          <div><span>الأفراد</span><strong>{portal.pilgrims.map((p) => p.name_ar).join('، ')}</strong></div>
-        </div>
+        {step ? (
+          <section className={`p-next ${step.kind}`} aria-live="polite">
+            <small>{step.kind === 'ready' ? 'حجزك جاهز' : 'خطوتك التالية'}</small>
+            <h1>{step.title}</h1>
+            <p>{step.kind === 'pay' ? (portal.paid > 0 ? 'مقعدك ثابت بالعربون. أكمل الباقي قبل السفر.' : holdText || 'ادفع عربونًا أو المبلغ كله ليثبت مقعدك.')
+              : step.kind === 'wait' ? 'استلمنا إيصالك، ونبلغك حين يتأكد.'
+              : step.kind === 'docs' ? 'صوّرها بجوالك وارفعها من الأسفل.'
+              : portal.service === 'visa_only' ? 'نبلغك على واتساب حين تصدر التأشيرة.' : `نراك ${dayLabel(portal.trip.depart_date)} في مقر الحملة بإذن الله.`}</p>
+            {step.kind === 'pay' && <Link className="btn" href="/pay">طريقة الدفع</Link>}
+            {step.kind === 'docs' && <a className="btn" href="#docs">ارفع الآن</a>}
+          </section>
+        ) : <p className="p-closed">{state.text}</p>}
 
-        <div className="summary">
-          <div><span>الإجمالي</span><strong>{portal.amount != null ? `${money(portal.amount)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
-          <div><span>المدفوع</span><strong>{money(portal.paid)} ريال</strong></div>
-          {portal.remaining != null && <div className="total"><span>المتبقي</span><strong className="h">{money(portal.remaining)} ريال</strong></div>}
+        <div className="p-sum">
+          <p><b>{portal.trip.name}</b> · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>
+          <p className="soft">{serviceLabel(portal.service)}{portal.service !== 'visa_only' ? ` · ${portal.room_type ? roomLabel(portal.room_type) : 'الغرفة يحددها المكتب'}` : ''} · {portal.pilgrims.length > 1 ? `${portal.pilgrims.length} أفراد` : 'فرد واحد'}</p>
+          <dl>
+            <div><dt>الإجمالي</dt><dd>{portal.amount != null ? money(portal.amount) : '—'}</dd></div>
+            <div><dt>المدفوع</dt><dd>{money(portal.paid)}</dd></div>
+            <div><dt>المتبقي</dt><dd className={portal.remaining ? 'due' : undefined}>{portal.remaining != null ? money(portal.remaining) : '—'}</dd></div>
+          </dl>
         </div>
-        {live && portal.remaining != null && portal.remaining > 0 && <Link className="btn wide" href="/pay">طريقة الدفع</Link>}
 
         {wallet && <PortalWallet wallet={wallet} bookingId={portal.id} number={portal.number} service={portal.service} trip={portal.trip} settings={settings} />}
 
-        {live && <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />}
+        {live && (
+          <details className="p-docs" id="docs" open={!docsDone}>
+            <summary>{docsDone ? <>المستندات كاملة <span aria-hidden="true">✓</span></> : 'المستندات المطلوبة'}<small>{docsDone ? 'عرض أو تغيير' : `${missing.length} ${missing.length === 1 ? 'صورة' : 'صور'} باقية`}</small></summary>
+            <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />
+          </details>
+        )}
 
         <a className="back wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن الحجز رقم ${portal.number}`)}`}>اسأل المكتب على واتساب</a>
         <PortalLogout />

@@ -3,7 +3,7 @@ import { cancelBooking, recordPayment, unlockLogin, updatePilgrim } from '@/lib/
 import { createDb, type Db } from '@/lib/db'
 import { savePilgrimDocument } from '@/lib/documents'
 import type { BucketLike } from '@/lib/env'
-import { getPortal, pilgrimLogin } from '@/lib/portal'
+import { getPortal, nextStep, pilgrimLogin } from '@/lib/portal'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
 import { migratedD1 } from './helpers/d1'
@@ -133,5 +133,25 @@ describe('unlockLogin', () => {
   })
   test('an unknown booking is refused', async () => {
     expect(await unlockLogin(db, 'nope', staffId)).toEqual({ ok: false, error: 'not_found' })
+  })
+})
+
+describe('nextStep', () => {
+  const base = { status: 'pending' as const, amount: 1150, paid: 0, remaining: 1150, hold_until: null, depart_date: '2026-12-18', missing: [] as { name: string; kind: 'passport' | 'residence' | 'photo' | 'visa'; unclear: boolean }[] }
+  test('paying comes first: to hold the seat, then the rest', () => {
+    expect(nextStep(base)).toMatchObject({ kind: 'pay', title: 'ادفع لتثبيت مقعدك: 1,150 ريال' })
+    expect(nextStep({ ...base, paid: 575, remaining: 575 })).toMatchObject({ kind: 'pay', title: 'ادفع الباقي: 575 ريال' })
+  })
+  test('a receipt under review asks for nothing but patience', () => {
+    expect(nextStep({ ...base, status: 'review' })).toMatchObject({ kind: 'wait' })
+  })
+  test('then the documents: a picture to redo before one never sent', () => {
+    const missing = [{ name: 'سعيد', kind: 'passport' as const, unclear: false }, { name: 'محمد', kind: 'photo' as const, unclear: true }]
+    expect(nextStep({ ...base, status: 'paid', paid: 1150, remaining: 0, missing })).toMatchObject({ kind: 'docs', title: 'أعد رفع الصورة الشخصية لـ محمد' })
+    expect(nextStep({ ...base, status: 'paid', paid: 1150, remaining: 0, missing: [missing[0]] })).toMatchObject({ kind: 'docs', title: 'ارفع صورة الجواز لـ سعيد' })
+  })
+  test('nothing left to do, or a closed booking', () => {
+    expect(nextStep({ ...base, status: 'paid', paid: 1150, remaining: 0 })).toMatchObject({ kind: 'ready', title: 'كل شيء جاهز' })
+    expect(nextStep({ ...base, status: 'cancelled' })).toBeNull()
   })
 })

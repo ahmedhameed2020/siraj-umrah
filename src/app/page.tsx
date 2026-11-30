@@ -1,194 +1,180 @@
 import Link from 'next/link'
-import { Motion } from '@/components/Motion'
+import { HeroVideo, StickyBook, WhatsApp } from '@/components/HomeClient'
 import { SiteFooter } from '@/components/SiteFooter'
-import { SiteHeader } from '@/components/SiteHeader'
 import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
-import { dateRange, dayLabel, daysWord, money, roomsLabel, tripDays } from '@/lib/format'
+import { dateRange, daysWord, money, tripDays } from '@/lib/format'
 import { capacity } from '@/lib/rules'
 import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken, type TripRow } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 
-function Clip({ name, label }: { name: string; label?: string }) {
-  return (
-    <video
-      data-clip src={`/media/${name}.mp4`} poster={`/media/${name}.jpg`} preload="none" muted loop playsInline
-      aria-label={label} aria-hidden={label ? undefined : true}
-    />
-  )
-}
+const real = (v?: string) => !!v && !v.includes('[')
 
-/** One upcoming trip: everything here comes from the database, so a new trip appears by itself. */
-async function TripCard({ db, trip, tel, featured }: { db: Db; trip: TripRow; tel: string; featured: boolean }) {
+/** What a trip card needs: its lowest prices and the seats still free. Everything comes from the database. */
+async function tripInfo(db: Db, trip: TripRow) {
   const [prices, taken] = await Promise.all([getPriceTable(db, trip.id), seatsTaken(db, trip.id)])
   const base = prices.rooms[0] ?? trip
-  const left = capacity(trip) - taken
+  return { trip, noVisa: base.price_no_visa, withVisa: base.price_with_visa, left: capacity(trip) - taken }
+}
+type Info = Awaited<ReturnType<typeof tripInfo>>
+
+const ICON = {
+  bus: 'M6 3h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 11h16M8 18v2M16 18v2',
+  people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M17 11.3a2.3 2.3 0 1 0 0-4.6M15.5 14.3c2.6-.3 4.5 1.5 5 4.7',
+  hotel: 'M3 20V7l9-4 9 4v13M9 20v-5h6v5M8 10h1M15 10h1',
+  visa: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 17h6',
+  shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
+}
+const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+)
+
+function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
+  const { trip, noVisa, withVisa, left } = info
   const full = left <= 0
   return (
-    <article className={`trip${featured ? ' featured' : ''}`}>
-      <div className="trip-head">
-        {featured && <span className="trip-badge">الرحلة القادمة</span>}
-        <h3 className="h">{trip.name}</h3>
-        <p>{dateRange(trip.depart_date, trip.return_date)} · {daysWord(tripDays(trip.depart_date, trip.return_date))}</p>
+    <div className="h-card" id="book">
+      <div className="h-card-top">
+        <h2>{trip.name}</h2>
+        {!full && left <= 15 && <span className="h-left">بقي {left} {left > 10 ? 'مقعدًا' : 'مقاعد'}</span>}
+        {full && <span className="h-left">اكتملت المقاعد</span>}
       </div>
-      <dl className="trip-facts">
-        <div><dt>الذهاب من الدوحة</dt><dd>{dayLabel(trip.depart_date)}</dd></div>
-        <div><dt>العودة إلى الدوحة</dt><dd>{dayLabel(trip.return_date)}</dd></div>
-        <div><dt>السكن</dt><dd>{prices.rooms.length ? roomsLabel(prices.rooms.map((r) => r.room_type)) : 'يُعلن قريبًا'}</dd></div>
-        <div><dt>البرنامج</dt><dd>{trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'}</dd></div>
-      </dl>
-      <div className="trip-prices">
-        <div><small>بدون تأشيرة</small><b>{money(base.price_no_visa)} <span>ريال</span></b></div>
-        <div><small>شامل التأشيرة</small><b>{money(base.price_with_visa)} <span>ريال</span></b></div>
+      <p className="h-date">{dateRange(trip.depart_date, trip.return_date)}</p>
+      <p className="h-sub">{daysWord(tripDays(trip.depart_date, trip.return_date) + 1)} · {trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'}</p>
+      <p className="h-from"><small>يبدأ من</small><b>{money(Math.min(noVisa, withVisa))}</b><span>ريال للفرد</span></p>
+      <div className="h-actions">
+        {full ? <a className="h-btn" href={tel}>اتصل بنا</a> : <Link className="h-btn" href={`/register?trip=${trip.id}`}>احجز مقعدك</Link>}
+        <WhatsApp href={wa} />
       </div>
-      <p className="trip-note">السعر للفرد، وشامل النقل بالحافلة والسكن.</p>
-      <div className="cta-row">
-        {full
-          ? <a className="btn" href={tel}>اكتملت المقاعد · اتصل بنا</a>
-          : <Link className="btn" href={`/register?trip=${trip.id}`}>سجّل في هذه الرحلة</Link>}
-        {!full && left <= 15 && <span className="trip-left">بقي {left} مقعدًا</span>}
-      </div>
-      <p className="trip-note">آخر موعد للتسجيل: {dayLabel(trip.register_until)}.</p>
-    </article>
+    </div>
   )
 }
 
 export default async function HomePage() {
   const db = await getDb()
   const [trips, settings] = await Promise.all([listOpenTrips(db, qatarDate(new Date())), getSettings(db)])
+  const infos = await Promise.all(trips.map((t) => tripInfo(db, t)))
+  // The trip shown first is the earliest one that still has seats; the others follow in date order.
+  const next = infos.find((i) => i.left > 0) ?? infos[0]
+  const more = infos.filter((i) => i !== next)
   const phone = settings.phone ?? ''
   const digits = phone.replace(/\D/g, '')
   const tel = `tel:+${digits}`
+  const wa = `https://wa.me/${digits}?text=${encodeURIComponent('السلام عليكم، أستفسر عن رحلة العمرة')}`
+  const nextFull = !!next && next.left <= 0
+  const book = next && !nextFull ? `/register?trip=${next.trip.id}` : next ? tel : '/register'
 
   return (
-    <>
-      <SiteHeader nav />
+    <div className="home">
+      <header className="h-top">
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <Link className="h-pill" href="/login">حجزي</Link>
+      </header>
 
-      <div className="hero" id="top">
-        <video className="hero-bg" data-clip src="/media/tawaf.mp4" poster="/media/tawaf.jpg" preload="none" muted loop playsInline aria-hidden />
-        <section className="wrap hero-in">
-          <div className="hero-text rise">
-            <p className="kicker">حملة مرخّصة من وزارة الأوقاف والشؤون الإسلامية{settings.license_no && !settings.license_no.includes('[') ? ` · رقم القيد ${settings.license_no}` : ''}</p>
-            <h1 className="h">من الدوحة<br />إلى الحرمين</h1>
-            <p className="lede">عمرة بالحافلة مع حملة سراج الحرمين: نقل مريح، سكن في مكة المكرمة، ومشرف يرافقك من أول الطريق إلى العودة.</p>
-            <div className="cta-row">
-              <a className="btn" href="#trips">{trips.length ? 'الرحلات القادمة' : 'تعرّف على رحلاتنا'}</a>
-              <a className="ghost" href={tel} dir="ltr">{phone}</a>
-            </div>
-            <p className="note">سجّل من جوالك في خمس دقائق، وللمجموعات خصم خاص.</p>
-          </div>
-          <div className="arches">
-            <div className="arch side rise" style={{ animationDelay: '.3s' }}><Clip name="highway" label="الحافلة على الطريق" /></div>
-            <div className="arch mid rise" style={{ animationDelay: '.15s' }}><Clip name="tawaf" label="الطواف حول الكعبة" /></div>
-            <div className="arch side rise" style={{ animationDelay: '.45s' }}><Clip name="nabawi" label="المسجد النبوي" /></div>
-          </div>
-        </section>
-      </div>
-
-      <section className="facts">
-        <div className="wrap">
-          <div><small>السفر</small><b>برًّا بحافلة مكيّفة</b></div>
-          <div><small>السكن</small><b>فندق في مكة المكرمة</b></div>
-          <div><small>معك دائمًا</small><b>مشرف من الحملة</b></div>
-          <div><small>التأشيرة</small><b>نستخرجها لك</b></div>
+      <section className="h-hero" aria-label="حملة سراج الحرمين للعمرة">
+        <picture>
+          <source media="(min-width: 900px)" srcSet="/media/home/hero-wide.webp" type="image/webp" />
+          <source srcSet="/media/home/hero-portrait.webp" type="image/webp" />
+          <img className="h-photo" src="/media/home/hero-portrait.jpg" alt="الكعبة المشرفة والمعتمرون يطوفون عند الفجر" fetchPriority="high" />
+        </picture>
+        <HeroVideo />
+        <div className="h-hero-text">
+          <h1>عمرة برًّا من الدوحة</h1>
+          <p>بالحافلة إلى مكة المكرمة والمدينة المنورة، ومعك مشرف من الحملة</p>
         </div>
       </section>
 
-      <section id="trips" className="wrap sec rv">
-        <h2 className="h">الرحلات القادمة</h2>
-        {trips.length === 0 ? (
-          <div className="trip empty">
-            <p>نعلن عن الرحلة القادمة قريبًا. راسلنا لنبلّغك أول ما يُفتح التسجيل.</p>
-            <div className="cta-row"><a className="btn" href={`https://wa.me/${digits}`}>راسلنا على واتساب</a><a className="ghost" href={tel} dir="ltr">{phone}</a></div>
-          </div>
-        ) : (
-          <div className="trips">
-            {trips.map((trip, i) => <TripCard key={trip.id} db={db} trip={trip} tel={tel} featured={i === 0} />)}
-          </div>
-        )}
-      </section>
+      <main className="h-main">
+        <div className="h-lead">
+          {next ? <TripCard info={next} wa={wa} tel={tel} /> : (
+            <div className="h-card" id="book">
+              <h2>الرحلة القادمة تُعلن قريبًا</h2>
+              <p className="h-sub">راسلنا لنبلّغك أول ما يُفتح التسجيل.</p>
+              <div className="h-actions"><a className="h-btn" href={wa}>راسلنا على واتساب</a><a className="h-ghost" href={tel} dir="ltr">{phone}</a></div>
+            </div>
+          )}
 
-      <section id="program" className="band">
-        <div className="wrap sec rv program">
-          <img src="/media/boarding.jpg" alt="معتمرون يصعدون إلى الحافلة" loading="lazy" />
-          <div>
-            <h2 className="h">كيف تسير الرحلة</h2>
-            <ol className="steps">
-              <li><span className="num">١</span><div><strong>الانطلاق من الدوحة</strong><br /><span className="soft">نتجمع في مقر الحملة بأبو هامور، ونتحرك بالحافلة عبر منفذ أبو سمرة، ومعكم مشرف من الحملة طوال الطريق.</span></div></li>
-              <li><span className="num">٢</span><div><strong>مكة المكرمة</strong><br /><span className="soft">أداء العمرة، والصلاة في المسجد الحرام، والسكن في فندق قريب.</span></div></li>
-              <li><span className="num">٣</span><div><strong>المدينة المنورة</strong><br /><span className="soft">في الرحلات التي تشمل المدينة نزور مسجد قباء ونصلّي في المسجد النبوي الشريف.</span></div></li>
-              <li><span className="num">٤</span><div><strong>العودة إلى الدوحة</strong><br /><span className="soft">نعود معًا بالحافلة نفسها إلى مقر الحملة في الدوحة.</span></div></li>
+          <ul className="h-feat">
+            <li><Icon d={ICON.bus} />حافلة مكيّفة</li>
+            <li><Icon d={ICON.people} />مشرف معك</li>
+            <li><Icon d={ICON.hotel} />فندق قريب من الحرم</li>
+            <li><Icon d={ICON.visa} />نستخرج لك التأشيرة</li>
+          </ul>
+
+          <div className="h-trust">
+            <span className="h-trust-icon"><Icon d={ICON.shield} size={26} /></span>
+            <div><b>حملة مرخّصة من وزارة الأوقاف</b>{real(settings.license_no) && <small>رقم القيد {settings.license_no}</small>}</div>
+            {real(settings.verify_url) && <a href={settings.verify_url} target="_blank" rel="noopener noreferrer">تحقّق</a>}
+          </div>
+
+          {more.length > 0 && (
+            <section className="h-sec" aria-labelledby="more-h">
+              <h2 id="more-h">رحلات أخرى</h2>
+              <ul className="h-more">
+                {more.map(({ trip, noVisa, withVisa, left }) => (
+                  <li key={trip.id}>
+                    <Link href={left > 0 ? `/register?trip=${trip.id}` : tel}>
+                      <span><b>{trip.name}</b><small>{dateRange(trip.depart_date, trip.return_date)}</small></span>
+                      <em>{left > 0 ? `من ${money(Math.min(noVisa, withVisa))} ريال` : 'اكتملت'}</em>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="h-rest">
+          <section className="h-sec" aria-labelledby="hotel-h">
+            <h2 id="hotel-h">الفندق</h2>
+            <div className="h-strip" tabIndex={0} aria-label="صور الفندق، اسحب لترى المزيد">
+              <img src="/media/home/hotel_room1.webp" alt="غرفة في الفندق" loading="lazy" width={640} height={360} />
+              <img src="/media/home/hotel_lobby.webp" alt="بهو الفندق" loading="lazy" width={640} height={360} />
+              <img src="/media/home/hotel_room2.webp" alt="غرفة أخرى في الفندق" loading="lazy" width={640} height={360} />
+              <img className="tall" src="/media/home/hotel_ext.webp" alt="واجهة الفندق" loading="lazy" width={360} height={640} />
+            </div>
+            <p className="h-note">نسكن في فنادق مثل الأرض المتميزة والرابح، في غرف رباعية أو خماسية. نبلّغك بالفندق قبل السفر، ونسكّن العائلة معًا قدر الإمكان.</p>
+          </section>
+
+          <section className="h-sec" aria-labelledby="sup-h">
+            <h2 id="sup-h">معك من الدوحة حتى العودة</h2>
+            <div className="h-sup">
+              <img src="/media/home/supervisor.webp" alt="مشرف الحملة يرشد المعتمرين إلى الفندق في مكة" loading="lazy" width={800} height={1000} />
+              <div><b>مشرف من الحملة في كل حافلة</b><p>يرتّب السكن والتنقل في مكة والمدينة، ويتابع معك تفاصيل الرحلة من الدوحة حتى العودة.</p></div>
+            </div>
+          </section>
+
+          <section className="h-sec" aria-labelledby="steps-h">
+            <h2 id="steps-h">رحلتك خطوة بخطوة</h2>
+            <ol className="h-steps">
+              <li><i>١</i><b>الدوحة</b><small>التجمع في مقر الحملة</small></li>
+              <li><i>٢</i><b>مكة</b><small>العمرة والسكن قرب الحرم</small></li>
+              {(!next || next.trip.visits_madinah) ? <li><i>٣</i><b>المدينة</b><small>المسجد النبوي وقباء</small></li> : null}
+              <li><i>{(!next || next.trip.visits_madinah) ? '٤' : '٣'}</i><b>العودة</b><small>بالحافلة نفسها إلى الدوحة</small></li>
             </ol>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <section id="hotel" className="wrap sec rv">
-        <h2 className="h">السكن في مكة المكرمة</h2>
-        <p className="soft" style={{ margin: '8px 0 12px', maxWidth: '38em' }}>نسكن في فنادق مثل الأرض المتميزة والرابح، في غرف رباعية أو خماسية مشتركة. الفندق يُحدَّد لكل رحلة ونبلّغك به قبل السفر، ومكتب الحملة يوزّع الغرف ويُسكّن العائلة الواحدة معًا قدر الإمكان.</p>
-        <p className="soft" style={{ margin: '0 0 28px', maxWidth: '38em' }}><strong>فندق الرابح:</strong> ثلاث نجوم، على بعد نحو خمس دقائق بالسيارة من المسجد الحرام، ويوفّر حافلة تنقلك إلى الحرم. الصور التالية حقيقية من فندق الأرض المتميزة.</p>
-        <div className="photos">
-          <img src="/media/hotel_room1.jpg" alt="غرفة في الفندق" loading="lazy" />
-          <img src="/media/hotel_room2.jpg" alt="غرفة في الفندق" loading="lazy" />
-          <img src="/media/hotel_lobby.jpg" alt="بهو الفندق" loading="lazy" />
-          <img src="/media/hotel_ext.jpg" alt="واجهة الفندق" loading="lazy" />
-        </div>
-      </section>
-
-      <section id="prices" className="band">
-        <div className="wrap sec rv">
-          <h2 className="h">خدماتنا</h2>
-          <p className="soft" style={{ margin: '8px 0 28px' }}>السعر يُعلن مع كل رحلة، وهو للفرد وشامل النقل والسكن.</p>
-          <div className="plans">
-            <div className="plan">
-              <strong>رحلة بدون تأشيرة</strong>
-              <small>للمواطنين ومن لديه تأشيرة سارية</small>
-              <p className="soft">الحافلة والسكن والإشراف، وأنت تأتي بتأشيرتك.</p>
-              <Link className="ghost" href="/register?service=trip">سجّل</Link>
+          <section className="h-sec" aria-labelledby="svc-h">
+            <h2 id="svc-h">اختر ما يناسبك</h2>
+            <div className="h-svc">
+              <Link href={next ? `/register?trip=${next.trip.id}&service=trip` : '/register?service=trip'}>
+                <span><b>رحلة بدون تأشيرة</b><small>لمن لديه تأشيرة سارية</small></span>{next && <em>{money(next.noVisa)} ريال</em>}
+              </Link>
+              <Link className="main" href={next ? `/register?trip=${next.trip.id}&service=trip_visa` : '/register?service=trip_visa'}>
+                <span><b>رحلة شاملة التأشيرة</b><small>نستخرج لك تأشيرة العمرة</small></span>{next && <em>{money(next.withVisa)} ريال</em>}
+              </Link>
+              <Link href="/register?service=visa_only">
+                <span><b>تأشيرة فقط</b><small>عمرة أو سياحة أو زيارة للسعودية</small></span><em>اسألنا</em>
+              </Link>
             </div>
-            <div className="plan main">
-              <strong>رحلة شاملة التأشيرة</strong>
-              <small>للمقيمين والزائرين</small>
-              <p className="soft">نستخرج تأشيرة العمرة ونرتّب الحافلة والسكن والإشراف.</p>
-              <Link className="btn" href="/register?service=trip_visa">سجّل</Link>
-            </div>
-            <div className="plan">
-              <strong>تأشيرة فقط</strong>
-              <small>لمن يسافر بسيارته أو بترتيبه الخاص</small>
-              <div className="price words">أرخص وأسرع</div>
-              <small>السعر نؤكده لك عند التواصل</small>
-              <Link className="ghost" href="/register?service=visa_only">اطلب التأشيرة</Link>
-            </div>
-          </div>
+            <p className="h-note">السعر للفرد، وشامل الحافلة والسكن والإشراف. ادفع بتحويل «فورًا» أو نقدًا في المكتب. <Link href="/pay">طرق الدفع</Link></p>
+          </section>
         </div>
-      </section>
+      </main>
 
-      <section className="how">
-        <div className="wrap sec rv" style={{ paddingTop: 72, paddingBottom: 72 }}>
-          <h2 className="h">الحجز في ثلاث خطوات</h2>
-          <div className="how-grid">
-            <div><b>سجّل بياناتك</b><p>املأ الاستمارة من جوالك في خمس دقائق، لك ولمن يسافر معك.</p></div>
-            <div><b>ادفع بالطريقة التي تناسبك</b><p>تحويل «فورًا» من تطبيق بنكك، أو نقدًا في مكتب الحملة. <Link href="/pay">تفاصيل التحويل</Link></p></div>
-            <div><b>تابع حجزك</b><p>ادخل برقم بطاقتك أو جوازك لترى حالة التأشيرة ورقم الحافلة والغرفة.</p></div>
-          </div>
-          <div style={{ marginTop: 34 }}><Link className="btn" href="/register">ابدأ التسجيل</Link></div>
-        </div>
-      </section>
-
-      <section className="band">
-        <div className="wrap rv closing">
-          <div className="arch"><Clip name="dua" label="معتمر يرفع يديه بالدعاء" /></div>
-          <div>
-            <h2 className="h">مكانك في الحافلة ينتظرك</h2>
-            <p className="soft" style={{ margin: '10px 0 24px', fontSize: 19 }}>التسجيل يأخذ خمس دقائق من جوالك، ونحن نتولى الباقي.</p>
-            <a className="btn" href="#trips">اختر رحلتك</a>
-          </div>
-        </div>
-      </section>
-
+      <StickyBook href={book} whatsapp={wa} label={!next ? 'سجّل اهتمامك' : nextFull ? 'اتصل بنا' : 'احجز مقعدك'} />
       <SiteFooter settings={settings} />
-      <Motion />
-    </>
+    </div>
   )
 }

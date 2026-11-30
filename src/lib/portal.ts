@@ -82,3 +82,25 @@ export async function getPortal(db: Db, bookingId: string): Promise<Portal | nul
     })),
   }
 }
+
+const DOC_WORDS: Record<DocumentKind, string> = { passport: 'صورة الجواز', residence: 'صورة الإقامة', photo: 'الصورة الشخصية', visa: 'صورة التأشيرة' }
+
+export interface NextStepInput {
+  status: BookingStatus; amount: number | null; paid: number; remaining: number | null; hold_until: string | null; depart_date: string
+  /** Documents still needed, in order: an unclear one has to be sent again. */
+  missing: { name: string; kind: DocumentKind; unclear: boolean }[]
+}
+export interface NextStep { kind: 'pay' | 'wait' | 'docs' | 'ready'; title: string }
+
+/** The one thing the pilgrim should do now: pay, wait for the receipt check, send a document, or nothing. */
+export function nextStep(b: NextStepInput): NextStep | null {
+  if (b.status === 'cancelled' || b.status === 'expired') return null
+  if (b.status === 'review') return { kind: 'wait', title: 'نراجع إيصالك الآن' }
+  if (b.remaining != null && b.remaining > 0) {
+    return { kind: 'pay', title: b.paid > 0 ? `ادفع الباقي: ${b.remaining.toLocaleString('en-US')} ريال` : `ادفع لتثبيت مقعدك: ${b.remaining.toLocaleString('en-US')} ريال` }
+  }
+  const redo = b.missing.find((m) => m.unclear)
+  if (redo) return { kind: 'docs', title: `أعد رفع ${DOC_WORDS[redo.kind]} لـ ${redo.name}` }
+  if (b.missing.length) return { kind: 'docs', title: `ارفع ${DOC_WORDS[b.missing[0].kind]} لـ ${b.missing[0].name}` }
+  return { kind: 'ready', title: 'كل شيء جاهز' }
+}
