@@ -80,8 +80,9 @@ export default async function HomePage() {
         </picture>
         <HeroVideo />
         <div className="h-hero-text">
-          <h1>عمرة برًّا من الدوحة</h1>
-          <p>بالحافلة إلى مكة المكرمة والمدينة المنورة، ومعك مشرف من الحملة</p>
+          <h1>إلى بيت الله… نمضي معًا</h1>
+          <p>من الدوحة إلى رحاب الحرمين، نرافقك في رحلة اشتاق إليها قلبك، ونعتني بتفاصيلها لتتفرّغ لعبادتك.</p>
+          <p className="h-tags"><span>رفقة طيبة</span><span>رعاية واهتمام</span><span>راحة وطمأنينة</span></p>
         </div>
       </section>
 
