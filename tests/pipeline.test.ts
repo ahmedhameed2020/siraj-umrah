@@ -140,3 +140,17 @@ describe('todayTasks', () => {
     expect(t.stages).toEqual({ docs: 0, visa: 0, pay: 0, place: 1, ready: 0 })
   })
 })
+
+describe('room and bus apart', () => {
+  test('progress says separately whether a pilgrim has a room and a bus', async () => {
+    const r = await book(1)
+    const id = r.pilgrims[0].id
+    expect(await stageOf(id)).toMatchObject({ has_room: false, has_bus: false })
+    const room = await addRoom(db, TRIP_ID, { label: '1', kind: 'men', capacity: 4 }, staffId)
+    if (!room.ok) throw new Error('room')
+    await assignRoom(db, [id], room.id, staffId)
+    expect(await stageOf(id)).toMatchObject({ has_room: true, has_bus: false })
+    await assignBus(db, r.bookingId, 1, staffId)
+    expect(await stageOf(id)).toMatchObject({ has_room: true, has_bus: true })
+  })
+})

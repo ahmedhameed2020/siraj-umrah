@@ -6,16 +6,15 @@ import { getDb } from '@/lib/env'
 import { dateRange, dayMonth } from '@/lib/format'
 import { capacity } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
-import { Steps } from '@/components/Steps'
-import { SelectAll } from '@/components/SelectAll'
-import { STAGE_NAMES, VISA_NAMES, stageOrder, tripProgress, type ProgressRow, type Stage } from '@/lib/pipeline'
+import { stageOrder, tripProgress } from '@/lib/pipeline'
+import { PipelineBoard } from '@/components/PipelineBoard'
 import type { PayTiming } from '@/lib/trips'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 
-export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; placed?: string; left?: string; sort?: string; f?: string; svc?: string }> }) {
+export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; tag?: string; placed?: string; left?: string; sort?: string; f?: string; svc?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const params = await searchParams
@@ -54,7 +53,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
           <Link href={base('pipeline')} replace scroll={false} aria-current={pipeline ? 'page' : undefined}>مسار المعتمرين</Link>
         </nav>
       )}
-      {trip && pipeline && <Pipeline tripId={trip.id} timing={trip.pay_timing} stage={params.stage} tripParam={tripParam} canEdit={staff.role !== 'supervisor'} />}
+      {trip && pipeline && <Pipeline tripId={trip.id} timing={trip.pay_timing} initial={{ stage: params.stage, q: params.q, tag: params.tag }} canEdit={staff.role !== 'supervisor'} flash={params.done === 'visa' ? 'تم تحديث حالة التأشيرة.' : null} />}
       {trip && !pipeline && <Trip tripId={trip.id} buses={trip.buses} canEdit={staff.role !== 'supervisor'} seats={capacity(trip)} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} initial={{ status: params.status, q, sort: params.sort, flags: params.f, svc: params.svc }} flash={flash} />}
     </main>
   )
@@ -71,68 +70,10 @@ async function Trip({ tripId, buses, canEdit, seats, tripQuery, initial, flash }
   )
 }
 
-const DOC_NOTE: Record<ProgressRow['docs'], string> = { missing: 'مستندات ناقصة', review: 'مستندات للمراجعة', unclear: 'مستند غير واضح', done: 'المستندات مكتملة' }
-const PAID_NOTE: Record<ProgressRow['paid'], string> = { none: 'لم يدفع', part: 'دفع عربونًا', full: 'دفع كاملًا' }
 
-async function Pipeline({ tripId, timing, stage, tripParam, canEdit }: { tripId: string; timing: PayTiming; stage?: string; tripParam: Record<string, string>; canEdit: boolean }) {
+async function Pipeline({ tripId, timing, initial, canEdit, flash }: { tripId: string; timing: PayTiming; initial: { stage?: string; q?: string; tag?: string }; canEdit: boolean; flash: string | null }) {
   const db = await getDb()
   const rows = await tripProgress(db, tripId)
-  const STAGES = stageOrder(timing)
-  const current: Stage = STAGES.includes(stage as Stage) ? (stage as Stage) : STAGES.find((s) => rows.some((r) => r.stage === s)) ?? 'docs'
-  const href = (s: Stage) => `/admin/bookings?${new URLSearchParams({ ...tripParam, view: 'pipeline', stage: s })}`
-  const note = (p: ProgressRow, s: Stage) =>
-    s === 'docs' ? (p.docs_missing > 0 && p.docs !== 'unclear' ? `ينقصه ${p.docs_missing === 1 ? 'مستند' : p.docs_missing === 2 ? 'مستندان' : `${p.docs_missing} مستندات`}` : DOC_NOTE[p.docs])
-    : s === 'visa' ? `التأشيرة: ${p.visa === 'na' ? '—' : VISA_NAMES[p.visa]}`
-    : s === 'pay' ? (p.visa === 'issued' && p.paid === 'part' ? 'باقي المبلغ بعد التأشيرة' : timing === 'deposit' && p.paid === 'none' ? 'لم يدفع العربون' : PAID_NOTE[p.paid])
-    : s === 'place' ? 'بدون غرفة أو حافلة'
-    : 'كل شيء مكتمل'
   if (rows.length === 0) return <p className="adm-empty">لا يوجد معتمرون في هذه الرحلة بعد.</p>
-  return (
-    <>
-      <nav className="pipe-nav" aria-label="المرحلة">
-        {STAGES.map((s) => {
-          const count = rows.filter((r) => r.stage === s).length
-          return <Link key={s} href={href(s)} className={`st-${s}`} replace scroll={false} aria-current={s === current ? 'true' : undefined}><b>{count}</b>{STAGE_NAMES[s]}</Link>
-        })}
-      </nav>
-      <div className="pipe">
-        {STAGES.map((s) => {
-          const people = rows.filter((r) => r.stage === s)
-          const bulk = s === 'visa' && canEdit && people.length > 0
-          const list = (
-            <ul className="adm-list">
-              {people.map((p) => (
-                <li key={p.pilgrim_id} className={bulk ? 'pick' : undefined}>
-                  {bulk && <input type="checkbox" name="pilgrimId" value={p.pilgrim_id} aria-label={`اختيار ${p.name_ar}`} />}
-                  <Link href={`/admin/bookings/${p.booking_id}${s === 'docs' ? '?tab=docs' : s === 'pay' ? '?tab=pay' : ''}`}>
-                    <span className="adm-row"><strong>{p.name_ar}</strong><span className={`tag ${s === 'ready' ? 'paid' : (s === 'docs' && p.docs === 'unclear') || p.visa === 'rejected' ? 'cancelled' : ''}`}>{note(p, s)}</span></span>
-                    <span className="adm-row sub"><span dir="ltr">{p.number}</span><Steps p={p} /></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )
-          return (
-            <section key={s} className={s === current ? 'cur' : undefined} aria-label={STAGE_NAMES[s]}>
-              <h2>{STAGE_NAMES[s]} <small>{people.length}</small></h2>
-              {people.length === 0 && <p className="pipe-none">لا أحد</p>}
-              {bulk && <p className="reg-hint" style={{ margin: '0 2px 8px' }}>تقديم فردي: علِّم على الأسماء. تقديم مجموعة: اضغط «الكل» ثم الحالة.</p>}
-              {bulk ? (
-                <form method="post" action="/admin/do/visa-set">
-                  <input type="hidden" name="back" value={href('visa')} />
-                  {list}
-                  <div className="pipe-bulk">
-                    <SelectAll label={`الكل (${people.length})`} />
-                    <button className="back" type="submit" name="status" value="applied">قُدِّمت</button>
-                    <button className="btn" type="submit" name="status" value="issued">صدرت</button>
-                    <button className="back danger" type="submit" name="status" value="rejected">رُفضت</button>
-                  </div>
-                </form>
-              ) : people.length > 0 && list}
-            </section>
-          )
-        })}
-      </div>
-    </>
-  )
+  return <PipelineBoard rows={rows} stages={stageOrder(timing)} canEdit={canEdit} initial={initial} flash={flash} />
 }
