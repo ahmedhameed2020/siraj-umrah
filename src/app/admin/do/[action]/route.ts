@@ -5,6 +5,7 @@ import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
 import { reviewDocument } from '@/lib/documents'
 import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
+import { addBus, autoSeats, removeLastBus, saveBusInfo, setSeat } from '@/lib/buses'
 import { addHotel, addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteHotel, deleteRoom, renameHotel, type City, type RoomKind } from '@/lib/rooms'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
 import { ROOM_TYPES, type RoomType } from '@/lib/rules'
@@ -179,6 +180,31 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const roomId = text('roomId') || null
       const result = await assignRoom(db, ids, roomId, staff.id, text('city') === 'madinah' ? 'madinah' : 'makkah')
       return answer(result.ok ? `done=${roomId ? 'placed' : 'out'}` : `error=${result.error}`)
+    }
+    if (action === 'bus-info') {
+      const busNo = Number(text('busNo'))
+      const result = await saveBusInfo(db, tripId, busNo, {
+        plate: text('plate'), driver_name: text('driver_name'), driver_phone: toAsciiDigits(text('driver_phone')),
+        supervisor_name: text('supervisor_name'), supervisor_phone: toAsciiDigits(text('supervisor_phone')), depart_time: toAsciiDigits(text('depart_time')),
+      }, staff.id)
+      return answer(result.ok ? 'done=bus-info' : result.error === 'invalid' ? `error=bus-${result.fields[0]}` : 'error=not_found')
+    }
+    if (action === 'bus-add') {
+      const result = await addBus(db, tripId, staff.id)
+      return answer(result.ok ? 'done=bus-added' : `error=bus-${result.error}`)
+    }
+    if (action === 'bus-remove') {
+      const result = await removeLastBus(db, tripId, staff.id)
+      return answer(result.ok ? 'done=bus-removed' : `error=bus-${result.error}`)
+    }
+    if (action === 'bus-seat') {
+      const seat = text('seat') === '' ? null : Number(toAsciiDigits(text('seat')))
+      const result = await setSeat(db, text('pilgrimId'), seat, staff.id)
+      return answer(result.ok ? 'done=seat' : `error=seat-${result.error}`)
+    }
+    if (action === 'bus-seats-auto') {
+      const result = await autoSeats(db, tripId, Number(text('busNo')), staff.id)
+      return answer(`done=seats&placed=${result.placed}`)
     }
     if (action === 'bus-assign') {
       const busNo = text('busNo') === '' ? null : Number(text('busNo'))

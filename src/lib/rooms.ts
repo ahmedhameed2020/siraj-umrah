@@ -164,11 +164,12 @@ export async function assignBus(db: Db, bookingId: string, busNo: number | null,
   if (busNo !== null && (!Number.isInteger(busNo) || busNo < 1 || busNo > booking.buses)) return { ok: false, error: 'invalid' }
   const [moved] = await db.batch([
     busNo === null
-      ? { sql: 'UPDATE pilgrims SET bus_no = NULL WHERE booking_id = ?', params: [bookingId] }
-      : { sql: `UPDATE pilgrims SET bus_no = ? WHERE booking_id = ?
+      ? { sql: 'UPDATE pilgrims SET bus_no = NULL, seat_no = NULL WHERE booking_id = ?', params: [bookingId] }
+      // A seat number belongs to a bus, so changing bus lets it go.
+      : { sql: `UPDATE pilgrims SET seat_no = CASE WHEN bus_no IS ? THEN seat_no ELSE NULL END, bus_no = ? WHERE booking_id = ?
                 AND (SELECT COUNT(*) FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
                      WHERE b.trip_id = ? AND ${TRAVELLING} AND p.bus_no = ? AND p.takes_seat = 1 AND p.booking_id != ?) + ? <= ?`,
-          params: [busNo, bookingId, booking.trip_id, busNo, bookingId, booking.seats, booking.seats_per_bus] },
+          params: [busNo, busNo, bookingId, booking.trip_id, busNo, bookingId, booking.seats, booking.seats_per_bus] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'booking.bus', 'booking', ?, ?
             WHERE EXISTS (SELECT 1 FROM pilgrims WHERE booking_id = ? AND bus_no IS ?)`,
       params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ bus: busNo }), bookingId, busNo] },

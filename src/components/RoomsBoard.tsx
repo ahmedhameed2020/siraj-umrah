@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Board, BoardBooking, BoardPerson, BoardRoom, City, RoomKind } from '@/lib/rooms'
+import type { BusRider, BusView } from '@/lib/buses'
+import { renderTemplate } from '@/lib/messages'
 import { AdmIcon } from './AdmIcon'
 
 type RoomFilter = 'all' | 'unplaced' | 'space' | 'full' | RoomKind
@@ -12,7 +14,7 @@ type Bus = Board['buses'][number]
 type Sheet =
   | { kind: 'hotel' } | { kind: 'hotel-add' } | { kind: 'add' }
   | { kind: 'place'; booking: string } | { kind: 'room'; id: string }
-  | { kind: 'seat'; booking: string } | { kind: 'bus'; no: number }
+  | { kind: 'seat'; booking: string } | { kind: 'bus'; no: number } | { kind: 'bus-edit'; no: number } | { kind: 'bus-msg'; no: number }
 
 const KIND_NAMES: Record<RoomKind, string> = { men: 'رجال', women: 'نساء', family: 'عائلة' }
 const CITY: Record<City, string> = { makkah: 'مكة المكرمة', madinah: 'المدينة المنورة' }
@@ -32,10 +34,12 @@ interface Props {
   /** The trip part of the address, kept when switching hotel. */
   tripParam: string
   initial: { q?: string; f?: string }
+  fleet?: BusView[]
+  busMessage?: { body: string; values: Record<string, string> } | null
   flash?: { text: string; tone: 'ok' | 'warn' } | null
 }
 
-export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, initial, flash }: Props) {
+export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, initial, flash, fleet = [], busMessage = null }: Props) {
   const [q, setQ] = useState(initial.q ?? '')
   const roomFilters: RoomFilter[] = ['all', 'unplaced', 'space', 'full', 'men', 'women', 'family']
   const busFilters: BusFilter[] = ['all', 'unbussed', 'space', 'full']
@@ -159,10 +163,12 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
           <div>
             <Link href={`/admin/rooms/print${hotelQuery}`}>كشف التسكين<small>{hotel ? `غرف ${hotel.name}` : 'الغرف ومن فيها'}</small></Link>
             <Link href={`/admin/rooms/print${tripQuery}${tripQuery ? '&' : '?'}view=buses`}>كشف الحافلات<small>ركاب كل حافلة</small></Link>
+            <Link href={`/admin/rooms/manifest${tripQuery}`}>كشف المنفذ<small>الجوازات لكل حافلة، لمنفذ أبو سمرة</small></Link>
             <Link href={`/admin/boarding${tripQuery}`}>تحضير الركاب<small>مسح بطاقات المعتمرين يوم السفر</small></Link>
           </div>
         </details>
         {view === 'rooms' && canEdit && <button type="button" className="btn btool add" onClick={() => setSheet({ kind: 'add' })}><AdmIcon name="plus" size={18} /><span>إضافة غرف</span></button>}
+        {view === 'buses' && canEdit && <form method="post" action="/admin/do/bus-add" className="add"><Hidden /><button type="submit" className="btn btool"><AdmIcon name="plus" size={18} /><span>إضافة حافلة</span></button></form>}
       </div>
 
       <nav className="chips bchips" aria-label="عرض">
@@ -243,17 +249,27 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
           )}
           {shownBuses.length > 0 && <h2 className="adm-h">الحافلات <small>{shownBuses.length}</small></h2>}
           <div className="rgrid wide">
-            {shownBuses.map((b) => (
-              <button key={b.no} type="button" className={`rcard bus${b.seats >= b.capacity ? ' full' : ''}`} onClick={() => setSheet({ kind: 'bus', no: b.no })}>
-                <span className="top"><b>حافلة {b.no}</b><em>{b.seats}/{b.capacity}</em></span>
-                <i className="meter"><i style={{ width: `${Math.min(100, Math.round((b.seats / Math.max(1, b.capacity)) * 100))}%` }} /></i>
-                <span className="names">
-                  {b.bookings.length === 0 ? <span className="muted">لا أحد بعد</span> : b.bookings.slice(0, 4).map((x) => <span key={x.booking_id}>{firstTwo(x.lead_name)}{x.people > 1 && <small> +{x.people - 1}</small>}</span>)}
-                  {b.bookings.length > 4 && <span className="muted">و{b.bookings.length - 4} حجوزات أخرى</span>}
-                </span>
-                <span className="foot">{b.seats < b.capacity ? seatsText(b.capacity - b.seats) : 'ممتلئة'}</span>
-              </button>
-            ))}
+            {shownBuses.map((b) => {
+              const f = fleet.find((x) => x.no === b.no)
+              const boarded = f ? f.riders.filter((r) => r.go).length : 0
+              return (
+                <button key={b.no} type="button" className={`rcard bus${b.seats >= b.capacity ? ' full' : ''}`} onClick={() => setSheet({ kind: 'bus', no: b.no })}>
+                  <span className="top"><b>حافلة {b.no}</b>{f?.plate && <em dir="ltr">{f.plate}</em>}<em>{b.seats}/{b.capacity}</em></span>
+                  <i className="meter"><i style={{ width: `${Math.min(100, Math.round((b.seats / Math.max(1, b.capacity)) * 100))}%` }} /></i>
+                  {f && (f.driver_name || f.supervisor_name || f.depart_time) ? (
+                    <span className="crew">
+                      {f.supervisor_name && <span><AdmIcon name="people" size={14} />المشرف: {f.supervisor_name}</span>}
+                      {f.driver_name && <span><AdmIcon name="bus" size={14} />السائق: {f.driver_name}</span>}
+                      {f.depart_time && <span><AdmIcon name="clock" size={14} />التحرك {f.depart_time}</span>}
+                    </span>
+                  ) : canEdit && <span className="crew muted">أضف السائق والمشرف وموعد التحرك</span>}
+                  {f && f.riders.length > 0 && (
+                    <span className="mix"><em>رجال {f.counts.men}</em><em>نساء {f.counts.women}</em>{f.counts.children > 0 && <em>أطفال {f.counts.children}</em>}{boarded > 0 && <em className="on">صعد {boarded}/{f.riders.length}</em>}</span>
+                  )}
+                  <span className="foot">{b.seats < b.capacity ? seatsText(b.capacity - b.seats) : 'ممتلئة'}{f && f.riders.some((r) => r.takes_seat && r.seat_no == null) ? ' · بعضهم بلا رقم مقعد' : ''}</span>
+                </button>
+              )
+            })}
           </div>
           <p className="reg-hint" style={{ marginTop: 10 }}>الحجز كله يركب حافلة واحدة حتى تبقى العائلة معًا. عدد الحافلات ومقاعدها يُعدَّل من «الرحلات».</p>
         </>
@@ -264,7 +280,7 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
           <div className={`bsheet-scrim${sheet ? ' on' : ''}`} onClick={() => setSheet(null)} aria-hidden="true" />
           <section className={`bsheet${sheet ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label="تفاصيل" aria-hidden={!sheet}>
             <i className="grip" aria-hidden="true" />
-            {sheet && <SheetBody key={JSON.stringify(sheet)} sheet={sheet} board={board} groups={groups} trip={trip} canEdit={canEdit} Hidden={Hidden} close={() => setSheet(null)} open={setSheet} />}
+            {sheet && <SheetBody key={JSON.stringify(sheet)} sheet={sheet} board={board} groups={groups} trip={trip} canEdit={canEdit} Hidden={Hidden} close={() => setSheet(null)} open={setSheet} fleet={fleet} busMessage={busMessage} tripQuery={tripQuery} />}
           </section>
         </div>, document.body)}
     </>
@@ -274,6 +290,7 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
 interface BodyProps {
   sheet: Sheet; board: Board; groups: BoardPerson[][]; canEdit: boolean
   trip: Props['trip']; Hidden: () => React.ReactNode; close: () => void; open: (s: Sheet) => void
+  fleet: BusView[]; busMessage: Props['busMessage']; tripQuery: string
 }
 
 function Head({ title, sub, close, avatar }: { title: string; sub?: React.ReactNode; close: () => void; avatar?: React.ReactNode }) {
@@ -286,7 +303,7 @@ function Head({ title, sub, close, avatar }: { title: string; sub?: React.ReactN
   )
 }
 
-function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }: BodyProps) {
+function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, fleet, busMessage, tripQuery }: BodyProps) {
   const hotel = board.hotel
   if (sheet.kind === 'hotel') {
     if (!hotel) return <Head title="لا يوجد فندق" close={close} />
@@ -424,30 +441,124 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }:
     )
   }
 
+  if (sheet.kind === 'bus-edit') {
+    const f = fleet.find((x) => x.no === sheet.no)
+    return (
+      <form method="post" action="/admin/do/bus-info">
+        <Head title={`بيانات حافلة ${sheet.no}`} sub={trip.name} close={close} avatar={<i className="rbadge bus" aria-hidden="true"><AdmIcon name="bus" size={20} /></i>} />
+        <Hidden /><input type="hidden" name="busNo" value={sheet.no} />
+        <div className="bus-form">
+          <label className="f">رقم اللوحة<input name="plate" type="text" dir="ltr" defaultValue={f?.plate} maxLength={15} autoFocus /></label>
+          <label className="f">موعد التحرك<input name="depart_time" type="time" dir="ltr" defaultValue={f?.depart_time} /></label>
+          <label className="f">اسم المشرف<input name="supervisor_name" type="text" defaultValue={f?.supervisor_name} maxLength={60} /></label>
+          <label className="f">جوال المشرف<input name="supervisor_phone" type="tel" dir="ltr" inputMode="tel" defaultValue={f?.supervisor_phone} placeholder="5512 3456" /></label>
+          <label className="f">اسم السائق<input name="driver_name" type="text" defaultValue={f?.driver_name} maxLength={60} /></label>
+          <label className="f">جوال السائق<input name="driver_phone" type="tel" dir="ltr" inputMode="tel" defaultValue={f?.driver_phone} placeholder="5512 3456" /></label>
+        </div>
+        <p className="reg-hint">جوال المشرف وموعد التحرك يظهران في رسالة الركاب وفي كشف المنفذ.</p>
+        <footer><button type="button" className="back" onClick={() => open({ kind: 'bus', no: sheet.no })}>رجوع</button><button className="btn" type="submit">حفظ</button></footer>
+      </form>
+    )
+  }
+
+  if (sheet.kind === 'bus-msg') {
+    const f = fleet.find((x) => x.no === sheet.no)
+    if (!f || !busMessage) return <Head title="لا توجد رسالة" close={close} />
+    const bookings = [...new Map(f.riders.map((r) => [r.booking_id, r])).values()]
+    const text = (name: string, seats: string) => renderTemplate(busMessage.body, {
+      ...busMessage.values, 'الاسم': name, 'رقم_الحافلة': String(f.no) + (f.plate ? ` (لوحة ${f.plate})` : ''), 'المقاعد': seats,
+      'موعد_التحرك': f.depart_time || 'يُبلَّغ لاحقًا', 'المشرف': f.supervisor_name || 'مشرف الحملة', 'جوال_المشرف': f.supervisor_phone || busMessage.values['رقم_المكتب'] || '',
+    })
+    const seatsOf = (bookingId: string) => {
+      const list = f.riders.filter((r) => r.booking_id === bookingId && r.seat_no != null).map((r) => r.seat_no).sort((a, b) => a! - b!)
+      return list.length ? list.join('، ') : 'تُحدَّد عند الصعود'
+    }
+    const group = text('جميعًا', 'كما في الكشف')
+    return (
+      <>
+        <Head title={`رسالة لركاب حافلة ${f.no}`} sub={`${bookings.length} ${bookings.length === 1 ? 'حجز' : 'حجوزات'}`} close={close} avatar={<i className="rbadge bus" aria-hidden="true"><AdmIcon name="chat" size={20} /></i>} />
+        <pre className="msg-preview">{text(bookings[0]?.lead_name ?? 'الاسم', bookings[0] ? seatsOf(bookings[0].booking_id) : '—')}</pre>
+        <h3>أرسل لكل حجز <small>الرسالة باسمه ومقاعده</small></h3>
+        <ul className="rpeople">
+          {bookings.map((b) => (
+            <li key={b.booking_id}>
+              <i className="avatar" aria-hidden="true">{initials(b.lead_name)}</i>
+              <span><strong>{b.lead_name}</strong><small>المقاعد: {seatsOf(b.booking_id)} · <span dir="ltr">{b.number}</span></small></span>
+              {b.phone ? <a className="radd-btn wa" href={`https://wa.me/${b.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text(b.lead_name, seatsOf(b.booking_id)))}`} target="_blank" rel="noopener noreferrer">إرسال</a> : <small className="muted">بلا جوال</small>}
+            </li>
+          ))}
+        </ul>
+        <h3>أو لمجموعة واتساب الحافلة</h3>
+        <CopyText value={group} />
+        <p className="reg-hint">نص الرسالة يُعدَّل من «رسائل واتساب» باسم «بيانات الحافلة للركاب».</p>
+      </>
+    )
+  }
+
   const bus = board.buses.find((x) => x.no === sheet.no)
-  if (!bus) return <Head title="الحافلة غير موجودة" close={close} />
+  const f = fleet.find((x) => x.no === sheet.no)
+  if (!bus || !f) return <Head title="الحافلة غير موجودة" close={close} />
   const room = bus.capacity - bus.seats
   const fitting = board.unbussed.filter((b) => b.seats <= room)
+  const unnumbered = f.riders.filter((r) => r.takes_seat && r.seat_no == null).length
+  const bySeat = new Map(f.riders.filter((r) => r.seat_no != null).map((r) => [r.seat_no!, r]))
+  const free = Array.from({ length: f.capacity }, (_, i) => i + 1).filter((n) => !bySeat.has(n))
+  const go = f.riders.filter((r) => r.go).length
+  const back = f.riders.filter((r) => r.back).length
+  const isLast = sheet.no === board.buses.length && board.buses.length > 1 && f.riders.length === 0
+  const call = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
+  const families = [...new Map(f.riders.map((r) => [r.booking_id, f.riders.filter((x) => x.booking_id === r.booking_id)])).values()]
   return (
     <>
-      <Head title={`حافلة ${bus.no}`} sub={`${bus.seats} من ${bus.capacity} مقعدًا`} close={close} avatar={<i className="rbadge bus" aria-hidden="true"><AdmIcon name="bus" size={20} /></i>} />
-      <i className="meter wide"><i style={{ width: `${Math.min(100, Math.round((bus.seats / Math.max(1, bus.capacity)) * 100))}%` }} /></i>
-      <h3>الركاب</h3>
-      {bus.bookings.length === 0 && <p className="reg-hint">لا أحد في هذه الحافلة بعد.</p>}
-      <ul className="rpeople">
-        {bus.bookings.map((b) => (
-          <li key={b.booking_id}>
-            <i className="avatar" aria-hidden="true">{initials(b.lead_name)}</i>
-            <span><strong>{b.lead_name}</strong><small>{b.people > 1 ? `${b.people} أفراد` : 'فرد'} · <span dir="ltr">{b.number}</span></small></span>
+      <Head title={`حافلة ${f.no}`} sub={<>{f.plate ? <>لوحة <span dir="ltr">{f.plate}</span> · </> : null}{f.seats} من {f.capacity} مقعدًا{f.depart_time ? ` · التحرك ${f.depart_time}` : ''}</>} close={close} avatar={<i className="rbadge bus" aria-hidden="true"><AdmIcon name="bus" size={20} /></i>} />
+      <i className="meter wide"><i style={{ width: `${Math.min(100, Math.round((f.seats / Math.max(1, f.capacity)) * 100))}%` }} /></i>
+
+      <div className="bus-crew">
+        <div><small>المشرف</small><b>{f.supervisor_name || '—'}</b>{f.supervisor_phone && <a href={call(f.supervisor_phone)} dir="ltr"><AdmIcon name="phone" size={14} />{f.supervisor_phone}</a>}</div>
+        <div><small>السائق</small><b>{f.driver_name || '—'}</b>{f.driver_phone && <a href={call(f.driver_phone)} dir="ltr"><AdmIcon name="phone" size={14} />{f.driver_phone}</a>}</div>
+        {canEdit && <button type="button" className="back btool" onClick={() => open({ kind: 'bus-edit', no: f.no })}><AdmIcon name="edit" size={16} /><span>{f.supervisor_name || f.driver_name || f.plate ? 'تعديل' : 'إضافة البيانات'}</span></button>}
+      </div>
+
+      <div className="mix big"><em>رجال {f.counts.men}</em><em>نساء {f.counts.women}</em><em>أطفال {f.counts.children}</em><em className={go ? 'on' : undefined}>صعود الذهاب {go}/{f.riders.length}</em><em className={back ? 'on' : undefined}>العودة {back}/{f.riders.length}</em></div>
+
+      <div className="peek-actions">
+        <button type="button" className="back" onClick={() => open({ kind: 'bus-msg', no: f.no })} disabled={f.riders.length === 0}><AdmIcon name="chat" size={18} />رسالة للركاب</button>
+        <Link className="back" href={`/admin/rooms/manifest${tripQuery}${tripQuery ? '&' : '?'}bus=${f.no}`}><AdmIcon name="passport" size={18} />كشف المنفذ</Link>
+        <Link className="back" href={`/admin/boarding?trip=${trip.id}&bus=${f.no}`}><AdmIcon name="scan" size={18} />تحضير الركاب</Link>
+      </div>
+
+      <h3>المقاعد {unnumbered > 0 && <small>· {unnumbered} بلا رقم</small>}</h3>
+      <div className="seatmap" aria-label="خريطة المقاعد">
+        {Array.from({ length: f.capacity }, (_, i) => {
+          const n = i + 1
+          const r = bySeat.get(n)
+          return <span key={n} className={`seat${r ? ` ${r.gender}` : ''}${r?.child ? ' child' : ''}`} title={r ? `${n}: ${r.name_ar}` : `${n}: فاضٍ`}><small>{n}</small>{r && <b>{initials(r.name_ar)}</b>}</span>
+        })}
+      </div>
+      {canEdit && unnumbered > 0 && (
+        <form method="post" action="/admin/do/bus-seats-auto"><Hidden /><input type="hidden" name="busNo" value={f.no} /><button type="submit" className="back btool wide-btn"><AdmIcon name="auto" size={18} /><span>ترقيم تلقائي ({unnumbered})</span></button></form>
+      )}
+
+      <h3>الركاب <small>{f.riders.length}</small></h3>
+      {f.riders.length === 0 && <p className="reg-hint">لا أحد في هذه الحافلة بعد.</p>}
+      {families.map((g) => (
+        <div key={g[0].booking_id} className="bus-group">
+          <div className="bus-group-head">
+            <span><b>{g[0].lead_name}</b> <small dir="ltr">{g[0].number}</small></span>
+            {g[0].phone && <a href={call(g[0].phone)} aria-label={`اتصال بـ${g[0].lead_name}`}><AdmIcon name="phone" size={16} /></a>}
             {canEdit && (
               <form method="post" action="/admin/do/bus-assign">
-                <Hidden /><input type="hidden" name="bookingId" value={b.booking_id} /><input type="hidden" name="busNo" value="" />
-                <button type="submit" className="rx" aria-label={`إنزال ${b.lead_name} من الحافلة`}>إنزال</button>
+                <Hidden /><input type="hidden" name="bookingId" value={g[0].booking_id} /><input type="hidden" name="busNo" value="" />
+                <button type="submit" className="rx" aria-label={`إنزال ${g[0].lead_name} من الحافلة`}>إنزال</button>
               </form>
             )}
-          </li>
-        ))}
-      </ul>
+          </div>
+          <ul className="rpeople">
+            {g.map((r) => <Rider key={r.pilgrim_id} r={r} free={free} canEdit={canEdit} Hidden={Hidden} />)}
+          </ul>
+        </div>
+      ))}
+
       {canEdit && room > 0 && fitting.length > 0 && (
         <>
           <h3>أضف إلى الحافلة <small>{seatsText(room)}</small></h3>
@@ -457,7 +568,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }:
                 <i className="avatar" aria-hidden="true">{initials(b.lead_name)}</i>
                 <span><strong>{b.lead_name}</strong><small>{b.seats} {b.seats === 1 ? 'مقعد' : 'مقاعد'} · <span dir="ltr">{b.number}</span></small></span>
                 <form method="post" action="/admin/do/bus-assign">
-                  <Hidden /><input type="hidden" name="bookingId" value={b.booking_id} /><input type="hidden" name="busNo" value={bus.no} />
+                  <Hidden /><input type="hidden" name="bookingId" value={b.booking_id} /><input type="hidden" name="busNo" value={f.no} />
                   <button type="submit" className="radd-btn">ضع</button>
                 </form>
               </li>
@@ -465,7 +576,40 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open }:
           </ul>
         </>
       )}
+      {canEdit && isLast && <form method="post" action="/admin/do/bus-remove" className="rdel"><Hidden /><button className="adm-link danger" type="submit">حذف هذه الحافلة</button></form>}
     </>
+  )
+}
+
+/** One rider: seat number to pick, who they are, and whether they have boarded. */
+function Rider({ r, free, canEdit, Hidden }: { r: BusRider; free: number[]; canEdit: boolean; Hidden: () => React.ReactNode }) {
+  const options = [...(r.seat_no != null ? [r.seat_no] : []), ...free].sort((a, b) => a - b)
+  return (
+    <li>
+      {canEdit && r.takes_seat ? (
+        <form method="post" action="/admin/do/bus-seat" className="seat-pick">
+          <Hidden /><input type="hidden" name="pilgrimId" value={r.pilgrim_id} />
+          <select name="seat" defaultValue={r.seat_no ?? ''} aria-label={`مقعد ${r.name_ar}`} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+            <option value="">—</option>
+            {options.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </form>
+      ) : <span className="seat-no">{r.takes_seat ? (r.seat_no ?? '—') : 'حِجر'}</span>}
+      <span>
+        <strong>{r.name_ar}</strong>
+        <small>{r.gender === 'male' ? 'ذكر' : 'أنثى'}{r.child ? ' · طفل' : ''}{r.takes_seat ? '' : ' · بدون مقعد'}</small>
+      </span>
+      <span className="legs"><i className={r.go ? 'on' : undefined} title="صعود الذهاب">ذ</i><i className={r.back ? 'on' : undefined} title="صعود العودة">ع</i></span>
+    </li>
+  )
+}
+
+function CopyText({ value }: { value: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button type="button" className="back btool wide-btn" onClick={async () => { try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1800) } catch { /* blocked */ } }}>
+      <AdmIcon name="docs" size={18} /><span>{done ? 'تم النسخ ✓' : 'انسخ الرسالة'}</span>
+    </button>
   )
 }
 

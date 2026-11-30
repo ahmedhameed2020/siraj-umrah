@@ -1328,3 +1328,59 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .rwait { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
   .rcard:hover, .rwait button:not(:disabled):hover { box-shadow: 0 6px 20px rgba(20, 64, 47, .1); }
 }
+
+/* Border list, one bus per landscape page */
+.roster.manifest { page: landscape-list; }
+@page landscape-list { size: A4 landscape; margin: 10mm; }
+.manifest-page + .manifest-page { break-before: page; margin-top: 28px; }
+.manifest-facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 8px; }
+.manifest-facts div { display: flex; gap: 6px; }
+.manifest-facts dt { color: var(--text-soft); }
+.manifest-facts dd { margin: 0; font-weight: 600; }
+.manifest td:nth-child(3), .manifest td[dir="ltr"] { white-space: nowrap; }
+.manifest-sign { display: flex; justify-content: space-between; gap: 20px; margin-top: 18px; color: var(--text-soft); }
+@media print { .manifest-page + .manifest-page { margin-top: 0; } }
+
+/* Buses */
+.btools form.add { margin-inline-start: auto; }
+.rcard .crew { display: flex; flex-direction: column; gap: 1px; font-size: 13px; color: var(--text-soft); }
+.rcard .crew > span { display: inline-flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcard .crew svg { color: var(--muted); flex: none; }
+.rcard .crew.muted { color: var(--maroon); font-size: 12.5px; }
+.mix { display: flex; flex-wrap: wrap; gap: 4px; }
+.mix em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: rgba(20, 64, 47, .06); color: var(--text-soft); }
+.mix em.on { background: #E7F1EA; color: var(--green); }
+.mix.big { margin: 10px 0 0; }
+.mix.big em { font-size: 12.5px; padding: 3px 10px; }
+.bus-crew { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; align-items: start; }
+.bus-crew > div { background: var(--surface); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; }
+.bus-crew small { font-size: 12px; color: var(--muted); }
+.bus-crew b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bus-crew a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--green); text-decoration: none; align-self: flex-start; }
+.bus-crew .btool { grid-column: 1 / -1; justify-content: center; }
+.bsheet .peek-actions button.back:disabled { opacity: .45; }
+.seatmap { display: grid; grid-template-columns: 1fr 1fr 10px 1fr 1fr; gap: 5px; padding: 10px; border-radius: 16px; background: var(--surface); }
+.seatmap .seat:nth-child(4n + 3) { grid-column-start: 4; }
+.seat { position: relative; aspect-ratio: 1.25; border-radius: 8px 8px 5px 5px; border: 1.5px dashed var(--border-strong); background: #fff; display: grid; place-items: center; min-width: 0; }
+.seat small { position: absolute; top: 1px; inset-inline-start: 4px; font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seat b { font-size: 11px; font-weight: 700; }
+.seat.male { border: 0; background: var(--st-visa); color: #fff; }
+.seat.female { border: 0; background: var(--maroon); color: #fff; }
+.seat.male small, .seat.female small { color: rgba(255, 255, 255, .75); }
+.seat.child { box-shadow: inset 0 0 0 2px var(--gold-light, #E2C87A); }
+.adm .wide-btn { width: 100%; justify-content: center; margin-top: 8px; }
+.bus-group { margin-top: 8px; border: 1px solid var(--border); border-radius: 14px; padding: 4px 10px 2px; }
+.bus-group-head { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.bus-group-head > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bus-group-head small { color: var(--muted); }
+.bus-group-head a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 64, 47, .07); color: var(--green); }
+.bus-group .rpeople li:last-child { border-bottom: 0; }
+.seat-pick select { font: inherit; font-size: 15px; font-weight: 600; width: 56px; min-height: 38px; border-radius: 10px; border: 1px solid var(--border-strong); background: #fff; text-align: center; font-variant-numeric: tabular-nums; }
+.seat-no { width: 56px; text-align: center; font-weight: 600; color: var(--muted); flex: none; }
+.legs { display: flex; gap: 3px; flex: none; }
+.legs i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: rgba(20, 64, 47, .06); color: var(--border-strong); }
+.legs i.on { background: var(--green); color: #fff; }
+.msg-preview { white-space: pre-wrap; font: inherit; font-size: 14px; line-height: 1.75; margin: 10px 0 0; padding: 12px 14px; border-radius: 14px 14px 4px 14px; background: #E8F6E9; color: #1B3A2A; }
+.radd-btn.wa { background: #1F9D55; text-decoration: none; display: inline-flex; align-items: center; }
+.bus-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (min-width: 900px) { .seatmap { max-width: 360px; } }
