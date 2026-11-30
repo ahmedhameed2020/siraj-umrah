@@ -39,6 +39,7 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
                 <b>{money(t.price_no_visa)} / {money(t.price_with_visa)} ريال</b>
               </span>
             </Link>
+            {t.status === 'open' && t.register_until >= today && <Link className="trip-ad" href={`/admin/ads?trip=${t.id}`}>إعلان الرحلة</Link>}
           </li>
         ))}
       </ul>
