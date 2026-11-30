@@ -62,15 +62,15 @@ export function PassportScan({ today, onRead }: { today: string; onRead: (read: 
 
   return (
     <div className={`scan scan-${state.kind}`}>
-      <input ref={input} type="file" accept="image/*" capture="environment" hidden
+      <input ref={input} type="file" accept="image/*" hidden
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
       <button type="button" className="scan-btn" disabled={state.kind === 'reading'} onClick={() => input.current?.click()}>
         <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2" /><path d="M7 15h10M7 12h10" />
         </svg>
         <span>
-          <strong>{state.kind === 'reading' ? `نقرأ الجواز… ${state.pct ? `${state.pct}٪` : ''}` : state.kind === 'done' ? 'صوّر مرة أخرى' : 'صوّر الجواز'}</strong>
-          <small>{state.kind === 'reading' ? 'لحظات من فضلك' : 'صفحة الصورة كاملة، والسطرين في أسفلها واضحين'}</small>
+          <strong>{state.kind === 'reading' ? `نقرأ الجواز… ${state.pct ? `${state.pct}٪` : ''}` : state.kind === 'done' ? 'جرّب صورة أخرى' : 'صوّر الجواز أو اختره من الاستديو'}</strong>
+          <small>{state.kind === 'reading' ? 'لحظات من فضلك' : 'صفحة البيانات كاملة، والسطران في أسفلها واضحان'}</small>
         </span>
       </button>
       <p className="scan-note" role="status">
