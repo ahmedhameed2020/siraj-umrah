@@ -9,9 +9,9 @@ import { roomLabel, serviceLabel } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange, dayLabel, money } from '@/lib/format'
 import { expireHolds } from '@/lib/expiry'
-import { getPortal, nextStep, type NextStepInput } from '@/lib/portal'
+import { askForReview, getPortal, nextStep, type NextStepInput } from '@/lib/portal'
 import { getPilgrimBooking } from '@/lib/session'
-import { getSettings } from '@/lib/trips'
+import { getSettings, qatarDate } from '@/lib/trips'
 import { getWallet } from '@/lib/wallet'
 
 export const metadata = { title: 'حجزي' }
@@ -47,6 +47,7 @@ export default async function PortalPage() {
     .map(([kind, doc]) => ({ name: p.name_ar, kind: kind as NextStepInput['missing'][number]['kind'], unclear: doc?.status === 'unclear' })))
   const step = nextStep({ ...portal, depart_date: portal.trip.depart_date, missing })
   const docsDone = live && missing.length === 0
+  const review = askForReview({ status: portal.status, returnDate: portal.trip.return_date, today: qatarDate(new Date()), reviewUrl: settings.review_url ?? '' })
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
   return (
@@ -58,7 +59,15 @@ export default async function PortalPage() {
           <span className={`tag ${portal.status}`}>{state.label}</span>
         </div>
 
-        {step ? (
+        {review && step?.kind !== 'pay' ? (
+          <section className="p-next review">
+            <small>{portal.service === 'visa_only' ? 'تقبّل الله منك' : 'حمدًا لله على السلامة'}</small>
+            <h1>شاركنا رأيك في رحلتك</h1>
+            <p>رأيك يهمنا ويساعدنا نخدمك أحسن، ويساعد غيرك يختار عن معرفة.</p>
+            <a className="btn" href={settings.review_url} target="_blank" rel="noopener noreferrer">اكتب رأيك على خرائط جوجل</a>
+            {settings.whatsapp_channel && <a className="p-channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer">تابع قناتنا لمواعيد الرحلات القادمة</a>}
+          </section>
+        ) : step ? (
           <section className={`p-next ${step.kind}`} aria-live="polite">
             <small>{step.kind === 'ready' ? 'حجزك جاهز' : 'خطوتك التالية'}</small>
             <h1>{step.title}</h1>

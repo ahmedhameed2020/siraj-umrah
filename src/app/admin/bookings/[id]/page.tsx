@@ -13,7 +13,7 @@ import { ageOn, passportOk } from '@/lib/rules'
 import { PROBLEM_NAMES, visaChecks, visaNeed } from '@/lib/visa'
 import type { DocumentKind } from '@/lib/documents'
 import { requireStaff } from '@/lib/session'
-import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
+import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
@@ -67,7 +67,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     'الاسم': booking.lead_name, 'رقم_الحجز': booking.number, 'الرحلة': trip?.name ?? '', 'تاريخ_السفر': trip ? dayLabel(trip.depart_date) : '',
     'المبلغ': booking.amount != null ? money(booking.amount) : '—', 'المدفوع': money(paid), 'المتبقي': remaining != null ? money(remaining) : '—',
     'مكان_التجمع': settings.meeting_point ?? '', 'رقم_المكتب': settings.phone ?? '',
+    'رابط_التقييم': settings.review_url ?? '', 'قناة_واتساب': settings.whatsapp_channel ?? '',
   }
+  // The review request is offered once the trip is back, and then it comes first.
+  const back = !!trip && qatarDate(new Date()) >= trip.return_date
+  const offered = back ? [...templates.filter((t) => t.key === 'review'), ...templates.filter((t) => t.key !== 'review')] : templates.filter((t) => t.key !== 'review')
 
   return (
     <main className="adm-main">
@@ -195,12 +199,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <section className="adm-form bk-contact">
             <h2>التواصل</h2>
             <p className="adm-contact"><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>
-            {templates.length > 0 && (
+            {offered.length > 0 && (
               <details className="bk-wa">
                 <summary className="back">رسالة واتساب جاهزة</summary>
                 <div className="chips">
-                  {templates.map((t) => (
-                    <a key={t.key} className="chip" href={whatsappLink(booking.lead_phone!, renderTemplate(t.body, values))} target="_blank" rel="noreferrer">{t.name}</a>
+                  {offered.map((t) => (
+                    <a key={t.key} className={`chip${t.key === 'review' ? ' gold' : ''}`} href={whatsappLink(booking.lead_phone!, renderTemplate(t.body, values))} target="_blank" rel="noreferrer">{t.name}</a>
                   ))}
                 </div>
                 <p className="reg-hint">يفتح واتساب والرسالة مكتوبة باسم المعتمر وبيانات حجزه. راجعها ثم اضغط إرسال.</p>

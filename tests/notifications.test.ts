@@ -87,6 +87,12 @@ describe('message templates', () => {
     expect(await saveTemplate(db, 'pay_reminder', 'x'.repeat(1201), staffId)).toEqual({ ok: false, error: 'invalid' })
     expect(await saveTemplate(db, 'nonsense' as never, 'مرحبا', staffId)).toEqual({ ok: false, error: 'invalid' })
   })
+  test('the review request after the trip carries the link and asks for an honest opinion, not stars', async () => {
+    const review = (await getTemplates(db)).find((t) => t.key === 'review')!
+    expect(review.name).toBe('طلب تقييم بعد الرحلة')
+    expect(review.body).toContain('{رابط_التقييم}')
+    expect(review.body).not.toMatch(/نجوم|5|جميل/)
+  })
   test('the WhatsApp link carries the number without symbols and the text encoded', () => {
     expect(whatsappLink('+974 5550 0147', 'أهلًا بك')).toBe('https://wa.me/97455500147?text=' + encodeURIComponent('أهلًا بك'))
   })

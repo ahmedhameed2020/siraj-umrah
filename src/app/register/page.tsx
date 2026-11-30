@@ -35,7 +35,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         today={today}
         initialService={wanted}
         guard={guard}
-        pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '' }}
+        pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}
       />
     </>
   )

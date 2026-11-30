@@ -1865,3 +1865,12 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .f .lbl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
 .f .lbl .smart, .f > span > .smart { margin: 0; }
 .next-card b[dir="ltr"] { display: inline-block; }
+.foot-btn.channel { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; margin: 12px 0 4px; }
+.foot-btn.channel small { grid-column: 2; font-size: 12.5px; opacity: .75; font-weight: 400; }
+.p-next.review { background: linear-gradient(160deg, var(--maroon), var(--maroon-dark)); color: #fff; }
+.p-next.review h1, .p-next.review small, .p-next.review p { color: #fff; }
+.p-next.review .btn { background: var(--gold); color: #2A1A0A; font-weight: 700; }
+.p-channel, .channel-link { display: block; text-align: center; font-weight: 600; padding: 10px 4px; }
+.p-channel { color: #fff; opacity: .9; }
+.channel-link { color: var(--green); }
+.chip.gold { border-color: var(--gold-deep, #A68B45); background: #FBF6E8; font-weight: 700; }

@@ -38,7 +38,7 @@ export default async function OfficeBooking({ searchParams }: { searchParams: Pr
         seatsLeft={Math.max(0, capacity(trip) - taken)}
         today={today}
         guard={await issueFormToken(await signingKey(db), new Date())}
-        pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '' }}
+        pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}
       />
     </div>
   )

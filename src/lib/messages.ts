@@ -1,15 +1,15 @@
 import type { Db } from './db'
 
-export type MessageKey = 'confirm' | 'pay_reminder' | 'doc_unclear' | 'docs_missing' | 'visa_issued' | 'gathering' | 'bus_info'
-export const MESSAGE_KEYS: MessageKey[] = ['confirm', 'pay_reminder', 'docs_missing', 'doc_unclear', 'visa_issued', 'gathering', 'bus_info']
+export type MessageKey = 'confirm' | 'pay_reminder' | 'doc_unclear' | 'docs_missing' | 'visa_issued' | 'gathering' | 'bus_info' | 'review'
+export const MESSAGE_KEYS: MessageKey[] = ['confirm', 'pay_reminder', 'docs_missing', 'doc_unclear', 'visa_issued', 'gathering', 'bus_info', 'review']
 
 export const MESSAGE_NAMES: Record<MessageKey, string> = {
   confirm: 'تأكيد الحجز', pay_reminder: 'تذكير بالدفع', docs_missing: 'طلب المستندات', doc_unclear: 'مستند غير واضح',
-  visa_issued: 'صدرت التأشيرة', gathering: 'موعد ومكان التجمع', bus_info: 'بيانات الحافلة للركاب',
+  visa_issued: 'صدرت التأشيرة', gathering: 'موعد ومكان التجمع', bus_info: 'بيانات الحافلة للركاب', review: 'طلب تقييم بعد الرحلة',
 }
 
 /** Words a message may contain; each is replaced with the booking's own value when the message is opened. */
-export const PLACEHOLDERS = ['الاسم', 'رقم_الحجز', 'الرحلة', 'تاريخ_السفر', 'المبلغ', 'المدفوع', 'المتبقي', 'مكان_التجمع', 'رقم_المكتب', 'رقم_الحافلة', 'المقاعد', 'موعد_التحرك', 'المشرف', 'جوال_المشرف'] as const
+export const PLACEHOLDERS = ['الاسم', 'رقم_الحجز', 'الرحلة', 'تاريخ_السفر', 'المبلغ', 'المدفوع', 'المتبقي', 'مكان_التجمع', 'رقم_المكتب', 'رقم_الحافلة', 'المقاعد', 'موعد_التحرك', 'المشرف', 'جوال_المشرف', 'رابط_التقييم', 'قناة_واتساب'] as const
 
 const DEFAULTS: Record<MessageKey, string> = {
   confirm: 'السلام عليكم {الاسم}،\nتم تسجيل حجزكم في {الرحلة} مع حملة سراج الحرمين.\nرقم الحجز: {رقم_الحجز}\nالإجمالي: {المبلغ} ريال\nنسأل الله لكم القبول.',
@@ -18,6 +18,7 @@ const DEFAULTS: Record<MessageKey, string> = {
   doc_unclear: 'السلام عليكم {الاسم}،\nإحدى صور المستندات في حجزكم رقم {رقم_الحجز} غير واضحة. نرجو إعادة تصويرها بإضاءة جيدة وإظهار كل الأطراف، وإرسالها هنا.',
   visa_issued: 'السلام عليكم {الاسم}،\nبشرى: صدرت تأشيرة العمرة لحجزكم رقم {رقم_الحجز}. سنرسل لكم نسختها، وموعد السفر {تاريخ_السفر} بإذن الله.',
   bus_info: 'السلام عليكم {الاسم}،\nتفاصيل سفركم في {الرحلة} مع حملة سراج الحرمين:\nالحافلة: رقم {رقم_الحافلة}\nالمقاعد: {المقاعد}\nالتحرك: {تاريخ_السفر}، الساعة {موعد_التحرك}\nمكان التجمع: {مكان_التجمع}\nمشرف الحافلة: {المشرف} {جوال_المشرف}\nنرجو الحضور قبل الموعد بنصف ساعة ومعكم الجوازات الأصلية.',
+  review: 'السلام عليكم {الاسم}،\nحمدًا لله على سلامتكم، وتقبّل الله منكم.\nشاركونا رأيكم في رحلتكم مع حملة سراج الحرمين، فرأيكم يهمنا ويساعدنا نخدمكم أحسن:\n{رابط_التقييم}\nولمتابعة مواعيد رحلاتنا القادمة: {قناة_واتساب}',
   gathering: 'السلام عليكم {الاسم}،\nموعد سفر {الرحلة}: {تاريخ_السفر}.\nمكان التجمع: {مكان_التجمع}\nنرجو الحضور قبل الموعد بنصف ساعة ومعكم الجواز الأصلي. للاستفسار: {رقم_المكتب}',
 }
 

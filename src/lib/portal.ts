@@ -104,3 +104,8 @@ export function nextStep(b: NextStepInput): NextStep | null {
   if (b.missing.length) return { kind: 'docs', title: `ارفع ${DOC_WORDS[b.missing[0].kind]} لـ ${b.missing[0].name}` }
   return { kind: 'ready', title: 'كل شيء جاهز' }
 }
+
+/** After the trip is back, the portal asks the pilgrim for an honest review on the campaign's map page. */
+export function askForReview(b: { status: BookingStatus; returnDate: string; today: string; reviewUrl: string }): boolean {
+  return !!b.reviewUrl && b.status !== 'cancelled' && b.status !== 'expired' && !!b.returnDate && b.today >= b.returnDate
+}

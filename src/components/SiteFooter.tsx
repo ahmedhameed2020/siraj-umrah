@@ -15,6 +15,7 @@ const ICONS = {
   pin: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   shield: 'M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6zM8.8 12l2.3 2.3 4.2-4.6',
   out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
 }
 
 export function SiteFooter({ settings }: { settings: Record<string, string> }) {
@@ -53,6 +54,9 @@ export function SiteFooter({ settings }: { settings: Record<string, string> }) {
             <a className="foot-btn wa" href={`https://wa.me/${digits(phone)}`} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.chat} />واتساب</a>
             <a className="foot-btn" href={`tel:+${digits(phone)}`}><Icon d={ICONS.phone} />اتصال</a>
           </div>
+          {real(settings.whatsapp_channel) && (
+            <a className="foot-btn channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.bell} />تابع قناتنا على واتساب<small>مواعيد الرحلات الجديدة أولًا بأول</small></a>
+          )}
           <ul className="foot-list">
             {others.map((p) => <li key={p.value}><span>{p.label}</span><a href={`tel:+${digits(p.value)}`} dir="ltr">{p.value}</a></li>)}
             {real(settings.email) && <li><span>البريد</span><a href={`mailto:${settings.email}`} dir="ltr">{settings.email}</a></li>}

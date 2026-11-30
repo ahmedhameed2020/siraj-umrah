@@ -34,7 +34,7 @@ interface Props {
   guard: string
   /** Entered by staff at the office: no pilgrim sign-in, and the finish screen hands the code over to send. */
   office?: boolean
-  pay: { phone: string; cr: string; companyEn: string }
+  pay: { phone: string; cr: string; companyEn: string; channel?: string }
 }
 type Errors = Record<string, string>
 type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null; leadPhone?: string }
@@ -530,6 +530,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
         <Link className="back" href="/portal">متابعة حجزي</Link>
       </div>
       <a className="back wide" href={wa}>أرسل رقم الحجز على واتساب</a>
+      {pay.channel && <a className="channel-link" href={pay.channel} target="_blank" rel="noopener noreferrer">تابع قناتنا على واتساب لمواعيد الرحلات القادمة</a>}
       <p className="reg-hint center">تتابع حجزك في أي وقت برقم بطاقتك أو جوازك مع رقم جوالك، بلا أي رمز. صوّر هذه الشاشة لتحتفظ برقم الحجز.</p>
       {done.pilgrims?.length ? <div id="docs"><DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /></div> : null}
       <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>
