@@ -2,6 +2,7 @@
 
 import qrcode from 'qrcode-generator'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AdmIcon } from './AdmIcon'
 
 /** The cache the wallet keeps on the phone for use without a connection. The service worker reads the same one. */
@@ -135,26 +136,47 @@ async function drawPass(d: PassData): Promise<Blob> {
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('empty'))), 'image/png'))
 }
 
-/** Saves the pass to the phone's photos (share sheet on phones, a download elsewhere). */
+/**
+ * Saves the pass to the phone's photos. The picture is drawn ahead of time, because phones only allow the share
+ * sheet straight after a tap: drawing first and sharing afterwards was refused without a word. Where sharing is not
+ * offered, or is refused, the picture opens full screen to be kept with a long press, which works on every phone.
+ */
 export function SavePassImage({ data }: { data: PassData }) {
-  const [busy, setBusy] = useState(false)
-  const save = async () => {
-    setBusy(true)
-    try {
-      const blob = await drawPass(data)
-      const file = new File([blob], `siraj-${data.booking}.png`, { type: 'image/png' })
-      if (navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file] }) } catch { /* closed */ }
-      } else {
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a'); a.href = url; a.download = file.name; a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 2000)
-      }
-    } finally { setBusy(false) }
+  const [file, setFile] = useState<File | null>(null)
+  const [shown, setShown] = useState<string | null>(null)
+  const key = JSON.stringify(data)
+  useEffect(() => {
+    let stale = false
+    drawPass(data).then((blob) => { if (!stale) setFile(new File([blob], `siraj-${data.booking}.png`, { type: 'image/png' })) }).catch(() => {})
+    return () => { stale = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  useEffect(() => () => { if (shown) URL.revokeObjectURL(shown) }, [shown])
+
+  const show = () => { if (file) setShown(URL.createObjectURL(file)) }
+  const save = () => {
+    if (!file) return
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch((e: unknown) => {
+        // Closing the sheet is a choice; anything else means sharing did not work here.
+        if (!(e instanceof DOMException && e.name === 'AbortError')) show()
+      })
+    } else show()
   }
   return (
-    <button type="button" className="wsave" onClick={save} disabled={busy}>
-      <AdmIcon name="download" size={16} />{busy ? 'جارٍ التجهيز…' : 'احفظ بطاقتي كصورة'}
-    </button>
+    <>
+      <button type="button" className="wsave" onClick={save} disabled={!file}>
+        <AdmIcon name="download" size={16} />{file ? 'احفظ بطاقتي كصورة' : 'جارٍ تجهيز البطاقة…'}
+      </button>
+      {shown && createPortal(
+        <div className="wshow" role="dialog" aria-modal="true" aria-label="بطاقتي">
+          <p>اضغط مطوّلًا على البطاقة، ثم اختر <b>«حفظ الصورة»</b> أو <b>«إضافة إلى الصور»</b>.</p>
+          <img src={shown} alt={`بطاقة ${data.name}`} />
+          <button type="button" className="btn" onClick={() => setShown(null)}>تم</button>
+        </div>,
+        // On the page body: the wallet sits inside an animated block, which would trap a fixed layer inside it.
+        document.body,
+      )}
+    </>
   )
 }
