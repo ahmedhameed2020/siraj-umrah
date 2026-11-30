@@ -7,6 +7,7 @@ import { checkIn } from '@/lib/boarding'
 import { cancelBooking } from '@/lib/admin'
 import { createFirstAdmin } from '@/lib/staff'
 import { getTrip } from '@/lib/trips'
+import { capacity } from '@/lib/rules'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, passportNo, person, registration } from './helpers/fixtures'
 
@@ -141,5 +142,40 @@ describe('border list', () => {
     expect(rows.map((r) => r.seat_no)).toEqual([1, 2])
     expect(Object.keys(rows[0]).sort()).toEqual(['birth_date', 'gender', 'name_ar', 'name_en', 'nationality', 'number', 'passport_expiry', 'passport_no', 'phone', 'pilgrim_id', 'seat_no'].sort())
     expect(rows[1].passport_no).toBe(passportNo(1))
+  })
+})
+
+describe('seats per bus', () => {
+  const blank = { plate: '', driver_name: '', driver_phone: '', supervisor_name: '', supervisor_phone: '', depart_time: '' }
+
+  test('a bus can have its own number of seats, and the trip’s seats add up', async () => {
+    const trip = (await getTrip(db, TRIP_ID))!
+    expect(capacity(trip)).toBe(trip.buses * trip.seats_per_bus)
+    ok(await saveBusInfo(db, TRIP_ID, 2, { ...blank, seats: 30 }, staffId))
+    const view = await busesView(db, TRIP_ID)
+    expect(view.map((b) => b.capacity)).toEqual([trip.seats_per_bus, 30])
+    expect(capacity((await getTrip(db, TRIP_ID))!)).toBe(trip.seats_per_bus + 30)
+    ok(await saveBusInfo(db, TRIP_ID, 2, { ...blank, seats: null }, staffId))
+    expect((await busesView(db, TRIP_ID))[1].capacity).toBe(trip.seats_per_bus)
+  })
+
+  test('a smaller bus takes no more riders than its seats, and its seat numbers stop at its size', async () => {
+    ok(await saveBusInfo(db, TRIP_ID, 2, { ...blank, seats: 2 }, staffId))
+    const family = await book([{}, {}])
+    expect(await assignBus(db, family.bookingId, 2, staffId)).toEqual({ ok: false, error: 'full' })
+    const one = await book()
+    ok(await assignBus(db, one.bookingId, 2, staffId))
+    expect(await setSeat(db, one.ids[0], 3, staffId)).toEqual({ ok: false, error: 'invalid' })
+    ok(await setSeat(db, one.ids[0], 2, staffId))
+  })
+
+  test('a bus cannot shrink below its riders or a seat already numbered', async () => {
+    const one = await book([{}])
+    ok(await assignBus(db, one.bookingId, 1, staffId))
+    expect(await saveBusInfo(db, TRIP_ID, 1, { ...blank, seats: 1 }, staffId)).toEqual({ ok: false, error: 'invalid', fields: ['seats'] })
+    ok(await setSeat(db, one.ids[0], 10, staffId))
+    expect(await saveBusInfo(db, TRIP_ID, 1, { ...blank, seats: 9 }, staffId)).toEqual({ ok: false, error: 'invalid', fields: ['seats'] })
+    ok(await saveBusInfo(db, TRIP_ID, 1, { ...blank, seats: 10 }, staffId))
+    expect(await saveBusInfo(db, TRIP_ID, 1, { ...blank, seats: 0 }, staffId)).toEqual({ ok: false, error: 'invalid', fields: ['seats'] })
   })
 })

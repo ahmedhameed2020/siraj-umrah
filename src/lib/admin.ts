@@ -1,3 +1,4 @@
+import { SEAT_TOTAL } from './trips'
 import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
 import { passportOk, toAsciiDigits, type RoomType, type Service } from './rules'
@@ -300,8 +301,8 @@ export async function reopenBooking(db: Db, bookingId: string, staffId: string, 
   const reopened = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'pending')`
   const results = await db.batch([
     { sql: `UPDATE bookings SET status = 'pending', hold_until = ? WHERE id = ? AND status IN ('expired', 'cancelled')
-            AND (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= ?`,
-      params: [hold, bookingId, b.trip_id, b.seats, b.buses * b.seats_per_bus] },
+            AND (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= (SELECT ${SEAT_TOTAL('t')} FROM trips t WHERE t.id = ?)`,
+      params: [hold, bookingId, b.trip_id, b.seats, b.trip_id] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'booking.reopened', 'booking', ?, ? WHERE ${reopened}`,
       params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ from: b.status }), bookingId] },
   ])

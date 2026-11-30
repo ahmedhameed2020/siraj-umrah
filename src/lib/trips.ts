@@ -19,18 +19,23 @@ export const PAY_TIMINGS: PayTiming[] = ['after', 'before', 'deposit']
 /** Booking statuses that hold a seat. */
 export const SEAT_HOLDING = `('pending', 'review', 'paid')`
 
+/** All seats of trip `t` (an alias in the query): each bus at its own size, or the trip's usual one. */
+export const SEAT_TOTAL = (t: string) =>
+  `(${t}.buses * ${t}.seats_per_bus + COALESCE((SELECT SUM(x.seats - ${t}.seats_per_bus) FROM buses x WHERE x.trip_id = ${t}.id AND x.no <= ${t}.buses AND x.seats IS NOT NULL), 0))`
+const WITH_SEATS = `SELECT t.*, ${SEAT_TOTAL('t')} AS seat_total FROM trips t`
+
 export function getTrip(db: Db, tripId: string): Promise<TripRow | null> {
-  return db.first<TripRow>('SELECT * FROM trips WHERE id = ?', tripId)
+  return db.first<TripRow>(`${WITH_SEATS} WHERE t.id = ?`, tripId)
 }
 
 /** The trip the public site sells: the earliest open one. */
 export function getOpenTrip(db: Db): Promise<TripRow | null> {
-  return db.first<TripRow>(`SELECT * FROM trips WHERE status = 'open' ORDER BY depart_date LIMIT 1`)
+  return db.first<TripRow>(`${WITH_SEATS} WHERE t.status = 'open' ORDER BY t.depart_date LIMIT 1`)
 }
 
 /** Trips a visitor can still register for on `today` (YYYY-MM-DD, Qatar), nearest departure first. */
 export function listOpenTrips(db: Db, today: string): Promise<TripRow[]> {
-  return db.all<TripRow>(`SELECT * FROM trips WHERE status = 'open' AND register_until >= ? ORDER BY depart_date`, today)
+  return db.all<TripRow>(`${WITH_SEATS} WHERE t.status = 'open' AND t.register_until >= ? ORDER BY t.depart_date`, today)
 }
 
 /** The rooms a trip offers with their prices, and its child age bands. */

@@ -186,6 +186,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const result = await saveBusInfo(db, tripId, busNo, {
         plate: text('plate'), driver_name: text('driver_name'), driver_phone: toAsciiDigits(text('driver_phone')),
         supervisor_name: text('supervisor_name'), supervisor_phone: toAsciiDigits(text('supervisor_phone')), depart_time: toAsciiDigits(text('depart_time')),
+        seats: text('seats').trim() === '' ? null : Number(toAsciiDigits(text('seats'))),
       }, staff.id)
       return answer(result.ok ? 'done=bus-info' : result.error === 'invalid' ? `error=bus-${result.fields[0]}` : 'error=not_found')
     }

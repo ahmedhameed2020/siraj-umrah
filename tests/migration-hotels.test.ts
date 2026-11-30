@@ -13,6 +13,8 @@ test('adding hotels keeps every room and everyone already placed in one', async 
   const files = readdirSync(DIR).sort()
   for (const f of files.filter((f) => f < '0016')) await d1.exec(readFileSync(`${DIR}/${f}`, 'utf8'))
   const db = createDb(d1)
+  // Booking today reads bus sizes; on this older schema a stand-in table answers that, then goes before the later migrations.
+  await d1.exec('CREATE TABLE buses (trip_id TEXT, no INTEGER, seats INTEGER)')
   const r = await createBooking(db, registration({ lead: person({ passport_no: passportNo(1), qid: '28481800001' }) }), new Date('2026-12-01T10:00:00Z'))
   if (!r.ok) throw new Error('booking')
   await db.batch([
@@ -20,6 +22,7 @@ test('adding hotels keeps every room and everyone already placed in one', async 
     { sql: "UPDATE pilgrims SET room_id = 'r1' WHERE booking_id = ?", params: [r.bookingId] },
   ])
 
+  await d1.exec('DROP TABLE buses')
   for (const f of files.filter((f) => f >= '0016')) await d1.exec(readFileSync(`${DIR}/${f}`, 'utf8'))
 
   expect(await db.all('SELECT id, label, hotel_id FROM rooms')).toEqual([{ id: 'r1', label: '401', hotel_id: `hotel-${TRIP_ID}-makkah` }])

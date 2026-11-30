@@ -1,6 +1,6 @@
 import type { Db, SqlStatement } from './db'
 import { ROOM_TYPES, type RoomType } from './rules'
-import { PAY_TIMINGS, SEAT_HOLDING, getTrip, seatsTaken, type PayTiming, type TripRow } from './trips'
+import { PAY_TIMINGS, SEAT_HOLDING, SEAT_TOTAL, getTrip, seatsTaken, type PayTiming, type TripRow } from './trips'
 
 export interface TripInput {
   name: string; depart_date: string; return_date: string; register_until: string
@@ -61,7 +61,10 @@ export async function saveTrip(db: Db, input: TripInput, staffId: string, id?: s
   const tripId = id ?? `trip-${t.depart_date}`
   if (await db.first('SELECT 1 FROM trips WHERE depart_date = ? AND id != ?', t.depart_date, tripId)) return { ok: false, error: 'date_taken' }
   if (!id && (await getTrip(db, tripId))) return { ok: false, error: 'date_taken' }
-  if (id && (await seatsTaken(db, id)) > t.buses * t.seats_per_bus) return { ok: false, error: 'capacity' }
+  // Buses keep their own size when they have one; the rest take the trip's usual number.
+  const own = id ? await db.all<{ seats: number }>('SELECT seats FROM buses WHERE trip_id = ? AND no <= ? AND seats IS NOT NULL', id, t.buses) : []
+  const total = t.buses * t.seats_per_bus + own.reduce((n, b) => n + b.seats - t.seats_per_bus, 0)
+  if (id && (await seatsTaken(db, id)) > total) return { ok: false, error: 'capacity' }
 
   const values = [t.name, t.depart_date, t.return_date, t.register_until, t.buses, t.seats_per_bus, t.hotel, t.price_no_visa, t.price_with_visa, t.visits_madinah ? 1 : 0, t.hold_hours, t.status, t.pay_timing ?? before?.pay_timing ?? 'after']
   const statements: SqlStatement[] = [
@@ -124,7 +127,7 @@ export async function deleteChildBand(db: Db, tripId: string, bandId: string, st
 /** Every trip, newest departure first, with how full it is. */
 export function listTrips(db: Db): Promise<TripListRow[]> {
   return db.all<TripListRow>(
-    `SELECT t.*, t.buses * t.seats_per_bus AS capacity,
+    `SELECT t.*, ${SEAT_TOTAL('t')} AS capacity, ${SEAT_TOTAL('t')} AS seat_total,
             (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE trip_id = t.id AND status IN ${SEAT_HOLDING}) AS seats_taken
      FROM trips t ORDER BY t.depart_date DESC`)
 }
@@ -136,8 +139,8 @@ export async function pickTrip(db: Db, today: string, tripId?: string | null): P
     if (asked) return asked
   }
   return (
-    (await db.first<TripRow>(`SELECT * FROM trips WHERE status = 'open' AND return_date >= ? ORDER BY depart_date LIMIT 1`, today)) ??
-    (await db.first<TripRow>('SELECT * FROM trips ORDER BY depart_date DESC LIMIT 1'))
+    (await db.first<TripRow>(`SELECT t.*, ${SEAT_TOTAL('t')} AS seat_total FROM trips t WHERE t.status = 'open' AND t.return_date >= ? ORDER BY t.depart_date LIMIT 1`, today)) ??
+    (await db.first<TripRow>(`SELECT t.*, ${SEAT_TOTAL('t')} AS seat_total FROM trips t ORDER BY t.depart_date DESC LIMIT 1`))
   )
 }
 

@@ -1,8 +1,8 @@
 import type { Db, SqlStatement } from './db'
 import { SEAT_HOLDING, getTrip } from './trips'
 
-export interface BusInfoInput { plate: string; driver_name: string; driver_phone: string; supervisor_name: string; supervisor_phone: string; depart_time: string }
-export type BusInfo = BusInfoInput & { no: number }
+export interface BusInfoInput { plate: string; driver_name: string; driver_phone: string; supervisor_name: string; supervisor_phone: string; depart_time: string; seats?: number | null }
+export type BusInfo = Omit<BusInfoInput, 'seats'> & { no: number; own_seats: number | null }
 export interface BusRider {
   pilgrim_id: string; name_ar: string; gender: 'male' | 'female'; child: boolean; takes_seat: boolean; seat_no: number | null
   phone: string; booking_id: string; number: string; lead_name: string; is_lead: boolean; go: boolean; back: boolean
@@ -18,8 +18,8 @@ export interface ManifestRow {
 type Fail<E extends string> = { ok: false; error: E }
 
 const TRAVELLING = `b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only'`
-const FIELDS: (keyof BusInfoInput)[] = ['plate', 'driver_name', 'driver_phone', 'supervisor_name', 'supervisor_phone', 'depart_time']
-const BLANK: BusInfoInput = { plate: '', driver_name: '', driver_phone: '', supervisor_name: '', supervisor_phone: '', depart_time: '' }
+const FIELDS: Exclude<keyof BusInfoInput, 'seats'>[] = ['plate', 'driver_name', 'driver_phone', 'supervisor_name', 'supervisor_phone', 'depart_time']
+const BLANK: Omit<BusInfo, 'no'> = { plate: '', driver_name: '', driver_phone: '', supervisor_name: '', supervisor_phone: '', depart_time: '', own_seats: null }
 const audit = (staffId: string, action: string, tripId: string, detail: unknown): SqlStatement => ({
   sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, ?, 'trip', ?, ?)`,
   params: [crypto.randomUUID(), staffId, action, tripId, JSON.stringify(detail)],
@@ -35,7 +35,7 @@ export async function busesView(db: Db, tripId: string): Promise<BusView[]> {
   const trip = await getTrip(db, tripId)
   if (!trip) return []
   const [saved, riders] = await Promise.all([
-    db.all<BusInfo>('SELECT no, plate, driver_name, driver_phone, supervisor_name, supervisor_phone, depart_time FROM buses WHERE trip_id = ?', tripId),
+    db.all<BusInfo>('SELECT no, plate, driver_name, driver_phone, supervisor_name, supervisor_phone, depart_time, seats AS own_seats FROM buses WHERE trip_id = ?', tripId),
     db.all<Omit<BusRider, 'child' | 'takes_seat' | 'is_lead' | 'go' | 'back'> & { bus_no: number; birth_date: string; takes_seat: number; is_lead: number; go: string | null; back: string | null }>(
       `SELECT p.id AS pilgrim_id, p.name_ar, p.gender, p.birth_date, p.takes_seat, p.seat_no, p.bus_no, p.is_lead,
               COALESCE(NULLIF(p.phone, ''), l.phone, '') AS phone, b.id AS booking_id, b.number, l.name_ar AS lead_name,
@@ -52,7 +52,7 @@ export async function busesView(db: Db, tripId: string): Promise<BusView[]> {
       seat_no: r.seat_no, phone: r.phone, booking_id: r.booking_id, number: r.number, lead_name: r.lead_name, is_lead: !!r.is_lead, go: !!r.go, back: !!r.back,
     }))
     return {
-      ...BLANK, ...info.get(no), no, capacity: trip.seats_per_bus, riders: list,
+      ...BLANK, ...info.get(no), no, capacity: info.get(no)?.own_seats ?? trip.seats_per_bus, riders: list,
       seats: list.filter((r) => r.takes_seat).length,
       counts: {
         men: list.filter((r) => !r.child && r.gender === 'male').length,
@@ -69,7 +69,8 @@ const phoneOk = (p: string) => { const d = p.replace(/[\s+\-()]/g, ''); return /
 export async function saveBusInfo(db: Db, tripId: string, no: number, input: BusInfoInput, staffId: string): Promise<{ ok: true } | Fail<'not_found'> | { ok: false; error: 'invalid'; fields: (keyof BusInfoInput)[] }> {
   const trip = await getTrip(db, tripId)
   if (!trip || !Number.isInteger(no) || no < 1 || no > trip.buses) return { ok: false, error: 'not_found' }
-  const v = Object.fromEntries(FIELDS.map((f) => [f, String(input[f] ?? '').trim().replace(/\s+/g, ' ')])) as unknown as BusInfoInput
+  const v = Object.fromEntries(FIELDS.map((f) => [f, String(input[f] ?? '').trim().replace(/\s+/g, ' ')])) as unknown as Omit<BusInfoInput, 'seats'>
+  const seats = input.seats ?? null
   const bad: (keyof BusInfoInput)[] = []
   if (v.plate.length > 15) bad.push('plate')
   if (v.driver_name.length > 60) bad.push('driver_name')
@@ -77,12 +78,19 @@ export async function saveBusInfo(db: Db, tripId: string, no: number, input: Bus
   if (v.supervisor_name.length > 60) bad.push('supervisor_name')
   if (v.supervisor_phone && !phoneOk(v.supervisor_phone)) bad.push('supervisor_phone')
   if (v.depart_time && !TIME.test(v.depart_time)) bad.push('depart_time')
+  if (seats !== null) {
+    // A bus cannot get smaller than the riders on it or a seat number already given.
+    const used = await db.first<{ riders: number; top: number | null }>(
+      `SELECT COUNT(*) FILTER (WHERE p.takes_seat = 1) AS riders, MAX(p.seat_no) AS top FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
+       WHERE b.trip_id = ? AND ${TRAVELLING} AND p.bus_no = ?`, tripId, no)
+    if (!Number.isInteger(seats) || seats < 1 || seats > 80 || seats < Number(used?.riders ?? 0) || seats < Number(used?.top ?? 0)) bad.push('seats')
+  }
   if (bad.length) return { ok: false, error: 'invalid', fields: bad }
   await db.batch([
-    { sql: `INSERT INTO buses (trip_id, no, ${FIELDS.join(', ')}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (trip_id, no) DO UPDATE SET ${FIELDS.map((f) => `${f} = excluded.${f}`).join(', ')}`,
-      params: [tripId, no, ...FIELDS.map((f) => v[f])] },
-    audit(staffId, 'bus.details', tripId, { bus: no, ...v }),
+    { sql: `INSERT INTO buses (trip_id, no, ${FIELDS.join(', ')}, seats) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (trip_id, no) DO UPDATE SET ${FIELDS.map((f) => `${f} = excluded.${f}`).join(', ')}, seats = excluded.seats`,
+      params: [tripId, no, ...FIELDS.map((f) => v[f]), seats] },
+    audit(staffId, 'bus.details', tripId, { bus: no, ...v, seats }),
   ])
   return { ok: true }
 }
@@ -118,7 +126,8 @@ export async function removeLastBus(db: Db, tripId: string, staffId: string): Pr
 
 export async function setSeat(db: Db, pilgrimId: string, seat: number | null, staffId: string): Promise<{ ok: true } | Fail<'not_found' | 'no_bus' | 'taken' | 'invalid'>> {
   const p = await db.first<{ trip_id: string; bus_no: number | null; seats_per_bus: number }>(
-    `SELECT b.trip_id, p.bus_no, t.seats_per_bus FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN trips t ON t.id = b.trip_id WHERE p.id = ? AND ${TRAVELLING}`, pilgrimId)
+    `SELECT b.trip_id, p.bus_no, COALESCE((SELECT seats FROM buses WHERE trip_id = b.trip_id AND no = p.bus_no), t.seats_per_bus) AS seats_per_bus
+     FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN trips t ON t.id = b.trip_id WHERE p.id = ? AND ${TRAVELLING}`, pilgrimId)
   if (!p) return { ok: false, error: 'not_found' }
   if (p.bus_no == null) return { ok: false, error: 'no_bus' }
   if (seat !== null && (!Number.isInteger(seat) || seat < 1 || seat > p.seats_per_bus)) return { ok: false, error: 'invalid' }

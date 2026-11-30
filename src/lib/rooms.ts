@@ -168,8 +168,8 @@ export async function assignBus(db: Db, bookingId: string, busNo: number | null,
       // A seat number belongs to a bus, so changing bus lets it go.
       : { sql: `UPDATE pilgrims SET seat_no = CASE WHEN bus_no IS ? THEN seat_no ELSE NULL END, bus_no = ? WHERE booking_id = ?
                 AND (SELECT COUNT(*) FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
-                     WHERE b.trip_id = ? AND ${TRAVELLING} AND p.bus_no = ? AND p.takes_seat = 1 AND p.booking_id != ?) + ? <= ?`,
-          params: [busNo, busNo, bookingId, booking.trip_id, busNo, bookingId, booking.seats, booking.seats_per_bus] },
+                     WHERE b.trip_id = ? AND ${TRAVELLING} AND p.bus_no = ? AND p.takes_seat = 1 AND p.booking_id != ?) + ? <= COALESCE((SELECT seats FROM buses WHERE trip_id = ? AND no = ?), ?)`,
+          params: [busNo, busNo, bookingId, booking.trip_id, busNo, bookingId, booking.seats, booking.trip_id, busNo, booking.seats_per_bus] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'booking.bus', 'booking', ?, ?
             WHERE EXISTS (SELECT 1 FROM pilgrims WHERE booking_id = ? AND bus_no IS ?)`,
       params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ bus: busNo }), bookingId, busNo] },
@@ -189,6 +189,7 @@ export async function roomingBoard(db: Db, tripId: string, hotelId?: string): Pr
        FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
        WHERE b.trip_id = ? AND ${TRAVELLING} ORDER BY b.number, p.is_lead DESC, p.created_at, p.rowid`, tripId),
   ])
+  const sizes = new Map((await db.all<{ no: number; seats: number }>('SELECT no, seats FROM buses WHERE trip_id = ? AND seats IS NOT NULL', tripId)).map((b) => [b.no, b.seats]))
   const bookings = new Map<string, BoardBooking & { bus: number | null }>()
   for (const p of people) {
     const b = bookings.get(p.booking_id) ?? { booking_id: p.booking_id, number: p.number, lead_name: p.lead_name, people: 0, seats: 0, bus: p.bus_no }
@@ -203,7 +204,7 @@ export async function roomingBoard(db: Db, tripId: string, hotelId?: string): Pr
     unplaced: people.filter((p) => !p.room_id),
     buses: Array.from({ length: trip?.buses ?? 0 }, (_, i) => {
       const on = all.filter((b) => b.bus === i + 1)
-      return { no: i + 1, seats: on.reduce((n, b) => n + b.seats, 0), capacity: trip!.seats_per_bus, bookings: on.map(strip) }
+      return { no: i + 1, seats: on.reduce((n, b) => n + b.seats, 0), capacity: sizes.get(i + 1) ?? trip!.seats_per_bus, bookings: on.map(strip) }
     }),
     unbussed: all.filter((b) => b.bus === null).map(strip),
   }

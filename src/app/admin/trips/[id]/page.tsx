@@ -73,7 +73,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
         <h2>المقاعد</h2>
         <div className="adm-grid">
           <label className="f">عدد الباصات<input name="buses" type="text" inputMode="numeric" dir="ltr" defaultValue={v('buses', trip?.buses, '1')} aria-invalid={bad('buses')} required /></label>
-          <label className="f">مقاعد الباص الواحد<input name="seats_per_bus" type="text" inputMode="numeric" dir="ltr" defaultValue={v('seats_per_bus', trip?.seats_per_bus, '49')} aria-invalid={bad('seats_per_bus')} required /></label>
+          <label className="f">مقاعد الباص الواحد <small>المعتاد، ويُغيَّر لكل حافلة من «الحافلات»</small><input name="seats_per_bus" type="text" inputMode="numeric" dir="ltr" defaultValue={v('seats_per_bus', trip?.seats_per_bus, '49')} aria-invalid={bad('seats_per_bus')} required /></label>
         </div>
 
         <label className="f">مهلة الدفع <small>كم يبقى المقعد محجوزًا قبل الدفع</small>

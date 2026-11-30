@@ -450,6 +450,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, f
         <div className="bus-form">
           <label className="f">رقم اللوحة<input name="plate" type="text" dir="ltr" defaultValue={f?.plate} maxLength={15} autoFocus /></label>
           <label className="f">موعد التحرك<input name="depart_time" type="time" dir="ltr" defaultValue={f?.depart_time} /></label>
+          <label className="f full">عدد المقاعد في هذه الحافلة<input name="seats" type="text" inputMode="numeric" dir="ltr" defaultValue={f?.own_seats ?? ''} placeholder={`${trip.seats_per_bus} (العدد المعتاد للرحلة)`} /><small>اتركه فارغًا لتأخذ العدد المعتاد ({trip.seats_per_bus}). لا يقل عن عدد ركابها.</small></label>
           <label className="f">اسم المشرف<input name="supervisor_name" type="text" defaultValue={f?.supervisor_name} maxLength={60} /></label>
           <label className="f">جوال المشرف<input name="supervisor_phone" type="tel" dir="ltr" inputMode="tel" defaultValue={f?.supervisor_phone} placeholder="5512 3456" /></label>
           <label className="f">اسم السائق<input name="driver_name" type="text" defaultValue={f?.driver_name} maxLength={60} /></label>

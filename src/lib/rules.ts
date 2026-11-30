@@ -5,6 +5,8 @@ export interface Trip {
   depart_date: string
   buses: number
   seats_per_bus: number
+  /** All seats on the trip's buses, when a bus has its own size; else every bus has `seats_per_bus`. */
+  seat_total?: number
   price_no_visa: number
   price_with_visa: number
 }
@@ -78,7 +80,7 @@ export function quote(
 }
 
 export function capacity(trip: Trip): number {
-  return trip.buses * trip.seats_per_bus
+  return trip.seat_total ?? trip.buses * trip.seats_per_bus
 }
 
 /** A passport must stay valid for six months from the departure date. */
