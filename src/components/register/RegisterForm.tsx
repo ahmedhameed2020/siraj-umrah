@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CopyButton } from '@/components/CopyButton'
 import { money, roomsLabel } from '@/lib/format'
 import { NATIONALITIES, readQid } from '@/lib/qid'
 import type { RegistrationResult } from '@/lib/registration'
@@ -10,11 +9,16 @@ import { ageOn, passportOk, quote, type PriceTable, type Service } from '@/lib/r
 import { MAX_COMPANIONS, cleanPerson, personErrors, type PersonInput, type RegistrationInput } from '@/lib/validation'
 import { DateField, emptyDate, isoDate, type DateParts } from './DateField'
 import { DocumentUploads } from './DocumentUploads'
+import { PassportScan } from './PassportScan'
+import type { MrzRead } from '@/lib/mrz'
+import { errorsFor, firstScreenWith, screensFor } from '@/lib/registerFlow'
 
 interface PersonDraft {
   name_ar: string; name_en: string; nationality: string; gender: '' | 'male' | 'female'
   birth: DateParts; resident: boolean; qid: string; passport_no: string; expiry: DateParts
   phone: string; has_whatsapp: boolean; emergency_name: string; emergency_phone: string; needs_assistance: boolean; relation: string
+  /** Fields filled from the passport photo, marked until the pilgrim edits them. */
+  scanned?: string[]
 }
 interface Draft {
   service: Service | ''; payMethod: 'fawran' | 'cash' | ''
@@ -41,7 +45,6 @@ const holdWords = (hours: number) => (hours % 24 === 0 && hours > 48 ? (hours ==
 const DRAFT_STORE = 'siraj.register.v1'
 const DONE_STORE = 'siraj.register.done'
 const ADULT_AGE = 18
-const STEPS = ['اختر الخدمة', 'بياناتك', 'المرافقون', 'الدفع والتأكيد']
 const RELATIONS: { label: string; gender: 'male' | 'female' }[] = [
   { label: 'زوجة', gender: 'female' }, { label: 'زوج', gender: 'male' }, { label: 'ابن', gender: 'male' }, { label: 'ابنة', gender: 'female' },
   { label: 'أب', gender: 'male' }, { label: 'أم', gender: 'female' }, { label: 'أخ', gender: 'male' }, { label: 'أخت', gender: 'female' },
@@ -81,35 +84,42 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   })
   const [draft, setDraft] = useState<Draft>(fresh)
   const [step, setStep] = useState(0)
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const [errors, setErrors] = useState<Errors>({})
-  const [editing, setEditing] = useState<number | null>(null)
   const [resumed, setResumed] = useState(false)
   const [sending, setSending] = useState(false)
+  const [removed, setRemoved] = useState<PersonDraft | null>(null)
   const [problem, setProblem] = useState<{ text: string; login?: boolean; reload?: boolean } | null>(null)
   const trap = useRef<HTMLInputElement>(null)
   const [done, setDone] = useState<Done | null>(null)
   const ready = useRef(false)
   const top = useRef<HTMLDivElement>(null)
 
-  // Resume an unfinished form, or a finished one whose code the pilgrim has not noted down yet.
+  const screens = useMemo(() => screensFor(draft.companions.length), [draft.companions.length])
+  const screen = screens[Math.min(step, screens.length - 1)]
+
+  // Resume an unfinished form, or a finished one whose number the pilgrim has not noted down yet.
   useEffect(() => {
     const finished = load<Done>(DONE_KEY, true)
     if (finished) setDone(finished)
-    const saved = load<{ tripId: string; draft: Draft; step: number }>(DRAFT_KEY)
+    const saved = load<{ tripId: string; draft: Draft; step: number; v?: number }>(DRAFT_KEY)
     if (!finished && saved?.tripId === trip.id && saved.draft?.lead) {
       setDraft({ ...saved.draft, service: full ? 'visa_only' : initialService ?? saved.draft.service, acceptedTerms: false })
-      setStep(Math.min(saved.step ?? 0, 2))
+      // Drafts from the old four-step form only keep their answers; start them from the first screen.
+      setStep(saved.v === 2 ? Math.min(saved.step ?? 0, screensFor(saved.draft.companions?.length ?? 0).length - 2) : 0)
       setResumed(true)
     }
     ready.current = true
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  useEffect(() => { if (ready.current && !done) store(DRAFT_KEY, { tripId: trip.id, draft, step }) }, [draft, step, done, trip.id])
+  useEffect(() => { if (ready.current && !done) store(DRAFT_KEY, { tripId: trip.id, draft, step, v: 2 }) }, [draft, step, done, trip.id])
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
-  const setLead = (patch: Partial<PersonDraft>) => setDraft((d) => ({ ...d, lead: { ...d.lead, ...patch } }))
-  const setCompanion = (i: number, patch: Partial<PersonDraft>) =>
-    setDraft((d) => ({ ...d, companions: d.companions.map((c, n) => (n === i ? { ...c, ...patch } : c)) }))
+  const setPerson = (i: number, patch: Partial<PersonDraft>) => setDraft((d) => {
+    const touched = Object.keys(patch)
+    const merge = (p: PersonDraft): PersonDraft => ({ ...p, ...patch, scanned: patch.scanned ?? p.scanned?.filter((k) => !touched.includes(k)) })
+    return i === 0 ? { ...d, lead: merge(d.lead) } : { ...d, companions: d.companions.map((c, n) => (n === i - 1 ? merge(c) : c)) }
+  })
   const clearError = (key: string) => setErrors((e) => { if (!(key in e)) return e; const { [key]: _, ...rest } = e; return rest })
 
   const people = [draft.lead, ...draft.companions]
@@ -119,54 +129,81 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
     return quote(prices, draft.service, undefined, births, trip.departDate)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.service, JSON.stringify(people.map((p) => p.birth)), prices, trip.departDate])
-  const tooMany = !!priced && priced.seats > seatsLeft && draft.service !== 'visa_only'
+  const visaOnly = draft.service === 'visa_only'
+  const tooMany = !!priced && priced.seats > seatsLeft && !visaOnly
+  const who = (i: number) => (i === 0 ? 'أنت' : people[i]?.relation || `المرافق ${i}`)
+  const keyOf = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)
 
-  function stepErrors(n: number): Errors {
+  /** Every problem in the whole form, keyed as the server keys them. */
+  function allErrors(): Errors {
     const found: Errors = {}
-    if (n === 0) {
-      if (!draft.service) found.service = 'اختر الخدمة التي تريدها'
-    }
-    if (n === 1) {
-      const lead = toInput(draft.lead)
-      Object.assign(found, personErrors(lead, true, today))
-      if (!found.birth_date && ageOn(lead.birth_date, trip.departDate) < ADULT_AGE) found.birth_date = 'صاحب الحجز لازم يكون 18 سنة أو أكثر. سجّل باسم وليّ الأمر وأضف الصغير كمرافق.'
-    }
-    if (n === 2) {
-      const seen = new Set([toInput(draft.lead).passport_no])
-      draft.companions.forEach((c, i) => {
-        const input = toInput(c)
-        for (const [k, v] of Object.entries(personErrors(input, false, today))) found[`companions.${i}.${k}`] = v
-        if (input.passport_no && seen.has(input.passport_no)) found[`companions.${i}.passport_no`] = 'رقم الجواز مكرر في هذا الطلب'
-        seen.add(input.passport_no)
-      })
-      if (tooMany) found.companions = `المتبقي في الرحلة ${seatsLeft} مقعد فقط. اتصل بنا لنرتّب لكم.`
-    }
-    if (n === 3) {
-      if (!draft.payMethod) found.payMethod = 'اختر طريقة الدفع'
-      if (!draft.acceptedTerms) found.acceptedTerms = 'يلزم الموافقة على الشروط لإتمام التسجيل'
-    }
+    if (!draft.service) found.service = 'اختر الخدمة التي تريدها'
+    const lead = toInput(draft.lead)
+    Object.assign(found, personErrors(lead, true, today))
+    if (!found.birth_date && ageOn(lead.birth_date, trip.departDate) < ADULT_AGE) found.birth_date = 'صاحب الحجز لازم يكون 18 سنة أو أكثر. سجّل باسم وليّ الأمر وأضف الصغير كمرافق.'
+    const seen = new Set([lead.passport_no])
+    draft.companions.forEach((c, i) => {
+      const input = toInput(c)
+      for (const [k, v] of Object.entries(personErrors(input, false, today))) found[`companions.${i}.${k}`] = v
+      if (input.passport_no && seen.has(input.passport_no)) found[`companions.${i}.passport_no`] = 'رقم الجواز مكرر في هذا الطلب'
+      seen.add(input.passport_no)
+    })
+    if (tooMany) found.companions = `المتبقي في الرحلة ${seatsLeft} مقعد فقط. اتصل بنا لنرتّب لكم.`
+    if (!draft.payMethod) found.payMethod = 'اختر طريقة الدفع'
+    if (!draft.acceptedTerms) found.acceptedTerms = 'يلزم الموافقة على الشروط لإتمام التسجيل'
     return found
   }
 
   function show(found: Errors, at: number) {
-    setErrors(found); setStep(at)
-    const first = Object.keys(found)[0]
-    const companion = /^companions\.(\d+)\./.exec(first ?? '')
-    if (companion) setEditing(Number(companion[1]))
+    setDir(at < step ? 'back' : 'fwd'); setErrors(found); setStep(at)
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>('[aria-invalid="true"], .field-error')
       if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el.matches('input,select,button')) el.focus({ preventScroll: true }) }
     })
   }
   function go(to: number) {
-    setErrors({}); setProblem(null); setStep(to); setEditing(null)
+    setDir(to < step ? 'back' : 'fwd'); setErrors({}); setProblem(null); setStep(to); setRemoved(null); setResumed(false)
     requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   }
   function next() {
-    const found = stepErrors(step)
-    if (Object.keys(found).length) return show(found, step)
-    if (step < 3) return go(step + 1)
-    void submit()
+    const all = allErrors()
+    if (screen.kind === 'review') {
+      const at = firstScreenWith(screens, all)
+      if (at >= 0) return show(all, at)
+      return void submit()
+    }
+    const here = errorsFor(screen, all)
+    if (Object.keys(here).length) return show(here, step)
+    go(step + 1)
+  }
+
+  function setCount(n: number) {
+    const want = Math.max(1, Math.min(1 + MAX_COMPANIONS, n)) - 1
+    if (want > draft.companions.length) {
+      const add = removed && want === draft.companions.length + 1 ? removed : { ...emptyPerson(), nationality: draft.lead.nationality }
+      set({ companions: [...draft.companions, add] }); setRemoved(null)
+    } else if (want < draft.companions.length) {
+      const last = draft.companions[draft.companions.length - 1]
+      set({ companions: draft.companions.slice(0, want) })
+      setRemoved(last.name_ar || last.passport_no || last.name_en ? last : null)
+    }
+    clearError('companions')
+  }
+
+  /** Puts what the passport strip says into person i; returns how many fields it filled. */
+  function fromPassport(i: number, r: MrzRead): number {
+    const patch: Partial<PersonDraft> = {}
+    if (r.passport_no) patch.passport_no = r.passport_no
+    if (r.name_en) patch.name_en = r.name_en
+    if (r.expiry) patch.expiry = r.expiry
+    if (r.birth) patch.birth = r.birth
+    if (r.gender) patch.gender = r.gender
+    if (r.nationality) patch.nationality = r.nationality
+    const keys = Object.keys(patch)
+    if (!keys.length) return 0
+    setPerson(i, { ...patch, scanned: keys })
+    for (const k of ['passport_no', 'name_en', 'passport_expiry', 'birth_date', 'gender', 'nationality']) clearError(keyOf(i) + k)
+    return keys.length
   }
 
   async function submit() {
@@ -188,9 +225,9 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
         store(DONE_KEY, finished, true); store(DRAFT_KEY, null)
         setDone(finished); window.scrollTo({ top: 0 })
       } else if (result.error === 'invalid') {
-        const keys = Object.keys(result.fields)
-        if (!keys.length) setProblem({ text: 'تعذّر إرسال الطلب. راجع البيانات وحاول مرة أخرى.' })
-        else show(result.fields, keys.some((k) => k.startsWith('companions.')) ? 2 : keys.some((k) => ['service', 'roomType'].includes(k)) ? 0 : keys.some((k) => ['payMethod', 'acceptedTerms'].includes(k)) ? 3 : 1)
+        const at = firstScreenWith(screens, result.fields)
+        if (at < 0) setProblem({ text: 'تعذّر إرسال الطلب. راجع البيانات وحاول مرة أخرى.' })
+        else show(result.fields, at)
       } else if (result.error === 'duplicate_passport') setProblem({ text: 'أحد أرقام الجوازات مسجّل في هذه الرحلة من قبل. إن كان حجزك، ادخل لمتابعته.', login: true })
       else if (result.error === 'trip_full') setProblem({ text: 'اكتملت مقاعد هذه الرحلة قبل إتمام حجزك. اتصل بنا لنرى ما يمكن ترتيبه.' })
       else setProblem({ text: 'أُغلق التسجيل في هذه الرحلة. اتصل بنا للاستفسار.' })
@@ -199,123 +236,126 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
     } finally { setSending(false) }
   }
 
-  function restart() { store(DRAFT_KEY, null); setDraft(fresh()); setStep(0); setErrors({}); setResumed(false); setEditing(null) }
+  function restart() { store(DRAFT_KEY, null); setDraft(fresh()); setStep(0); setErrors({}); setResumed(false); setRemoved(null) }
 
   if (done && office) return <OfficeSuccess done={done} phone={done.leadPhone ?? draft.lead.phone} onNew={() => { store(DONE_KEY, null, true); setDone(null); restart() }} />
   if (done) return <Success done={done} pay={pay} onNew={() => { store(DONE_KEY, null, true); setDone(null); restart() }} />
 
   const perPerson = (i: number) => priced?.people[i]
-  const visaOnly = draft.service === 'visa_only'
+  const person = 'person' in screen ? screen.person : -1
+  const p = person >= 0 ? people[person] : null
+  const title = screen.kind === 'service' ? 'اختر خدمتك'
+    : screen.kind === 'review' ? 'راجع وأكّد'
+    : screen.kind === 'contact' ? 'كيف نتواصل معك؟'
+    : screen.kind === 'passport' ? (person === 0 ? 'جواز سفرك' : `جواز ${who(person)}`)
+    : person === 0 ? 'بياناتك' : `بيانات ${p?.name_ar.split(' ')[0] || who(person)}`
+  const pct = Math.round((step / (screens.length - 1)) * 100)
+  const beforeReview = screens[step + 1]?.kind === 'review'
 
   return (
     <main className="reg" ref={top}>
-      <p className="reg-kicker">رحلة {trip.dates} · الخطوة {step + 1} من {STEPS.length}</p>
-      <h1 className="h">{STEPS[step]}</h1>
-      <div className="reg-bars" aria-hidden>{STEPS.map((_, i) => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
+      <div className="reg-top">
+        <p className="reg-kicker">رحلة {trip.dates}</p>
+        <div className="reg-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="تقدّم التسجيل"><span style={{ width: `${Math.max(4, pct)}%` }} /></div>
+        {person >= 0 && people.length > 1 && (
+          <div className="reg-people" aria-label="المسافرون">
+            {people.map((_, i) => <span key={i} className={i === person ? 'on' : i < person ? 'past' : ''}>{i < person && '✓ '}{who(i)}</span>)}
+          </div>
+        )}
+        <h1 className="h">{title}</h1>
+      </div>
 
-      {resumed && step < 3 && (
+      {resumed && screen.kind !== 'review' && (
         <p className="reg-resume">أكملنا من حيث توقفت. <button type="button" onClick={restart}>ابدأ من جديد</button></p>
       )}
 
-      {step === 0 && (
-        <div className="step" key="s0">
-          {full && <p className="reg-warn" role="status">اكتملت مقاعد هذه الرحلة. يمكنك طلب «تأشيرة فقط»، أو الاتصال بنا.</p>}
-          {(['trip', 'trip_visa', 'visa_only'] as Service[]).map((s) => {
-            const cheapest = prices.rooms[0]
-            const price = s === 'visa_only' ? 'أرخص وأسرع' : cheapest ? `${new Set(prices.rooms.map((r) => r.price_no_visa)).size > 1 ? 'من ' : ''}${money(s === 'trip' ? cheapest.price_no_visa : cheapest.price_with_visa)} ريال` : ''
-            const note = s === 'trip' ? 'للمواطنين ومن لديه تأشيرة سارية' : s === 'trip_visa' ? 'للمقيمين، والحملة تتولى استخراج التأشيرة' : 'لمن يسافر بسيارته أو بترتيبه الخاص'
-            const off = full && s !== 'visa_only'
-            return (
-              <button key={s} type="button" className="opt" disabled={off} aria-pressed={draft.service === s} onClick={() => { set({ service: s }); clearError('service') }}>
-                <span className="opt-row"><strong>{SERVICE_NAMES[s]}</strong><strong className="opt-price">{price}</strong></span>
-                <span className="opt-note">{note}</span>
-              </button>
-            )
-          })}
-          <FieldError text={errors.service} />
-          {draft.service && !visaOnly && <p className="reg-hint">السعر شامل النقل والسكن. السكن في {roomsLabel(prices.rooms.map((r) => r.room_type))} مشتركة، ويحدد مكتب الحملة غرفتك.</p>}
-          {visaOnly && <p className="reg-hint">خدمة التأشيرة فقط لا تشمل الحافلة ولا السكن. نستخرج لك تأشيرة العمرة ونرسلها على واتساب، والسعر نؤكده لك عند التواصل.</p>}
-        </div>
-      )}
-
-      {step === 1 && (
-        <div className="step" key="s1">
-          <PersonFields person={draft.lead} onChange={setLead} errors={errors} prefix="" isLead departDate={trip.departDate} clearError={clearError} />
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="step" key="s2">
-          <p className="reg-hint">هل يسافر معك أحد من أهلك؟ أضف كل مرافق هنا ليكون معك في الحافلة والغرفة نفسها. وإن كنت وحدك اضغط «التالي».</p>
-          {draft.companions.map((c, i) => {
-            const open = editing === i
-            const cost = perPerson(i + 1)
-            const hasError = Object.keys(errors).some((k) => k.startsWith(`companions.${i}.`))
-            return (
-              <div key={i} className={`comp${hasError ? ' bad' : ''}`}>
-                <div className="comp-head">
-                  <div>
-                    <strong>{c.name_ar || `مرافق ${i + 1}`}</strong>
-                    <span>{[c.relation, cost?.price != null ? `${money(cost.price)} ريال` : null, cost && !cost.takesSeat && !visaOnly ? 'بدون مقعد' : null].filter(Boolean).join(' · ')}</span>
-                  </div>
-                  <div className="comp-actions">
-                    <button type="button" onClick={() => setEditing(open ? null : i)}>{open ? 'تم' : 'تعديل'}</button>
-                    <button type="button" className="danger" onClick={() => { set({ companions: draft.companions.filter((_, n) => n !== i) }); setEditing(null); setErrors({}) }}>حذف</button>
-                  </div>
-                </div>
-                {open && <PersonFields person={c} onChange={(patch) => setCompanion(i, patch)} errors={errors} prefix={`companions.${i}.`} departDate={trip.departDate} clearError={clearError} />}
+      <div className={`step ${dir}`} key={screen.id}>
+        {screen.kind === 'service' && (
+          <>
+            {full && <p className="reg-warn" role="status">اكتملت مقاعد هذه الرحلة. يمكنك طلب «تأشيرة فقط»، أو الاتصال بنا.</p>}
+            {(['trip', 'trip_visa', 'visa_only'] as Service[]).map((s) => {
+              const cheapest = prices.rooms[0]
+              const price = s === 'visa_only' ? 'السعر عند التواصل' : cheapest ? `${new Set(prices.rooms.map((r) => r.price_no_visa)).size > 1 ? 'من ' : ''}${money(s === 'trip' ? cheapest.price_no_visa : cheapest.price_with_visa)} ريال` : ''
+              const note = s === 'trip' ? 'الحافلة والسكن، لمن معه تأشيرة أو لا يحتاجها' : s === 'trip_visa' ? 'الحافلة والسكن، ونستخرج لك التأشيرة' : 'نستخرج لك التأشيرة فقط: عمرة أو سياحة أو زيارة'
+              const off = full && s !== 'visa_only'
+              return (
+                <button key={s} type="button" className="opt" disabled={off} aria-pressed={draft.service === s} onClick={() => { set({ service: s }); clearError('service') }}>
+                  <span className="opt-row"><strong>{SERVICE_NAMES[s]}</strong><span className="opt-price">{price}</span></span>
+                  <span className="opt-note">{note}</span>
+                </button>
+              )
+            })}
+            <FieldError text={errors.service} />
+            <div className="count">
+              <div><strong>{visaOnly ? 'كم شخصًا يحتاج التأشيرة؟' : 'كم شخصًا سيسافر؟'}</strong><span>أنت ومن معك من أهلك، والأطفال أيضًا</span></div>
+              <div className="stepper">
+                <button type="button" aria-label="أقل" disabled={people.length <= 1} onClick={() => setCount(people.length - 1)}>−</button>
+                <output aria-live="polite">{people.length}</output>
+                <button type="button" aria-label="أكثر" disabled={people.length >= 1 + MAX_COMPANIONS} onClick={() => setCount(people.length + 1)}>+</button>
               </div>
-            )
-          })}
-          {draft.companions.length < MAX_COMPANIONS && (
-            <button type="button" className="back add" onClick={() => {
-              set({ companions: [...draft.companions, { ...emptyPerson(), nationality: draft.lead.nationality }] })
-              setEditing(draft.companions.length)
-            }}>+ إضافة مرافق</button>
-          )}
-          <FieldError text={errors.companions} />
-          <p className="reg-hint">الأطفال يُسجَّلون كمرافقين أيضًا.</p>
-        </div>
-      )}
+            </div>
+            {removed && <p className="reg-resume">حذفنا بيانات {removed.name_ar || 'المرافق'}. <button type="button" onClick={() => setCount(people.length + 1)}>تراجع</button></p>}
+            <FieldError text={errors.companions} />
+            {draft.service && !visaOnly && <p className="reg-hint">السعر شامل الحافلة والسكن في {roomsLabel(prices.rooms.map((r) => r.room_type))} مشتركة، ويحدد مكتب الحملة غرفتك. الأطفال لهم سعر خاص.</p>}
+            {visaOnly && <p className="reg-hint">لا تشمل الحافلة ولا السكن. نرسل لك التأشيرة على واتساب، ونؤكد السعر عند التواصل.</p>}
+          </>
+        )}
 
-      {step === 3 && (
-        <div className="step" key="s3">
-          <div className="summary">
-            <div><span>الخدمة</span><strong>{SERVICE_NAMES[draft.service as Service]}</strong></div>
-            {!visaOnly && <div><span>السكن</span><strong>شامل · يحدده المكتب</strong></div>}
-            {people.map((p, i) => (
-              <div key={i}><span>{p.name_ar || (i === 0 ? 'أنت' : `مرافق ${i}`)}</span><strong>{perPerson(i)?.price != null ? `${money(perPerson(i)!.price!)} ريال` : '—'}</strong></div>
-            ))}
-            <div className="total"><span>الإجمالي</span><strong className="h">{priced?.total != null ? `${money(priced.total)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
-          </div>
-          <div className="reg-label">طريقة الدفع</div>
-          <button type="button" className="opt" aria-pressed={draft.payMethod === 'fawran'} onClick={() => { set({ payMethod: 'fawran' }); clearError('payMethod') }}>
-            <strong>تحويل «فورًا»</strong><span className="opt-note">من تطبيق بنكك، ثم أرسل صورة الإيصال</span>
-          </button>
-          <button type="button" className="opt" aria-pressed={draft.payMethod === 'cash'} onClick={() => { set({ payMethod: 'cash' }); clearError('payMethod') }}>
-            <strong>نقدًا في مكتب الحملة</strong><span className="opt-note">{visaOnly ? 'تدفع عند تأكيد السعر' : trip.holdHours ? `نحجز مقعدك ${holdWords(trip.holdHours)} حتى تدفع` : 'تدفع في المكتب، وننسّق معك الموعد'}</span>
-          </button>
-          <FieldError text={errors.payMethod} />
-          <label className="check">
-            <input type="checkbox" checked={draft.acceptedTerms} aria-invalid={!!errors.acceptedTerms} onChange={(e) => { set({ acceptedTerms: e.target.checked }); clearError('acceptedTerms') }} />
-            <span>قرأت <Link href="/terms" target="_blank">شروط الحملة وسياسة الإلغاء</Link> وأوافق عليها.</span>
-          </label>
-          <FieldError text={errors.acceptedTerms} />
-          {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">متابعة حجزي</Link>}{problem.reload && <button type="button" className="linkish" onClick={() => location.reload()}>تحديث الصفحة</button>}</p>}
-          <div className="hp" aria-hidden="true"><label>Website<input ref={trap} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label></div>
-        </div>
-      )}
+        {screen.kind === 'passport' && p && (
+          <PassportFields person={p} index={person} onChange={(patch) => setPerson(person, patch)} errors={errors} prefix={keyOf(person)}
+            departDate={trip.departDate} today={today} clearError={clearError} onScan={(r) => fromPassport(person, r)} />
+        )}
+        {screen.kind === 'identity' && p && (
+          <IdentityFields person={p} onChange={(patch) => setPerson(person, patch)} errors={errors} prefix={keyOf(person)} isLead={person === 0} departDate={trip.departDate} clearError={clearError} />
+        )}
+        {screen.kind === 'contact' && (
+          <ContactFields person={draft.lead} onChange={(patch) => setPerson(0, patch)} errors={errors} clearError={clearError} />
+        )}
+
+        {screen.kind === 'review' && (
+          <>
+            <div className="summary">
+              <div><span>الخدمة</span><strong>{SERVICE_NAMES[draft.service as Service]}</strong></div>
+              {people.map((pp, i) => (
+                <div key={i} className="sum-person">
+                  <span><b>{pp.name_ar || who(i)}</b><small>{i === 0 ? 'صاحب الحجز' : pp.relation || `مرافق ${i}`}{perPerson(i) && !perPerson(i)!.takesSeat && !visaOnly ? ' · بدون مقعد' : ''}</small></span>
+                  <strong>{perPerson(i)?.price != null ? `${money(perPerson(i)!.price!)} ريال` : '—'}</strong>
+                  <button type="button" className="linkish" onClick={() => go(screens.findIndex((s) => s.id === `passport.${i}`))}>تعديل</button>
+                </div>
+              ))}
+              <div className="total"><span>الإجمالي</span><strong className="h">{priced?.total != null ? `${money(priced.total)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
+            </div>
+            <div className="reg-label">طريقة الدفع</div>
+            <button type="button" className="opt" aria-pressed={draft.payMethod === 'fawran'} onClick={() => { set({ payMethod: 'fawran' }); clearError('payMethod') }}>
+              <strong>تحويل «فورًا»</strong><span className="opt-note">من تطبيق بنكك، ثم أرسل صورة الإيصال</span>
+            </button>
+            <button type="button" className="opt" aria-pressed={draft.payMethod === 'cash'} onClick={() => { set({ payMethod: 'cash' }); clearError('payMethod') }}>
+              <strong>نقدًا في مكتب الحملة</strong><span className="opt-note">{visaOnly ? 'تدفع عند تأكيد السعر' : trip.holdHours ? `نحجز مقعدك ${holdWords(trip.holdHours)} حتى تدفع` : 'تدفع في المكتب، وننسّق معك الموعد'}</span>
+            </button>
+            <FieldError text={errors.payMethod} />
+            <label className="check">
+              <input type="checkbox" checked={draft.acceptedTerms} aria-invalid={!!errors.acceptedTerms} onChange={(e) => { set({ acceptedTerms: e.target.checked }); clearError('acceptedTerms') }} />
+              <span>قرأت <Link href="/terms" target="_blank">شروط الحملة وسياسة الإلغاء</Link> وأوافق عليها.</span>
+            </label>
+            <FieldError text={errors.acceptedTerms} />
+            {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">متابعة حجزي</Link>}{problem.reload && <button type="button" className="linkish" onClick={() => location.reload()}>تحديث الصفحة</button>}</p>}
+            <div className="hp" aria-hidden="true"><label>Website<input ref={trap} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label></div>
+          </>
+        )}
+      </div>
 
       <div className="reg-actions">
-        {draft.service && step > 0 && step < 3 && (
+        {draft.service && screen.kind !== 'review' && (
           <div className="reg-total" aria-live="polite">
-            <span>{people.length > 1 ? `${people.length} أفراد` : 'فرد واحد'}</span>
+            <span>{people.length > 1 ? `${people.length} أشخاص` : 'شخص واحد'}</span>
             <strong>{priced?.total != null ? `${money(priced.total)} ريال` : visaOnly ? 'السعر عند التواصل' : ''}</strong>
           </div>
         )}
         <div className="reg-buttons">
           {step > 0 && <button type="button" className="back" onClick={() => go(step - 1)} disabled={sending}>السابق</button>}
-          <button type="button" className="btn" onClick={next} disabled={sending}>{sending ? 'جارٍ الإرسال…' : step === 3 ? 'تأكيد الحجز' : 'التالي'}</button>
+          <button type="button" className="btn" onClick={next} disabled={sending}>
+            {sending ? 'جارٍ الإرسال…' : screen.kind === 'review' ? 'تأكيد الحجز' : beforeReview ? 'راجع الطلب' : 'التالي'}
+          </button>
         </div>
       </div>
     </main>
@@ -326,17 +366,48 @@ function FieldError({ text }: { text?: string }) {
   return text ? <span className="field-error" role="alert">{text}</span> : null
 }
 
-function PersonFields({ person, onChange, errors, prefix, isLead = false, departDate, clearError }: {
-  person: PersonDraft; onChange: (patch: Partial<PersonDraft>) => void; errors: Errors; prefix: string; isLead?: boolean; departDate: string; clearError: (key: string) => void
-}) {
-  const [fromQid, setFromQid] = useState<string | null>(null)
+type FieldProps = { person: PersonDraft; onChange: (patch: Partial<PersonDraft>) => void; errors: Errors; prefix: string; clearError: (key: string) => void }
+
+function useField({ person, onChange, errors, prefix, clearError }: FieldProps) {
   const err = (key: string) => errors[prefix + key]
   const field = (key: keyof PersonDraft) => ({
     value: person[key] as string, 'aria-invalid': !!err(key),
     onChange: (e: { target: { value: string } }) => { onChange({ [key]: e.target.value } as Partial<PersonDraft>); clearError(prefix + key) },
   })
+  const scanned = (key: string) => (person.scanned?.includes(key) ? <span className="smart">✓ من الجواز</span> : null)
+  return { err, field, scanned }
+}
+
+function PassportFields(props: FieldProps & { index: number; departDate: string; today: string; onScan: (r: MrzRead) => number }) {
+  const { person, onChange, prefix, clearError, departDate, today, onScan } = props
+  const { err, field, scanned } = useField(props)
   const expiry = isoDate(person.expiry)
   const expiryShort = !!expiry && !passportOk(expiry, departDate)
+  return (
+    <div className="person">
+      <PassportScan today={today} onRead={onScan} />
+      <div className="or"><span>أو اكتب البيانات</span></div>
+      <label className="f"><span className="lbl">الاسم بالإنجليزية كما في الجواز {scanned('name_en')}</span>
+        <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="FULL NAME AS IN PASSPORT" className="upper" {...field('name_en')} />
+        <FieldError text={err('name_en')} />
+      </label>
+      <label className="f"><span className="lbl">رقم الجواز {scanned('passport_no')}</span>
+        <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} className="upper" {...field('passport_no')} />
+        <FieldError text={err('passport_no')} />
+      </label>
+      <DateField label="تاريخ انتهاء الجواز" badge={scanned('expiry')} value={person.expiry} onChange={(next) => { onChange({ expiry: next }); clearError(prefix + 'passport_expiry') }} fromYear={Number(departDate.slice(0, 4))} toYear={Number(departDate.slice(0, 4)) + 11} error={err('passport_expiry')} />
+      {expiryShort
+        ? <p className="reg-warn" role="alert">هذا الجواز ينتهي قبل مرور 6 أشهر على موعد السفر، وقد لا تُقبل به تأشيرة العمرة. جدّد الجواز أولًا، أو أكمل التسجيل وسنتواصل معك.</p>
+        : !expiry && <p className="reg-hint">يجب أن يكون الجواز ساريًا 6 أشهر على الأقل من تاريخ السفر.</p>}
+    </div>
+  )
+}
+
+function IdentityFields(props: FieldProps & { isLead: boolean; departDate: string }) {
+  const { person, onChange, prefix, clearError, isLead, departDate } = props
+  const { err, field, scanned } = useField(props)
+  const [fromQid, setFromQid] = useState<string | null>(null)
+  const visitor = person.resident === false
 
   // The ID number already says when and where its holder was born: fill what is still empty.
   function onQid(value: string) {
@@ -349,8 +420,6 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
     if (read.nationality && !person.nationality) { patch.nationality = read.nationality; filled.push(read.nationality) }
     if (filled.length) { onChange({ qid: value, ...patch }); setFromQid(filled.join(' · ')); clearError(prefix + 'nationality') }
   }
-
-  const visitor = person.resident === false
 
   return (
     <div className="person">
@@ -366,21 +435,16 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
           <FieldError text={err('relation')} />
         </div>
       )}
+      <label className="f">الاسم الكامل بالعربية
+        <input type="text" autoComplete={isLead ? 'name' : 'off'} placeholder="كما في البطاقة الشخصية" {...field('name_ar')} />
+        <FieldError text={err('name_ar')} />
+      </label>
       <div className="f" role="group" aria-label="الإقامة">
         <div className="seg">
           <button type="button" aria-pressed={!visitor} onClick={() => onChange({ resident: true })}>مقيم في قطر</button>
           <button type="button" aria-pressed={visitor} onClick={() => { onChange({ resident: false, qid: '' }); clearError(prefix + 'qid'); setFromQid(null) }}>زائر بدون إقامة</button>
         </div>
-        {visitor && <span className="reg-hint">تمام، يكفي جواز السفر. سجّل بياناتك كما في الجواز.</span>}
       </div>
-      <label className="f">الاسم الكامل بالعربية
-        <input type="text" autoComplete={isLead ? 'name' : 'off'} placeholder="كما في البطاقة الشخصية" {...field('name_ar')} />
-        <FieldError text={err('name_ar')} />
-      </label>
-      <label className="f">الاسم بالإنجليزية كما في الجواز
-        <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="FULL NAME AS IN PASSPORT" className="upper" {...field('name_en')} />
-        <FieldError text={err('name_en')} />
-      </label>
       {!visitor && (
         <label className="f">رقم البطاقة الشخصية القطرية
           <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={14} placeholder="11 رقمًا" value={person.qid} aria-invalid={!!err('qid')} onChange={(e) => onQid(e.target.value)} />
@@ -389,7 +453,7 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
         </label>
       )}
       <div className="pair">
-        <label className="f">الجنسية
+        <label className="f"><span className="lbl">الجنسية {scanned('nationality')}</span>
           <input type="text" list="nationalities" autoComplete="off" placeholder="اكتب أو اختر" {...field('nationality')} />
           <FieldError text={err('nationality')} />
         </label>
@@ -402,37 +466,35 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
         </div>
       </div>
       <datalist id="nationalities">{NATIONALITIES.map((n) => <option key={n} value={n} />)}</datalist>
-      <DateField label="تاريخ الميلاد" value={person.birth} onChange={(birth) => { onChange({ birth }); clearError(prefix + 'birth_date') }} fromYear={1930} toYear={Number(departDate.slice(0, 4))} newestFirst error={err('birth_date')} />
-      <label className="f">رقم الجواز
-        <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} className="upper" {...field('passport_no')} />
-        <FieldError text={err('passport_no')} />
-      </label>
-      <DateField label="تاريخ انتهاء الجواز" value={person.expiry} onChange={(expiry) => { onChange({ expiry }); clearError(prefix + 'passport_expiry') }} fromYear={Number(departDate.slice(0, 4))} toYear={Number(departDate.slice(0, 4)) + 11} error={err('passport_expiry')} />
-      {expiryShort
-        ? <p className="reg-warn" role="alert">هذا الجواز ينتهي قبل مرور 6 أشهر على موعد السفر، وقد لا تُقبل به تأشيرة العمرة. جدّد الجواز أولًا، أو أكمل التسجيل وسنتواصل معك.</p>
-        : !expiry && <p className="reg-hint">يجب أن يكون الجواز ساريًا 6 أشهر على الأقل من تاريخ السفر.</p>}
-      {isLead && (
-        <>
-          <label className="f">{visitor ? 'رقم للتواصل' : 'رقم الجوال'}
-            {visitor
-              ? <input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="+20 100 123 4567" {...field('phone')} />
-              : <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="5550 0147" {...field('phone')} /><i dir="ltr">+974</i></span>}
-            {visitor && <span className="reg-hint">رقمك مع مفتاح الدولة، أو رقم قريبك في قطر (8 أرقام).</span>}
-            <FieldError text={err('phone')} />
-          </label>
-          <label className="check"><input type="checkbox" checked={person.has_whatsapp} onChange={(e) => onChange({ has_whatsapp: e.target.checked })} /><span>هذا الرقم عليه واتساب</span></label>
-          <div className="reg-label">شخص نتصل به عند الطوارئ <small>اختياري</small></div>
-          <label className="f">اسمه وصلة القرابة
-            <input type="text" autoComplete="off" placeholder="مثال: أحمد (أخي)" {...field('emergency_name')} />
-            <FieldError text={err('emergency_name')} />
-          </label>
-          <label className="f">رقم جواله
-            <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="off" placeholder="5550 0148" {...field('emergency_phone')} /><i dir="ltr">+974</i></span>
-            <FieldError text={err('emergency_phone')} />
-          </label>
-        </>
-      )}
+      <DateField label="تاريخ الميلاد" badge={scanned('birth')} value={person.birth} onChange={(birth) => { onChange({ birth }); clearError(prefix + 'birth_date') }} fromYear={1930} toYear={Number(departDate.slice(0, 4))} newestFirst error={err('birth_date')} />
       <label className="check"><input type="checkbox" checked={person.needs_assistance} onChange={(e) => onChange({ needs_assistance: e.target.checked })} /><span>{isLead ? 'أحتاج' : 'يحتاج'} كرسيًّا متحركًا أو مساعدة في التنقل</span></label>
+    </div>
+  )
+}
+
+function ContactFields(props: Omit<FieldProps, 'prefix'>) {
+  const { person, onChange } = props
+  const { err, field } = useField({ ...props, prefix: '' })
+  const visitor = person.resident === false
+  return (
+    <div className="person">
+      <label className="f">{visitor ? 'رقم للتواصل' : 'رقم الجوال'}
+        {visitor
+          ? <input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="+20 100 123 4567" {...field('phone')} />
+          : <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="5550 0147" {...field('phone')} /><i dir="ltr">+974</i></span>}
+        {visitor ? <span className="reg-hint">رقمك مع مفتاح الدولة، أو رقم قريبك في قطر (8 أرقام).</span> : <span className="reg-hint">به وبرقم بطاقتك أو جوازك تتابع حجزك لاحقًا.</span>}
+        <FieldError text={err('phone')} />
+      </label>
+      <label className="check"><input type="checkbox" checked={person.has_whatsapp} onChange={(e) => onChange({ has_whatsapp: e.target.checked })} /><span>هذا الرقم عليه واتساب</span></label>
+      <div className="reg-label">شخص نتصل به عند الطوارئ <small>اختياري</small></div>
+      <label className="f">اسمه وصلة القرابة
+        <input type="text" autoComplete="off" placeholder="مثال: أحمد (أخي)" {...field('emergency_name')} />
+        <FieldError text={err('emergency_name')} />
+      </label>
+      <label className="f">رقم جواله
+        <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="off" placeholder="5550 0148" {...field('emergency_phone')} /><i dir="ltr">+974</i></span>
+        <FieldError text={err('emergency_phone')} />
+      </label>
     </div>
   )
 }
@@ -442,32 +504,34 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
   return (
     <main className="reg done step">
       <div className="done-head">
-        <svg aria-hidden width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#14402F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="32" cy="32" r="28" /><path d="M20 33l8 8 16-18" /></svg>
-        <h1 className="h">تم تسجيلك، تقبّل الله منك</h1>
-        <p>رقم حجزك</p>
+        <span className="done-tick" aria-hidden><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 23l7 7 14-16" /></svg></span>
+        <h1 className="h">تقبّل الله منك</h1>
+        <p>حجزك مسجّل، ورقمه</p>
         <div className="h done-number" dir="ltr">{done.number}</div>
       </div>
-      <div className="done-code">
-        <div><strong>لمتابعة حجزك في أي وقت</strong><span>ادخل «متابعة حجزي» برقم بطاقتك أو جوازك ورقم جوالك. لا تحتاج أي رمز.</span></div>
-      </div>
       {done.amount != null ? (
-        <div className="done-box">
-          <strong>لإتمام الحجز عبر «فورًا»</strong>
+        <div className="next-card">
+          <small>خطوتك التالية</small>
+          <strong className="h">ادفع لتثبيت مقعدك</strong>
           <ol>
-            <li>افتح «فورًا» في تطبيق بنكك واختر <strong>الأعمال أو الشركات</strong>.</li>
-            <li>حوّل <strong>{money(done.amount)} ريال</strong> إلى السجل التجاري <strong dir="ltr">{pay.cr}</strong>.</li>
-            <li>تأكد أن الاسم الظاهر: <strong dir="ltr">{pay.companyEn}</strong></li>
+            <li>افتح «فورًا» في تطبيق بنكك واختر <b>الأعمال أو الشركات</b>.</li>
+            <li>حوّل <b>{money(done.amount)} ريال</b> إلى السجل التجاري <b dir="ltr">{pay.cr}</b>.</li>
+            <li>تأكد أن الاسم الظاهر: <b dir="ltr">{pay.companyEn}</b></li>
             <li>أرسل صورة الإيصال مع رقم الحجز على واتساب.</li>
           </ol>
-          <p>أو ادفع نقدًا في مكتب الحملة. {done.holdHours ? `المقعد محجوز لك ${holdWords(done.holdHours)}، ودفع عربون يثبّته.` : 'سنتواصل معك لتنسيق موعد الدفع.'} <Link href="/pay">كل طرق الدفع</Link></p>
+          <p>أو ادفع نقدًا في مكتب الحملة. {done.holdHours ? `المقعد محجوز لك ${holdWords(done.holdHours)}، ودفع عربون يثبّته.` : 'سنتواصل معك لتنسيق موعد الدفع.'}</p>
+          <Link className="btn gold" href="/pay">كل طرق الدفع</Link>
         </div>
       ) : (
-        <div className="done-box"><strong>الخطوة التالية</strong><p>سنتواصل معك على واتساب لتأكيد سعر التأشيرة وموعد استلامها.</p></div>
+        <div className="next-card"><small>خطوتك التالية</small><strong className="h">ننتظر تواصلنا معك</strong><p>سنتواصل معك على واتساب لتأكيد سعر التأشيرة وموعد استلامها.</p></div>
       )}
-      {done.pilgrims?.length ? <DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /> : null}
-      <a className="btn wide" href={wa}>أرسل رقم الحجز على واتساب</a>
-      <Link className="back wide" href="/portal">متابعة حجزي</Link>
-      <p className="reg-hint center">صوّر هذه الشاشة لتحتفظ برقم الحجز.</p>
+      <div className="done-pair">
+        {done.pilgrims?.length ? <a className="back" href="#docs">ارفع المستندات</a> : null}
+        <Link className="back" href="/portal">متابعة حجزي</Link>
+      </div>
+      <a className="back wide" href={wa}>أرسل رقم الحجز على واتساب</a>
+      <p className="reg-hint center">تتابع حجزك في أي وقت برقم بطاقتك أو جوازك مع رقم جوالك، بلا أي رمز. صوّر هذه الشاشة لتحتفظ برقم الحجز.</p>
+      {done.pilgrims?.length ? <div id="docs"><DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /></div> : null}
       <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>
     </main>
   )

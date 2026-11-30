@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 export interface DateParts { y: string; m: string; d: string }
 export const emptyDate = (): DateParts => ({ y: '', m: '', d: '' })
 
@@ -11,8 +13,8 @@ export function isoDate(p: DateParts): string {
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 
 /** Day / month / year pickers: quicker and clearer on a phone than a calendar for dates decades away. */
-export function DateField({ label, value, onChange, fromYear, toYear, newestFirst = false, error }: {
-  label: string; value: DateParts; onChange: (next: DateParts) => void; fromYear: number; toYear: number; newestFirst?: boolean; error?: string
+export function DateField({ label, badge, value, onChange, fromYear, toYear, newestFirst = false, error }: {
+  label: string; badge?: ReactNode; value: DateParts; onChange: (next: DateParts) => void; fromYear: number; toYear: number; newestFirst?: boolean; error?: string
 }) {
   const years = Array.from({ length: toYear - fromYear + 1 }, (_, i) => (newestFirst ? toYear - i : fromYear + i))
   const days = value.y && value.m ? new Date(Number(value.y), Number(value.m), 0).getDate() : 31
@@ -23,7 +25,7 @@ export function DateField({ label, value, onChange, fromYear, toYear, newestFirs
   }
   return (
     <div className="f" role="group" aria-label={label}>
-      {label}
+      <span>{label} {badge}</span>
       <div className="date">
         <select aria-label="اليوم" value={value.d} aria-invalid={!!error} onChange={(e) => set({ d: e.target.value })}>
           <option value="">اليوم</option>

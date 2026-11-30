@@ -1801,3 +1801,67 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .h-hero::after { background: linear-gradient(180deg, rgba(10, 14, 30, .35) 0%, rgba(10, 14, 30, 0) 26%, rgba(10, 14, 30, .05) 42%, rgba(8, 20, 14, .55) 66%, rgba(8, 20, 14, .9) 100%); }
 .h-hero-text p { text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
 @media (max-width: 380px) { .h-hero-text h1 { font-size: 27px; } .h-hero-text p { font-size: 13.5px; } }
+
+/* ── Registration v2: short screens, one person at a time ── */
+.reg-top { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.reg-progress { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.reg-progress span { display: block; height: 100%; border-radius: 3px; background: var(--green); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.reg-people { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.reg-people::-webkit-scrollbar { display: none; }
+.reg-people span { flex: none; font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--muted); }
+.reg-people span.past { color: var(--green); }
+.reg-people span.on { background: var(--green); border-color: var(--green); color: #fff; }
+.reg .reg-top h1 { margin: 2px 0 0; font-size: 28px; color: var(--green); }
+@keyframes step-fwd { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+@keyframes step-back { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+.reg .step.fwd { animation: step-fwd .32s cubic-bezier(.2, .8, .2, 1) both; }
+.reg .step.back { animation: step-back .32s cubic-bezier(.2, .8, .2, 1) both; }
+.reg .opt { position: relative; padding-inline-end: 50px; border-radius: 14px; }
+.reg .opt::after { content: ''; position: absolute; inset-inline-end: 16px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; border: 2px solid var(--border-strong); background: #fff; transition: border .2s ease; }
+.reg .opt[aria-pressed="true"] { border-color: var(--maroon); box-shadow: inset 0 0 0 1px var(--maroon); background: #FCF7F8; }
+.reg .opt[aria-pressed="true"]::after { border: 6px solid var(--maroon); }
+.reg .opt-price { color: var(--maroon); font-weight: 700; font-size: 16px; }
+.count { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 14px; padding: 14px 16px; margin-top: 4px; }
+.count strong { display: block; font-size: 17px; }
+.count span { color: var(--muted); font-size: 14px; }
+.stepper { display: flex; align-items: center; gap: 6px; flex: none; }
+.stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: var(--surface); font-size: 22px; line-height: 1; color: var(--green); cursor: pointer; }
+.stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.stepper output { min-width: 30px; text-align: center; font-family: var(--font-heading); font-size: 22px; font-weight: 700; }
+.scan-btn { font: inherit; width: 100%; display: flex; align-items: center; gap: 14px; text-align: right; border: 0; border-radius: 14px; padding: 16px; background: var(--green); color: #fff; cursor: pointer; }
+.scan-btn svg { flex: none; width: 48px; height: 48px; padding: 11px; border-radius: 12px; background: rgba(255, 255, 255, .14); }
+.scan-btn strong { display: block; font-size: 17px; }
+.scan-btn small { display: block; font-size: 13.5px; opacity: .85; }
+.scan-btn:disabled { cursor: progress; }
+.scan-reading .scan-btn svg { animation: scan-pulse 1.1s ease-in-out infinite; }
+@keyframes scan-pulse { 50% { background: rgba(255, 255, 255, .3); } }
+.scan-note { margin: 8px 2px 0; font-size: 14px; color: var(--muted); }
+.scan-done .scan-note { color: var(--green); font-weight: 600; }
+.scan-failed .scan-note { color: #8A4B00; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.f .smart { font-size: 13px; color: var(--green); font-weight: 600; margin-inline-start: 6px; }
+.summary .sum-person { align-items: center; }
+.summary .sum-person > span { flex: 1; display: flex; flex-direction: column; color: var(--text); }
+.summary .sum-person small { color: var(--muted); font-size: 13.5px; }
+.summary .sum-person .linkish { display: inline; margin: 0; padding: 4px; font-size: 14px; }
+.summary .total strong { color: var(--maroon); }
+.done-tick { display: grid; place-items: center; width: 88px; height: 88px; margin: 8px auto 4px; border-radius: 50%; background: #E6EFE9; color: var(--green); animation: tick-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.done-tick path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: tick-draw .45s .3s ease forwards; }
+@keyframes tick-pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes tick-draw { to { stroke-dashoffset: 0; } }
+.done .done-head h1 { color: var(--green); }
+.done .done-number { color: var(--green); }
+.next-card { background: linear-gradient(160deg, var(--maroon), var(--maroon-dark)); color: #fff; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.next-card small { opacity: .8; font-size: 13.5px; }
+.next-card strong.h { font-size: 22px; color: #fff; }
+.next-card ol { margin: 4px 0 0; padding-inline-start: 20px; font-size: 15px; line-height: 1.75; }
+.next-card p { margin: 4px 0 0; font-size: 14.5px; opacity: .9; }
+.next-card .btn.gold { margin-top: 10px; background: var(--gold); color: #2A1A0A; text-align: center; font-weight: 700; border-radius: 12px; text-decoration: none; }
+.done-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.done-pair .back, .done .back.wide { text-align: center; text-decoration: none; }
+.done-pair:has(> :only-child) { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) { .reg .step.fwd, .reg .step.back, .done-tick, .done-tick path, .scan-reading .scan-btn svg { animation: none; stroke-dashoffset: 0; } }
+.f .lbl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+.f .lbl .smart, .f > span > .smart { margin: 0; }
+.next-card b[dir="ltr"] { display: inline-block; }
