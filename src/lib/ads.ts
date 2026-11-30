@@ -104,3 +104,84 @@ export function adAngles(input: AdInput): Ad[] {
   ads.push(make('trust', 'حملة سراج الحرمين للعمرة', 'عمرتك في أيدٍ أمينة', license ? `حملة مرخّصة من وزارة الأوقاف · رقم القيد ${license}` : 'حملة مرخّصة من وزارة الأوقاف والشؤون الإسلامية', { kicker: 'Siraj Al-Haramain Umrah', headline: 'Your Umrah in trusted hands', sub: license ? `Licensed by the Ministry of Awqaf · Reg. no. ${license}` : 'Licensed by the Ministry of Awqaf' }, 'dua'))
   return ads
 }
+
+/** The luxury templates an ad can be laid out in. */
+export type Template = 'royal' | 'glass' | 'arch' | 'ticket' | 'dua'
+export type Lang = 'ar' | 'en'
+
+/** Everything a template writes on the image, from the trip data, in one language. */
+export interface AdFacts {
+  lang: Lang
+  brand: string; dates: string; depart: string; back: string; length: string
+  cities: string; destination: string; hijriYear: string
+  phone: string; site: string; link: string; license: string; licenseShort: string
+  /** The trip's own name in Arabic; a plain description in English. */
+  tripName: string
+  /** "Only 8 seats left" or "Last 2 days to register" when it is true; otherwise nothing. */
+  badge: string | null
+  price: string | null
+  /** The headline that suits the season: a holiday, Ramadan, or neither. */
+  seasonLine: string
+}
+
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const dm = (iso: string, lang: Lang) => `${Number(iso.slice(8, 10))} ${(lang === 'ar' ? AR_MONTHS : EN_MONTHS)[Number(iso.slice(5, 7)) - 1]}`
+const hijriYear = (iso: string) => new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)).replace(/\D/g, '')
+
+export function adFacts(input: AdInput, lang: Lang): AdFacts {
+  const { trip, seatsLeft, today, license, phone, site } = input
+  const ar = lang === 'ar'
+  const sameMonth = trip.depart_date.slice(0, 7) === trip.return_date.slice(0, 7)
+  const dates = ar
+    ? sameMonth ? `${Number(trip.depart_date.slice(8, 10))} – ${dm(trip.return_date, 'ar')}` : `${dm(trip.depart_date, 'ar')} – ${dm(trip.return_date, 'ar')}`
+    : enDates(trip.depart_date, trip.return_date)
+  const n = days(trip.depart_date, trip.return_date) + 1
+  const left = days(today, trip.register_until)
+  let badge: string | null = null
+  if (seatsLeft > 0 && left >= 0) {
+    if (seatsLeft <= 15) badge = ar ? `بقيت ${countWord(seatsLeft, 'مقعد', 'مقعدان', 'مقاعد', 'مقعدًا')} فقط` : `Only ${seatsLeft} seat${seatsLeft === 1 ? '' : 's'} left`
+    else if (left <= 7) badge = left === 0
+      ? (ar ? 'اليوم آخر يوم للتسجيل' : 'Registration closes today')
+      : (ar ? `آخر ${countWord(left, 'يوم', 'يومين', 'أيام', 'يومًا')} للتسجيل` : `Last ${left} day${left === 1 ? '' : 's'} to register`)
+  }
+  const low = Math.min(trip.price_no_visa, trip.price_with_visa)
+  const season = seasonOf(trip)
+  return {
+    lang,
+    brand: ar ? 'حملة سراج الحرمين للعمرة' : 'Siraj Al-Haramain Umrah',
+    dates, depart: dm(trip.depart_date, lang), back: dm(trip.return_date, lang),
+    length: ar ? countWord(n, 'يوم', 'يومان', 'أيام', 'يومًا') : `${n} days`,
+    cities: ar ? (trip.visits_madinah ? 'مكة والمدينة' : 'مكة المكرمة') : (trip.visits_madinah ? 'Makkah & Madinah' : 'Makkah'),
+    destination: ar ? 'مكة المكرمة' : 'Makkah',
+    hijriYear: ar ? `${hijriYear(trip.depart_date)} هـ` : `${hijriYear(trip.depart_date)} AH`,
+    phone, site: site.replace(/^https?:\/\//, ''), link: `${site}/register?trip=${encodeURIComponent(trip.id)}`,
+    license: ar
+      ? (license ? `مرخّصة من وزارة الأوقاف · رقم القيد ${license}` : 'مرخّصة من وزارة الأوقاف والشؤون الإسلامية')
+      : (license ? `Licensed by the Ministry of Awqaf · Reg. no. ${license}` : 'Licensed by the Ministry of Awqaf'),
+    licenseShort: ar ? (license ? `مرخّصة · رقم القيد ${license}` : 'مرخّصة من وزارة الأوقاف') : (license ? `Licensed · Reg. no. ${license}` : 'Licensed by the Ministry of Awqaf'),
+    tripName: ar ? trip.name : 'Umrah by road',
+    badge,
+    price: input.showPrice ? (ar ? `من ${money(low)} ريال` : `From QAR ${money(low)}`) : null,
+    seasonLine: season === 'holiday' ? (ar ? 'اجعل إجازتك عمرة' : 'Make your holiday an Umrah')
+      : season === 'ramadan' ? (ar ? 'عمرة رمضان من الدوحة' : 'Ramadan Umrah from Doha')
+      : (ar ? 'من الدوحة إلى بيت الله' : 'From Doha to the House of Allah'),
+  }
+}
+
+/** The templates in the order they are offered, each with the photo it was designed around and the caption it pairs with. */
+export const TEMPLATES: { key: Template; name: string; photo: string; angle: AdAngle }[] = [
+  { key: 'royal', name: 'الملكي', photo: 'haram-night', angle: 'spiritual' },
+  { key: 'ticket', name: 'التذكرة', photo: 'kaaba-dawn', angle: 'journey' },
+  { key: 'dua', name: 'الدعاء', photo: 'dua-night', angle: 'spiritual' },
+  { key: 'arch', name: 'المحراب', photo: 'nabawi-sunset', angle: 'journey' },
+  { key: 'glass', name: 'الزجاجي', photo: 'kaaba-dawn', angle: 'season' },
+]
+
+/** The caption to send with a template: an urgent one when seats or days are few, otherwise the template's own. */
+export function captionFor(ads: Ad[], template: Template): Ad {
+  const urgent = ads.find((a) => a.angle === 'urgent')
+  if (urgent) return urgent
+  const want = TEMPLATES.find((t) => t.key === template)!.angle
+  return ads.find((a) => a.angle === want) ?? ads.find((a) => a.angle === 'spiritual')!
+}

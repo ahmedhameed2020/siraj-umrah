@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { adAngles, countWord, seasonOf, type AdInput } from '@/lib/ads'
+import { adAngles, adFacts, captionFor, countWord, seasonOf, type AdInput } from '@/lib/ads'
 
 const base: AdInput = {
   trip: { id: 'trip-2026-12-18', name: 'عمرة إجازة نصف العام', depart_date: '2026-12-18', return_date: '2026-12-28', register_until: '2026-12-10', visits_madinah: true, price_no_visa: 575, price_with_visa: 1025 },
@@ -63,5 +63,51 @@ describe('ad angles', () => {
   test('a Ramadan trip speaks of Ramadan', () => {
     const ads = adAngles({ ...base, trip: { ...base.trip, name: 'عمرة', depart_date: '2027-02-20', return_date: '2027-03-01', register_until: '2027-02-10' } })
     expect(ads[0].headline).toContain('رمضان')
+  })
+})
+
+describe('template facts', () => {
+  test('Arabic facts fill the templates from the trip data', () => {
+    const f = adFacts(base, 'ar')
+    expect(f).toMatchObject({
+      brand: 'حملة سراج الحرمين للعمرة', dates: '18 – 28 ديسمبر', depart: '18 ديسمبر', back: '28 ديسمبر',
+      length: '11 يومًا', cities: 'مكة والمدينة', destination: 'مكة المكرمة', hijriYear: '1448 هـ',
+      phone: '+974 7035 0263', site: 'sirajumrah.com', link: 'https://sirajumrah.com/register?trip=trip-2026-12-18',
+      license: 'مرخّصة من وزارة الأوقاف · رقم القيد 35', badge: null, price: null,
+    })
+    expect(f.seasonLine).toBe('اجعل إجازتك عمرة')
+    expect(f).toMatchObject({ licenseShort: 'مرخّصة · رقم القيد 35', tripName: 'عمرة إجازة نصف العام' })
+  })
+
+  test('English facts read naturally', () => {
+    const f = adFacts(base, 'en')
+    expect(f).toMatchObject({ brand: 'Siraj Al-Haramain Umrah', dates: '18–28 Dec 2026', depart: '18 Dec', back: '28 Dec', length: '11 days', cities: 'Makkah & Madinah', seasonLine: 'Make your holiday an Umrah' })
+    expect(f.license).toBe('Licensed by the Ministry of Awqaf · Reg. no. 35')
+    expect(f).toMatchObject({ licenseShort: 'Licensed · Reg. no. 35', tripName: 'Umrah by road' })
+  })
+
+  test('few seats or a closing date add a badge; the price shows only when asked', () => {
+    expect(adFacts({ ...base, seatsLeft: 8 }, 'ar').badge).toBe('بقيت 8 مقاعد فقط')
+    expect(adFacts({ ...base, today: '2026-12-08' }, 'en').badge).toBe('Last 2 days to register')
+    expect(adFacts({ ...base, seatsLeft: 0 }, 'ar').badge).toBeNull()
+    expect(adFacts({ ...base, showPrice: true }, 'ar').price).toBe('من 575 ريال')
+    expect(adFacts({ ...base, showPrice: true }, 'en').price).toBe('From QAR 575')
+  })
+
+  test('a trip without Madinah, months that differ, and no licence on file', () => {
+    const f = adFacts({ ...base, license: undefined, trip: { ...base.trip, visits_madinah: false, depart_date: '2027-01-28', return_date: '2027-02-04', name: 'عمرة شعبان' } }, 'ar')
+    expect(f).toMatchObject({ cities: 'مكة المكرمة', dates: '28 يناير – 4 فبراير', length: '8 أيام', license: 'مرخّصة من وزارة الأوقاف والشؤون الإسلامية' })
+    expect(f.seasonLine).toBe('من الدوحة إلى بيت الله')
+  })
+})
+
+describe('captions for templates', () => {
+  test('each template pairs with its own caption, and urgency wins when it applies', () => {
+    expect(captionFor(adAngles(base), 'royal').angle).toBe('spiritual')
+    expect(captionFor(adAngles(base), 'ticket').angle).toBe('journey')
+    expect(captionFor(adAngles(base), 'glass').angle).toBe('season')
+    const plain = { ...base, trip: { ...base.trip, name: 'عمرة شعبان', depart_date: '2027-01-21', return_date: '2027-01-31', register_until: '2027-01-10' } }
+    expect(captionFor(adAngles(plain), 'glass').angle).toBe('spiritual')
+    expect(captionFor(adAngles({ ...base, seatsLeft: 5 }), 'arch').angle).toBe('urgent')
   })
 })

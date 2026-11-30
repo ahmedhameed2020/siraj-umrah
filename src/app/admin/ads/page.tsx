@@ -1,4 +1,5 @@
 import { AdStudio, type Photo } from '@/components/AdStudio'
+import { FONTS_URL } from '@/lib/adRender'
 import { getDb } from '@/lib/env'
 import { dayMonth } from '@/lib/format'
 import { capacity } from '@/lib/rules'
@@ -9,13 +10,17 @@ import { getSettings, qatarDate, seatsTaken } from '@/lib/trips'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'إعلانات الرحلات' }
 
-/** The campaign's own photos an ad can sit on. Generated ad photos join this list as they are added. */
+/** Photos for the ads: the set made for them first, then the campaign's own. */
+const ad = (key: string, label: string): Photo => ({ key, src: `/media/ads/${key}.jpg`, thumb: `/media/ads/${key}-thumb.jpg`, label })
 const PHOTOS: Photo[] = [
+  ad('haram-night', 'الحرم ليلًا'),
+  ad('kaaba-dawn', 'الكعبة فجرًا'),
+  ad('dua-night', 'الدعاء'),
+  ad('nabawi-sunset', 'المسجد النبوي'),
+  ad('supervisor-care', 'المشرف مع المعتمرين'),
+  ad('boarding-doha', 'الصعود في الدوحة'),
+  ad('bus-highway', 'الحافلة على الطريق'),
   { key: 'tawaf', src: '/media/tawaf.jpg', label: 'الطواف' },
-  { key: 'nabawi', src: '/media/nabawi.jpg', label: 'المسجد النبوي' },
-  { key: 'highway', src: '/media/highway.jpg', label: 'الحافلة على الطريق' },
-  { key: 'boarding', src: '/media/boarding.jpg', label: 'الصعود إلى الحافلة' },
-  { key: 'dua', src: '/media/dua.jpg', label: 'الدعاء' },
   { key: 'hotel', src: '/media/hotel_ext.jpg', label: 'الفندق' },
 ]
 
@@ -30,10 +35,11 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
   const license = settings.license_no && !settings.license_no.includes('[') ? settings.license_no : undefined
   return (
     <main className="adm-main" data-title="الإعلانات">
+      <link rel="stylesheet" href={FONTS_URL} precedence="default" />
       <header className="adm-top">
         <div>
           <h1 className="h">إعلانات الرحلات</h1>
-          <p>إعلان جاهز للنشر من بيانات الرحلة: اختر النوع والمقاس والصورة، ثم شارك أو حمّل.</p>
+          <p>اختر القالب والمقاس، وبيانات الرحلة تُكتب عليه تلقائيًا. ثم شارك أو حمّل.</p>
         </div>
       </header>
       <AdStudio
