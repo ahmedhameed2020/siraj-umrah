@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { PortalWallet } from '@/components/PortalWallet'
 import { DocumentUploads } from '@/components/register/DocumentUploads'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -10,6 +11,7 @@ import { expireHolds } from '@/lib/expiry'
 import { getPortal } from '@/lib/portal'
 import { getPilgrimBooking } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
+import { getWallet } from '@/lib/wallet'
 
 export const metadata = { title: 'حجزي' }
 export const dynamic = 'force-dynamic'
@@ -29,6 +31,7 @@ export default async function PortalPage() {
   const [portal, settings] = await Promise.all([bookingId ? getPortal(db, bookingId) : null, getSettings(db)])
   if (!portal) redirect('/login')
   const live = portal.status === 'pending' || portal.status === 'review' || portal.status === 'paid'
+  const wallet = live ? await getWallet(db, portal.id) : null
   const state = portal.status === 'pending' && portal.paid > 0 ? { label: 'دُفع عربون', text: 'مقعدك ثابت. أكمل المتبقي قبل السفر.' } : STATE[portal.status]
   const digits = (settings.phone ?? '').replace(/\D/g, '')
   const initial: Record<string, 'done'> = {}
@@ -65,6 +68,8 @@ export default async function PortalPage() {
           {portal.remaining != null && <div className="total"><span>المتبقي</span><strong className="h">{money(portal.remaining)} ريال</strong></div>}
         </div>
         {live && portal.remaining != null && portal.remaining > 0 && <Link className="btn wide" href="/pay">طريقة الدفع</Link>}
+
+        {wallet && <PortalWallet wallet={wallet} departDate={portal.trip.depart_date} />}
 
         {live && <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />}
 
