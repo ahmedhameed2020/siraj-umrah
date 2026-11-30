@@ -57,9 +57,9 @@ export function adAngles(input: AdInput): Ad[] {
   const tripDays = days(trip.depart_date, trip.return_date) + 1
   const cities = trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'
   const citiesEn = trip.visits_madinah ? 'Makkah & Madinah' : 'Makkah'
-  // What matters to a resident choosing a campaign: the road is affordable, the visa is handled, someone looks after them.
-  const points = [cities, 'برًّا من الدوحة بحافلات مكيّفة', 'التأشيرة علينا ومشرف يرافقك']
-  const pointsEn = [citiesEn, 'By road from Doha, A/C coaches', 'Visa arranged · supervisor with you']
+  // What matters to a resident choosing a campaign: the road is affordable and someone looks after them.
+  const points = [cities, 'برًّا من الدوحة بحافلات مكيّفة', 'مشرف يرافقك طوال الرحلة']
+  const pointsEn = [citiesEn, 'By road from Doha, A/C coaches', 'A supervisor with you all the way']
   const price = input.showPrice ? `من ${money(Math.min(trip.price_no_visa, trip.price_with_visa))} ريال` : null
   const left = days(today, trip.register_until)
   const season = seasonOf(trip)
@@ -67,7 +67,7 @@ export function adAngles(input: AdInput): Ad[] {
   const make = (angle: AdAngle, kicker: string, headline: string, sub: string, en: { kicker: string; headline: string; sub: string }, photo: string): Ad => {
     const lines = [
       `🕋 *${headline}*`, sub, '',
-      `📅 ${trip.name}: ${dates} (${countWord(tripDays, 'يوم', 'يومان', 'أيام', 'يومًا')})`, `📍 ${cities}`, '🚌 برًّا من الدوحة بحافلات مكيّفة', '🛂 نستخرج لك تأشيرة العمرة', '🤝 مشرف من الحملة يرافقكم طوال الرحلة', '🏨 سكن قريب من الحرم',
+      `📅 ${trip.name}: ${dates} (${countWord(tripDays, 'يوم', 'يومان', 'أيام', 'يومًا')})`, `📍 ${cities}`, '🚌 برًّا من الدوحة بحافلات مكيّفة', '🤝 مشرف من الحملة يرافقكم طوال الرحلة', '🏨 سكن قريب من الحرم',
       ...(price ? [`💰 ${price}`] : []),
       ...(license ? [`✅ حملة مرخّصة من وزارة الأوقاف · رقم القيد ${license}`] : []),
       '', `للتسجيل من جوالك في خمس دقائق:\n${link}`, `📞 واتساب واتصال: ${phone}`,
@@ -75,7 +75,7 @@ export function adAngles(input: AdInput): Ad[] {
     const tags = ['#عمرة', '#عمرة_برا', '#الدوحة', '#قطر', '#حملة_سراج_الحرمين', '#مكة_المكرمة', ...(trip.visits_madinah ? ['#المدينة_المنورة'] : []), ...(season === 'ramadan' ? ['#عمرة_رمضان'] : []), '#Umrah', '#UmrahFromQatar']
     const english = [
       `🕋 ${en.headline}`, en.sub, '',
-      `📅 ${datesEn} (${tripDays} days) · ${citiesEn}`, '🚌 By road from Doha in air-conditioned coaches', '🛂 Umrah visa arranged for you', '🤝 A campaign supervisor with you all the way', '🏨 Hotel close to the Haram',
+      `📅 ${datesEn} (${tripDays} days) · ${citiesEn}`, '🚌 By road from Doha in air-conditioned coaches', '🤝 A campaign supervisor with you all the way', '🏨 Hotel close to the Haram',
       ...(price ? [`💰 From QAR ${money(Math.min(trip.price_no_visa, trip.price_with_visa))}`] : []),
       ...(license ? [`✅ Licensed by the Ministry of Awqaf · Reg. no. ${license}`] : []),
       '', `Register on your phone in 5 minutes:\n${link}`, `📞 Call / WhatsApp: ${phone}`,
@@ -100,7 +100,7 @@ export function adAngles(input: AdInput): Ad[] {
   if (season === 'ramadan') ads.push(make('season', 'عمرة في رمضان تعدل حجة', 'عمرة رمضان من الدوحة', 'اغتنم الشهر الفضيل في رحاب البيت الحرام', { kicker: 'Umrah in Ramadan', headline: 'Ramadan Umrah from Doha', sub: 'Spend the blessed month at the House of Allah' }, 'tawaf'))
   if (season === 'holiday') ads.push(make('season', trip.name, 'اجعل إجازتك عمرة', 'رحلة إيمانية تبقى معك طوال العام', { kicker: 'This holiday', headline: 'Make your holiday an Umrah', sub: 'A journey of faith that stays with you all year' }, 'nabawi'))
   ads.push(make('spiritual', 'لبيك اللهم عمرة', 'من الدوحة إلى بيت الله الحرام', trip.name, { kicker: 'Labbayk Allahumma Umrah', headline: 'From Doha to the House of Allah', sub: 'Umrah by road with a licensed campaign' }, 'tawaf'))
-  ads.push(make('journey', 'عمرة برًّا', 'رحلة مريحة من الدوحة إلى الحرم', 'حافلات مكيّفة · التأشيرة علينا · سكن قريب', { kicker: 'Umrah by road', headline: 'A comfortable journey from Doha to the Haram', sub: 'A/C coaches · visa arranged · hotel nearby' }, 'highway'))
+  ads.push(make('journey', 'عمرة برًّا', 'رحلة مريحة من الدوحة إلى الحرم', 'حافلات مكيّفة · مشرف يرافقك · سكن قريب', { kicker: 'Umrah by road', headline: 'A comfortable journey from Doha to the Haram', sub: 'A/C coaches · a supervisor with you · hotel nearby' }, 'highway'))
   ads.push(make('trust', 'حملة سراج الحرمين للعمرة', 'عمرتك في أيدٍ أمينة', license ? `حملة مرخّصة من وزارة الأوقاف · رقم القيد ${license}` : 'حملة مرخّصة من وزارة الأوقاف والشؤون الإسلامية', { kicker: 'Siraj Al-Haramain Umrah', headline: 'Your Umrah in trusted hands', sub: license ? `Licensed by the Ministry of Awqaf · Reg. no. ${license}` : 'Licensed by the Ministry of Awqaf' }, 'dua'))
   return ads
 }

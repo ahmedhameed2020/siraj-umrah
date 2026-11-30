@@ -49,6 +49,7 @@ describe('ad angles', () => {
     }
     expect(ad.instagram).toContain('#عمرة')
     expect(ad.english).toContain('Umrah')
+    for (const text of [ad.whatsapp, ad.instagram, ad.english, ...ad.points]) expect(text).not.toMatch(/تأشير|visa/i)
     const priced = adAngles({ ...base, showPrice: true })[0]
     expect(priced.whatsapp).toContain('575')
   })
