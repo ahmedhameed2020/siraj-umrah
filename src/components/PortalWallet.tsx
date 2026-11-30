@@ -1,8 +1,10 @@
 import qrcode from 'qrcode-generator'
 import { KIND_NAMES, type DocumentStatus } from '@/lib/documents'
-import { dayMonth, money } from '@/lib/format'
+import { dateRange, dayLabel, dayMonth, money } from '@/lib/format'
+import type { Service } from '@/lib/rules'
 import { qatarDate } from '@/lib/trips'
-import type { Wallet } from '@/lib/wallet'
+import { meetingText, readyVisas, type Wallet } from '@/lib/wallet'
+import { SavePassImage, TripChecklist, WalletOffline } from './WalletClient'
 
 const STATUS: Record<DocumentStatus, string> = { accepted: 'مقبول', uploaded: 'قيد المراجعة', unclear: 'يحتاج إعادة' }
 const KIND_SHORT = { ...KIND_NAMES, visa: 'التأشيرة', passport: 'الجواز', residence: 'الإقامة', photo: 'الصورة الشخصية' }
@@ -13,13 +15,41 @@ function qrSvg(text: string): string {
 }
 
 /** The pilgrim's wallet: a travel pass per person, their own documents, and the receipts. */
-export function PortalWallet({ wallet, departDate }: { wallet: Wallet; departDate: string }) {
+interface Props {
+  wallet: Wallet; bookingId: string; number: string; service: Service
+  trip: { name: string; depart_date: string; return_date: string }
+  settings: Record<string, string | undefined>
+}
+
+export function PortalWallet({ wallet, bookingId, number, service, trip, settings }: Props) {
+  const departDate = trip.depart_date
+  const visas = readyVisas(wallet)
+  const travels = service !== 'visa_only'
+  const phone = settings.phone ?? ''
+  const digits = phone.replace(/\D/g, '')
+  const time = wallet.pilgrims.find((p) => p.bus?.depart_time)?.bus?.depart_time
+  // What the phone keeps for use without a connection: every document and receipt behind the wallet.
+  const saved = [...wallet.pilgrims.flatMap((p) => p.documents.map((d) => `/portal/documents/${d.id}`)), ...wallet.receipts.map((r) => `/portal/receipts/${r.id}`)]
   return (
     <section className="wallet" id="wallet" aria-labelledby="wallet-h">
       <div className="wallet-head">
         <h2 className="h" id="wallet-h">حافظتي</h2>
-        <p>كل ما تحتاجه في الرحلة في مكان واحد. أبقِ هذه الصفحة على جوالك.</p>
+        <p>كل ما تحتاجه في الرحلة في مكان واحد.</p>
+        <WalletOffline urls={saved} />
       </div>
+
+      {visas.length > 0 && (
+        <div className="wvisa">
+          <div className="wvisa-head"><b>{visas.length > 1 ? 'التأشيرات جاهزة' : 'التأشيرة جاهزة'}</b><small>اعرضها عند المنفذ، أو احفظها في جوالك.</small></div>
+          {visas.map((v) => (
+            <div className="wvisa-row" key={v.documentId}>
+              <span>{v.name_ar}</span>
+              <a className="back" href={`/portal/documents/${v.documentId}`} target="_blank" rel="noopener">عرض</a>
+              <a className="btn" href={`/portal/documents/${v.documentId}?download=1`}>تحميل</a>
+            </div>
+          ))}
+        </div>
+      )}
 
       {wallet.pilgrims.map((p) => (
         <article className="wpass" key={p.id}>
@@ -37,6 +67,13 @@ export function PortalWallet({ wallet, departDate }: { wallet: Wallet; departDat
               {p.madinah && <div><dt>المدينة المنورة</dt><dd>{p.madinah.hotel} · <span className="nowrap">غرفة <bdi>{p.madinah.room}</bdi></span></dd></div>}
             </dl>
             {!p.bus && !p.makkah && <p className="wpass-note">يحدد المكتب الحافلة والغرفة قبل السفر، وتظهر هنا تلقائيًا.</p>}
+            <SavePassImage data={{
+              name: p.name_ar, booking: number, trip: trip.name, dates: dateRange(trip.depart_date, trip.return_date), card: p.card, phone,
+              bus: p.bus ? String(p.bus.no) : '—', seat: p.bus?.seat ? String(p.bus.seat) : '—', time: p.bus?.depart_time || '—',
+              makkah: p.makkah ? `${p.makkah.hotel} · غرفة ${p.makkah.room}` : null,
+              madinah: p.madinah ? `${p.madinah.hotel} · غرفة ${p.madinah.room}` : null,
+              supervisor: p.bus?.supervisor_name || null, supervisorPhone: p.bus?.supervisor_name ? p.bus.supervisor_phone || null : null,
+            }} />
             {p.bus?.supervisor_name && (
               <p className="wpass-sup">مشرف الحافلة: <b>{p.bus.supervisor_name}</b>
                 {p.bus.supervisor_phone && <> · <a className="nowrap" href={`tel:${p.bus.supervisor_phone.replace(/[^\d+]/g, '')}`} dir="ltr">{p.bus.supervisor_phone}</a></>}
@@ -62,6 +99,20 @@ export function PortalWallet({ wallet, departDate }: { wallet: Wallet; departDat
           )}
         </article>
       ))}
+
+      <div className="wsheet">
+        <h3>ورقة الرحلة</h3>
+        <dl>
+          <div><dt>الذهاب</dt><dd>{dayLabel(trip.depart_date)}{travels && time ? <> · <bdi dir="ltr">{time}</bdi></> : null}</dd></div>
+          <div><dt>العودة</dt><dd>{dayLabel(trip.return_date)}</dd></div>
+          {travels && <div><dt>التجمع</dt><dd>{meetingText(settings.meeting_point)}{settings.map_url && <> <a href={settings.map_url} target="_blank" rel="noopener noreferrer">الخريطة</a></>}</dd></div>}
+          {phone && <div><dt>المكتب</dt><dd><a href={`tel:+${digits}`} dir="ltr">{phone}</a> · <a href={`https://wa.me/${digits}`}>واتساب</a></dd></div>}
+        </dl>
+        {travels && (<>
+          <h4>لا تنسَ</h4>
+          <TripChecklist bookingId={bookingId} />
+        </>)}
+      </div>
 
       {wallet.receipts.length > 0 && (
         <div className="wreceipts">

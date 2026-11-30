@@ -1,7 +1,12 @@
 // Service worker for the Siraj Al-Haramain site.
 // Pages are never cached: they carry live seat counts and, after login, personal data.
 // Only build assets, icons and photos are kept, plus one offline notice.
-const VERSION = 'v2'
+// The one exception is the pilgrim's own wallet (/portal and the documents and receipts behind it), which the
+// pilgrim asked to keep on their phone for the road: it is always fetched fresh when online, saved, and shown
+// from the saved copy only when there is no connection. Signing out, or a session that has ended, removes it.
+const VERSION = 'v3'
+const WALLET = 'wallet-v1'
+const isWallet = (url) => url.pathname === '/portal' || url.pathname.startsWith('/portal/documents/') || url.pathname.startsWith('/portal/receipts/')
 const CACHE = `siraj-static-${VERSION}`
 const OFFLINE_URL = '/offline'
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/media/emblem.jpg']
@@ -29,6 +34,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
+  // Only plain page and file loads: not a download (?download=1) or the app's own data requests (RSC).
+  if (isWallet(url) && !url.search && !request.headers.get('RSC')) {
+    event.respondWith(
+      fetch(request).then((response) => {
+        // Sent to the sign-in page: the session is over, so the saved wallet goes too.
+        if (response.redirected && new URL(response.url).pathname === '/login') { caches.delete(WALLET); return response }
+        if (response.ok) { const copy = response.clone(); caches.open(WALLET).then((cache) => cache.put(url.pathname, copy)) }
+        return response
+      }).catch(() => caches.open(WALLET).then((cache) => cache.match(url.pathname)).then((hit) => hit || (request.mode === 'navigate' ? caches.match(OFFLINE_URL) : Response.error()))),
+    )
+    return
+  }
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)))
     return

@@ -7,7 +7,7 @@ import type { BucketLike } from '@/lib/env'
 import { createBooking } from '@/lib/registration'
 import { addHotel, addRoom, assignBus, assignRoom } from '@/lib/rooms'
 import { createFirstAdmin } from '@/lib/staff'
-import { getWallet, walletDocument, walletReceipt } from '@/lib/wallet'
+import { downloadName, getWallet, meetingText, readyVisas, walletDocument, walletReceipt } from '@/lib/wallet'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, person, registration } from './helpers/fixtures'
 
@@ -79,5 +79,28 @@ describe('the pilgrim wallet', () => {
     expect(await walletDocument(db, booking.bookingId, 'nope')).toBe(false)
     expect((await walletReceipt(db, booking.bookingId, receiptId))?.amount).toBe(500)
     expect(await walletReceipt(db, other.bookingId, receiptId)).toBeNull()
+  })
+})
+
+describe('wallet helpers', () => {
+  test('a visa is ready to show once the office has matched it', async () => {
+    const [lead, father] = booking.pilgrims.map((p) => p.id)
+    const v1 = ok(await savePilgrimDocument(db, bucket, { bookingId: booking.bookingId, pilgrimId: lead, kind: 'visa', bytes: JPEG }))
+    ok(await savePilgrimDocument(db, bucket, { bookingId: booking.bookingId, pilgrimId: father, kind: 'visa', bytes: JPEG }))
+    expect(readyVisas(await getWallet(db, booking.bookingId))).toEqual([])
+    await reviewDocument(db, v1.id, 'accepted', staffId)
+    expect(readyVisas(await getWallet(db, booking.bookingId))).toEqual([{ pilgrimId: lead, name_ar: 'محمد أحمد عبد الله', documentId: v1.id }])
+  })
+
+  test('a downloaded document gets a plain file name with the right ending', () => {
+    expect(downloadName('visa', 'application/pdf')).toBe('visa.pdf')
+    expect(downloadName('passport', 'image/jpeg')).toBe('passport.jpg')
+    expect(downloadName('photo', 'image/png')).toBe('photo.png')
+    expect(downloadName('residence', 'image/webp')).toBe('residence.webp')
+  })
+
+  test('the meeting point reads without the map link written into it', () => {
+    expect(meetingText('مقر الحملة في أبو هامور (مبنى 128). الموقع: https://maps.app.goo.gl/x')).toBe('مقر الحملة في أبو هامور (مبنى 128).')
+    expect(meetingText(undefined)).toBe('مقر الحملة')
   })
 })

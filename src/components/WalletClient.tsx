@@ -1,0 +1,160 @@
+'use client'
+
+import qrcode from 'qrcode-generator'
+import { useEffect, useState } from 'react'
+import { AdmIcon } from './AdmIcon'
+
+/** The cache the wallet keeps on the phone for use without a connection. The service worker reads the same one. */
+export const WALLET_CACHE = 'wallet-v1'
+
+/**
+ * Keeps the wallet on the phone: the page itself is saved by the service worker when it loads;
+ * this saves the documents and receipts behind it, and says when what is shown is the saved copy.
+ */
+export function WalletOffline({ urls }: { urls: string[] }) {
+  const [offline, setOffline] = useState(false)
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine)
+    update()
+    window.addEventListener('online', update); window.addEventListener('offline', update)
+    if (navigator.onLine && 'caches' in window) {
+      caches.open(WALLET_CACHE).then(async (cache) => {
+        for (const url of urls) {
+          try { const res = await fetch(url, { credentials: 'same-origin' }); if (res.ok) await cache.put(url, res) } catch { /* try again next visit */ }
+        }
+      }).catch(() => {})
+    }
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
+  }, [urls])
+  if (!offline) return <p className="wallet-saved"><AdmIcon name="check" size={15} /> محفوظة على هذا الجوال، وتفتح حتى بدون إنترنت.</p>
+  return <p className="wallet-offline">أنت غير متصل الآن. هذه آخر نسخة محفوظة من حافظتك.</p>
+}
+
+/** Signing out of a shared phone also removes the saved wallet from it. */
+export function PortalLogout() {
+  return (
+    <form method="post" action="/portal/do/logout" onSubmit={() => { if ('caches' in window) void caches.delete(WALLET_CACHE) }}>
+      <button className="linkish" type="submit">خروج من هذا الجهاز</button>
+    </form>
+  )
+}
+
+const CHECKLIST = [
+  'جواز السفر الأصلي (ساري ستة أشهر على الأقل بعد السفر)',
+  'البطاقة الشخصية القطرية أو الإقامة الأصلية',
+  'صورة التأشيرة على الجوال أو مطبوعة',
+  'ملابس الإحرام للرجال',
+  'أدويتك الخاصة مع الوصفة',
+  'شاحن الجوال وبطارية متنقلة',
+]
+
+/** A short packing list the pilgrim ticks on their phone. The ticks stay on this phone only. */
+export function TripChecklist({ bookingId }: { bookingId: string }) {
+  const key = `siraj.checklist.${bookingId}`
+  const [done, setDone] = useState<number[]>([])
+  useEffect(() => { try { setDone(JSON.parse(localStorage.getItem(key) ?? '[]')) } catch { /* nothing saved */ } }, [key])
+  const toggle = (i: number) => setDone((cur) => {
+    const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]
+    try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* private mode */ }
+    return next
+  })
+  return (
+    <ul className="wcheck">
+      {CHECKLIST.map((item, i) => (
+        <li key={item}>
+          <label className="adm-check"><input type="checkbox" checked={done.includes(i)} onChange={() => toggle(i)} /> <span>{item}</span></label>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export interface PassData {
+  name: string; booking: string; trip: string; dates: string; card: string; phone: string
+  bus: string; seat: string; time: string; makkah: string | null; madinah: string | null; supervisor: string | null; supervisorPhone: string | null
+}
+
+/** Draws the travel pass as a picture the pilgrim keeps in their photos. */
+async function drawPass(d: PassData): Promise<Blob> {
+  const W = 1080
+  const rows = [d.makkah, d.madinah, d.supervisor].filter(Boolean).length + (d.supervisorPhone ? 0.45 : 0)
+  const H = Math.round(750 + rows * 120 + 20 + 420 + 220)
+  const c = document.createElement('canvas'); c.width = W; c.height = H
+  const x = c.getContext('2d')!
+  await Promise.allSettled(['700 40px "El Messiri"', '600 40px "IBM Plex Sans Arabic"', '500 40px "IBM Plex Sans Arabic"'].map((f) => document.fonts.load(f, 'حملة 18')))
+  const emblem = await new Promise<HTMLImageElement | null>((resolve) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = '/media/emblem.jpg' })
+  const HEAD = '"El Messiri", "IBM Plex Sans Arabic", sans-serif', BODY = '"IBM Plex Sans Arabic", sans-serif'
+  const GREEN = '#14402F', MAROON = '#6E1433', GOLD = '#D9B45A'
+  const text = (s: string, px: number, py: number, font: string, color: string, align: CanvasTextAlign = 'right', max?: number, dir: CanvasDirection = 'rtl') => {
+    x.direction = dir; x.textAlign = align; x.font = font; x.fillStyle = color
+    let size = Number(font.match(/(\d+)px/)?.[1] ?? 30)
+    if (max) while (x.measureText(s).width > max && size > 18) { size -= 1; x.font = font.replace(/\d+px/, `${size}px`) }
+    x.fillText(s, px, py)
+  }
+
+  x.fillStyle = '#FBF6EA'; x.fillRect(0, 0, W, H)
+  x.fillStyle = MAROON; x.fillRect(0, 0, W, 250)
+  x.fillStyle = GOLD; x.fillRect(0, 250, W, 6)
+  if (emblem) { x.save(); x.beginPath(); x.arc(W - 130, 125, 66, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip(); x.drawImage(emblem, W - 196, 59, 132, 132); x.restore() }
+  text('حملة سراج الحرمين للعمرة', W - 222, 118, `700 50px ${HEAD}`, '#fff', 'right', W - 300)
+  text(`${d.trip} · ${d.dates}`, W - 222, 180, `500 32px ${BODY}`, '#F3DC97', 'right', W - 300)
+
+  text('بطاقة المعتمر', W - 70, 340, `600 30px ${BODY}`, '#8A7A5A')
+  text(d.name, W - 70, 420, `700 76px ${HEAD}`, GREEN, 'right', W - 140)
+
+  // Bus, seat, time in three boxes.
+  const boxes: [string, string][] = [['الحافلة', d.bus], ['المقعد', d.seat], ['الساعة', d.time]]
+  const bw = (W - 140 - 40) / 3
+  boxes.forEach(([label, value], i) => {
+    const bx = W - 70 - bw * (i + 1) - 20 * i
+    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(bx, 470, bw, 200, 26); x.fill()
+    x.strokeStyle = '#EADFC4'; x.lineWidth = 2; x.stroke()
+    text(label, bx + bw / 2, 530, `500 30px ${BODY}`, '#7C8A83', 'center')
+    text(value, bx + bw / 2, 630, `700 84px ${HEAD}`, MAROON, 'center', bw - 30, value.match(/^[\d:]+$/) ? 'ltr' : 'rtl')
+  })
+
+  let y = 750
+  for (const [label, value] of [['مكة المكرمة', d.makkah], ['المدينة المنورة', d.madinah], ['مشرف الحافلة', d.supervisor]] as const) {
+    if (!value) continue
+    text(label, W - 70, y, `500 28px ${BODY}`, '#7C8A83')
+    text(value, W - 70, y + 50, `600 40px ${BODY}`, GREEN, 'right', W - 140)
+    y += 120
+    if (label === 'مشرف الحافلة' && d.supervisorPhone) { text(d.supervisorPhone, W - 70, y - 10, `600 38px ${BODY}`, MAROON, 'right', W - 140, 'ltr'); y += 54 }
+  }
+
+  // The boarding code, large, for the supervisor's scanner.
+  const qr = qrcode(0, 'M'); qr.addData(d.card); qr.make()
+  const n = qr.getModuleCount(), size = 420, cell = size / n, qx = (W - size) / 2, qy = y + 30
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect(qx - 30, qy - 30, size + 60, size + 60, 30); x.fill()
+  x.fillStyle = GREEN
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) x.fillRect(qx + col * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell))
+  text('يمسحه المشرف عند الصعود إلى الحافلة', W / 2, qy + size + 80, `600 32px ${BODY}`, GREEN, 'center')
+  x.direction = 'ltr'; x.textAlign = 'center'; x.font = `500 28px ${BODY}`; x.fillStyle = '#8A7A5A'
+  x.fillText(`${d.booking}  ·  ${d.phone}`, W / 2, H - 40)
+
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('empty'))), 'image/png'))
+}
+
+/** Saves the pass to the phone's photos (share sheet on phones, a download elsewhere). */
+export function SavePassImage({ data }: { data: PassData }) {
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true)
+    try {
+      const blob = await drawPass(data)
+      const file = new File([blob], `siraj-${data.booking}.png`, { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }) } catch { /* closed */ }
+      } else {
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a'); a.href = url; a.download = file.name; a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 2000)
+      }
+    } finally { setBusy(false) }
+  }
+  return (
+    <button type="button" className="wsave" onClick={save} disabled={busy}>
+      <AdmIcon name="download" size={16} />{busy ? 'جارٍ التجهيز…' : 'احفظ بطاقتي كصورة'}
+    </button>
+  )
+}

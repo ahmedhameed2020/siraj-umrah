@@ -59,3 +59,20 @@ export async function walletReceipt(db: Db, bookingId: string, paymentId: string
   const r = await receipt(db, paymentId)
   return r && r.booking_id === bookingId ? r : null
 }
+
+/** The visas the office has matched, to put at the top of the wallet for the border. */
+export function readyVisas(wallet: Wallet): { pilgrimId: string; name_ar: string; documentId: string }[] {
+  return wallet.pilgrims.flatMap((p) => p.documents.filter((d) => d.kind === 'visa' && d.status === 'accepted').map((d) => ({ pilgrimId: p.id, name_ar: p.name_ar, documentId: d.id })))
+}
+
+const ENDINGS: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+/** A plain file name for a saved document, ending as its type does. */
+export function downloadName(kind: DocumentKind, contentType: string): string {
+  return `${kind}.${ENDINGS[contentType] ?? 'bin'}`
+}
+
+/** The meeting point as words: the settings text carries the map link, which the page shows as a button. */
+export function meetingText(setting: string | undefined): string {
+  const text = (setting ?? '').replace(/\s*(الموقع:)?\s*https?:\/\/\S+/g, '').trim()
+  return text || 'مقر الحملة'
+}

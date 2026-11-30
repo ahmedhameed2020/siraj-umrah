@@ -34,7 +34,7 @@ export function ReceiptCard({ r, settings }: { r: Receipt; settings: Record<stri
     )}
     <footer>
       <div><small>المستلم</small><b>{r.staff_name ?? '—'}</b></div>
-      <div><small>التوقيع والختم</small><span className="sign" /></div>
+      <div><small>التوقيع والختم</small><span className="sign-line" /></div>
     </footer>
     <p className="receipt-foot">{settings.office_address && !settings.office_address.includes('[') ? `${settings.office_address} · ` : ''}<span dir="ltr">{settings.phone}</span></p>
   </article>

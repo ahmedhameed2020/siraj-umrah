@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { PortalWallet } from '@/components/PortalWallet'
+import { PortalLogout } from '@/components/WalletClient'
 import { DocumentUploads } from '@/components/register/DocumentUploads'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -69,12 +70,12 @@ export default async function PortalPage() {
         </div>
         {live && portal.remaining != null && portal.remaining > 0 && <Link className="btn wide" href="/pay">طريقة الدفع</Link>}
 
-        {wallet && <PortalWallet wallet={wallet} departDate={portal.trip.depart_date} />}
+        {wallet && <PortalWallet wallet={wallet} bookingId={portal.id} number={portal.number} service={portal.service} trip={portal.trip} settings={settings} />}
 
         {live && <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />}
 
         <a className="back wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن الحجز رقم ${portal.number}`)}`}>اسأل المكتب على واتساب</a>
-        <form method="post" action="/portal/do/logout"><button className="linkish" type="submit">خروج من هذا الجهاز</button></form>
+        <PortalLogout />
       </main>
       <SiteFooter settings={settings} />
     </>
