@@ -38,8 +38,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const activity = tab === 'log' ? await bookingActivity(db, booking.id) : []
   const docs = await documentsFor(db, booking.id)
   const progress = (await tripProgress(db, booking.trip_id)).filter((r) => r.booking_id === booking.id)
-  const places = await db.all<{ id: string; visa_status: string; bus_no: number | null; room: string | null }>(
-    'SELECT p.id, p.visa_status, p.bus_no, (SELECT label FROM rooms WHERE id = p.room_id) AS room FROM pilgrims p WHERE p.booking_id = ?', booking.id)
+  const places = await db.all<{ id: string; visa_status: string; bus_no: number | null; room: string | null; hotel: string | null; madinah_room: string | null; madinah_hotel: string | null }>(
+    `SELECT p.id, p.visa_status, p.bus_no, r.label AS room, h.name AS hotel, mr.label AS madinah_room, mh.name AS madinah_hotel
+     FROM pilgrims p LEFT JOIN rooms r ON r.id = p.room_id LEFT JOIN hotels h ON h.id = r.hotel_id
+     LEFT JOIN rooms mr ON mr.id = p.madinah_room_id LEFT JOIN hotels mh ON mh.id = mr.hotel_id WHERE p.booking_id = ?`, booking.id)
+  // Madinah lines appear once the trip has a hotel there.
+  const hasMadinah = !!(await db.first(`SELECT 1 FROM hotels WHERE trip_id = ? AND city = 'madinah'`, booking.trip_id))
   const rooms = booking.service === 'visa_only' ? [] : (await getPriceTable(db, booking.trip_id)).rooms
   const live = ['pending', 'review', 'paid'].includes(booking.status) && staff.role !== 'supervisor'
   const open = booking.status === 'pending' || booking.status === 'review'
@@ -108,7 +112,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {p.phone && <div><dt>الجوال</dt><dd><span dir="ltr">{p.phone}</span>{p.has_whatsapp ? ' · واتساب' : ''}</dd></div>}
             {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
             <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
-            {booking.service !== 'visa_only' && <div><dt>التسكين</dt><dd>{(() => { const at = places.find((x) => x.id === p.id); return at?.room || at?.bus_no ? <>{at.room ? <>غرفة <span dir="ltr">{at.room}</span></> : 'بدون غرفة'} · {at.bus_no ? `حافلة ${at.bus_no}` : 'بدون حافلة'}</> : <mark>لم يوزَّع بعد</mark> })()}</dd></div>}
+            {booking.service !== 'visa_only' && (() => {
+              const at = places.find((x) => x.id === p.id)
+              const room = (label: string | null | undefined, hotel: string | null | undefined) => label ? <>غرفة <span dir="ltr">{label}</span> · {hotel}</> : <mark>لم يُسكَّن بعد</mark>
+              return (
+                <>
+                  <div><dt>{hasMadinah ? 'السكن في مكة' : 'السكن'}</dt><dd>{room(at?.room, at?.hotel)}</dd></div>
+                  {hasMadinah && <div><dt>السكن في المدينة</dt><dd>{room(at?.madinah_room, at?.madinah_hotel)}</dd></div>}
+                  <div><dt>الحافلة</dt><dd>{at?.bus_no ? `حافلة ${at.bus_no}` : <mark>لم تُحدَّد بعد</mark>}</dd></div>
+                </>
+              )
+            })()}
           </dl>}
           {tab === 'info' && booking.service !== 'trip' && live && (
             <form method="post" action="/admin/do/visa-set" className="visa-row">
