@@ -1874,3 +1874,5 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .p-channel { color: #fff; opacity: .9; }
 .channel-link { color: var(--green); }
 .chip.gold { border-color: var(--gold-deep, #A68B45); background: #FBF6E8; font-weight: 700; }
+.scan-alt { font: inherit; font-weight: 600; width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--green); background: #fff; color: var(--green); cursor: pointer; }
+.scan-alt:disabled { opacity: .5; cursor: progress; }
