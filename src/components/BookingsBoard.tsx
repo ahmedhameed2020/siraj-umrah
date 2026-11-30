@@ -17,6 +17,8 @@ const SERVICE_NAMES: Record<Exclude<Svc, ''>, string> = { trip: 'رحلة بدو
 const FLAG_NAMES: Record<Flag, string> = { docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
 const FLAGS = Object.keys(FLAG_NAMES) as Flag[]
 const SORT_NAMES: Record<Sort, string> = { new: 'الأحدث', name: 'الاسم', due: 'الأكثر متبقيًا' }
+/** Bookings drawn at a time; the rest come with «عرض المزيد». */
+const PAGE = 20
 
 const money = (n: number) => n.toLocaleString('en-US')
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
@@ -41,7 +43,12 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
   const [svc, setSvc] = useState<Svc>((['trip', 'trip_visa', 'visa_only'] as Svc[]).includes(initial.svc as Svc) ? (initial.svc as Svc) : '')
   const [sheet, setSheet] = useState<BoardRow | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [limit, setLimit] = useState(PAGE)
+  const [picked, setPicked] = useState(0)
   const search = useRef<HTMLInputElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  // A new search or filter starts from the top of the list again, with nothing ticked.
+  useEffect(() => { setLimit(PAGE); form.current?.querySelectorAll<HTMLInputElement>('input[name="bookingId"]').forEach((b) => { b.checked = false }); setPicked(0) }, [status, q, sort, flags, svc])
   // The sheets live at the top of the page so nothing on it (the page's fade-in, the tab bar) can sit above them.
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -94,8 +101,8 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
 
       <section className="bstats" aria-label="ملخص الرحلة">
         <button type="button" onClick={() => setStatus('all')} className={status === 'all' ? 'on' : undefined}>
-          <small>المقاعد</small><b>{stats.seats}<span> / {stats.capacity}</span></b>
-          <i className="meter"><i style={{ width: `${Math.min(100, Math.round((stats.seats / Math.max(1, stats.capacity)) * 100))}%` }} /></i>
+          <small>المقاعد المحجوزة</small><b>{stats.seats}<span> من {stats.capacity}</span></b>
+          <i className={`meter${stats.seats > stats.capacity ? ' over' : ''}`}><i style={{ width: `${Math.min(100, Math.round((stats.seats / Math.max(1, stats.capacity)) * 100))}%` }} /></i>
         </button>
         <button type="button" onClick={() => setStatus('paid')} className={status === 'paid' ? 'on' : undefined}><small>دفعوا</small><b>{stats.paid}</b></button>
         <button type="button" onClick={() => setStatus('pending')} className={status === 'pending' ? 'on' : undefined}><small>بانتظار الدفع</small><b>{stats.waiting}</b></button>
@@ -149,16 +156,22 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         <div className="adm-empty">لا توجد حجوزات بهذا البحث أو الفلتر. <button type="button" className="linkish" onClick={clearAll}>عرض الكل</button></div>
       )}
 
-      <form method="post" action="/admin/do/bulk" className="bform">
+      <form method="post" action="/admin/do/bulk" className="bform" ref={form}
+        onChange={() => setPicked(form.current?.querySelectorAll('input[name="bookingId"]:checked').length ?? 0)}>
         <input type="hidden" name="back" value={`/admin/bookings${tripQuery}`} />
-        {shown.length > 0 && <p className="bcount">{shown.length === rows.length ? `${rows.length} حجزًا` : `${shown.length} من ${rows.length} حجزًا`}</p>}
+        {shown.length > 0 && (
+          <div className="bcount">
+            <SelectShown label={picked ? `${picked} محدد` : 'تحديد الظاهر'} />
+            <span>{shown.length === rows.length ? `${rows.length} حجزًا` : `${shown.length} من ${rows.length} حجزًا`}</span>
+          </div>
+        )}
         <ul className="adm-list blist">
           {shown.length > 0 && (
             <li className="bhead" aria-hidden="true">
               <span /><span className="c-name">صاحب الحجز</span><span className="c-num">رقم الحجز</span><span className="c-what">التقدّم</span><span className="c-status">الحالة</span><span className="c-money">المبلغ</span>
             </li>
           )}
-          {shown.map((r) => {
+          {shown.slice(0, limit).map((r) => {
             const share = r.amount ? Math.min(100, Math.round((r.paid / r.amount) * 100)) : 0
             const live = ['pending', 'review', 'paid'].includes(r.status)
             return (
@@ -175,9 +188,9 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
                   <span className="c-what">
                     {live ? (
                       <span className="marks">
-                        <i className={r.docs_unclear ? 'warn' : r.docs_have >= r.docs_need ? (r.docs_review ? 'mid' : 'yes') : 'no'} title="المستندات"><AdmIcon name="docs" size={13} />{r.docs_have}/{r.docs_need}</i>
-                        {r.visa_need > 0 && <i className={r.visa_rejected ? 'warn' : r.visa_done >= r.visa_need ? 'yes' : 'no'} title="التأشيرة"><AdmIcon name="visa" size={13} />{r.visa_done}/{r.visa_need}</i>}
-                        {r.service !== 'visa_only' && <i className={r.on_bus ? 'yes' : 'no'} title="الحافلة"><AdmIcon name="bus" size={13} />{r.on_bus ? '✓' : '—'}</i>}
+                        <i className={r.docs_unclear ? 'warn' : r.docs_have >= r.docs_need ? (r.docs_review ? 'mid' : 'yes') : 'no'} title="المستندات"><AdmIcon name="docs" size={13} />مستندات <bdi>{r.docs_have}/{r.docs_need}</bdi></i>
+                        {r.visa_need > 0 && <i className={r.visa_rejected ? 'warn' : r.visa_done >= r.visa_need ? 'yes' : 'no'} title="التأشيرة"><AdmIcon name="visa" size={13} />تأشيرة <bdi>{r.visa_done}/{r.visa_need}</bdi></i>}
+                        {r.service !== 'visa_only' && <i className={r.on_bus ? 'yes' : 'no'} title="الحافلة"><AdmIcon name="bus" size={13} />{r.on_bus ? 'الحافلة ✓' : 'بلا حافلة'}</i>}
                       </span>
                     ) : <span className="muted">{r.service === 'visa_only' ? 'تأشيرة فقط' : r.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'}</span>}
                   </span>
@@ -196,9 +209,12 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             )
           })}
         </ul>
-        {shown.length > 0 && (
-          <div className="pipe-bulk">
-            <SelectShown label="تحديد الكل" />
+        {shown.length > limit && (
+          <button type="button" className="back wide pg-load" onClick={() => setLimit((n) => n + PAGE)}>عرض المزيد ({shown.length - limit})</button>
+        )}
+        {picked > 0 && (
+          <div className="pipe-bulk on">
+            <span>{picked} محدد</span>
             <button className="back" type="submit" name="do" value="remind">تذكير</button>
             <button className="back" type="submit" name="do" value="cards">بطاقات</button>
             {canEdit && buses > 0 && (

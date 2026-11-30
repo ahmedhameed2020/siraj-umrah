@@ -15,7 +15,7 @@ export interface BoardRow {
   visa_done: number; visa_need: number; visa_rejected: boolean
   /** Everyone with a seat has a bus. */
   on_bus: boolean
-  /** Registered in the last 24 hours. */
+  /** Registered in the last two days and not opened by staff yet. */
   is_new: boolean
   /** Lower-case text the list searches: names, numbers, phones, passports and IDs of everyone on the booking. */
   search: string
@@ -27,8 +27,8 @@ const LIVE: BookingStatus[] = ['pending', 'review', 'paid']
 /** Every booking on a trip with what the registrants list shows and filters on, newest first, and how many there are in each status. */
 export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{ rows: BoardRow[]; counts: StatusCounts }> {
   const [bookings, people, documents] = await Promise.all([
-    db.all<Omit<BoardRow, 'remaining' | 'docs_have' | 'docs_need' | 'docs_review' | 'docs_unclear' | 'visa_done' | 'visa_need' | 'visa_rejected' | 'on_bus' | 'is_new' | 'search' | 'people'> & { people_count: number }>(
-      `SELECT b.id, b.number, b.status, b.service, b.people_count, b.created_at, b.hold_until, b.amount, b.pay_method,
+    db.all<Omit<BoardRow, 'remaining' | 'docs_have' | 'docs_need' | 'docs_review' | 'docs_unclear' | 'visa_done' | 'visa_need' | 'visa_rejected' | 'on_bus' | 'is_new' | 'search' | 'people'> & { people_count: number; seen_at: string | null }>(
+      `SELECT b.id, b.number, b.status, b.service, b.people_count, b.created_at, b.seen_at, b.hold_until, b.amount, b.pay_method,
               (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid,
               l.name_ar AS lead_name, l.phone AS lead_phone
        FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
@@ -42,9 +42,9 @@ export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{
   for (const p of people) byBooking.set(p.booking_id, [...(byBooking.get(p.booking_id) ?? []), p])
   const docsOf = new Map<string, typeof documents>()
   for (const d of documents) docsOf.set(d.pilgrim_id, [...(docsOf.get(d.pilgrim_id) ?? []), d])
-  const dayAgo = new Date(now.getTime() - 86_400_000).toISOString()
+  const twoDaysAgo = new Date(now.getTime() - 2 * 86_400_000).toISOString()
 
-  const rows: BoardRow[] = bookings.map(({ people_count, ...b }) => {
+  const rows: BoardRow[] = bookings.map(({ people_count, seen_at, ...b }) => {
     const members = byBooking.get(b.id) ?? []
     const live = LIVE.includes(b.status)
     let have = 0, need = 0, review = false, unclear = false
@@ -62,7 +62,7 @@ export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{
       visa_need: withVisa ? members.length : 0, visa_done: withVisa ? members.filter((m) => m.visa_status === 'issued').length : 0,
       visa_rejected: withVisa && members.some((m) => m.visa_status === 'rejected'),
       on_bus: b.service === 'visa_only' || members.filter((m) => m.takes_seat).every((m) => m.bus_no != null),
-      is_new: b.created_at > dayAgo,
+      is_new: !seen_at && b.created_at > twoDaysAgo,
       search: toAsciiDigits(search).toLowerCase().replace(/[\s+-]+/g, ' '),
     }
   })

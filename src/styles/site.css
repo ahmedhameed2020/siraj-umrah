@@ -1611,3 +1611,54 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .wshow b { color: #F3DC97; }
 .wshow img { max-width: 100%; max-height: 72vh; border-radius: 16px; -webkit-touch-callout: default; user-select: auto; }
 .wshow .btn { min-width: 160px; }
+
+/* Registrants list: the count line carries «select all», the bulk bar shows only once something is ticked. */
+.bcount { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bcount .pick-all { margin: 0; color: var(--text-soft); }
+.pipe-bulk.on { z-index: 5; }
+.bstats .meter.over i { background: #B3261E; }
+.marks i { font-size: 12px; padding: 2px 8px 2px 7px; }
+.marks bdi { font-variant-numeric: tabular-nums; }
+.pg-load { margin-top: 10px; }
+
+/* Phones: the first screen shows bookings, not only tools. */
+@media (max-width: 899px) {
+  .bstats { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; margin: 6px 0 10px; }
+  .bstats::-webkit-scrollbar { display: none; }
+  .bstats button { flex: 0 0 auto; min-width: 96px; padding: 8px 12px; scroll-snap-align: start; border-top: 0 !important; border-inline-start: 1px solid var(--border); }
+  .bstats button:first-child { min-width: 132px; border-inline-start: 0; }
+  .bstats b { font-size: 16px; }
+  .btools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
+  .btools::-webkit-scrollbar { display: none; }
+  .btools .bsearch { flex: 1 1 100%; }
+  .btools > :not(.bsearch) { flex: none; }
+  .btools:has(.bsearch) { flex-wrap: wrap; }
+  .btools > .btool, .btools > .bsort, .btools > .adm-menu { order: 2; }
+  .adm .btool.add { position: fixed; z-index: 40; inset-inline-end: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); margin: 0; min-height: 50px; padding: 0 18px; border-radius: 999px; box-shadow: 0 8px 22px rgba(110, 20, 51, .35); }
+  body:has(.bform input[name="bookingId"]:checked) .adm .btool.add { display: none; }
+}
+
+/* Keyboard users always see where they are. */
+.adm a:focus-visible, .adm button:focus-visible, .adm summary:focus-visible, .adm select:focus-visible, .adm [role="radio"]:focus-visible, .adm label:has(> input:focus-visible) {
+  outline: 3px solid var(--gold-deep); outline-offset: 2px;
+}
+.adm input[type="checkbox"]:focus-visible, .adm input[type="radio"]:focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
+
+/* Booking page: the people first; contact, room and links beside them on wide screens. */
+.bk-cols { display: flex; flex-direction: column; }
+.bk-main, .bk-side { display: contents; }
+.bk-contact { order: -1; }
+.bk-wa { margin-top: 8px; }
+.bk-wa > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.bk-wa > summary::-webkit-details-marker { display: none; }
+.bk-wa[open] > summary { background: rgba(110, 20, 51, .08); color: var(--maroon); }
+.bk-wa .chips { margin-top: 10px; }
+.bk-contact .adm-contact { margin: 0; }
+@media (min-width: 1100px) {
+  .bk-cols { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 0 18px; align-items: start; }
+  .bk-cols:not(:has(.bk-side > *)) { grid-template-columns: minmax(0, 1fr); }
+  .bk-main, .bk-side { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  .bk-side { position: sticky; top: 16px; }
+  .bk-side .adm-contact { flex-wrap: wrap; }
+}
+@media (max-width: 899px) { .bform { padding-bottom: 72px; } }

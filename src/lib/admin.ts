@@ -309,6 +309,11 @@ export async function reopenBooking(db: Db, bookingId: string, staffId: string, 
   return results[0].changes === 1 ? { ok: true } : { ok: false, error: 'trip_full' }
 }
 
+/** Notes that staff have opened a booking, so the list stops calling it new. Only the first opening counts. */
+export async function markSeen(db: Db, bookingId: string, now: Date): Promise<void> {
+  await db.run('UPDATE bookings SET seen_at = ? WHERE id = ? AND seen_at IS NULL', now.toISOString(), bookingId)
+}
+
 /** Lets a pilgrim who locked themselves out with wrong numbers straight back in. */
 export async function unlockLogin(db: Db, bookingId: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' }> {
   const { changes } = await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', bookingId)

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { StaffDocUpload } from '@/components/StaffDocUpload'
 import { notFound } from 'next/navigation'
-import { getBookingDetail, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
+import { getBookingDetail, markSeen, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
 import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
 import { getDb } from '@/lib/env'
 import { dateRange, dayLabel, money } from '@/lib/format'
@@ -35,6 +35,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const detail = await getBookingDetail(db, (await params).id)
   if (!detail) notFound()
   const { booking, pilgrims, payments, paid, remaining } = detail
+  // Opening the booking takes the «new» mark off it in the list.
+  await markSeen(db, booking.id, new Date())
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
   const tab = flash.tab === 'docs' || flash.tab === 'pay' || flash.tab === 'log' ? flash.tab : 'info'
@@ -95,19 +97,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <Link href={`/admin/bookings/${booking.id}?tab=log`} replace scroll={false} aria-current={tab === 'log' ? 'page' : undefined}>السجل</Link>
       </nav>
 
-      {tab === 'info' && wa && <p className="adm-contact"><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>}
-      {tab === 'info' && booking.lead_phone && (
-        <section className="adm-person">
-          <h2>رسائل واتساب جاهزة</h2>
-          <div className="chips">
-            {templates.map((t) => (
-              <a key={t.key} className="chip" href={whatsappLink(booking.lead_phone!, renderTemplate(t.body, values))} target="_blank" rel="noreferrer">{t.name}</a>
-            ))}
-          </div>
-          <p className="reg-hint">يفتح واتساب والرسالة مكتوبة باسم المعتمر وبيانات حجزه. راجعها ثم اضغط إرسال.</p>
-        </section>
-      )}
-
+      <div className="bk-cols">
+      <div className="bk-main">
       {(tab === 'info' || tab === 'docs') && pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
           <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
@@ -197,6 +188,26 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </div>}
         </section>
       ))}
+      </div>
+
+      <aside className="bk-side">
+        {tab === 'info' && wa && (
+          <section className="adm-form bk-contact">
+            <h2>التواصل</h2>
+            <p className="adm-contact"><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>
+            {templates.length > 0 && (
+              <details className="bk-wa">
+                <summary className="back">رسالة واتساب جاهزة</summary>
+                <div className="chips">
+                  {templates.map((t) => (
+                    <a key={t.key} className="chip" href={whatsappLink(booking.lead_phone!, renderTemplate(t.body, values))} target="_blank" rel="noreferrer">{t.name}</a>
+                  ))}
+                </div>
+                <p className="reg-hint">يفتح واتساب والرسالة مكتوبة باسم المعتمر وبيانات حجزه. راجعها ثم اضغط إرسال.</p>
+              </details>
+            )}
+          </section>
+        )}
 
       {tab === 'info' && live && rooms.length > 0 && (
         <form method="post" action="/admin/do/room" className="adm-form">
@@ -233,6 +244,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <button className="back" type="submit">فتح الدخول الآن</button>
         </form>
       )}
+
+      </aside>
+      </div>
 
       {tab === 'pay' && payments.length === 0 && <p className="adm-empty">لم تُسجَّل دفعات بعد.</p>}
       {tab === 'pay' && payments.length > 0 && (

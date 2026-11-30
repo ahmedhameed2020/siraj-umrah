@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { cancelBooking, recordPayment } from '@/lib/admin'
+import { cancelBooking, markSeen, recordPayment } from '@/lib/admin'
 import { bookingBoard } from '@/lib/board'
 import { createDb, type Db } from '@/lib/db'
 import { setVisaStatus } from '@/lib/pipeline'
@@ -38,6 +38,7 @@ describe('bookingBoard', () => {
     await db.run("UPDATE bookings SET created_at = ? WHERE id != ?", NOW.toISOString(), solo.bookingId)
     await db.run("UPDATE bookings SET created_at = ? WHERE id = ?", new Date(NOW.getTime() - 30 * 3600_000).toISOString(), solo.bookingId)
 
+    await markSeen(db, solo.bookingId, NOW)
     const board = await bookingBoard(db, TRIP_ID, NOW)
     const f = board.rows.find((r) => r.id === fam.bookingId)!
     expect(f).toMatchObject({ lead_name: 'خالد سعيد', people: 2, docs_have: 1, docs_need: 6, docs_review: true, visa_done: 1, visa_need: 2, on_bus: false, is_new: true, paid: 0, remaining: 2050 })
@@ -48,5 +49,20 @@ describe('bookingBoard', () => {
     expect(s).toMatchObject({ visa_need: 0, on_bus: true, is_new: false, paid: 100, remaining: 475 })
     expect(board.rows.find((r) => r.id === gone.bookingId)).toMatchObject({ status: 'cancelled', docs_need: 0 })
     expect(board.counts).toEqual({ all: 3, pending: 2, review: 0, paid: 0, cancelled: 1, expired: 0 })
+  })
+
+  test('a booking is new until staff open it, for two days at most', async () => {
+    const a = await createBooking(db, registration({ lead: someone() }), NOW)
+    const b = await createBooking(db, registration({ lead: someone() }), NOW)
+    const c = await createBooking(db, registration({ lead: someone() }), NOW)
+    if (!a.ok || !b.ok || !c.ok) throw new Error('book')
+    const at = (h: number) => new Date(NOW.getTime() - h * 3600_000).toISOString()
+    await db.run('UPDATE bookings SET created_at = ? WHERE id = ?', at(30), a.bookingId)
+    await db.run('UPDATE bookings SET created_at = ? WHERE id = ?', at(30), b.bookingId)
+    await db.run('UPDATE bookings SET created_at = ? WHERE id = ?', at(50), c.bookingId)
+    await markSeen(db, b.bookingId, NOW)
+    const rows = (await bookingBoard(db, TRIP_ID, NOW)).rows
+    const isNew = (id: string) => rows.find((r) => r.id === id)!.is_new
+    expect([isNew(a.bookingId), isNew(b.bookingId), isNew(c.bookingId)]).toEqual([true, false, false])
   })
 })
