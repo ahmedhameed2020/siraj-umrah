@@ -358,7 +358,7 @@ body:has(.adm) { background: var(--surface); }
 .roster-head p { margin: 0; color: var(--text-soft); }
 .roster table { width: 100%; border-collapse: collapse; }
 .roster th, .roster td { border: 1px solid #9AA7A0; padding: 4px 6px; text-align: right; vertical-align: top; }
-.roster td[dir="ltr"] { text-align: right; unicode-bidi: isolate; }
+.roster td[dir="ltr"] { text-align: left; unicode-bidi: isolate; }
 .roster th { background: #E7F1EA; font-weight: 600; white-space: nowrap; }
 .roster tr { break-inside: avoid; }
 .roster thead { display: table-header-group; }
