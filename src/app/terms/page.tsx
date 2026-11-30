@@ -54,7 +54,7 @@ export default async function TermsPage() {
 
         <h2 className="h">التواصل</h2>
         <p style={{ margin: '6px 0 0' }}>
-          حملة سراج الحرمين للعمرة · ترخيص وزارة الأوقاف رقم {settings.license_no}<br />
+          حملة سراج الحرمين للعمرة · رقم القيد لدى وزارة الأوقاف والشؤون الإسلامية {settings.license_no}<br />
           <a href={`tel:+${phone.replace(/\D/g, '')}`} dir="ltr">{phone}</a> · {settings.office_address}
         </p>
       </main>

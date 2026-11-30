@@ -53,6 +53,7 @@ export default async function PortalPage() {
           <div><span>الرحلة</span><strong>{portal.trip.name}</strong></div>
           <div><span>التاريخ</span><strong>{dateRange(portal.trip.depart_date, portal.trip.return_date)}</strong></div>
           <div><span>الذهاب</span><strong>{dayLabel(portal.trip.depart_date)}</strong></div>
+          {portal.service !== 'visa_only' && <div><span>التجمع</span><strong>مقر الحملة في أبو هامور{settings.map_url ? <> · <a href={settings.map_url} target="_blank" rel="noopener noreferrer">الموقع على الخريطة</a></> : null}</strong></div>}
           <div><span>الخدمة</span><strong>{serviceLabel(portal.service)}</strong></div>
           {portal.service !== 'visa_only' && <div><span>الغرفة</span><strong>{portal.room_type ? roomLabel(portal.room_type) : 'يحددها المكتب قبل السفر'}</strong></div>}
           <div><span>الأفراد</span><strong>{portal.pilgrims.map((p) => p.name_ar).join('، ')}</strong></div>

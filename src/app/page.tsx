@@ -69,7 +69,7 @@ export default async function HomePage() {
         <video className="hero-bg" data-clip src="/media/tawaf.mp4" poster="/media/tawaf.jpg" preload="none" muted loop playsInline aria-hidden />
         <section className="wrap hero-in">
           <div className="hero-text rise">
-            <p className="kicker">حملة مرخّصة من وزارة الأوقاف والشؤون الإسلامية</p>
+            <p className="kicker">حملة مرخّصة من وزارة الأوقاف والشؤون الإسلامية{settings.license_no && !settings.license_no.includes('[') ? ` · رقم القيد ${settings.license_no}` : ''}</p>
             <h1 className="h">من الدوحة<br />إلى الحرمين</h1>
             <p className="lede">عمرة بالحافلة مع حملة سراج الحرمين: نقل مريح، سكن في مكة المكرمة، ومشرف يرافقك من أول الطريق إلى العودة.</p>
             <div className="cta-row">
@@ -115,10 +115,10 @@ export default async function HomePage() {
           <div>
             <h2 className="h">كيف تسير الرحلة</h2>
             <ol className="steps">
-              <li><span className="num">١</span><div><strong>الانطلاق من الدوحة</strong><br /><span className="soft">نتحرك بالحافلة عبر منفذ أبو سمرة، ومعكم مشرف من الحملة طوال الطريق.</span></div></li>
+              <li><span className="num">١</span><div><strong>الانطلاق من الدوحة</strong><br /><span className="soft">نتجمع في مقر الحملة بأبو هامور، ونتحرك بالحافلة عبر منفذ أبو سمرة، ومعكم مشرف من الحملة طوال الطريق.</span></div></li>
               <li><span className="num">٢</span><div><strong>مكة المكرمة</strong><br /><span className="soft">أداء العمرة، والصلاة في المسجد الحرام، والسكن في فندق قريب.</span></div></li>
               <li><span className="num">٣</span><div><strong>المدينة المنورة</strong><br /><span className="soft">في الرحلات التي تشمل المدينة نزور مسجد قباء ونصلّي في المسجد النبوي الشريف.</span></div></li>
-              <li><span className="num">٤</span><div><strong>العودة إلى الدوحة</strong><br /><span className="soft">نعود معًا بالحافلة نفسها إلى نقطة التجمع.</span></div></li>
+              <li><span className="num">٤</span><div><strong>العودة إلى الدوحة</strong><br /><span className="soft">نعود معًا بالحافلة نفسها إلى مقر الحملة في الدوحة.</span></div></li>
             </ol>
           </div>
         </div>

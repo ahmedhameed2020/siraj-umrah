@@ -35,7 +35,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <img src="/media/emblem.jpg" alt="" width={70} height={73} />
           <div>
             <h1>حملة سراج الحرمين للعمرة</h1>
-            <p>{settings.company_name_ar ?? ''}{settings.license_no && !settings.license_no.includes('[') ? ` · ترخيص ${settings.license_no}` : ''}</p>
+            <p>{settings.company_name_ar ?? ''}{settings.license_no && !settings.license_no.includes('[') ? ` · رقم القيد لدى وزارة الأوقاف ${settings.license_no}` : ''}</p>
           </div>
           <div className="receipt-no"><small>إيصال استلام</small><b dir="ltr">{r.number}</b></div>
         </header>
