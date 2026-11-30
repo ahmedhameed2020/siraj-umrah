@@ -213,7 +213,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return answer(result.ok ? `done=${busNo ? 'bus' : 'bus-out'}` : `error=${result.error}`)
     }
     if (action === 'room-auto' || action === 'bus-auto') {
-      const result = action === 'room-auto' ? await autoAssignRooms(db, tripId, staff.id, text('hotelId') || undefined) : await autoAssignBuses(db, tripId, staff.id)
+      const result = action === 'room-auto'
+        ? await autoAssignRooms(db, tripId, staff.id, text('hotelId') || undefined, { bookingIds: form.getAll('bookingId').map(String).filter(Boolean), floor: text('floor') || undefined })
+        : await autoAssignBuses(db, tripId, staff.id)
       return answer(`done=auto&placed=${result.placed}&left=${result.left}`)
     }
     return new Response('Not found', { status: 404 })

@@ -37,7 +37,6 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   const keepTrip: Record<string, string> = q.trip === trip.id ? { trip: trip.id } : {}
   const here = (view: string) => `/admin/rooms?${new URLSearchParams({ ...keepTrip, ...(q.hotel && board.hotel?.id === q.hotel ? { hotel: q.hotel } : {}), ...(view ? { view } : {}) })}`
   const tripQuery = q.trip === trip.id ? `?trip=${encodeURIComponent(trip.id)}` : ''
-  const toSeat = board.unbussed.reduce((n, b) => n + b.seats, 0)
 
   const flash = q.done === 'seats'
     ? { tone: 'ok' as const, text: Number(q.placed) > 0 ? `رُقِّمت ${q.placed} مقاعد.` : 'كل الركاب لهم مقاعد.' }
@@ -55,8 +54,8 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
         </nav>
       )}
       <nav className="adm-seg" aria-label="القسم">
-        <Link href={here('')} replace scroll={false} aria-current={buses ? undefined : 'page'}>الغرف{board.unplaced.length > 0 && <b>{board.unplaced.length}</b>}</Link>
-        <Link href={here('buses')} replace scroll={false} aria-current={buses ? 'page' : undefined}>الحافلات{toSeat > 0 && <b>{toSeat}</b>}</Link>
+        <Link href={here('')} replace scroll={false} aria-current={buses ? undefined : 'page'}>الغرف</Link>
+        <Link href={here('buses')} replace scroll={false} aria-current={buses ? 'page' : undefined}>الحافلات</Link>
       </nav>
       <RoomsBoard
         key={buses ? 'buses' : `rooms-${board.hotel?.id ?? ''}`}

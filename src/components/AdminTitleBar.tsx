@@ -10,6 +10,37 @@ import { AdmIcon } from './AdmIcon'
  * and the page title once the large one has scrolled away.
  * It also marks a form as busy when it is sent, so a second tap cannot send it twice.
  */
+const KEEP = 'adm:scroll'
+
+/** After an action sends the browser back to the page it came from, scroll to where the person was, once the content is long enough. */
+function restoreScroll(path: string) {
+  let saved: { path: string; y: number; at: number } | null = null
+  try { saved = JSON.parse(sessionStorage.getItem(KEEP) ?? 'null'); sessionStorage.removeItem(KEEP) } catch { return }
+  if (!saved || saved.path !== path || Date.now() - saved.at > 60_000 || saved.y < 40) return
+  const target = saved.y
+  const started = Date.now()
+  const land = () => { scrollTo({ top: target, behavior: 'instant' as ScrollBehavior }); toast() }
+  const step = () => {
+    if (document.documentElement.scrollHeight - innerHeight >= target - 4) return land()
+    if (Date.now() - started < 2500) requestAnimationFrame(step)
+    else land()
+  }
+  requestAnimationFrame(step)
+}
+
+/** The page's result message sits at the top, out of sight after scrolling back down, so it is shown again briefly near the bottom. */
+function toast() {
+  const note = document.querySelector<HTMLElement>('.adm-main .adm-ok[role=status], .adm-main .reg-warn[role=alert]')
+  if (!note || note.getBoundingClientRect().bottom > 0) return
+  const pop = document.createElement('div')
+  pop.className = `adm-toast${note.classList.contains('reg-warn') ? ' warn' : ''}`
+  pop.setAttribute('role', 'status')
+  pop.textContent = note.textContent
+  document.body.appendChild(pop)
+  setTimeout(() => pop.classList.add('out'), 3200)
+  setTimeout(() => pop.remove(), 3700)
+}
+
 export function AdminTitleBar() {
   const path = usePathname()
   const [title, setTitle] = useState('')
@@ -35,6 +66,7 @@ export function AdminTitleBar() {
       }
     }
     setScrolled(false)
+    restoreScroll(path)
     document.querySelectorAll<HTMLDetailsElement>('.adm-menu[open]').forEach((m) => { m.open = false })
     read()
     const main = document.querySelector('.adm-content')
@@ -46,8 +78,10 @@ export function AdminTitleBar() {
   useEffect(() => {
     const onSubmit = (event: SubmitEvent) => {
       const form = event.target as HTMLFormElement
-      if (form.method !== 'post') return
+      if (form.method !== 'post' || event.defaultPrevented) return
       if (form.dataset.busy) return event.preventDefault()
+      // Come back to the same spot once the action is done and the page reloads.
+      try { sessionStorage.setItem(KEEP, JSON.stringify({ path: location.pathname, y: Math.round(scrollY), at: Date.now() })) } catch { /* storage off: the page opens at the top */ }
       form.dataset.busy = '1'
       ;(event.submitter ?? form.querySelector('button[type=submit]'))?.classList.add('busy')
     }

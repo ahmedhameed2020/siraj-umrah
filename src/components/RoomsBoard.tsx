@@ -24,6 +24,13 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) 
 const firstTwo = (name: string) => name.trim().split(/\s+/).slice(0, 2).join(' ')
 const beds = (n: number) => (n === 1 ? 'سرير فاضٍ' : n === 2 ? 'سريران فاضيان' : `${n} أسرّة فاضية`)
 const seatsText = (n: number) => (n === 1 ? 'مقعد فاضٍ' : n === 2 ? 'مقعدان فاضيان' : `${n} مقعدًا فاضيًا`)
+const floorOf = (label: string) => (/^\d{3,}$/.test(label) ? label.slice(0, -2) : '')
+const WAIT_PAGE = 20
+/** A small figure for who sleeps in a bed or sits in a seat. */
+export function Who({ p, size = 14 }: { p: { gender: 'male' | 'female'; child?: boolean }; size?: number }) {
+  return <AdmIcon name={p.child ? 'child' : p.gender === 'male' ? 'man' : 'woman'} size={size} />
+}
+const whoClass = (p: { gender: string; child?: boolean }) => `${p.gender}${p.child ? ' child' : ''}`
 /** Whether these people may share a room of this kind: family rooms take anyone, the others one gender. */
 const fits = (kind: RoomKind, people: Pick<BoardPerson, 'gender'>[]) => kind === 'family' || people.every((p) => (p.gender === 'male') === (kind === 'men'))
 
@@ -46,11 +53,24 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
   const [rf, setRf] = useState<RoomFilter>(roomFilters.includes(initial.f as RoomFilter) ? (initial.f as RoomFilter) : 'all')
   const [bf, setBf] = useState<BusFilter>(busFilters.includes(initial.f as BusFilter) ? (initial.f as BusFilter) : 'all')
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [pickedB, setPickedB] = useState<Set<string>>(new Set())
+  const [waitShown, setWaitShown] = useState(WAIT_PAGE)
+  const [closed, setClosed] = useState<Set<string>>(new Set())
+  const [bulkRoom, setBulkRoom] = useState('')
+  const [bulkFloor, setBulkFloor] = useState('')
   const [mounted, setMounted] = useState(false)
   const search = useRef<HTMLInputElement>(null)
   useEffect(() => setMounted(true), [])
   // Bring the chosen hotel into view when the strip is wider than the screen.
-  useEffect(() => { document.querySelector('.rhotels .rhotel.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [board.hotel?.id])
+  useEffect(() => {
+    // Sideways only: the page itself must stay where it is.
+    const strip = document.querySelector<HTMLElement>('.rhotels')
+    const card = strip?.querySelector<HTMLElement>('.rhotel.on')
+    if (!strip || !card) return
+    const c = strip.getBoundingClientRect(), r = card.getBoundingClientRect()
+    if (r.left < c.left) strip.scrollLeft -= c.left - r.left + 8
+    else if (r.right > c.right) strip.scrollLeft += r.right - c.right + 8
+  }, [board.hotel?.id])
 
   useEffect(() => {
     const url = new URL(location.href)
@@ -162,6 +182,7 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
           <summary className="back btool"><AdmIcon name="print" size={18} /><span>طباعة</span></summary>
           <div>
             <Link href={`/admin/rooms/print${hotelQuery}`}>كشف التسكين<small>{hotel ? `غرف ${hotel.name}` : 'الغرف ومن فيها'}</small></Link>
+            <Link href={`/admin/rooms/signs${hotelQuery}`}>لافتات الغرف<small>ورقة لباب كل غرفة بأسماء نزلائها</small></Link>
             <Link href={`/admin/rooms/print${tripQuery}${tripQuery ? '&' : '?'}view=buses`}>كشف الحافلات<small>ركاب كل حافلة</small></Link>
             <Link href={`/admin/rooms/manifest${tripQuery}`}>كشف المنفذ<small>الجوازات لكل حافلة، لمنفذ أبو سمرة</small></Link>
             <Link href={`/admin/boarding${tripQuery}`}>تحضير الركاب<small>مسح بطاقات المعتمرين يوم السفر</small></Link>
@@ -191,45 +212,113 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
         <div className="adm-empty">لا شيء بهذا البحث أو الاختيار. <button type="button" className="linkish" onClick={resetView}>عرض الكل</button></div>
       )}
 
-      {view === 'rooms' && (
-        <>
-          {shownGroups.length > 0 && <h2 className="adm-h">بدون غرفة <small>{shownGroups.reduce((n, g) => n + g.length, 0)}</small></h2>}
-          {shownGroups.length > 0 && (
-            <ul className="rwait">
-              {shownGroups.map((g) => (
-                <li key={g[0].booking_id}>
-                  <button type="button" onClick={() => setSheet({ kind: 'place', booking: g[0].booking_id })} disabled={!canEdit}>
-                    <i className="avatar" aria-hidden="true">{initials(g[0].lead_name)}</i>
-                    <span className="who">
-                      <strong>{g[0].lead_name}</strong>
-                      <small><span dir="ltr">{g[0].number}</span> · {g.length > 1 ? `${g.length} أفراد` : 'فرد'}</small>
-                      <span className="ppl">{g.map((p) => <em key={p.pilgrim_id} className={p.gender}>{firstTwo(p.name_ar)}</em>)}</span>
-                    </span>
-                    {canEdit && <span className="go">تسكين</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {shownRooms.length > 0 && <h2 className="adm-h">الغرف <small>{shownRooms.length}</small></h2>}
-          <div className="rgrid">
-            {shownRooms.map((r) => (
-              <button key={r.id} type="button" className={`rcard ${r.kind}${free(r) <= 0 ? ' full' : ''}`} onClick={() => setSheet({ kind: 'room', id: r.id })}>
-                <span className="top"><b dir="ltr">{r.label}</b><em>{KIND_NAMES[r.kind]}</em></span>
-                <span className="beds" aria-label={`${r.people.length} من ${r.capacity}`}>
-                  {Array.from({ length: r.capacity }, (_, i) => <i key={i} className={r.people[i] ? r.people[i].gender : undefined} />)}
-                </span>
-                <span className="names">
-                  {r.people.length === 0 ? <span className="muted">فاضية</span> : r.people.slice(0, 3).map((p) => <span key={p.pilgrim_id}>{firstTwo(p.name_ar)}</span>)}
-                  {r.people.length > 3 && <span className="muted">و{r.people.length - 3} آخرون</span>}
-                </span>
-                <span className="foot">{free(r) > 0 ? beds(free(r)) : 'ممتلئة'}</span>
-              </button>
-            ))}
-          </div>
-        </>
+      {view === 'rooms' && everyone > 0 && (
+        <p className="rlegend" aria-label="مفتاح الرموز">
+          <span className="male"><AdmIcon name="man" size={15} />رجل</span>
+          <span className="female"><AdmIcon name="woman" size={15} />امرأة</span>
+          <span className="child"><AdmIcon name="child" size={15} />طفل</span>
+          <span className="assist"><AdmIcon name="assist" size={15} />يحتاج مساعدة</span>
+        </p>
       )}
+
+      {view === 'rooms' && (() => {
+        const pickedPeople = board.unplaced.filter((p) => pickedB.has(p.booking_id))
+        const floors = [...new Set(board.rooms.map((r) => floorOf(r.label)))].sort((a, b) => Number(a || 999) - Number(b || 999))
+        const roomsFitting = board.rooms.filter((r) => free(r) >= pickedPeople.length && pickedPeople.length > 0 && fits(r.kind, pickedPeople))
+        const byFloor = floors.map((f) => ({ f, rooms: shownRooms.filter((r) => floorOf(r.label) === f) })).filter((x) => x.rooms.length > 0)
+        return (
+          <>
+            {shownGroups.length > 0 && <h2 className="adm-h">بدون غرفة <small>{shownGroups.reduce((n, g) => n + g.length, 0)} في {shownGroups.length} حجزًا</small></h2>}
+            {shownGroups.length > 0 && (
+              <form method="post" action="/admin/do/room-assign" className="rwait-form">
+                <Hidden />
+                {pickedPeople.map((p) => <input key={p.pilgrim_id} type="hidden" name="pilgrimId" value={p.pilgrim_id} />)}
+                {[...pickedB].map((id) => <input key={id} type="hidden" name="bookingId" value={id} />)}
+                <ul className="rlist">
+                  {shownGroups.slice(0, waitShown).map((g) => {
+                    const on = pickedB.has(g[0].booking_id)
+                    const assist = g.some((p) => p.needs_assistance)
+                    return (
+                      <li key={g[0].booking_id} className={on ? 'on' : undefined}>
+                        {canEdit && <input type="checkbox" name="pick" checked={on} onChange={(e) => setPickedB((cur) => { const n = new Set(cur); e.target.checked ? n.add(g[0].booking_id) : n.delete(g[0].booking_id); return n })} aria-label={`اختيار ${g[0].lead_name}`} />}
+                        <button type="button" className="rl-main" onClick={() => setSheet({ kind: 'place', booking: g[0].booking_id })} disabled={!canEdit}>
+                          <span className="rl-text">
+                            <strong>{g[0].lead_name}{assist && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</strong>
+                            <small><span dir="ltr">{g[0].number}</span></small>
+                          </span>
+                          <span className="rl-who" aria-label={`${g.length} أفراد`}>
+                            {g.slice(0, 6).map((p) => <i key={p.pilgrim_id} className={whoClass(p)} title={p.name_ar}><Who p={p} /></i>)}
+                            {g.length > 6 && <em>+{g.length - 6}</em>}
+                          </span>
+                          {canEdit && <span className="go">تسكين</span>}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {shownGroups.length > waitShown && <button type="button" className="back wide pg-load" onClick={() => setWaitShown((n) => n + WAIT_PAGE)}>عرض المزيد ({shownGroups.length - waitShown})</button>}
+                {canEdit && (
+                  <div className={`pipe-bulk rbulk${pickedB.size ? ' has' : ''}`}>
+                    <label className="pick-all"><input type="checkbox" name="pick" checked={shownGroups.length > 0 && shownGroups.every((g) => pickedB.has(g[0].booking_id))} onChange={(e) => setPickedB(e.target.checked ? new Set(shownGroups.map((g) => g[0].booking_id)) : new Set())} />{pickedB.size ? `${pickedPeople.length} في ${pickedB.size} حجز` : 'تحديد الكل'}</label>
+                    {pickedB.size > 0 && (
+                      <>
+                        <span className="rb-pair">
+                          <select value={bulkRoom} onChange={(e) => setBulkRoom(e.target.value)} name="roomId" aria-label="الغرفة">
+                            <option value="">{roomsFitting.length ? 'غرفة…' : 'لا غرفة تتسعهم'}</option>
+                            {roomsFitting.map((r) => <option key={r.id} value={r.id}>{r.label} · {KIND_NAMES[r.kind]} · {free(r)}</option>)}
+                          </select>
+                          <button className="btn" type="submit" disabled={!bulkRoom}>ضع</button>
+                        </span>
+                        {floors.length > 0 && (
+                          <span className="rb-pair">
+                            <select value={bulkFloor} onChange={(e) => setBulkFloor(e.target.value)} name="floor" aria-label="الدور">
+                              <option value="">دور…</option>
+                              {floors.map((f) => <option key={f || 'x'} value={f}>{f ? `الدور ${f}` : 'غرف بلا دور'}</option>)}
+                            </select>
+                            <button className="back" type="submit" formAction="/admin/do/room-auto" disabled={!bulkFloor}>وزّع</button>
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </form>
+            )}
+
+            {byFloor.length > 0 && <h2 className="adm-h">الغرف <small>{shownRooms.length}</small></h2>}
+            {byFloor.map(({ f, rooms }) => {
+              const left = rooms.reduce((n, r) => n + Math.max(0, free(r)), 0)
+              const isOpen = !closed.has(f) || searching
+              return (
+                <section key={f || 'x'} className="rfloor">
+                  <button type="button" className="rfloor-head" aria-expanded={isOpen} onClick={() => setClosed((cur) => { const n = new Set(cur); n.has(f) ? n.delete(f) : n.add(f); return n })}>
+                    <b>{f ? `الدور ${f}` : 'غرف أخرى'}</b>
+                    <small>{rooms.length} {rooms.length > 2 && rooms.length < 11 ? 'غرف' : 'غرفة'} · {left > 0 ? beds(left) : 'ممتلئ'}</small>
+                    <span className="chev" aria-hidden="true">⌄</span>
+                  </button>
+                  {isOpen && (
+                    <div className="rgrid">
+                      {rooms.map((r) => (
+                        <button key={r.id} type="button" className={`rcard ${r.kind}${free(r) <= 0 ? ' full' : ''}`} onClick={() => setSheet({ kind: 'room', id: r.id })}>
+                          <span className="top"><b dir="ltr">{r.label}</b>{r.people.some((p) => p.needs_assistance) && <i className="assist-mark" title="فيها من يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}<em>{KIND_NAMES[r.kind]}</em></span>
+                          <span className="beds icons" aria-label={`${r.people.length} من ${r.capacity}`}>
+                            {Array.from({ length: r.capacity }, (_, i) => { const p = r.people[i]; return <i key={i} className={p ? whoClass(p) : undefined}>{p && <Who p={p} size={13} />}</i> })}
+                          </span>
+                          <span className="names">
+                            {r.people.length === 0 ? <span className="muted">فاضية</span> : r.people.slice(0, 3).map((p) => <span key={p.pilgrim_id}>{firstTwo(p.name_ar)}</span>)}
+                            {r.people.length > 3 && <span className="muted">و{r.people.length - 3} آخرون</span>}
+                          </span>
+                          <span className="foot">{free(r) > 0 ? beds(free(r)) : 'ممتلئة'}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+          </>
+        )
+      })()}
 
       {view === 'buses' && (
         <>
@@ -304,6 +393,7 @@ function Head({ title, sub, close, avatar }: { title: string; sub?: React.ReactN
 }
 
 function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, fleet, busMessage, tripQuery }: BodyProps) {
+  const [moving, setMoving] = useState<string | null>(null)
   const hotel = board.hotel
   if (sheet.kind === 'hotel') {
     if (!hotel) return <Head title="لا يوجد فندق" close={close} />
@@ -376,22 +466,39 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, f
     return (
       <>
         <Head title={`غرفة ${r.label}`} sub={`${KIND_NAMES[r.kind]} · ${r.people.length} من ${r.capacity}${hotel ? ` · ${hotel.name}` : ''}`} close={close} avatar={<i className={`rbadge ${r.kind}`} aria-hidden="true"><AdmIcon name="bed" size={20} /></i>} />
-        <span className="beds big">{Array.from({ length: r.capacity }, (_, i) => <i key={i} className={r.people[i] ? r.people[i].gender : undefined} />)}</span>
+        <span className="beds icons big">{Array.from({ length: r.capacity }, (_, i) => { const x = r.people[i]; return <i key={i} className={x ? whoClass(x) : undefined}>{x && <Who p={x} size={16} />}</i> })}</span>
         <h3>في الغرفة</h3>
         {r.people.length === 0 && <p className="reg-hint">الغرفة فاضية.</p>}
         <ul className="rpeople">
-          {r.people.map((p) => (
-            <li key={p.pilgrim_id}>
-              <i className={`avatar g-${p.gender}`} aria-hidden="true">{initials(p.name_ar)}</i>
-              <span><strong>{p.name_ar}</strong><small>{p.gender === 'male' ? 'ذكر' : 'أنثى'} · <span dir="ltr">{p.number}</span></small></span>
-              {canEdit && (
-                <form method="post" action="/admin/do/room-assign">
-                  <Hidden /><input type="hidden" name="pilgrimId" value={p.pilgrim_id} /><input type="hidden" name="roomId" value="" /><input type="hidden" name="city" value={hotel?.city ?? 'makkah'} />
-                  <button type="submit" className="rx" aria-label={`إخراج ${p.name_ar} من الغرفة`}>إخراج</button>
-                </form>
-              )}
-            </li>
-          ))}
+          {r.people.map((p) => {
+            const targets = board.rooms.filter((x) => x.id !== r.id && fits(x.kind, [p]) && x.capacity - x.people.length >= 1)
+            return (
+              <li key={p.pilgrim_id} className={moving === p.pilgrim_id ? 'moving' : undefined}>
+                <i className={`avatar who ${whoClass(p)}`} aria-hidden="true"><Who p={p} size={18} /></i>
+                <span><strong>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</strong><small>{p.child ? 'طفل' : p.gender === 'male' ? 'ذكر' : 'أنثى'} · <span dir="ltr">{p.number}</span></small></span>
+                {canEdit && moving !== p.pilgrim_id && (
+                  <>
+                    {targets.length > 0 && <button type="button" className="radd-btn ghost" onClick={() => setMoving(p.pilgrim_id)}>نقل</button>}
+                    <form method="post" action="/admin/do/room-assign">
+                      <Hidden /><input type="hidden" name="pilgrimId" value={p.pilgrim_id} /><input type="hidden" name="roomId" value="" /><input type="hidden" name="city" value={hotel?.city ?? 'makkah'} />
+                      <button type="submit" className="rx" aria-label={`إخراج ${p.name_ar} من الغرفة`}>إخراج</button>
+                    </form>
+                  </>
+                )}
+                {canEdit && moving === p.pilgrim_id && (
+                  <form method="post" action="/admin/do/room-assign" className="move-to">
+                    <Hidden /><input type="hidden" name="pilgrimId" value={p.pilgrim_id} />
+                    <select name="roomId" required defaultValue="" aria-label={`نقل ${p.name_ar} إلى`} autoFocus>
+                      <option value="" disabled>إلى غرفة…</option>
+                      {targets.map((x) => <option key={x.id} value={x.id}>{x.label} · {KIND_NAMES[x.kind]} · {x.capacity - x.people.length} فاضٍ</option>)}
+                    </select>
+                    <button type="submit" className="radd-btn">نقل</button>
+                    <button type="button" className="rx plain" onClick={() => setMoving(null)} aria-label="إلغاء">×</button>
+                  </form>
+                )}
+              </li>
+            )
+          })}
         </ul>
         {canEdit && left > 0 && (
           <form method="post" action="/admin/do/room-assign" className="radd">
@@ -401,7 +508,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, f
               <>
                 <div className="bflags">
                   {candidates.map((p) => (
-                    <label key={p.pilgrim_id} className="adm-check"><input type="checkbox" name="pilgrimId" value={p.pilgrim_id} /> <span>{p.name_ar}</span> <b dir="ltr">{p.number}</b></label>
+                    <label key={p.pilgrim_id} className="adm-check"><input type="checkbox" name="pilgrimId" value={p.pilgrim_id} /> <i className={`who-mini ${whoClass(p)}`}><Who p={p} /></i> <span>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</span> <b dir="ltr">{p.number}</b></label>
                   ))}
                 </div>
                 <footer><button className="btn" type="submit">ضع في الغرفة</button></footer>
@@ -619,9 +726,11 @@ function Place({ group, board, Hidden, close, open }: { group: BoardPerson[]; bo
   const [ticked, setTicked] = useState<string[]>(group.map((p) => p.pilgrim_id))
   if (group.length === 0) return <Head title="تم تسكينهم" close={close} />
   const chosen = group.filter((p) => ticked.includes(p.pilgrim_id))
+  const assist = chosen.some((p) => p.needs_assistance)
+  const level = (label: string) => Number(floorOf(label) || 0)
   const rooms = board.rooms
     .map((r) => ({ r, left: r.capacity - r.people.length, ok: chosen.length > 0 && fits(r.kind, chosen) && r.capacity - r.people.length >= chosen.length }))
-    .sort((a, b) => Number(b.ok) - Number(a.ok) || a.left - b.left)
+    .sort((a, b) => Number(b.ok) - Number(a.ok) || (assist ? level(a.r.label) - level(b.r.label) : 0) || a.left - b.left)
   const best = rooms.find((x) => x.ok)
   const mixed = chosen.some((p) => p.gender !== chosen[0]?.gender)
   return (
@@ -633,11 +742,12 @@ function Place({ group, board, Hidden, close, open }: { group: BoardPerson[]; bo
         {group.map((p) => (
           <label key={p.pilgrim_id} className="adm-check">
             <input type="checkbox" name="pilgrimId" value={p.pilgrim_id} checked={ticked.includes(p.pilgrim_id)} onChange={() => setTicked((t) => (t.includes(p.pilgrim_id) ? t.filter((x) => x !== p.pilgrim_id) : [...t, p.pilgrim_id]))} />
-            <span>{p.name_ar}</span> <b className={`g ${p.gender}`}>{p.gender === 'male' ? 'ذكر' : 'أنثى'}</b>
+            <i className={`who-mini ${whoClass(p)}`}><Who p={p} /></i> <span>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</span> <b className={`g ${p.gender}`}>{p.child ? 'طفل' : p.gender === 'male' ? 'ذكر' : 'أنثى'}</b>
           </label>
         ))}
       </div>
       <h3>الغرفة {mixed && <small>· رجال ونساء معًا: غرفة عائلة فقط</small>}</h3>
+      {assist && <p className="assist-hint"><AdmIcon name="assist" size={16} />فيهم من يحتاج مساعدة: الأدوار المنخفضة أولًا.</p>}
       {board.rooms.length === 0 ? (
         <p className="reg-hint">لا توجد غرف بعد. <button type="button" className="linkish" onClick={() => open({ kind: 'add' })}>أضف غرفًا</button></p>
       ) : (
@@ -646,7 +756,7 @@ function Place({ group, board, Hidden, close, open }: { group: BoardPerson[]; bo
             <label key={`${r.id}-${chosen.length}-${mixed}`} className={`${r.kind}${ok ? '' : ' off'}`}>
               <input type="radio" name="roomId" value={r.id} disabled={!ok} defaultChecked={r.id === best?.r.id} required />
               <span><b dir="ltr">{r.label}</b><small>{KIND_NAMES[r.kind]} · {left > 0 ? beds(left) : 'ممتلئة'}</small></span>
-              <span className="beds">{Array.from({ length: r.capacity }, (_, i) => <i key={i} className={r.people[i] ? r.people[i].gender : undefined} />)}</span>
+              <span className="beds icons">{Array.from({ length: r.capacity }, (_, i) => { const x = r.people[i]; return <i key={i} className={x ? whoClass(x) : undefined}>{x && <Who p={x} size={12} />}</i> })}</span>
             </label>
           ))}
         </div>

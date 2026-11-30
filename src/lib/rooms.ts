@@ -1,5 +1,6 @@
 import type { Db, SqlStatement } from './db'
 import { SEAT_HOLDING, getTrip } from './trips'
+import { ageOn } from './rules'
 
 export type RoomKind = 'men' | 'women' | 'family'
 export const ROOM_KINDS: RoomKind[] = ['men', 'women', 'family']
@@ -14,7 +15,15 @@ export interface Hotel { id: string; city: City; name: string; rooms: number }
 
 /** Leave `hotel_id` out for the trip's first Makkah hotel. */
 export interface RoomInput { label: string; kind: RoomKind; capacity: number; hotel_id?: string }
-export interface BoardPerson { pilgrim_id: string; name_ar: string; gender: 'male' | 'female'; booking_id: string; number: string; lead_name: string; takes_seat: number; room_id: string | null; bus_no: number | null }
+export interface BoardPerson {
+  pilgrim_id: string; name_ar: string; gender: 'male' | 'female'; booking_id: string; number: string; lead_name: string; takes_seat: number; room_id: string | null; bus_no: number | null
+  /** Under twelve on the day the trip leaves. */
+  child: boolean
+  needs_assistance: boolean
+}
+
+/** The floor of a numbered room: 401 is on floor 4, 1205 on floor 12. Other labels have none. */
+export const floorOf = (label: string) => (/^\d{3,}$/.test(label) ? label.slice(0, -2) : '')
 export interface BoardRoom { id: string; label: string; kind: RoomKind; capacity: number; people: BoardPerson[] }
 export interface BoardBooking { booking_id: string; number: string; lead_name: string; people: number; seats: number }
 export interface Board {
@@ -182,13 +191,15 @@ export async function roomingBoard(db: Db, tripId: string, hotelId?: string): Pr
   const [trip, hotels] = await Promise.all([getTrip(db, tripId), listHotels(db, tripId)])
   const hotel = hotels.find((h) => h.id === hotelId) ?? hotels[0] ?? null
   const col = COLUMN[hotel?.city ?? 'makkah']
-  const [rooms, people] = await Promise.all([
+  const [rooms, raw] = await Promise.all([
     db.all<Omit<BoardRoom, 'people'>>('SELECT id, label, kind, capacity FROM rooms WHERE hotel_id = ? ORDER BY length(label), label', hotel?.id ?? ''),
-    db.all<BoardPerson>(
-      `SELECT p.id AS pilgrim_id, p.name_ar, p.gender, p.takes_seat, p.${col} AS room_id, p.bus_no, b.id AS booking_id, b.number, l.name_ar AS lead_name
+    db.all<Omit<BoardPerson, 'child' | 'needs_assistance'> & { birth_date: string; needs_assistance: number }>(
+      `SELECT p.id AS pilgrim_id, p.name_ar, p.gender, p.takes_seat, p.${col} AS room_id, p.bus_no, p.birth_date, p.needs_assistance, b.id AS booking_id, b.number, l.name_ar AS lead_name
        FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
        WHERE b.trip_id = ? AND ${TRAVELLING} ORDER BY b.number, p.is_lead DESC, p.created_at, p.rowid`, tripId),
   ])
+  const depart = trip?.depart_date ?? ''
+  const people: BoardPerson[] = raw.map(({ birth_date, needs_assistance, ...p }) => ({ ...p, child: !!depart && ageOn(birth_date, depart) < 12, needs_assistance: !!needs_assistance }))
   const sizes = new Map((await db.all<{ no: number; seats: number }>('SELECT no, seats FROM buses WHERE trip_id = ? AND seats IS NOT NULL', tripId)).map((b) => [b.no, b.seats]))
   const bookings = new Map<string, BoardBooking & { bus: number | null }>()
   for (const p of people) {
@@ -210,8 +221,8 @@ export async function roomingBoard(db: Db, tripId: string, hotelId?: string): Pr
   }
 }
 
-interface Seeker { pilgrim_id: string; booking_id: string; gender: 'male' | 'female' }
-interface Space { id: string; kind: RoomKind; capacity: number; used: number }
+interface Seeker { pilgrim_id: string; booking_id: string; gender: 'male' | 'female'; needs_assistance?: boolean }
+interface Space { id: string; kind: RoomKind; capacity: number; used: number; label?: string }
 
 /**
  * Proposes a room for each person without breaking a rule: a mixed family stays whole in a family room,
@@ -221,43 +232,49 @@ export function suggestRooms(people: Seeker[], rooms: Space[]): Record<string, s
   const left = new Map(rooms.map((r) => [r.id, r.capacity - r.used]))
   const plan: Record<string, string> = {}
   // The tightest room that still fits, so large gaps stay free for large groups.
-  const fit = (kind: RoomKind, size: number) =>
-    rooms.filter((r) => r.kind === kind && left.get(r.id)! >= size).sort((a, b) => left.get(a.id)! - left.get(b.id)!)[0]
+  // Someone who needs help gets the lowest floor that fits.
+  const floor = (r: Space) => Number(floorOf(r.label ?? '') || 0)
+  const fit = (kind: RoomKind, size: number, low = false) =>
+    rooms.filter((r) => r.kind === kind && left.get(r.id)! >= size)
+      .sort((a, b) => (low ? floor(a) - floor(b) : 0) || left.get(a.id)! - left.get(b.id)!)[0]
+  const helped = (g: Seeker[]) => g.some((p) => p.needs_assistance)
   const place = (group: Seeker[], room: Space) => { for (const p of group) plan[p.pilgrim_id] = room.id; left.set(room.id, left.get(room.id)! - group.length) }
 
   const groups = new Map<string, Seeker[]>()
   for (const p of people) groups.set(p.booking_id, [...(groups.get(p.booking_id) ?? []), p])
   const mixed = (g: Seeker[]) => g.some((p) => p.gender !== g[0].gender)
-  const ordered = [...groups.values()].sort((a, b) => Number(mixed(b)) - Number(mixed(a)) || b.length - a.length)
+  const ordered = [...groups.values()].sort((a, b) => Number(helped(b)) - Number(helped(a)) || Number(mixed(b)) - Number(mixed(a)) || b.length - a.length)
 
   const singles: Seeker[] = []
   for (const group of ordered) {
     if (mixed(group)) {
-      const room = fit('family', group.length)
+      const room = fit('family', group.length, helped(group))
       if (room) place(group, room)
       continue
     }
     const kind: RoomKind = group[0].gender === 'male' ? 'men' : 'women'
-    const room = group.length > 1 ? fit(kind, group.length) : undefined
+    const room = group.length > 1 ? fit(kind, group.length, helped(group)) : undefined
     if (room) place(group, room)
     else singles.push(...group)
   }
-  for (const p of singles) {
-    const room = fit(p.gender === 'male' ? 'men' : 'women', 1)
+  for (const p of singles.sort((a, b) => Number(!!b.needs_assistance) - Number(!!a.needs_assistance))) {
+    const room = fit(p.gender === 'male' ? 'men' : 'women', 1, !!p.needs_assistance)
     if (room) place([p], room)
   }
   return plan
 }
 
-/** Places everyone still without a room, as far as the rooms allow. Counts are people. */
-export async function autoAssignRooms(db: Db, tripId: string, staffId: string, hotelId?: string): Promise<{ placed: number; left: number }> {
+/** Places everyone still without a room, or only the chosen bookings and only on one floor, as far as the rooms allow. Counts are people. */
+export async function autoAssignRooms(db: Db, tripId: string, staffId: string, hotelId?: string, only: { bookingIds?: string[]; floor?: string } = {}): Promise<{ placed: number; left: number }> {
   const board = await roomingBoard(db, tripId, hotelId)
-  const plan = suggestRooms(board.unplaced, board.rooms.map((r) => ({ id: r.id, kind: r.kind, capacity: r.capacity, used: r.people.length })))
+  const waiting = only.bookingIds?.length ? board.unplaced.filter((p) => only.bookingIds!.includes(p.booking_id)) : board.unplaced
+  const rooms = only.floor ? board.rooms.filter((r) => floorOf(r.label) === only.floor) : board.rooms
+  const plan = suggestRooms(waiting, rooms.map((r) => ({ id: r.id, kind: r.kind, capacity: r.capacity, used: r.people.length, label: r.label })))
   const byRoom = new Map<string, string[]>()
   for (const [pilgrim, room] of Object.entries(plan)) byRoom.set(room, [...(byRoom.get(room) ?? []), pilgrim])
   let placed = 0
   for (const [room, ids] of byRoom) if ((await assignRoom(db, ids, room, staffId)).ok) placed += ids.length
-  return { placed, left: board.unplaced.length - placed }
+  return { placed, left: waiting.length - placed }
 }
 
 /** Seats every booking still without a bus on the first bus with room for all of it. Counts are people with a seat. */
