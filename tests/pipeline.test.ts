@@ -7,6 +7,7 @@ import { createBooking } from '@/lib/registration'
 import { addRoom, assignBus, assignRoom } from '@/lib/rooms'
 import { createFirstAdmin } from '@/lib/staff'
 import { todayTasks } from '@/lib/today'
+import { checkVisa } from '@/lib/visa'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, passportNo, person, registration } from './helpers/fixtures'
 
@@ -22,6 +23,12 @@ async function book(n: number, overrides = {}) {
 const addDoc = async (pilgrimId: string, kind: string, status = 'accepted') =>
   db.run('INSERT INTO documents (id, pilgrim_id, kind, r2_key, status) VALUES (?, ?, ?, ?, ?)', crypto.randomUUID(), pilgrimId, kind, 'k', status)
 const allDocs = async (pilgrimId: string) => { for (const k of ['passport', 'residence', 'photo']) await addDoc(pilgrimId, k) }
+/** Uploads the visa image and records that it matches, as staff do once the visa is in hand. */
+const matchVisa = async (pilgrimId: string) => {
+  await addDoc(pilgrimId, 'visa', 'uploaded')
+  const r = await checkVisa(db, pilgrimId, { visa_no: '1', valid_from: '2026-12-01', valid_until: '2027-03-01', name_ok: true, passport_ok: true, nationality_ok: true, birth_ok: true, umrah_ok: true }, staffId)
+  if (!r.ok || r.result !== 'match') throw new Error(JSON.stringify(r))
+}
 const stageOf = async (pilgrimId: string) => (await tripProgress(db, TRIP_ID)).find((r) => r.pilgrim_id === pilgrimId)!
 
 beforeEach(async () => {
@@ -46,7 +53,9 @@ describe('tripProgress', () => {
     expect(await setVisaStatus(db, [id], 'applied', staffId)).toEqual({ ok: true, changed: 1 })
     expect(await stageOf(id)).toMatchObject({ stage: 'visa', visa: 'applied' })
     await setVisaStatus(db, [id], 'issued', staffId)
-    expect(await stageOf(id)).toMatchObject({ stage: 'pay', visa: 'issued' })
+    expect(await stageOf(id)).toMatchObject({ stage: 'visa', visa: 'issued', visa_doc: 'missing' })
+    await matchVisa(id)
+    expect(await stageOf(id)).toMatchObject({ stage: 'pay', visa: 'issued', visa_doc: 'match' })
 
     await recordPayment(db, b.bookingId, 100, 'cash', staffId, NOW)
     expect(await stageOf(id)).toMatchObject({ stage: 'pay', paid: 'part' })
@@ -63,11 +72,14 @@ describe('tripProgress', () => {
   test('a trip without the visa service skips the visa step, and a visa-only booking needs no room or bus', async () => {
     const noVisa = await book(1, { service: 'trip' })
     await allDocs(noVisa.pilgrims[0].id)
+    // Not a Gulf national, so their own visa is shown and matched with the papers.
+    expect(await stageOf(noVisa.pilgrims[0].id)).toMatchObject({ stage: 'docs', visa: 'na', visa_need: 'own' })
+    await matchVisa(noVisa.pilgrims[0].id)
     expect(await stageOf(noVisa.pilgrims[0].id)).toMatchObject({ stage: 'pay', visa: 'na' })
 
     const visaOnly = await book(2, { service: 'visa_only', roomType: undefined })
     const id = visaOnly.pilgrims[0].id
-    await allDocs(id); await setVisaStatus(db, [id], 'issued', staffId)
+    await allDocs(id); await setVisaStatus(db, [id], 'issued', staffId); await matchVisa(id)
     await setBookingAmount(db, visaOnly.bookingId, 400, staffId, 'سعر التأشيرة'); await markPaid(db, visaOnly.bookingId, staffId, NOW, '')
     expect((await stageOf(id)).stage).toBe('ready')
   })
@@ -110,7 +122,7 @@ describe('payment timing', () => {
     expect((await stageOf(id)).stage).toBe('pay')
     await recordPayment(db, b.bookingId, 100, 'cash', staffId, NOW)
     expect((await stageOf(id)).stage).toBe('visa')
-    await setVisaStatus(db, [id], 'issued', staffId)
+    await setVisaStatus(db, [id], 'issued', staffId); await matchVisa(id)
     expect(await stageOf(id)).toMatchObject({ stage: 'pay', paid: 'part' })
     await markPaid(db, b.bookingId, staffId, NOW, '')
     expect((await stageOf(id)).stage).toBe('place')
@@ -134,7 +146,7 @@ describe('todayTasks', () => {
     await db.run("UPDATE documents SET status = 'accepted'"); await addDoc(id, 'residence'); await addDoc(id, 'photo')
     t = await todayTasks(db, TRIP_ID, NOW)
     expect([t.docsToReview.length, t.docsMissing.length, t.visaToApply]).toEqual([0, 0, 1])
-    await setVisaStatus(db, [id], 'issued', staffId); await markPaid(db, b.bookingId, staffId, NOW, '')
+    await setVisaStatus(db, [id], 'issued', staffId); await matchVisa(id); await markPaid(db, b.bookingId, staffId, NOW, '')
     t = await todayTasks(db, TRIP_ID, NOW)
     expect([t.unpaid.length, t.visaToApply, t.unplaced]).toEqual([0, 0, 1])
     expect(t.stages).toEqual({ docs: 0, visa: 0, pay: 0, place: 1, ready: 0 })

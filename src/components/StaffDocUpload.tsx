@@ -31,7 +31,7 @@ export function StaffDocUpload({ pilgrimId, kind, label, className = 'adm-link' 
     <>
       <label className={`${className} adm-upload`}>
         {state === 'busy' ? 'جارٍ الرفع…' : label}
-        <input type="file" accept={kind === 'passport' ? 'image/*,application/pdf' : 'image/*'} disabled={state === 'busy'} onChange={(e) => { void send(e.target.files?.[0]); e.target.value = '' }} />
+        <input type="file" accept={kind === 'passport' || kind === 'visa' ? 'image/*,application/pdf' : 'image/*'} disabled={state === 'busy'} onChange={(e) => { void send(e.target.files?.[0]); e.target.value = '' }} />
       </label>
       {state !== 'idle' && state !== 'busy' && <small role="alert">{state}</small>}
     </>

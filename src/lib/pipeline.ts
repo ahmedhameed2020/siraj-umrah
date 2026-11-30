@@ -2,6 +2,7 @@ import type { Db, SqlStatement } from './db'
 import { requiredKinds, type DocumentKind, type DocumentStatus } from './documents'
 import type { Service } from './rules'
 import { SEAT_HOLDING, type PayTiming } from './trips'
+import { visaNeed, type VisaNeed } from './visa'
 
 export type VisaStatus = 'none' | 'applied' | 'issued' | 'rejected'
 export const VISA_STATUSES: VisaStatus[] = ['none', 'applied', 'issued', 'rejected']
@@ -23,11 +24,15 @@ export interface ProgressRow {
   paid: 'none' | 'part' | 'full'
   placed: boolean
   has_room: boolean; has_bus: boolean
+  /** Whose visa they travel on, and where its image stands: missing, waiting to be matched, matched or not. */
+  visa_need: VisaNeed
+  visa_doc: 'na' | 'missing' | 'uploaded' | 'match' | 'mismatch'
   stage: Stage
 }
 
 interface Raw {
-  pilgrim_id: string; name_ar: string; gender: 'male' | 'female'; is_lead: number; resident: number; visa_status: VisaStatus
+  pilgrim_id: string; name_ar: string; gender: 'male' | 'female'; is_lead: number; resident: number; visa_status: VisaStatus; nationality: string
+  visa_check: 'match' | 'mismatch' | null
   room_id: string | null; bus_no: number | null; takes_seat: number
   booking_id: string; number: string; service: Service; status: string; paid: number; lead_name: string; lead_phone: string | null
 }
@@ -44,7 +49,8 @@ export async function tripProgress(db: Db, tripId: string, documents?: TripDocum
   const timing = (await db.first<{ pay_timing: PayTiming }>('SELECT pay_timing FROM trips WHERE id = ?', tripId))?.pay_timing ?? 'after'
   const [rows, docs] = await Promise.all([
     db.all<Raw>(
-      `SELECT p.id AS pilgrim_id, p.name_ar, p.gender, p.is_lead, p.resident, p.visa_status, p.room_id, p.bus_no, p.takes_seat,
+      `SELECT p.id AS pilgrim_id, p.name_ar, p.gender, p.is_lead, p.resident, p.visa_status, p.nationality, p.room_id, p.bus_no, p.takes_seat,
+              (SELECT result FROM visa_checks WHERE pilgrim_id = p.id) AS visa_check,
               b.id AS booking_id, b.number, b.service, b.status, l.name_ar AS lead_name, l.phone AS lead_phone,
               (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid
        FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
@@ -57,20 +63,25 @@ export async function tripProgress(db: Db, tripId: string, documents?: TripDocum
 
   return rows.map((r) => {
     const mine = byPilgrim.get(r.pilgrim_id) ?? []
-    const needed = requiredKinds(!!r.resident)
+    const need = visaNeed(r.service, r.nationality)
+    const visaImage = mine.find((d) => d.kind === 'visa')
+    const visa_doc: ProgressRow['visa_doc'] = need === 'none' ? 'na' : !visaImage ? 'missing' : r.visa_check ?? 'uploaded'
+    // Someone on their own visa shows it with their papers; it counts as done only once it has been matched.
+    const needed = requiredKinds(!!r.resident, need === 'own')
     const docs_missing = needed.filter((k) => !mine.some((d) => d.kind === k)).length
     const have = mine.filter((d) => needed.includes(d.kind))
-    const docState: ProgressRow['docs'] = have.some((d) => d.status === 'unclear') ? 'unclear' : docs_missing > 0 ? 'missing' : have.some((d) => d.status === 'uploaded') ? 'review' : 'done'
+    const docState: ProgressRow['docs'] = have.some((d) => d.status === 'unclear') ? 'unclear' : docs_missing > 0 ? 'missing' : have.some((d) => d.status === 'uploaded') || (need === 'own' && visa_doc !== 'match') ? 'review' : 'done'
     const visa: ProgressRow['visa'] = r.service === 'trip' ? 'na' : r.visa_status
     const paid: ProgressRow['paid'] = r.status === 'paid' ? 'full' : r.paid > 0 ? 'part' : 'none'
     const placed = r.service === 'visa_only' || (!!r.room_id && (!!r.bus_no || !r.takes_seat))
-    const visaOpen = visa !== 'na' && visa !== 'issued'
+    // The campaign's visa is done once issued and its image matches the pilgrim.
+    const visaOpen = visa !== 'na' && (visa !== 'issued' || visa_doc !== 'match')
     // What must be paid before the visa is applied for: nothing, a deposit, or everything.
-    const payFirst = visaOpen && (timing === 'before' ? paid !== 'full' : timing === 'deposit' ? paid === 'none' : false)
+    const payFirst = visa !== 'na' && visa !== 'issued' && (timing === 'before' ? paid !== 'full' : timing === 'deposit' ? paid === 'none' : false)
     const stage: Stage = docState !== 'done' ? 'docs' : payFirst ? 'pay' : visaOpen ? 'visa' : paid !== 'full' ? 'pay' : !placed ? 'place' : 'ready'
     return {
       pilgrim_id: r.pilgrim_id, name_ar: r.name_ar, gender: r.gender, is_lead: r.is_lead, booking_id: r.booking_id, number: r.number, service: r.service,
-      lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, has_room: !!r.room_id, has_bus: !!r.bus_no || !r.takes_seat, stage,
+      lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, has_room: !!r.room_id, has_bus: !!r.bus_no || !r.takes_seat, visa_need: need, visa_doc, stage,
     }
   })
 }

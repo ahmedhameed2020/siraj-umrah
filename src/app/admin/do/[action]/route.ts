@@ -5,6 +5,7 @@ import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
 import { reviewDocument } from '@/lib/documents'
 import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
+import { checkVisa } from '@/lib/visa'
 import { addBus, autoSeats, removeLastBus, saveBusInfo, setSeat } from '@/lib/buses'
 import { addHotel, addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteHotel, deleteRoom, renameHotel, type City, type RoomKind } from '@/lib/rooms'
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
@@ -304,6 +305,16 @@ ${phone ? `<a class="w" href="https://wa.me/${phone}?text=${message}">أرسله
     return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
   }
   const bookingId = text('bookingId')
+  if (action === 'visa-check') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const tick = (name: string) => form.get(name) === 'on'
+    const checked = await checkVisa(db, text('pilgrimId'), {
+      visa_no: toAsciiDigits(text('visa_no')), valid_from: toAsciiDigits(text('valid_from')), valid_until: toAsciiDigits(text('valid_until')),
+      name_ok: tick('name_ok'), passport_ok: tick('passport_ok'), nationality_ok: tick('nationality_ok'), birth_ok: tick('birth_ok'), umrah_ok: tick('umrah_ok'),
+    }, staff.id)
+    const done = checked.ok ? `done=visa-${checked.result}` : `error=visa-${checked.error}`
+    return to(`/admin/bookings/${encodeURIComponent(bookingId)}?tab=docs&${done}#visa-${encodeURIComponent(text('pilgrimId'))}`)
+  }
   if (action === 'doc-accepted' || action === 'doc-unclear') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const reviewed = await reviewDocument(db, text('documentId'), action === 'doc-accepted' ? 'accepted' : 'unclear', staff.id, text('note'))

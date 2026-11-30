@@ -21,7 +21,7 @@ export interface PilgrimRow {
   id: string; is_lead: number; relation: string | null; name_ar: string; name_en: string; nationality: string; gender: 'male' | 'female'
   birth_date: string; qid: string | null; resident: number; passport_no: string; passport_expiry: string; passport_warning: number
   phone: string | null; has_whatsapp: number; emergency_name: string | null; emergency_phone: string | null
-  needs_assistance: number; price: number | null; takes_seat: number
+  needs_assistance: number; price: number | null; takes_seat: number; visa_status: 'none' | 'applied' | 'issued' | 'rejected'
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: 'not_found' | 'not_open' | 'no_amount' | 'invalid' }

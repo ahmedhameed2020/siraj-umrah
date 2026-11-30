@@ -66,7 +66,7 @@ export default async function PortalPage() {
         </div>
         {live && portal.remaining != null && portal.remaining > 0 && <Link className="btn wide" href="/pay">طريقة الدفع</Link>}
 
-        {live && <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident }) => ({ id, name_ar, resident }))} initial={initial} notes={notes} />}
+        {live && <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />}
 
         <a className="back wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن الحجز رقم ${portal.number}`)}`}>اسأل المكتب على واتساب</a>
         <form method="post" action="/portal/do/logout"><button className="linkish" type="submit">خروج من هذا الجهاز</button></form>

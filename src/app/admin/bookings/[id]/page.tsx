@@ -4,22 +4,25 @@ import { notFound } from 'next/navigation'
 import { getBookingDetail, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
 import { KIND_NAMES, documentsFor, requiredKinds } from '@/lib/documents'
 import { getDb } from '@/lib/env'
-import { dayLabel, money } from '@/lib/format'
+import { dateRange, dayLabel, money } from '@/lib/format'
 import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
 import { bookingActivity } from '@/lib/activity'
 import { VISA_NAMES, VISA_STATUSES, tripProgress } from '@/lib/pipeline'
 import { Steps } from '@/components/Steps'
-import { ageOn } from '@/lib/rules'
+import { ageOn, passportOk } from '@/lib/rules'
+import { PROBLEM_NAMES, visaChecks, visaNeed } from '@/lib/visa'
+import type { DocumentKind } from '@/lib/documents'
 import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.' }
+const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
   invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي ولا يقل عن المدفوع، ومع السبب عند تعديل الإجمالي.',
   doc: 'اكتب سبب عدم وضوح المستند.',
+  'visa-no_image': 'ارفع صورة التأشيرة أولًا ثم طابقها.', 'visa-invalid': 'اكتب تاريخي بداية التأشيرة ونهايتها، والنهاية بعد البداية.', 'visa-not_found': 'المعتمر غير موجود.',
   not_found: 'الحجز غير موجود.',
   note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
   trip_full: 'لا توجد مقاعد كافية في الرحلة لإعادة فتح الحجز.', duplicate_passport: 'أحد جوازات هذا الحجز مسجّل في حجز آخر الآن.',
@@ -37,6 +40,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const tab = flash.tab === 'docs' || flash.tab === 'pay' || flash.tab === 'log' ? flash.tab : 'info'
   const activity = tab === 'log' ? await bookingActivity(db, booking.id) : []
   const docs = await documentsFor(db, booking.id)
+  const checks = await visaChecks(db, booking.id)
+  /** The papers shown for one pilgrim: their own, plus the visa image when they travel on a visa. */
+  const kindsFor = (p: { resident: number; nationality: string }): DocumentKind[] => {
+    const need = visaNeed(booking.service, p.nationality)
+    return [...requiredKinds(!!p.resident, need === 'own'), ...(need === 'campaign' ? ['visa' as const] : [])]
+  }
   const progress = (await tripProgress(db, booking.trip_id)).filter((r) => r.booking_id === booking.id)
   const places = await db.all<{ id: string; visa_status: string; bus_no: number | null; room: string | null; hotel: string | null; madinah_room: string | null; madinah_hotel: string | null }>(
     `SELECT p.id, p.visa_status, p.bus_no, r.label AS room, h.name AS hotel, mr.label AS madinah_room, mh.name AS madinah_hotel
@@ -49,7 +58,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const open = booking.status === 'pending' || booking.status === 'review'
   const canEdit = open && staff.role !== 'supervisor'
   const toReview = docs.filter((d) => d.status !== 'accepted' && d.status !== 'unclear').length
-  const missingDocs = pilgrims.reduce((n, p) => n + requiredKinds(!!p.resident).filter((kind) => !docs.some((d) => d.pilgrim_id === p.id && d.kind === kind)).length, 0)
+  const missingDocs = pilgrims.reduce((n, p) => n + requiredKinds(!!p.resident, visaNeed(booking.service, p.nationality) === 'own').filter((kind) => !docs.some((d) => d.pilgrim_id === p.id && d.kind === kind)).length, 0)
   const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
   const [templates, settings] = await Promise.all([getTemplates(db), getSettings(db)])
   const values: Record<string, string> = {
@@ -147,24 +156,24 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </details>
           )}
           {tab === 'docs' && <div className="adm-docs" id="docs">
-            {requiredKinds(!!p.resident).map((kind) => {
+            {kindsFor(p).map((kind) => {
               const doc = docs.find((d) => d.pilgrim_id === p.id && d.kind === kind)
               if (!doc) return (
                 <div key={kind} className="adm-doc missing">
-                  <span>{KIND_NAMES[kind]} <span className="tag">لم تُرفع</span></span>
+                  <span>{KIND_NAMES[kind]} <span className="tag">{kind === 'visa' && p.visa_status !== 'issued' && visaNeed(booking.service, p.nationality) === 'campaign' ? 'تُرفع بعد صدورها' : 'لم تُرفع'}</span></span>
                   {staff.role !== 'supervisor' && <span className="adm-doc-actions"><StaffDocUpload pilgrimId={p.id} kind={kind} label="رفع" className="back" /></span>}
                 </div>
               )
               return (
                 <div key={kind} className="adm-doc">
-                  <span>{KIND_NAMES[kind]} <span className={`tag ${doc.status === 'accepted' ? 'paid' : doc.status === 'unclear' ? 'cancelled' : ''}`}>{doc.status === 'accepted' ? 'مقبولة' : doc.status === 'unclear' ? 'غير واضحة' : 'للمراجعة'}</span></span>
+                  <span>{KIND_NAMES[kind]} <span className={`tag ${doc.status === 'accepted' ? 'paid' : doc.status === 'unclear' ? 'cancelled' : ''}`}>{kind === 'visa' ? (doc.status === 'accepted' ? 'مطابقة' : doc.status === 'unclear' ? 'غير مطابقة' : 'بانتظار المطابقة') : doc.status === 'accepted' ? 'مقبولة' : doc.status === 'unclear' ? 'غير واضحة' : 'للمراجعة'}</span></span>
                   <span className="adm-doc-actions">
                     <a className="back" href={`/admin/documents/${doc.id}`} target="_blank" rel="noreferrer">عرض</a>
                     {staff.role !== 'supervisor' && (
                       <details className="adm-menu">
                         <summary className="back" aria-label={`إجراءات ${KIND_NAMES[kind]}`}>إجراء</summary>
                         <div>
-                          {doc.status !== 'accepted' && (
+                          {doc.status !== 'accepted' && kind !== 'visa' && (
                             <form method="post" action="/admin/do/doc-accepted">
                               <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
                               <button className="menu-item ok" type="submit">قبول المستند<small>الصورة واضحة وصحيحة</small></button>
@@ -181,6 +190,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                     )}
                   </span>
                   {doc.note && <small>{doc.note}</small>}
+                  {kind === 'visa' && <VisaMatch p={p} check={checks.find((c) => c.pilgrim_id === p.id)} bookingId={booking.id} depart={trip?.depart_date ?? ''} back={trip?.return_date ?? ''} canEdit={staff.role !== 'supervisor'} />}
                 </div>
               )
             })}
@@ -291,5 +301,50 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </>
       )}
     </main>
+  )
+}
+
+/** Staff compare the visa image with the pilgrim's own details and record the result; dates and passport validity are checked by the system. */
+function VisaMatch({ p, check, bookingId, depart, back, canEdit }: {
+  p: { id: string; name_en: string; passport_no: string; passport_expiry: string; nationality: string; birth_date: string }
+  check?: Awaited<ReturnType<typeof visaChecks>>[number]; bookingId: string; depart: string; back: string; canEdit: boolean
+}) {
+  const passportFine = depart ? passportOk(p.passport_expiry, depart) : true
+  const points: [string, string, string, number | undefined][] = [
+    ['name_ok', 'الاسم في التأشيرة', p.name_en.toUpperCase(), check?.name_ok],
+    ['passport_ok', 'رقم الجواز', p.passport_no, check?.passport_ok],
+    ['nationality_ok', 'الجنسية', p.nationality, check?.nationality_ok],
+    ['birth_ok', 'تاريخ الميلاد', p.birth_date, check?.birth_ok],
+    ['umrah_ok', 'نوع التأشيرة', 'عمرة', check?.umrah_ok],
+  ]
+  return (
+    <details className={`visa-match${check ? ` ${check.result}` : ''}`} id={`visa-${p.id}`} open={!check || check.result === 'mismatch'}>
+      <summary>
+        <b>مطابقة التأشيرة</b>
+        <span className={`tag ${check?.result === 'match' ? 'paid' : check ? 'cancelled' : ''}`}>{!check ? 'لم تُطابق بعد' : check.result === 'match' ? 'مطابقة ✓' : 'غير مطابقة'}</span>
+      </summary>
+      {check?.result === 'mismatch' && <ul className="vm-problems">{check.problems.map((x) => <li key={x}>{PROBLEM_NAMES[x]}</li>)}</ul>}
+      {canEdit ? (
+        <form method="post" action="/admin/do/visa-check">
+          <input type="hidden" name="bookingId" value={bookingId} /><input type="hidden" name="pilgrimId" value={p.id} />
+          <p className="reg-hint">افتح صورة التأشيرة، وعلِّم على كل بند يطابق بيانات المعتمر.</p>
+          <div className="vm-points">
+            {points.map(([name, label, value, was]) => (
+              <label key={name} className="adm-check"><input type="checkbox" name={name} defaultChecked={was === 1} /> <span>{label}</span> <b dir="ltr">{value}</b></label>
+            ))}
+          </div>
+          <div className="vm-dates">
+            <label className="f">رقم التأشيرة<input name="visa_no" type="text" dir="ltr" inputMode="numeric" defaultValue={check?.visa_no} /></label>
+            <label className="f">صالحة من<input name="valid_from" type="date" dir="ltr" defaultValue={check?.valid_from} required /></label>
+            <label className="f">صالحة حتى<input name="valid_until" type="date" dir="ltr" defaultValue={check?.valid_until} required /></label>
+          </div>
+          <ul className="vm-auto">
+            <li>يتحقق النظام أن مدة التأشيرة تغطي الرحلة: {depart ? dateRange(depart, back) : '—'}.</li>
+            <li className={passportFine ? 'ok' : 'bad'}>{passportFine ? '✓' : '✗'} الجواز ينتهي في <bdi dir="ltr">{p.passport_expiry}</bdi>: {passportFine ? 'صالح ستة أشهر بعد السفر' : 'أقل من ستة أشهر بعد السفر'}</li>
+          </ul>
+          <button className="btn" type="submit">حفظ المطابقة</button>
+        </form>
+      ) : check ? null : <p className="reg-hint">لم تُطابق بعد.</p>}
+    </details>
   )
 }

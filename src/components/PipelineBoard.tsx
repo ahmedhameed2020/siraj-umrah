@@ -9,7 +9,7 @@ import { AdmIcon } from './AdmIcon'
 const NAMES: Record<Stage, string> = { docs: 'المستندات', visa: 'التأشيرة', pay: 'الدفع', place: 'التسكين', ready: 'جاهز للسفر' }
 const HINTS: Record<Stage, string> = {
   docs: 'راجع المستندات المرفوعة، واطلب الناقص على واتساب.',
-  visa: 'علِّم على الحجوزات ثم اختر الحالة. لتقديم فرد واحد افتح «الأفراد».',
+  visa: 'علِّم على الحجوزات ثم اختر الحالة. بعد صدورها ارفع صورة التأشيرة وطابقها من صفحة الحجز.',
   pay: 'سجِّل الدفعات من صفحة الحجز أو من قائمة المسجلين.',
   place: 'وزِّع الغرف والحافلات من صفحة التسكين.',
   ready: 'هؤلاء أكملوا كل شيء.',
@@ -109,7 +109,7 @@ export function PipelineBoard({ rows, stages, canEdit, initial, flash }: Props) 
               <li key={g.booking_id} className={all || some ? 'on' : undefined}>
                 <div className="pg-row">
                   {bulk && <input type="checkbox" name="pick" checked={all} ref={(el) => { if (el) el.indeterminate = some }} onChange={(e) => toggle(ids, e.target.checked)} aria-label={`اختيار حجز ${g.lead_name}`} />}
-                  <Link className="pg-main" href={`/admin/bookings/${g.booking_id}${stage === 'docs' ? '?tab=docs' : stage === 'pay' ? '?tab=pay' : ''}`}>
+                  <Link className="pg-main" href={`/admin/bookings/${g.booking_id}${stage === 'docs' || (stage === 'visa' && g.tags.some((t) => t === 'upload' || t === 'verify' || t === 'mismatch')) ? '?tab=docs' : stage === 'pay' ? '?tab=pay' : ''}`}>
                     <i className="avatar" aria-hidden="true">{initials(g.lead_name)}</i>
                     <span className="pg-text">
                       <strong><span>{g.lead_name}</span>{mine.length > 1 && <em>{mine.length} أفراد</em>}</strong>

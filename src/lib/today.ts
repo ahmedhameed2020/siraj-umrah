@@ -13,6 +13,8 @@ export interface TodayTasks {
   /** Pilgrims whose papers are complete and whose visa has not been applied for yet. */
   visaToApply: number
   visaRejected: number
+  /** Visa images uploaded and not yet matched against the pilgrim. */
+  visaToMatch: number
   /** Pilgrims with everything done except a room or a bus. */
   unplaced: number
   stages: Record<Stage, number>
@@ -57,6 +59,7 @@ export async function todayTasks(db: Db, tripId: string, now: Date): Promise<Tod
     passports: alerts.passports,
     visaToApply: progress.filter((p) => p.stage === 'visa' && p.visa === 'none').length,
     visaRejected: progress.filter((p) => p.visa === 'rejected').length,
+    visaToMatch: progress.filter((p) => p.visa_doc === 'uploaded').length,
     unplaced: stages.place,
     stages,
     daily,

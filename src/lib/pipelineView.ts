@@ -1,13 +1,14 @@
 import { VISA_NAMES, type ProgressRow, type Stage } from './pipeline'
 
 /** What narrows a stage down, so a long list becomes the few people the office is acting on. */
-export type StageTag = 'missing' | 'review' | 'unclear' | 'none' | 'applied' | 'rejected' | 'unpaid' | 'part' | 'no_room' | 'no_bus'
+export type StageTag = 'missing' | 'review' | 'unclear' | 'none' | 'applied' | 'rejected' | 'upload' | 'verify' | 'mismatch' | 'unpaid' | 'part' | 'no_room' | 'no_bus'
 export const TAG_NAMES: Record<StageTag, string> = {
   missing: 'مستندات ناقصة', review: 'للمراجعة', unclear: 'غير واضحة', none: 'لم تُقدَّم', applied: 'قُدِّمت', rejected: 'رُفضت',
+  upload: 'صورة التأشيرة ناقصة', verify: 'بانتظار المطابقة', mismatch: 'غير مطابقة',
   unpaid: 'لم يدفع', part: 'دفع جزءًا', no_room: 'بدون غرفة', no_bus: 'بدون حافلة',
 }
 const ORDER: Record<Stage, StageTag[]> = {
-  docs: ['missing', 'review', 'unclear'], visa: ['none', 'applied', 'rejected'], pay: ['unpaid', 'part'], place: ['no_room', 'no_bus'], ready: [],
+  docs: ['missing', 'review', 'unclear'], visa: ['none', 'applied', 'rejected', 'upload', 'verify', 'mismatch'], pay: ['unpaid', 'part'], place: ['no_room', 'no_bus'], ready: [],
 }
 
 export interface StageGroup {
@@ -18,7 +19,10 @@ export interface StageGroup {
 /** The tags one pilgrim carries in a stage. */
 export function personTags(p: ProgressRow, stage: Stage): StageTag[] {
   if (stage === 'docs') return p.docs === 'done' ? [] : [p.docs]
-  if (stage === 'visa') return p.visa === 'na' || p.visa === 'issued' ? [] : [p.visa]
+  if (stage === 'visa') {
+    if (p.visa !== 'na' && p.visa !== 'issued') return [p.visa]
+    return p.visa_doc === 'missing' ? ['upload'] : p.visa_doc === 'uploaded' ? ['verify'] : p.visa_doc === 'mismatch' ? ['mismatch'] : []
+  }
   if (stage === 'pay') return [p.paid === 'part' ? 'part' : 'unpaid']
   if (stage === 'place') return [...(p.has_room ? [] : ['no_room' as const]), ...(p.has_bus ? [] : ['no_bus' as const])]
   return []
@@ -35,10 +39,17 @@ function noteFor(people: ProgressRow[], stage: Stage): string {
       .filter(Boolean).join(' · ')
   }
   if (stage === 'visa') {
-    return (['rejected', 'applied', 'none'] as const).map((v) => {
+    const parts = (['rejected', 'applied', 'none'] as const).map((v) => {
       const n = people.filter((p) => p.visa === v).length
       return n === 0 ? '' : n === people.length ? VISA_NAMES[v] : `${VISA_NAMES[v]} ${n}`
-    }).filter(Boolean).join(' · ')
+    })
+    // Issued visas still waiting on their image or its match.
+    const issued = people.filter((p) => p.visa === 'issued')
+    for (const [state, tag] of [['mismatch', 'mismatch'], ['uploaded', 'verify'], ['missing', 'upload']] as const) {
+      const n = issued.filter((p) => p.visa_doc === state).length
+      if (n) parts.push(n === people.length ? TAG_NAMES[tag] : `${TAG_NAMES[tag]} ${n}`)
+    }
+    return parts.filter(Boolean).join(' · ')
   }
   if (stage === 'pay') return people.some((p) => p.paid === 'part') ? 'دفع جزءًا' : 'لم يدفع'
   if (stage === 'place') {

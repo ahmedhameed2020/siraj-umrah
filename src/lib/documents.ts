@@ -3,17 +3,17 @@ import type { Db } from './db'
 import type { BucketLike } from './env'
 import { notifyStatement } from './notifications'
 
-export type DocumentKind = 'passport' | 'residence' | 'photo'
+export type DocumentKind = 'passport' | 'residence' | 'photo' | 'visa'
 export type DocumentStatus = 'uploaded' | 'accepted' | 'unclear'
-export const KIND_NAMES: Record<DocumentKind, string> = { passport: 'صورة الجواز', residence: 'صورة الإقامة', photo: 'صورة شخصية' }
+export const KIND_NAMES: Record<DocumentKind, string> = { passport: 'صورة الجواز', residence: 'صورة الإقامة', photo: 'صورة شخصية', visa: 'صورة التأشيرة' }
 export const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
 
-const KINDS: DocumentKind[] = ['passport', 'residence', 'photo']
+const KINDS: DocumentKind[] = ['passport', 'residence', 'photo', 'visa']
 const EXTENSION: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
 
-/** What each person must provide: a visitor has no residence permit to show. */
-export function requiredKinds(resident: boolean): DocumentKind[] {
-  return resident ? ['passport', 'residence', 'photo'] : ['passport', 'photo']
+/** What each person must provide: a visitor has no residence permit to show, and someone travelling on their own visa shows it too. */
+export function requiredKinds(resident: boolean, ownVisa = false): DocumentKind[] {
+  return [...(resident ? ['passport', 'residence', 'photo'] as DocumentKind[] : ['passport', 'photo'] as DocumentKind[]), ...(ownVisa ? ['visa' as const] : [])]
 }
 
 /** The real type of a file from its first bytes. The name and the browser's claim are not trusted. */
@@ -90,6 +90,8 @@ async function store(
     id, input.pilgrimId, input.kind, key,
   )
   if (previous && previous.r2_key !== key) await bucket.delete(previous.r2_key)
+  // A new image of the visa has not been matched yet.
+  if (input.kind === 'visa') await db.run('DELETE FROM visa_checks WHERE pilgrim_id = ?', input.pilgrimId)
   const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   return { ok: true, id: saved!.id }
 }

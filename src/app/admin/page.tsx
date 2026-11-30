@@ -48,7 +48,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const peak = Math.max(1, ...tasks.daily.map((d) => d.people))
   const week = tasks.daily.slice(-7).reduce((n, d) => n + d.people, 0)
   const total = STAGES.reduce((n, s) => n + tasks.stages[s], 0)
-  const open = tasks.docsToReview.length + tasks.expiring.length + tasks.unpaid.length + tasks.docsMissing.length + tasks.passports.length + tasks.visaToApply + tasks.visaRejected + tasks.unplaced
+  const open = tasks.docsToReview.length + tasks.expiring.length + tasks.unpaid.length + tasks.docsMissing.length + tasks.passports.length + tasks.visaToApply + tasks.visaRejected + tasks.visaToMatch + tasks.unplaced
   const more = (count: number, href: string) => count > SHOWN && <Link className="task-more" href={href}>عرض الكل ({count})</Link>
 
   const tripQ = params.trip === trip.id ? `?trip=${trip.id}` : ''
@@ -58,6 +58,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     { key: 'missing', icon: 'docs', label: 'مستندات ناقصة', count: tasks.docsMissing.length, href: '#t-missing', tone: 'gold' },
     { key: 'visa', icon: 'visa', label: 'جاهزون للتأشيرة', count: tasks.visaToApply, href: `/admin/bookings?${tq}view=pipeline&stage=visa`, tone: 'green' },
     { key: 'rejected', icon: 'visa', label: 'تأشيرة مرفوضة', count: tasks.visaRejected, href: `/admin/bookings?${tq}view=pipeline&stage=visa`, tone: 'red' },
+    { key: 'match', icon: 'visa', label: 'تأشيرات بانتظار المطابقة', count: tasks.visaToMatch, href: `/admin/bookings?${tq}view=pipeline&stage=visa&tag=verify`, tone: 'gold' },
     { key: 'expiring', icon: 'clock', label: 'مهلة تنتهي قريبًا', count: tasks.expiring.length, href: '#t-expiring', tone: 'red' },
     { key: 'place', icon: 'bed', label: 'بدون غرفة أو حافلة', count: tasks.unplaced, href: `/admin/rooms${tripQ}`, tone: 'gray' },
     { key: 'passports', icon: 'passport', label: 'جوازات تنتهي قريبًا', count: tasks.passports.length, href: '#t-passports', tone: 'red' },

@@ -1,3 +1,4 @@
+import { visaNeed } from './visa'
 import { hashSecret, newAccessCode } from './auth'
 import { expireHolds } from './expiry'
 import { notifyStatement } from './notifications'
@@ -9,7 +10,7 @@ export type { PersonInput, RegistrationInput } from './validation'
 import { SEAT_HOLDING, getPriceTable, getTrip, qatarDate } from './trips'
 
 export type RegistrationResult =
-  | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null; pilgrims: { id: string; name_ar: string; resident: boolean }[] }
+  | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null; pilgrims: { id: string; name_ar: string; resident: boolean; ownVisa: boolean }[] }
   | { ok: false; error: 'trip_closed' | 'trip_full' | 'duplicate_passport' }
   | { ok: false; error: 'invalid'; fields: Record<string, string> }
 
@@ -85,7 +86,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
 
   const created = await db.first<{ number: string }>('SELECT number FROM bookings WHERE id = ?', bookingId)
   if (created) {
-    const pilgrims = people.map((p, i) => ({ id: ids[i], name_ar: p.name_ar, resident: isResident(p) }))
+    const pilgrims = people.map((p, i) => ({ id: ids[i], name_ar: p.name_ar, resident: isResident(p), ownVisa: visaNeed(input.service, p.nationality) === 'own' }))
     return { ok: true, bookingId, number: created.number, accessCode, amount, pilgrims }
   }
 

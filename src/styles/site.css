@@ -1492,3 +1492,23 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .adm-toast.out { opacity: 0; transform: translateY(10px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @media (min-width: 900px) { .adm-toast { bottom: 24px; } }
+
+/* Visa matching on the booking */
+.visa-match { margin-top: 8px; border: 1.5px solid var(--border); border-radius: 14px; padding: 8px 12px; background: #FCFDFB; width: 100%; }
+.visa-match.match { border-color: rgba(20, 64, 47, .35); }
+.visa-match.mismatch { border-color: rgba(179, 38, 30, .45); background: #FFF8F7; }
+.visa-match summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; padding: 4px 0; }
+.visa-match summary::-webkit-details-marker { display: none; }
+.visa-match summary b { font-size: 14.5px; }
+.visa-match form { display: grid; gap: 10px; margin-top: 8px; }
+.vm-points { display: grid; gap: 2px; }
+.vm-points .adm-check { justify-content: flex-start; }
+.vm-points .adm-check span { min-width: 7.5em; color: var(--muted); font-size: 13.5px; }
+.vm-points .adm-check b { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
+.vm-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vm-dates .f:first-child { grid-column: 1 / -1; }
+.vm-dates .f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.vm-dates input { font: inherit; font-size: 15px; min-height: 42px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text); width: 100%; min-width: 0; }
+.vm-auto { list-style: none; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface); font-size: 13px; color: var(--text-soft); display: grid; gap: 4px; }
+.vm-auto li.ok { color: var(--green); } .vm-auto li.bad { color: #B3261E; font-weight: 600; }
+.vm-problems { margin: 6px 0 0; padding-inline-start: 18px; color: #B3261E; font-size: 13.5px; }

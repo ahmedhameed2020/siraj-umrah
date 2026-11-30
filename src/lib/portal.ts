@@ -1,6 +1,7 @@
 import { LOCK_MINUTES, MAX_FAILED_LOGINS, verifySecret } from './auth'
 import type { BookingStatus } from './admin'
 import type { Db } from './db'
+import { visaNeed } from './visa'
 import { requiredKinds, type DocumentKind, type DocumentStatus } from './documents'
 import { normalizeDigits, type RoomType, type Service } from './rules'
 
@@ -41,7 +42,7 @@ export interface Portal {
   id: string; number: string; service: Service; status: BookingStatus; room_type: RoomType | null
   amount: number | null; paid: number; remaining: number | null; hold_until: string | null
   trip: { name: string; depart_date: string; return_date: string }
-  pilgrims: { id: string; name_ar: string; resident: boolean; documents: Partial<Record<DocumentKind, { status: DocumentStatus; note: string | null } | null>> }[]
+  pilgrims: { id: string; name_ar: string; resident: boolean; ownVisa: boolean; documents: Partial<Record<DocumentKind, { status: DocumentStatus; note: string | null } | null>> }[]
 }
 
 /** What a pilgrim sees about their booking. Names and statuses only: no ID or passport numbers, no document images. */
@@ -53,7 +54,7 @@ export async function getPortal(db: Db, bookingId: string): Promise<Portal | nul
      FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?`, bookingId)
   if (!b) return null
   const [people, docs] = await Promise.all([
-    db.all<{ id: string; name_ar: string; resident: number }>('SELECT id, name_ar, resident FROM pilgrims WHERE booking_id = ? ORDER BY is_lead DESC, created_at, name_ar', bookingId),
+    db.all<{ id: string; name_ar: string; resident: number; nationality: string }>('SELECT id, name_ar, resident, nationality FROM pilgrims WHERE booking_id = ? ORDER BY is_lead DESC, created_at, name_ar', bookingId),
     db.all<{ pilgrim_id: string; kind: DocumentKind; status: DocumentStatus; note: string | null }>(
       'SELECT d.pilgrim_id, d.kind, d.status, d.note FROM documents d JOIN pilgrims p ON p.id = d.pilgrim_id WHERE p.booking_id = ?', bookingId),
   ])
@@ -63,8 +64,8 @@ export async function getPortal(db: Db, bookingId: string): Promise<Portal | nul
     remaining: b.amount === null ? null : Math.max(0, b.amount - b.paid),
     trip: { name, depart_date, return_date },
     pilgrims: people.map((p) => ({
-      id: p.id, name_ar: p.name_ar, resident: !!p.resident,
-      documents: Object.fromEntries(requiredKinds(!!p.resident).map((kind) => {
+      id: p.id, name_ar: p.name_ar, resident: !!p.resident, ownVisa: visaNeed(b.service, p.nationality) === 'own',
+      documents: Object.fromEntries(requiredKinds(!!p.resident, visaNeed(b.service, p.nationality) === 'own').map((kind) => {
         const doc = docs.find((d) => d.pilgrim_id === p.id && d.kind === kind)
         return [kind, doc ? { status: doc.status, note: doc.note } : null]
       })),

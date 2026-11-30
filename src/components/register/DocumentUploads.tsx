@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import { prepareImage as prepare } from '@/components/prepareImage'
 import { KIND_NAMES, requiredKinds, type DocumentKind } from '@/lib/documents'
 
-interface Person { id: string; name_ar: string; resident: boolean }
+interface Person { id: string; name_ar: string; resident: boolean; ownVisa?: boolean }
 type State = 'idle' | 'busy' | 'done' | string
 
 const HINTS: Record<DocumentKind, string> = {
   passport: 'صفحة البيانات كاملة وواضحة',
   residence: 'البطاقة الشخصية القطرية، الوجه الأمامي',
   photo: 'خلفية بيضاء، الوجه واضح',
+  visa: 'تأشيرة العمرة كاملة: صورة أو ملف PDF',
 }
 const ERRORS: Record<string, string> = {
   bad_file: 'هذا الملف ليس صورة ولا PDF. صوّر المستند بكاميرا الجوال.',
@@ -55,7 +56,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
     } catch { set(key, 'انقطع الاتصال. حاول مرة أخرى.') }
   }
 
-  const all = pilgrims.flatMap((p) => requiredKinds(p.resident).map((k) => `${p.id}.${k}`))
+  const all = pilgrims.flatMap((p) => requiredKinds(p.resident, p.ownVisa).map((k) => `${p.id}.${k}`))
   const doneCount = all.filter((k) => states[k] === 'done').length
 
   return (
@@ -68,7 +69,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
       {pilgrims.map((p) => (
         <div key={p.id} className="docs-person">
           {pilgrims.length > 1 && <div className="docs-name">{p.name_ar}</div>}
-          {requiredKinds(p.resident).map((kind) => {
+          {requiredKinds(p.resident, p.ownVisa).map((kind) => {
             const state = states[`${p.id}.${kind}`] ?? 'idle'
             const failed = !['idle', 'busy', 'done'].includes(state)
             return (
@@ -76,7 +77,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
                 <label className={`up ${state === 'done' ? 'ok' : ''}`}>
                   <span><strong>{KIND_NAMES[kind]}</strong><br /><small>{HINTS[kind]}</small></span>
                   <span className="up-act">{state === 'busy' ? 'جارٍ الرفع…' : state === 'done' ? '✓ تم · تغيير' : 'التقط أو ارفع'}</span>
-                  <input type="file" accept={kind === 'passport' ? 'image/*,application/pdf' : 'image/*'} disabled={state === 'busy'}
+                  <input type="file" accept={kind === 'passport' || kind === 'visa' ? 'image/*,application/pdf' : 'image/*'} disabled={state === 'busy'}
                     onChange={(e) => { void send(p.id, kind, e.target.files?.[0]); e.target.value = '' }} />
                 </label>
                 {failed && <span className="field-error" role="alert">{state}</span>}

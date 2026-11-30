@@ -4,7 +4,7 @@ import type { ProgressRow } from '@/lib/pipeline'
 export function Steps({ p }: { p: ProgressRow }) {
   const marks: [string, 'yes' | 'no' | 'warn' | 'skip'][] = [
     ['مستندات', p.docs === 'done' ? 'yes' : p.docs === 'unclear' ? 'warn' : 'no'],
-    ['تأشيرة', p.visa === 'na' ? 'skip' : p.visa === 'issued' ? 'yes' : p.visa === 'rejected' ? 'warn' : 'no'],
+    ['تأشيرة', p.visa_need === 'none' ? 'skip' : p.visa === 'rejected' || p.visa_doc === 'mismatch' ? 'warn' : (p.visa === 'na' || p.visa === 'issued') && p.visa_doc === 'match' ? 'yes' : 'no'],
     ['دفع', p.paid === 'full' ? 'yes' : 'no'],
     ['تسكين', p.service === 'visa_only' ? 'skip' : p.placed ? 'yes' : 'no'],
   ]
