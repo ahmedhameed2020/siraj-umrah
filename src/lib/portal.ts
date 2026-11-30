@@ -1,4 +1,4 @@
-import { LOCK_MINUTES, MAX_FAILED_LOGINS, verifySecret } from './auth'
+import { LOCK_MINUTES, MAX_FAILED_LOGINS } from './auth'
 import type { BookingStatus } from './admin'
 import type { Db } from './db'
 import { visaNeed } from './visa'
@@ -7,25 +7,35 @@ import { normalizeDigits, type RoomType, type Service } from './rules'
 
 const MAX_CANDIDATES = 5
 
+/** The last eight digits of a phone number, however it was typed: enough to tell numbers apart, ignoring +974, 00 and spaces. */
+export function phoneKey(phone: string | null | undefined): string {
+  const digits = normalizeDigits(phone ?? '').replace(/\D/g, '')
+  return digits.length >= 8 ? digits.slice(-8) : ''
+}
+
 /**
- * Signs a pilgrim in with the Qatari ID or passport number of anyone on the booking, plus the booking's access code.
- * An unknown number and a wrong code get the same answer, and repeated wrong codes lock the booking for a while.
+ * Signs a pilgrim in with the Qatari ID or passport number of anyone on the booking, plus the mobile number of anyone
+ * on it: two things every pilgrim knows by heart. A wrong number and an unknown ID get the same answer, and
+ * repeated wrong numbers lock the booking for a while. The newest booking that is still going is preferred.
  */
-export async function pilgrimLogin(db: Db, idNumber: string, code: string, now: Date): Promise<{ ok: true; bookingId: string } | { ok: false; error: 'wrong' | 'locked' }> {
-  const id = normalizeDigits(idNumber ?? '').toUpperCase()
-  const secret = normalizeDigits(code ?? '').replace(/\D/g, '')
+export async function pilgrimLogin(db: Db, idNumber: string, phone: string, now: Date): Promise<{ ok: true; bookingId: string } | { ok: false; error: 'wrong' | 'locked' }> {
+  const id = normalizeDigits(idNumber ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const key = phoneKey(phone)
   if (!id) return { ok: false, error: 'wrong' }
-  const candidates = await db.all<{ id: string; code_hash: string; code_salt: string; failed_logins: number; locked_until: string | null }>(
-    `SELECT DISTINCT b.id, b.code_hash, b.code_salt, b.failed_logins, b.locked_until, b.created_at FROM bookings b
-     JOIN pilgrims p ON p.booking_id = b.id WHERE p.qid = ? OR p.passport_no = ? ORDER BY b.created_at DESC LIMIT ?`, id, id, MAX_CANDIDATES)
+  const candidates = await db.all<{ id: string; failed_logins: number; locked_until: string | null }>(
+    `SELECT DISTINCT b.id, b.failed_logins, b.locked_until, b.created_at, b.status IN ('pending', 'review', 'paid') AS live FROM bookings b
+     JOIN pilgrims p ON p.booking_id = b.id WHERE p.qid = ? OR p.passport_no = ? ORDER BY live DESC, b.created_at DESC LIMIT ?`, id, id, MAX_CANDIDATES)
   if (!candidates.length) return { ok: false, error: 'wrong' }
   const open = candidates.filter((c) => !(c.locked_until && c.locked_until > now.toISOString()))
   if (!open.length) return { ok: false, error: 'locked' }
 
-  for (const candidate of open) {
-    if (await verifySecret(secret, candidate.code_hash, candidate.code_salt)) {
-      if (candidate.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', candidate.id)
-      return { ok: true, bookingId: candidate.id }
+  if (key) {
+    for (const candidate of open) {
+      const phones = await db.all<{ phone: string | null }>('SELECT phone FROM pilgrims WHERE booking_id = ?', candidate.id)
+      if (phones.some((p) => phoneKey(p.phone) === key)) {
+        if (candidate.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', candidate.id)
+        return { ok: true, bookingId: candidate.id }
+      }
     }
   }
   let stillOpen = 0

@@ -1,4 +1,4 @@
-import { cancelBooking, markPaid, reopenBooking, recordPayment, resetAccessCode, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
@@ -293,16 +293,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'code') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const id = text('bookingId')
-    const result = await resetAccessCode(db, id, staff.id)
+    const result = await unlockLogin(db, id, staff.id)
     if (!result.ok) return new Response('Not found', { status: 404 })
-    // Shown once, in the answer to this post: a redirect would leave the code in the address bar and history.
-    const phone = text('phone').replace(/\D/g, '')
-    const message = encodeURIComponent(`رمز الدخول الجديد لمتابعة حجزكم في حملة سراج الحرمين: ${result.accessCode}\nادخلوا من sirajumrah.com/login برقم البطاقة أو الجواز.`)
-    const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>رمز دخول جديد</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#F3F6F2;color:#1E2622;text-align:center;line-height:1.8}main{padding:24px;max-width:24em}b{display:block;font-size:44px;letter-spacing:.12em;color:#6E1433;direction:ltr}a{display:block;margin-top:12px;padding:13px;border-radius:10px;font-weight:600;text-decoration:none}a.w{background:#6E1433;color:#fff}a.k{color:#14402F;border:1.5px solid #14402F}</style></head>
-<body><main><h1>رمز دخول جديد</h1><p>يظهر هذه المرة فقط. أعطِه للمعتمر، والرمز القديم لم يعد يعمل.</p><b>${result.accessCode}</b>
-${phone ? `<a class="w" href="https://wa.me/${phone}?text=${message}">أرسله على واتساب</a>` : ''}<a class="k" href="/admin/bookings/${encodeURIComponent(id)}">رجوع للحجز</a></main></body></html>`
-    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
+    return to(`/admin/bookings/${encodeURIComponent(id)}?done=unlocked`)
   }
   const bookingId = text('bookingId')
   if (action === 'visa-check') {

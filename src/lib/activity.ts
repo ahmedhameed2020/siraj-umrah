@@ -21,6 +21,7 @@ function describe(r: Raw): string {
     case 'booking.expired': return 'انتهت مهلة الدفع وتحرّرت المقاعد'
     case 'booking.reopened': return 'أُعيد فتح الحجز بمهلة جديدة'
     case 'booking.code_reset': return 'أُنشئ رمز دخول جديد'
+    case 'booking.login_unlocked': return 'فُتح دخول المعتمر بعد قفله'
     case 'booking.bus': return d.bus ? `حافلة ${d.bus}` : 'أُنزل الحجز من الحافلة'
     case 'booking.placement': return 'تحديث رقم الغرفة والحافلة'
     case 'booking.note': return `ملاحظة: ${d.text}`

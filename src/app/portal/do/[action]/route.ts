@@ -19,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const key = await signingKey(db)
   const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
   if (!(await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS, false)).ok) return to('/login?error=locked')
-  const result = await pilgrimLogin(db, String(form.get('id') ?? ''), String(form.get('code') ?? ''), now)
+  const result = await pilgrimLogin(db, String(form.get('id') ?? ''), String(form.get('phone') ?? ''), now)
   if (!result.ok) { await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS); return to(`/login?error=${result.error}`) }
   await startPilgrimSession(db, result.bookingId)
   return to('/portal')

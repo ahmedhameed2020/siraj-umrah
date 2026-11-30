@@ -438,7 +438,6 @@ function PersonFields({ person, onChange, errors, prefix, isLead = false, depart
 }
 
 function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: () => void }) {
-  const code = `${done.accessCode.slice(0, 3)} ${done.accessCode.slice(3)}`
   const wa = `https://wa.me/${pay.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`السلام عليكم، سجّلت في حملة سراج الحرمين. رقم الحجز: ${done.number}`)}`
   return (
     <main className="reg done step">
@@ -449,8 +448,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
         <div className="h done-number" dir="ltr">{done.number}</div>
       </div>
       <div className="done-code">
-        <div><strong>رمز الدخول لمتابعة حجزك</strong><span>احتفظ به. يظهر مرة واحدة، وتدخل به مع رقم بطاقتك أو جوازك.</span></div>
-        <div className="code-row"><b dir="ltr">{code}</b><CopyButton value={done.accessCode} /></div>
+        <div><strong>لمتابعة حجزك في أي وقت</strong><span>ادخل «متابعة حجزي» برقم بطاقتك أو جوازك ورقم جوالك. لا تحتاج أي رمز.</span></div>
       </div>
       {done.amount != null ? (
         <div className="done-box">
@@ -469,18 +467,17 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
       {done.pilgrims?.length ? <DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /> : null}
       <a className="btn wide" href={wa}>أرسل رقم الحجز على واتساب</a>
       <Link className="back wide" href="/portal">متابعة حجزي</Link>
-      <p className="reg-hint center">صوّر هذه الشاشة الآن لتحتفظ برقم الحجز ورمز الدخول.</p>
+      <p className="reg-hint center">صوّر هذه الشاشة لتحتفظ برقم الحجز.</p>
       <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>
     </main>
   )
 }
 
-/** What staff see after entering a booking at the office: the number, the pilgrim's code to pass on, and where to go next. */
+/** What staff see after entering a booking at the office: the number to pass on, and where to go next. */
 function OfficeSuccess({ done, phone, onNew }: { done: Done; phone: string; onNew: () => void }) {
-  const code = `${done.accessCode.slice(0, 3)} ${done.accessCode.slice(3)}`
   const raw = (phone ?? '').replace(/\D/g, '')
   const digits = raw.length === 8 ? `974${raw}` : raw
-  const text = `السلام عليكم، تم تسجيل حجزكم في حملة سراج الحرمين.\nرقم الحجز: ${done.number}\nرمز الدخول: ${done.accessCode}\nتابعوا حجزكم من sirajumrah.com/login برقم البطاقة أو الجواز مع الرمز.${done.amount != null ? `\nالمبلغ: ${money(done.amount)} ريال.` : ''}`
+  const text = `السلام عليكم، تم تسجيل حجزكم في حملة سراج الحرمين.\nرقم الحجز: ${done.number}\nتابعوا حجزكم من sirajumrah.com/login برقم البطاقة أو الجواز مع رقم الجوال.${done.amount != null ? `\nالمبلغ: ${money(done.amount)} ريال.` : ''}`
   return (
     <main className="reg done step">
       <div className="done-head">
@@ -488,11 +485,8 @@ function OfficeSuccess({ done, phone, onNew }: { done: Done; phone: string; onNe
         <h1 className="h">تم تسجيل الحجز</h1>
         <div className="h done-number" dir="ltr">{done.number}</div>
       </div>
-      <div className="done-code">
-        <div><strong>رمز دخول المعتمر</strong><span>يظهر الآن فقط. أرسله له ليتابع حجزه ويرفع مستنداته.</span></div>
-        <div className="code-row"><b dir="ltr">{code}</b><CopyButton value={done.accessCode} /></div>
-      </div>
-      {digits && <a className="btn wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">أرسل الرقم والرمز على واتساب</a>}
+      <p className="reg-hint center">يتابع المعتمر حجزه برقم بطاقته أو جوازه مع رقم جواله، من غير أي رمز.</p>
+      {digits && <a className="btn wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">أرسل رقم الحجز على واتساب</a>}
       <Link className="back wide" href={`/admin/bookings/${done.bookingId}`}>افتح الحجز</Link>
       <button type="button" className="back wide" onClick={onNew}>تسجيل حجز آخر</button>
     </main>

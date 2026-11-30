@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { cancelBooking, recordPayment, resetAccessCode, updatePilgrim } from '@/lib/admin'
+import { cancelBooking, recordPayment, unlockLogin, updatePilgrim } from '@/lib/admin'
 import { createDb, type Db } from '@/lib/db'
 import { savePilgrimDocument } from '@/lib/documents'
 import type { BucketLike } from '@/lib/env'
@@ -28,28 +28,36 @@ beforeEach(async () => {
 })
 
 describe('pilgrimLogin', () => {
-  test('the Qatari ID with the access code opens the booking', async () => {
-    expect(await pilgrimLogin(db, '28481800123', booking.accessCode, NOW)).toEqual({ ok: true, bookingId: booking.bookingId })
+  const PHONE = '55500147'
+  test('the Qatari ID with the mobile number on the booking opens it', async () => {
+    expect(await pilgrimLogin(db, '28481800123', PHONE, NOW)).toEqual({ ok: true, bookingId: booking.bookingId })
   })
-  test('a passport number works too, for the lead or a companion, however it is typed', async () => {
-    expect(await pilgrimLogin(db, ' a1234-5678 ', booking.accessCode, NOW)).toMatchObject({ ok: true })
-    expect(await pilgrimLogin(db, 'b٧٦٥٤٣٢١', `${booking.accessCode.slice(0, 3)} ${booking.accessCode.slice(3)}`, NOW)).toMatchObject({ ok: true })
+  test('the number may be typed with the country code, spaces or Arabic digits', async () => {
+    for (const phone of ['+974 5550 0147', '0097455500147', '974-555-00147', '٥٥٥٠٠١٤٧']) {
+      expect(await pilgrimLogin(db, '28481800123', phone, NOW)).toMatchObject({ ok: true })
+    }
   })
-  test('a wrong code and an unknown number get the same answer', async () => {
-    expect(await pilgrimLogin(db, '28481800123', '000000', NOW)).toEqual({ ok: false, error: 'wrong' })
-    expect(await pilgrimLogin(db, '29999999999', booking.accessCode, NOW)).toEqual({ ok: false, error: 'wrong' })
+  test('a passport number works too, for the lead or a companion, with any phone on the booking', async () => {
+    await db.run("UPDATE pilgrims SET phone = '+97466612345' WHERE passport_no = 'B7654321'")
+    expect(await pilgrimLogin(db, ' a1234-5678 ', PHONE, NOW)).toMatchObject({ ok: true })
+    expect(await pilgrimLogin(db, 'b٧٦٥٤٣٢١', '66612345', NOW)).toMatchObject({ ok: true })
+    expect(await pilgrimLogin(db, 'b٧٦٥٤٣٢١', PHONE, NOW)).toMatchObject({ ok: true })
   })
-  test('five wrong codes lock the booking for fifteen minutes', async () => {
-    for (let i = 0; i < 5; i++) await pilgrimLogin(db, '28481800123', '000000', NOW)
-    expect(await pilgrimLogin(db, '28481800123', booking.accessCode, NOW)).toEqual({ ok: false, error: 'locked' })
-    expect(await pilgrimLogin(db, '28481800123', booking.accessCode, new Date(NOW.getTime() + 16 * 60_000))).toMatchObject({ ok: true })
+  test('a wrong or short number and an unknown ID get the same answer', async () => {
+    expect(await pilgrimLogin(db, '28481800123', '55500148', NOW)).toEqual({ ok: false, error: 'wrong' })
+    expect(await pilgrimLogin(db, '28481800123', '0147', NOW)).toEqual({ ok: false, error: 'wrong' })
+    expect(await pilgrimLogin(db, '29999999999', PHONE, NOW)).toEqual({ ok: false, error: 'wrong' })
   })
-  test('with two bookings under one ID, each code opens its own', async () => {
+  test('five wrong numbers lock the booking for fifteen minutes', async () => {
+    for (let i = 0; i < 5; i++) await pilgrimLogin(db, '28481800123', '55500000', NOW)
+    expect(await pilgrimLogin(db, '28481800123', PHONE, NOW)).toEqual({ ok: false, error: 'locked' })
+    expect(await pilgrimLogin(db, '28481800123', PHONE, new Date(NOW.getTime() + 16 * 60_000))).toMatchObject({ ok: true })
+  })
+  test('with two bookings under one ID, the newest one opens', async () => {
     await cancelBooking(db, booking.bookingId, staffId, 'تجربة')
     const again = await createBooking(db, registration(), NOW)
     if (!again.ok) throw new Error(again.error)
-    expect(await pilgrimLogin(db, '28481800123', again.accessCode, NOW)).toEqual({ ok: true, bookingId: again.bookingId })
-    expect(await pilgrimLogin(db, '28481800123', booking.accessCode, NOW)).toEqual({ ok: true, bookingId: booking.bookingId })
+    expect(await pilgrimLogin(db, '28481800123', PHONE, NOW)).toEqual({ ok: true, bookingId: again.bookingId })
   })
 })
 
@@ -111,23 +119,19 @@ describe('updatePilgrim', () => {
   test('the visitor flag follows the edit, and login by the new passport works', async () => {
     await edit({ resident: false, qid: undefined, passport_no: 'Z1112223' })
     expect(await db.first('SELECT resident, qid FROM pilgrims WHERE id = ?', booking.pilgrims[0].id)).toEqual({ resident: 0, qid: null })
-    expect(await pilgrimLogin(db, 'z1112223', booking.accessCode, NOW)).toMatchObject({ ok: true })
+    expect(await pilgrimLogin(db, 'z1112223', '55500147', NOW)).toMatchObject({ ok: true })
   })
 })
 
-describe('resetAccessCode', () => {
-  test('gives the booking a new code: the old one stops working, the new one opens it, and it is logged', async () => {
-    for (let i = 0; i < 5; i++) await pilgrimLogin(db, '28481800123', '000000', NOW)
-    const result = await resetAccessCode(db, booking.bookingId, staffId)
-    if (!result.ok) throw new Error('reset')
-    expect(result.accessCode).toMatch(/^\d{6}$/)
-    expect(result.accessCode).not.toBe(booking.accessCode)
-    expect(await pilgrimLogin(db, '28481800123', result.accessCode, NOW)).toMatchObject({ ok: true })
-    expect(await pilgrimLogin(db, '28481800123', booking.accessCode, NOW)).toEqual({ ok: false, error: 'wrong' })
-    const log = await db.first<{ detail: string | null }>("SELECT detail FROM audit_log WHERE action = 'booking.code_reset'")
-    expect(log).toEqual({ detail: null })
+describe('unlockLogin', () => {
+  test('lets a locked-out pilgrim straight back in, and it is logged', async () => {
+    for (let i = 0; i < 5; i++) await pilgrimLogin(db, '28481800123', '55500000', NOW)
+    expect(await pilgrimLogin(db, '28481800123', '55500147', NOW)).toEqual({ ok: false, error: 'locked' })
+    expect(await unlockLogin(db, booking.bookingId, staffId)).toEqual({ ok: true })
+    expect(await pilgrimLogin(db, '28481800123', '55500147', NOW)).toMatchObject({ ok: true })
+    expect(await db.first("SELECT action FROM audit_log WHERE action = 'booking.login_unlocked'")).toBeTruthy()
   })
   test('an unknown booking is refused', async () => {
-    expect(await resetAccessCode(db, 'nope', staffId)).toEqual({ ok: false, error: 'not_found' })
+    expect(await unlockLogin(db, 'nope', staffId)).toEqual({ ok: false, error: 'not_found' })
   })
 })

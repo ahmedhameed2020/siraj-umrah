@@ -16,7 +16,7 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
+const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
 const ERRORS: Record<string, string> = {
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
@@ -227,10 +227,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
       {tab === 'info' && staff.role !== 'supervisor' && (
         <form method="post" action="/admin/do/code" className="adm-form">
-          <h2>رمز دخول المعتمر</h2>
-          <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="phone" value={booking.lead_phone ?? ''} />
-          <p className="reg-hint">يدخل به المعتمر إلى «متابعة حجزي». إن نسيه، أنشئ له رمزًا جديدًا وأرسله على واتساب؛ الرمز القديم يتوقف.</p>
-          <button className="back" type="submit">إنشاء رمز دخول جديد</button>
+          <h2>دخول المعتمر</h2>
+          <input type="hidden" name="bookingId" value={booking.id} />
+          <p className="reg-hint">يدخل المعتمر إلى «متابعة حجزي» برقم بطاقته أو جوازه مع رقم جوال أي فرد في الحجز. إن غيّر رقمه، عدّل الرقم في بياناته. وإن أخطأ خمس مرات يُقفل الدخول ربع ساعة، ويمكنك فتحه الآن.</p>
+          <button className="back" type="submit">فتح الدخول الآن</button>
         </form>
       )}
 

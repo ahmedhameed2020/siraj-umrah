@@ -309,6 +309,14 @@ export async function reopenBooking(db: Db, bookingId: string, staffId: string, 
   return results[0].changes === 1 ? { ok: true } : { ok: false, error: 'trip_full' }
 }
 
+/** Lets a pilgrim who locked themselves out with wrong numbers straight back in. */
+export async function unlockLogin(db: Db, bookingId: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' }> {
+  const { changes } = await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', bookingId)
+  if (changes !== 1) return { ok: false, error: 'not_found' }
+  await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.login_unlocked', 'booking', ?, NULL)`, crypto.randomUUID(), staffId, bookingId)
+  return { ok: true }
+}
+
 export async function resetAccessCode(db: Db, bookingId: string, staffId: string): Promise<{ ok: true; accessCode: string } | { ok: false; error: 'not_found' }> {
   const accessCode = newAccessCode()
   const { hash, salt } = await hashSecret(accessCode)
