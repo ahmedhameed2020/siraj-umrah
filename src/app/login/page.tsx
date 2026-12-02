@@ -34,7 +34,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </label>
           <button className="btn" type="submit" style={{ minHeight: 50 }}>دخول</button>
         </form>
-        <p className="reg-hint" style={{ marginTop: 18 }}>تغيّر رقم جوالك أو لم تستطع الدخول؟ <a href={`https://wa.me/${digits}`}>راسلنا على واتساب</a>.</p>
+        <p className="reg-hint" style={{ marginTop: 18 }}>تغيّر رقم جوالك أو لم تستطع الدخول؟</p>
+        <a className="back wide" href={`https://wa.me/${digits}`}>راسلنا على واتساب</a>
       </main>
       <SiteFooter settings={settings} />
     </>

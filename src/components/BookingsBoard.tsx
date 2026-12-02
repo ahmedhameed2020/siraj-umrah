@@ -136,8 +136,8 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             <Link href={`/admin/cards${tripQuery}`}>بطاقات المعتمرين<small>4 بطاقات في كل ورقة</small></Link>
           </div>
         </details>
-        {canEdit && <Link className="back btool add" href={`/admin/bookings/import?trip=${tripId}`}><AdmIcon name="upload" size={18} /><span>استيراد قائمة</span></Link>}
-        {canEdit && <Link className="btn btool" href={`/admin/bookings/new?trip=${tripId}`}><AdmIcon name="plus" size={18} /><span>حجز جديد</span></Link>}
+        {canEdit && <Link className="back btool push" href={`/admin/bookings/import?trip=${tripId}`}><AdmIcon name="upload" size={18} /><span>استيراد قائمة</span></Link>}
+        {canEdit && <Link className="btn btool add" href={`/admin/bookings/new?trip=${tripId}`}><AdmIcon name="plus" size={18} /><span>حجز جديد</span></Link>}
       </div>
 
       <nav className="chips bchips" aria-label="الحالة">

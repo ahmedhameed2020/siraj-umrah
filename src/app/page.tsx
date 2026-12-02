@@ -169,7 +169,7 @@ export default async function HomePage() {
                 <span><b>تأشيرة فقط</b><small>عمرة أو سياحة أو زيارة للسعودية</small></span><em>اسألنا</em>
               </Link>
             </div>
-            <p className="h-note">السعر للفرد، وشامل الحافلة والسكن والإشراف. ادفع بتحويل «فورًا» أو نقدًا في المكتب. <Link href="/pay">طرق الدفع</Link></p>
+            <p className="h-note">السعر للفرد، وشامل الحافلة والسكن والإشراف. ادفع بتحويل «فورًا» أو نقدًا في المكتب. <Link className="tap-link" href="/pay">طرق الدفع ←</Link></p>
           </section>
         </div>
       </main>

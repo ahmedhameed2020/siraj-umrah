@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AdmIcon } from '@/components/AdmIcon'
 import { genderLabel, missingFields } from '@/lib/format'
 import { StaffDocUpload } from '@/components/StaffDocUpload'
 import { notFound } from 'next/navigation'
@@ -96,6 +97,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
 
       <section className="adm-summary" aria-label="ملخص الحجز">
+        {!fin && <dl className="three">
+          <div><dt>الحالة</dt><dd>{booking.status === 'pending' && paid > 0 ? 'دفع عربونًا' : statusLabel(booking.status)}</dd></div>
+          <div><dt>الأفراد</dt><dd>{booking.people_count}</dd></div>
+          <div><dt>المقاعد</dt><dd>{booking.seats}</dd></div>
+        </dl>}
         {fin && <dl className="three">
           <div><dt>الإجمالي</dt><dd>{booking.amount != null ? money(booking.amount) : '—'}</dd></div>
           <div><dt>المدفوع</dt><dd>{money(paid)}</dd></div>
@@ -114,9 +120,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <div className="bk-main">
       {(tab === 'info' || tab === 'docs') && pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
-          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
+          <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="back sm adm-edit" href={`/admin/pilgrims/${p.id}`}><AdmIcon name="edit" size={16} />تعديل البيانات</Link>}</h2>
           {tab === 'info' && missingFields(p).length > 0 && (
-            <p className="adm-missing"><mark>بيانات ناقصة</mark> {missingFields(p).join('، ')}{staff.role !== 'supervisor' && <> · <Link href={`/admin/pilgrims/${p.id}`}>أكملها</Link></>}</p>
+            <p className="adm-missing"><mark>بيانات ناقصة</mark> {missingFields(p).join('، ')}{staff.role !== 'supervisor' && <Link className="back sm" href={`/admin/pilgrims/${p.id}`}>أكملها</Link>}</p>
           )}
           {progress.find((r) => r.pilgrim_id === p.id) && <p className="adm-steps"><Steps p={progress.find((r) => r.pilgrim_id === p.id)!} /></p>}
           {tab === 'info' && <dl>

@@ -30,8 +30,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           <input type="hidden" name="key" value={t.key} />
           <textarea name="body" defaultValue={t.body} rows={6} maxLength={1200} aria-label={t.name} required />
           <div className="adm-row">
-            <button className="back" type="submit">حفظ</button>
-            {t.custom && <button className="adm-link" type="submit" formAction="/admin/do/message-reset" formNoValidate>رجوع للنص الأصلي</button>}
+            <button className="btn" type="submit">حفظ</button>
+            {t.custom && <button className="back" type="submit" formAction="/admin/do/message-reset" formNoValidate>رجوع للنص الأصلي</button>}
           </div>
         </form>
       ))}

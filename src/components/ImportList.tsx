@@ -97,7 +97,7 @@ export function ImportList({ trips, initialTrip, today }: { trips: Trip[]; initi
             <input type="file" accept=".xlsx,.docx,.csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onFile(f) }} />
             <b>ارفع ملف Word أو Excel</b><small>جدول فيه صف عناوين: الاسم، البطاقة، الجواز، الهاتف…</small>
           </label>
-          <a className="imp-template" href="/media/import-template.xlsx" download>نزّل القالب الجاهز (Excel)</a>
+          <a className="back imp-template" href="/media/import-template.xlsx" download>نزّل القالب الجاهز (Excel)</a>
         </div>
         <details className="imp-paste">
           <summary>أو انسخ الجدول والصقه هنا</summary>

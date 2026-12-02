@@ -1924,3 +1924,35 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .bulk-cancel input { font: inherit; min-height: 40px; border: 1.5px solid var(--border-strong); border-radius: 10px; padding: 4px 10px; min-width: 160px; }
 .bk-delete summary { cursor: pointer; color: #8C1D18; font-weight: 600; }
 .bk-delete form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+/* ── Buttons look like buttons (review 2 Dec) ── */
+.adm .back { background: #fff; border: 1.5px solid rgba(20, 64, 47, .45); color: var(--green); }
+.adm .back:hover { background: #EEF4F0; border-color: var(--green); }
+.adm .back.danger { background: #fff; border: 1.5px solid rgba(179, 38, 30, .55); color: #B3261E; }
+.adm .back.danger:hover { background: #FBEDEC; border-color: #B3261E; }
+.adm .back.sm, .back.sm { min-height: 36px; padding: 5px 14px; font-size: 14px; gap: 6px; }
+.adm-person h2 .adm-edit { float: left; margin-top: -4px; }
+.adm-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm .btool.push { margin-inline-start: auto; }
+.bk-delete summary, .imp-paste summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid rgba(179, 38, 30, .55); background: #fff; color: #B3261E; font-weight: 600; cursor: pointer; }
+.imp-paste summary { border-color: rgba(20, 64, 47, .45); color: var(--green); }
+.bk-delete summary::-webkit-details-marker, .imp-paste summary::-webkit-details-marker { display: none; }
+.bk-delete summary::before, .imp-paste summary::before { content: '▾'; font-size: 12px; transition: transform .2s ease; }
+.bk-delete:not([open]) summary::before, .imp-paste:not([open]) summary::before { transform: rotate(90deg); }
+.bk-delete.adm-form { background: none; box-shadow: none; padding: 0; border: 0; }
+.imp-sources .imp-template { text-decoration: none; }
+.linkish { display: flex; align-items: center; justify-content: center; margin: 10px auto 0; min-height: 44px; padding: 8px 20px; border: 1.5px solid rgba(20, 64, 47, .45); border-radius: 999px; background: #fff; color: var(--green); text-decoration: none; font-weight: 600; }
+.linkish:hover { border-color: var(--green); background: #EEF4F0; }
+.reg-resume button { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; margin-inline-start: 6px; border: 1.5px solid rgba(20, 64, 47, .45); border-radius: 999px; background: #fff; text-decoration: none; }
+.summary .sum-person .linkish { display: inline-flex; margin: 0; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+.wbtns { display: inline-flex; gap: 6px; margin-inline-start: 8px; }
+.wbtn { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; margin: 4px 6px 0 0; border-radius: 999px; border: 1.5px solid currentColor; font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.tap-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 700; }
+.foot-license a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+@media (max-width: 899px) {
+  .adm-main:has(.btool.add) { padding-bottom: 180px; }
+}
+.linkish { width: fit-content; }
+.bulk-cancel .linkish, .reg-warn .linkish { display: inline-flex; margin: 0; }
+.bk-delete[open] > form { background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 10px; }
+.bk-delete summary { align-self: flex-start; }

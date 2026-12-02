@@ -76,7 +76,7 @@ export function PortalWallet({ wallet, bookingId, number, service, trip, setting
             }} />
             {p.bus?.supervisor_name && (
               <p className="wpass-sup">مشرف الحافلة: <b>{p.bus.supervisor_name}</b>
-                {p.bus.supervisor_phone && <> · <a className="nowrap" href={`tel:${p.bus.supervisor_phone.replace(/[^\d+]/g, '')}`} dir="ltr">{p.bus.supervisor_phone}</a></>}
+                {p.bus.supervisor_phone && <a className="wbtn" href={`tel:${p.bus.supervisor_phone.replace(/[^\d+]/g, '')}`}>اتصل بالمشرف</a>}
               </p>
             )}
           </div>
@@ -105,8 +105,8 @@ export function PortalWallet({ wallet, bookingId, number, service, trip, setting
         <dl>
           <div><dt>الذهاب</dt><dd>{dayLabel(trip.depart_date)}{travels && time ? <> · <bdi dir="ltr">{time}</bdi></> : null}</dd></div>
           <div><dt>العودة</dt><dd>{dayLabel(trip.return_date)}</dd></div>
-          {travels && <div><dt>التجمع</dt><dd>{meetingText(settings.meeting_point)}{settings.map_url && <> <a href={settings.map_url} target="_blank" rel="noopener noreferrer">الخريطة</a></>}</dd></div>}
-          {phone && <div><dt>المكتب</dt><dd><a href={`tel:+${digits}`} dir="ltr">{phone}</a> · <a href={`https://wa.me/${digits}`}>واتساب</a></dd></div>}
+          {travels && <div><dt>التجمع</dt><dd>{meetingText(settings.meeting_point)}{settings.map_url && <a className="wbtn" href={settings.map_url} target="_blank" rel="noopener noreferrer">افتح الخريطة</a>}</dd></div>}
+          {phone && <div><dt>المكتب</dt><dd><span dir="ltr">{phone}</span><span className="wbtns"><a className="wbtn" href={`tel:+${digits}`}>اتصال</a><a className="wbtn" href={`https://wa.me/${digits}`}>واتساب</a></span></dd></div>}
         </dl>
         {travels && (<>
           <h4>لا تنسَ</h4>
