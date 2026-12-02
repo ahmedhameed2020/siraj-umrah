@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CompleteDetails } from '@/components/CompleteDetails'
 import { redirect } from 'next/navigation'
 import { PortalWallet } from '@/components/PortalWallet'
 import { PortalLogout } from '@/components/WalletClient'
@@ -47,6 +48,7 @@ export default async function PortalPage() {
     .map(([kind, doc]) => ({ name: p.name_ar, kind: kind as NextStepInput['missing'][number]['kind'], unclear: doc?.status === 'unclear' })))
   const step = nextStep({ ...portal, depart_date: portal.trip.depart_date, missing })
   const docsDone = live && missing.length === 0
+  const gappy = portal.pilgrims.filter((p) => p.gaps.length).map(({ id, name_ar, gaps }) => ({ id, name_ar, gaps }))
   const review = askForReview({ status: portal.status, returnDate: portal.trip.return_date, today: qatarDate(new Date()), reviewUrl: settings.review_url ?? '' })
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
@@ -58,6 +60,15 @@ export default async function PortalPage() {
           <span>حجز رقم <b dir="ltr">{portal.number}</b></span>
           <span className={`tag ${portal.status}`}>{state.label}</span>
         </div>
+
+        {live && gappy.length > 0 && (
+          <section className="p-complete" id="complete">
+            <small>خطوة مهمة</small>
+            <h2>أكمل بيانات جوازك</h2>
+            <p>صوّر صفحة الجواز وتتعبّأ البيانات وحدها، ثم احفظ. نحتاجها لاستخراج التأشيرة وكشوف السفر.</p>
+            {gappy.map((p) => <CompleteDetails key={p.id} pilgrim={p} today={qatarDate(new Date())} departYear={Number(portal.trip.depart_date.slice(0, 4))} />)}
+          </section>
+        )}
 
         {review && step?.kind !== 'pay' ? (
           <section className="p-next review">
