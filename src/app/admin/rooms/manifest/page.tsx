@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { genderLabel } from '@/lib/format'
 import { PrintButton } from '@/components/PrintButton'
 import { busManifest, busesView } from '@/lib/buses'
 import { getDb } from '@/lib/env'
@@ -52,7 +53,7 @@ export default async function Manifest({ searchParams }: { searchParams: Promise
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.pilgrim_id}>
-                  <td>{i + 1}</td><td>{r.seat_no ?? '—'}</td><td dir="ltr">{r.name_en.toUpperCase()}</td><td>{r.name_ar}</td><td>{r.gender === 'male' ? 'ذكر' : 'أنثى'}</td>
+                  <td>{i + 1}</td><td>{r.seat_no ?? '—'}</td><td dir="ltr">{r.name_en.toUpperCase()}</td><td>{r.name_ar}</td><td>{genderLabel(r.gender)}</td>
                   <td>{r.nationality}</td><td dir="ltr">{r.birth_date}</td><td dir="ltr">{r.passport_no}</td><td dir="ltr">{r.passport_expiry}</td><td dir="ltr">{r.phone}</td><td dir="ltr">{r.number}</td>
                 </tr>
               ))}

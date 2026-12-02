@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { genderLabel, missingFields } from '@/lib/format'
 import { StaffDocUpload } from '@/components/StaffDocUpload'
 import { notFound } from 'next/navigation'
 import { getBookingDetail, markSeen, roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
@@ -106,13 +107,16 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {(tab === 'info' || tab === 'docs') && pilgrims.map((p) => (
         <section key={p.id} className="adm-person">
           <h2>{p.name_ar} <small>{p.is_lead ? 'صاحب الحجز' : p.relation}</small>{tab === 'info' && staff.role !== 'supervisor' && <Link className="adm-link adm-edit" href={`/admin/pilgrims/${p.id}`}>تعديل البيانات</Link>}</h2>
+          {tab === 'info' && missingFields(p).length > 0 && (
+            <p className="adm-missing"><mark>بيانات ناقصة</mark> {missingFields(p).join('، ')}{staff.role !== 'supervisor' && <> · <Link href={`/admin/pilgrims/${p.id}`}>أكملها</Link></>}</p>
+          )}
           {progress.find((r) => r.pilgrim_id === p.id) && <p className="adm-steps"><Steps p={progress.find((r) => r.pilgrim_id === p.id)!} /></p>}
           {tab === 'info' && <dl>
-            <div><dt>بالإنجليزية</dt><dd dir="ltr">{p.name_en}</dd></div>
-            <div><dt>الجنسية</dt><dd>{p.nationality} · {p.gender === 'male' ? 'ذكر' : 'أنثى'} · {p.resident ? 'مقيم' : <mark>زائر بدون إقامة</mark>}</dd></div>
-            <div><dt>الميلاد</dt><dd><span dir="ltr">{p.birth_date}</span>{trip ? ` · ${ageOn(p.birth_date, trip.depart_date)} سنة يوم السفر` : ''}</dd></div>
+            <div><dt>بالإنجليزية</dt><dd dir="ltr">{p.name_en || '—'}</dd></div>
+            <div><dt>الجنسية</dt><dd>{p.nationality || '—'} · {genderLabel(p.gender)} · {p.resident ? 'مقيم' : <mark>زائر بدون إقامة</mark>}</dd></div>
+            <div><dt>الميلاد</dt><dd>{p.birth_date ? <><span dir="ltr">{p.birth_date}</span>{trip ? ` · ${ageOn(p.birth_date, trip.depart_date)} سنة يوم السفر` : ''}</> : '—'}</dd></div>
             {p.qid && <div><dt>البطاقة</dt><dd dir="ltr">{p.qid}</dd></div>}
-            <div><dt>الجواز</dt><dd><span dir="ltr">{p.passport_no}</span> · ينتهي <span dir="ltr">{p.passport_expiry}</span> {p.passport_warning ? <mark>أقل من 6 أشهر</mark> : null}</dd></div>
+            <div><dt>الجواز</dt><dd><span dir="ltr">{p.passport_no || '—'}</span> · ينتهي <span dir="ltr">{p.passport_expiry || '—'}</span> {p.passport_warning ? <mark>أقل من 6 أشهر</mark> : null}</dd></div>
             {p.phone && <div><dt>الجوال</dt><dd><span dir="ltr">{p.phone}</span>{p.has_whatsapp ? ' · واتساب' : ''}</dd></div>}
             {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
             <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>

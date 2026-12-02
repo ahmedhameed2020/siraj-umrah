@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { genderLabel } from '@/lib/format'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Board, BoardBooking, BoardPerson, BoardRoom, City, RoomKind } from '@/lib/rooms'
@@ -475,7 +476,7 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, f
             return (
               <li key={p.pilgrim_id} className={moving === p.pilgrim_id ? 'moving' : undefined}>
                 <i className={`avatar who ${whoClass(p)}`} aria-hidden="true"><Who p={p} size={18} /></i>
-                <span><strong>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</strong><small>{p.child ? 'طفل' : p.gender === 'male' ? 'ذكر' : 'أنثى'} · <span dir="ltr">{p.number}</span></small></span>
+                <span><strong>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</strong><small>{p.child ? 'طفل' : genderLabel(p.gender)} · <span dir="ltr">{p.number}</span></small></span>
                 {canEdit && moving !== p.pilgrim_id && (
                   <>
                     {targets.length > 0 && <button type="button" className="radd-btn ghost" onClick={() => setMoving(p.pilgrim_id)}>نقل</button>}
@@ -705,7 +706,7 @@ function Rider({ r, free, canEdit, Hidden }: { r: BusRider; free: number[]; canE
       ) : <span className="seat-no">{r.takes_seat ? (r.seat_no ?? '—') : 'حِجر'}</span>}
       <span>
         <strong>{r.name_ar}</strong>
-        <small>{r.gender === 'male' ? 'ذكر' : 'أنثى'}{r.child ? ' · طفل' : ''}{r.takes_seat ? '' : ' · بدون مقعد'}</small>
+        <small>{genderLabel(r.gender)}{r.child ? ' · طفل' : ''}{r.takes_seat ? '' : ' · بدون مقعد'}</small>
       </span>
       <span className="legs"><i className={r.go ? 'on' : undefined} title="صعود الذهاب">ذ</i><i className={r.back ? 'on' : undefined} title="صعود العودة">ع</i></span>
     </li>
@@ -742,7 +743,7 @@ function Place({ group, board, Hidden, close, open }: { group: BoardPerson[]; bo
         {group.map((p) => (
           <label key={p.pilgrim_id} className="adm-check">
             <input type="checkbox" name="pilgrimId" value={p.pilgrim_id} checked={ticked.includes(p.pilgrim_id)} onChange={() => setTicked((t) => (t.includes(p.pilgrim_id) ? t.filter((x) => x !== p.pilgrim_id) : [...t, p.pilgrim_id]))} />
-            <i className={`who-mini ${whoClass(p)}`}><Who p={p} /></i> <span>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</span> <b className={`g ${p.gender}`}>{p.child ? 'طفل' : p.gender === 'male' ? 'ذكر' : 'أنثى'}</b>
+            <i className={`who-mini ${whoClass(p)}`}><Who p={p} /></i> <span>{p.name_ar}{p.needs_assistance && <i className="assist-mark" title="يحتاج مساعدة"><AdmIcon name="assist" size={14} /></i>}</span> <b className={`g ${p.gender}`}>{p.child ? 'طفل' : genderLabel(p.gender)}</b>
           </label>
         ))}
       </div>

@@ -33,6 +33,7 @@ function describe(r: Raw): string {
     case 'document.accepted': return `${r.kind ? KIND_NAMES[r.kind] : 'مستند'} (${person}): قُبلت`
     case 'document.unclear': return `${r.kind ? KIND_NAMES[r.kind] : 'مستند'} (${person}): غير واضحة${note}`
     case 'document.uploaded_by_staff': return `${r.kind ? KIND_NAMES[r.kind] : 'مستند'} (${person}): رفعها الموظف`
+    case 'booking.imported': return `استيراد ${d.created} حجز من قائمة${d.skipped ? `، وتخطّي ${d.skipped} محجوزين من قبل` : ''}`
     default: return r.action
   }
 }

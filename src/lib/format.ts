@@ -50,3 +50,14 @@ export function roomsLabel(rooms: RoomType[]): string {
 export function groupIban(iban: string): string {
   return iban.replace(/\s/g, '').replace(/(.{4})(?=.)/g, '$1 ')
 }
+
+export const genderLabel = (g: string) => (g === 'male' ? 'ذكر' : g === 'female' ? 'أنثى' : '—')
+
+const NEEDED: [string, string][] = [
+  ['name_en', 'الاسم بالإنجليزية'], ['nationality', 'الجنسية'], ['gender', 'الجنس'], ['birth_date', 'تاريخ الميلاد'],
+  ['passport_no', 'رقم الجواز'], ['passport_expiry', 'انتهاء الجواز'],
+]
+/** What an imported pilgrim still lacks, in Arabic; empty when complete. */
+export function missingFields(p: object): string[] {
+  return NEEDED.filter(([k]) => !(p as Record<string, unknown>)[k]).map(([, label]) => label)
+}

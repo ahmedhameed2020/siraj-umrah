@@ -24,6 +24,16 @@ beforeEach(async () => {
 })
 
 describe('bookingBoard', () => {
+  test('a booking imported with gaps is marked incomplete', async () => {
+    const { importBookings } = await import('@/lib/importBookings')
+    await importBookings(db, { tripId: TRIP_ID, service: 'trip', rows: [{ line: 2, name_ar: 'ناقص', name_en: '', qid: '', passport_no: 'Z1234567', passport_expiry: '', birth_date: '', gender: 'male', nationality: 'مصري', phone: '', note: '', missing: [], problems: [] }] }, staffId, NOW)
+    const full = await createBooking(db, registration({ lead: someone() }), NOW)
+    if (!full.ok) throw new Error('booking')
+    const board = await bookingBoard(db, TRIP_ID, NOW)
+    expect(board.rows.find((r) => r.lead_name === 'ناقص')!.incomplete).toBe(true)
+    expect(board.rows.find((r) => r.id === full.bookingId)!.incomplete).toBe(false)
+  })
+
   test('each booking carries what the list shows and filters on, and the counts cover every status', async () => {
     const fam = await createBooking(db, registration({ lead: someone({ name_ar: 'خالد سعيد', phone: '+97455512345' }), companions: [someone({ relation: 'زوجة', gender: 'female', phone: '' })] }), NOW)
     const solo = await createBooking(db, registration({ service: 'trip', lead: someone({ name_ar: 'سالم' }) }), new Date(NOW.getTime() - 30 * 3600_000))

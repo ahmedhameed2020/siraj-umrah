@@ -149,7 +149,7 @@ export async function assignRoom(db: Db, pilgrimIds: string[], roomId: string | 
   const room = await db.first<{ id: string; trip_id: string; label: string; kind: RoomKind; capacity: number; city: City }>(
     'SELECT r.*, h.city FROM rooms r JOIN hotels h ON h.id = r.hotel_id WHERE r.id = ?', roomId)
   if (!room || people.some((p) => p.trip_id !== room.trip_id)) return { ok: false, error: 'not_found' }
-  if (room.kind !== 'family' && people.some((p) => (p.gender === 'male') !== (room.kind === 'men'))) return { ok: false, error: 'gender' }
+  if (room.kind !== 'family' && people.some((p) => !p.gender || (p.gender === 'male') !== (room.kind === 'men'))) return { ok: false, error: 'gender' }
   // The beds are counted inside the update itself, so two staff filling the last bed cannot both succeed.
   const col = COLUMN[room.city]
   const [moved] = await db.batch([
@@ -221,14 +221,16 @@ export async function roomingBoard(db: Db, tripId: string, hotelId?: string): Pr
   }
 }
 
-interface Seeker { pilgrim_id: string; booking_id: string; gender: 'male' | 'female'; needs_assistance?: boolean }
+interface Seeker { pilgrim_id: string; booking_id: string; gender: 'male' | 'female' | ''; needs_assistance?: boolean }
 interface Space { id: string; kind: RoomKind; capacity: number; used: number; label?: string }
 
 /**
  * Proposes a room for each person without breaking a rule: a mixed family stays whole in a family room,
  * people of one gender go to their own rooms (together when they booked together), and whoever does not fit is left out.
  */
-export function suggestRooms(people: Seeker[], rooms: Space[]): Record<string, string> {
+export function suggestRooms(all: Seeker[], rooms: Space[]): Record<string, string> {
+  // Whoever's gender is not known yet waits for staff; a guess could put them in the wrong room.
+  const people = all.filter((p) => p.gender)
   const left = new Map(rooms.map((r) => [r.id, r.capacity - r.used]))
   const plan: Record<string, string> = {}
   // The tightest room that still fits, so large gaps stay free for large groups.

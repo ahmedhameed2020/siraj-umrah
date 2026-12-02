@@ -67,7 +67,10 @@ describe('rooms', () => {
 })
 
 describe('suggestRooms', () => {
-  const p = (id: string, booking: string, gender: 'male' | 'female') => ({ pilgrim_id: id, booking_id: booking, gender })
+  const p = (id: string, booking: string, gender: 'male' | 'female' | '') => ({ pilgrim_id: id, booking_id: booking, gender })
+  test('someone whose gender is not known yet is not placed', () => {
+    expect(suggestRooms([p('x', 'b1', ''), p('m', 'b2', 'male')], [r('M', 'men', 4), r('W', 'women', 4), r('F', 'family', 4)])).toEqual({ m: 'M' })
+  })
   const r = (id: string, kind: RoomKind, capacity: number, used = 0) => ({ id, kind, capacity, used })
   test('keeps a family together in a family room and puts singles with their own gender', () => {
     const plan = suggestRooms(

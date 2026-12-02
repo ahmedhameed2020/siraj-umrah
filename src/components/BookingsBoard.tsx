@@ -8,13 +8,13 @@ import { AdmIcon } from './AdmIcon'
 
 type Status = 'all' | 'pending' | 'review' | 'paid' | 'cancelled' | 'expired'
 type Sort = 'new' | 'name' | 'due'
-type Flag = 'docs_missing' | 'docs_review' | 'visa_open' | 'no_bus' | 'new'
+type Flag = 'incomplete' | 'docs_missing' | 'docs_review' | 'visa_open' | 'no_bus' | 'new'
 type Svc = '' | 'trip' | 'trip_visa' | 'visa_only'
 
 const STATUS_NAMES: Record<Exclude<Status, 'all'>, string> = { pending: 'بانتظار الدفع', review: 'قيد المراجعة', paid: 'مدفوع', cancelled: 'ملغي', expired: 'انتهت المهلة' }
 const CHIPS: Status[] = ['all', 'pending', 'paid', 'cancelled', 'expired']
 const SERVICE_NAMES: Record<Exclude<Svc, ''>, string> = { trip: 'رحلة بدون تأشيرة', trip_visa: 'رحلة شاملة التأشيرة', visa_only: 'تأشيرة فقط' }
-const FLAG_NAMES: Record<Flag, string> = { docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
+const FLAG_NAMES: Record<Flag, string> = { incomplete: 'بيانات ناقصة', docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
 const FLAGS = Object.keys(FLAG_NAMES) as Flag[]
 const SORT_NAMES: Record<Sort, string> = { new: 'الأحدث', name: 'الاسم', due: 'الأكثر متبقيًا' }
 /** Bookings drawn at a time; the rest come with «عرض المزيد». */
@@ -75,7 +75,8 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
       (!svc || r.service === svc) &&
       words.every((w) => r.search.includes(w)) &&
       flags.every((f) =>
-        f === 'docs_missing' ? r.docs_need > r.docs_have
+        f === 'incomplete' ? r.incomplete
+        : f === 'docs_missing' ? r.docs_need > r.docs_have
         : f === 'docs_review' ? r.docs_review
         : f === 'visa_open' ? r.visa_need > r.visa_done
         : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status)
@@ -133,7 +134,8 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             <Link href={`/admin/cards${tripQuery}`}>بطاقات المعتمرين<small>4 بطاقات في كل ورقة</small></Link>
           </div>
         </details>
-        {canEdit && <Link className="btn btool add" href={`/admin/bookings/new?trip=${tripId}`}><AdmIcon name="plus" size={18} /><span>حجز جديد</span></Link>}
+        {canEdit && <Link className="back btool add" href={`/admin/bookings/import?trip=${tripId}`}><AdmIcon name="upload" size={18} /><span>استيراد قائمة</span></Link>}
+        {canEdit && <Link className="btn btool" href={`/admin/bookings/new?trip=${tripId}`}><AdmIcon name="plus" size={18} /><span>حجز جديد</span></Link>}
       </div>
 
       <nav className="chips bchips" aria-label="الحالة">
@@ -183,6 +185,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
                     <strong>{r.lead_name}</strong>
                     {r.people > 1 && <em className="ppl">+{r.people - 1}</em>}
                     {r.is_new && <em className="new">جديد</em>}
+                    {r.incomplete && <em className="gap">ناقص</em>}
                   </span>
                   <span className="c-num" dir="ltr">{r.number}</span>
                   <span className="c-what">
@@ -240,7 +243,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         <h3>تحتاج متابعة</h3>
         <div className="bflags">
           {FLAGS.map((f) => {
-            const count = rows.filter((r) => (f === 'docs_missing' ? r.docs_need > r.docs_have : f === 'docs_review' ? r.docs_review : f === 'visa_open' ? r.visa_need > r.visa_done : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status) : r.is_new)).length
+            const count = rows.filter((r) => (f === 'incomplete' ? r.incomplete : f === 'docs_missing' ? r.docs_need > r.docs_have : f === 'docs_review' ? r.docs_review : f === 'visa_open' ? r.visa_need > r.visa_done : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status) : r.is_new)).length
             return (
               <label key={f} className="adm-check">
                 <input type="checkbox" checked={flags.includes(f)} onChange={() => toggleFlag(f)} /> <span>{FLAG_NAMES[f]}</span> <b>{count}</b>

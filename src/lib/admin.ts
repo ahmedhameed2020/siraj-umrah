@@ -1,4 +1,5 @@
 import { SEAT_TOTAL } from './trips'
+import { genderLabel } from '@/lib/format'
 import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
 import { passportOk, toAsciiDigits, type RoomType, type Service } from './rules'
@@ -224,7 +225,7 @@ export async function exportRows(db: Db, tripId: string): Promise<Record<string,
   return rows.map((r) => ({
     'رقم الحجز': r.number, 'الخدمة': SERVICE_AR[r.service], 'الغرفة': roomLabel(r.room_type), 'حالة الحجز': STATUS_AR[r.status],
     'الصفة': r.is_lead ? 'صاحب الحجز' : r.relation ?? 'مرافق', 'الاسم بالعربية': r.name_ar, 'الاسم بالإنجليزية': r.name_en,
-    'الجنسية': r.nationality, 'الجنس': r.gender === 'male' ? 'ذكر' : 'أنثى', 'تاريخ الميلاد': r.birth_date,
+    'الجنسية': r.nationality, 'الجنس': genderLabel(r.gender), 'تاريخ الميلاد': r.birth_date,
     'الإقامة': r.resident ? 'مقيم' : 'زائر', 'رقم البطاقة': r.qid ?? '', 'رقم الجواز': r.passport_no, 'انتهاء الجواز': r.passport_expiry,
     'تنبيه الجواز': r.passport_warning ? 'أقل من 6 أشهر' : '', 'الجوال': r.phone ?? '', 'الطوارئ': [r.emergency_name, r.emergency_phone].filter(Boolean).join(' '),
     'يحتاج مساعدة': r.needs_assistance ? 'نعم' : '', 'مقعد': r.takes_seat ? 'نعم' : 'لا', 'سعر الفرد': r.price ?? '',
@@ -295,7 +296,7 @@ export async function reopenBooking(db: Db, bookingId: string, staffId: string, 
   const clash = await db.first(
     `SELECT 1 FROM pilgrims p JOIN bookings c ON c.id = p.booking_id
      WHERE c.trip_id = ? AND c.id != ? AND c.status NOT IN ('expired', 'cancelled')
-       AND p.passport_no IN (SELECT passport_no FROM pilgrims WHERE booking_id = ?)`, b.trip_id, bookingId, bookingId)
+       AND p.passport_no != '' AND p.passport_no IN (SELECT passport_no FROM pilgrims WHERE booking_id = ?)`, b.trip_id, bookingId, bookingId)
   if (clash) return { ok: false, error: 'duplicate_passport' }
   const hold = b.seats > 0 && b.hold_hours ? new Date(now.getTime() + b.hold_hours * 3600_000).toISOString() : null
   const reopened = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'pending')`

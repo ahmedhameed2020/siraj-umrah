@@ -31,7 +31,7 @@ export default async function EditPilgrim({ params, searchParams }: { params: Pr
         <label className="f">الاسم بالإنجليزية كما في الجواز<input name="name_en" type="text" dir="ltr" className="upper" defaultValue={p.name_en} required /></label>
         <div className="pair">
           <label className="f">الجنسية<input name="nationality" type="text" defaultValue={p.nationality} required /></label>
-          <label className="f">الجنس<select name="gender" defaultValue={p.gender}><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
+          <label className="f">الجنس<select name="gender" defaultValue={p.gender} required><option value="" disabled>اختر</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
         </div>
         <label className="f">تاريخ الميلاد<input name="birth_date" type="date" defaultValue={p.birth_date} required /></label>
         <label className="f">الإقامة<select name="resident" defaultValue={p.resident ? '1' : '0'}><option value="1">مقيم في قطر</option><option value="0">زائر بدون إقامة</option></select></label>
