@@ -19,6 +19,9 @@ import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 export const dynamic = 'force-dynamic'
 const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
 const ERRORS: Record<string, string> = {
+  not_sure: 'علِّم على «متأكد» لحذف الحجز.',
+  has_payments: 'لا يُحذف حجز سُجّلت عليه دفعة. ألغِه بدلًا من ذلك.',
+  has_documents: 'لا يُحذف حجز رُفعت له مستندات. ألغِه بدلًا من ذلك.',
   not_open: 'هذا الحجز لم يعد مفتوحًا للتعديل.',
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
   invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي ولا يقل عن المدفوع، ومع السبب عند تعديل الإجمالي.',
@@ -237,6 +240,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="reg-hint">إن دفع المعتمر متأخرًا أو تراجع عن الإلغاء، أعِد فتح الحجز بمهلة جديدة، ما دامت المقاعد متاحة.</p>
           <button className="back" type="submit">إعادة فتح الحجز</button>
         </form>
+      )}
+      {tab === 'info' && staff.role !== 'supervisor' && payments.length === 0 && docs.length === 0 && (
+        <details className="adm-form bk-delete">
+          <summary>حذف الحجز نهائيًا</summary>
+          <form method="post" action="/admin/do/booking-delete">
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <p className="reg-hint">للحجز المُدخل بالخطأ أو المكرر فقط. يُمسح الحجز ومن فيه ولا يمكن استرجاعه، ويبقى ذكره في سجل الرحلة. متاح لأن الحجز بلا دفعات ولا مستندات.</p>
+            <label className="check"><input type="checkbox" name="sure" required /><span>متأكد، احذف {booking.number} نهائيًا</span></label>
+            <button className="back danger" type="submit">حذف نهائي</button>
+          </form>
+        </details>
       )}
       {tab === 'info' && booking.service !== 'visa_only' && (
         <p className="adm-contact">

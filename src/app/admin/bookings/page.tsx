@@ -14,7 +14,7 @@ import { qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 
-export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; tag?: string; placed?: string; left?: string; sort?: string; f?: string; svc?: string }> }) {
+export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; tag?: string; placed?: string; left?: string; count?: string; sort?: string; f?: string; svc?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const params = await searchParams
@@ -39,6 +39,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </div>
       </header>
       {params.done === 'bus' && <p className="adm-ok" role="status">وُضع {params.placed} على الحافلة{Number(params.left) > 0 ? `، ولم يتسع المكان لـ ${params.left}` : ''}.</p>}
+      {params.done === 'cancelled' && <p className="adm-ok" role="status">أُلغي {params.count ?? 0} حجز{Number(params.left) > 0 ? `، وتُرك ${params.left} لأنه مغلق من قبل أو بدون سبب` : ''}.</p>}
+      {params.done === 'deleted' && <p className="adm-ok" role="status">حُذف الحجز نهائيًا، وبقي ذكره في سجل الرحلة.</p>}
       {params.error === 'none' && <p className="reg-warn" role="alert">علِّم على حجز واحد على الأقل.</p>}
       {params.done === 'visa' && <p className="adm-ok" role="status">تم تحديث حالة التأشيرة.</p>}
       {trips.length > 1 && (

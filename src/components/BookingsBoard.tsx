@@ -8,13 +8,13 @@ import { AdmIcon } from './AdmIcon'
 
 type Status = 'all' | 'pending' | 'review' | 'paid' | 'cancelled' | 'expired'
 type Sort = 'new' | 'name' | 'due'
-type Flag = 'incomplete' | 'docs_missing' | 'docs_review' | 'visa_open' | 'no_bus' | 'new'
+type Flag = 'dup' | 'incomplete' | 'docs_missing' | 'docs_review' | 'visa_open' | 'no_bus' | 'new'
 type Svc = '' | 'trip' | 'trip_visa' | 'visa_only'
 
 const STATUS_NAMES: Record<Exclude<Status, 'all'>, string> = { pending: 'بانتظار الدفع', review: 'قيد المراجعة', paid: 'مدفوع', cancelled: 'ملغي', expired: 'انتهت المهلة' }
 const CHIPS: Status[] = ['all', 'pending', 'paid', 'cancelled', 'expired']
 const SERVICE_NAMES: Record<Exclude<Svc, ''>, string> = { trip: 'رحلة بدون تأشيرة', trip_visa: 'رحلة شاملة التأشيرة', visa_only: 'تأشيرة فقط' }
-const FLAG_NAMES: Record<Flag, string> = { incomplete: 'بيانات ناقصة', docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
+const FLAG_NAMES: Record<Flag, string> = { dup: 'مكرر محتمل', incomplete: 'بيانات ناقصة', docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
 const FLAGS = Object.keys(FLAG_NAMES) as Flag[]
 const SORT_NAMES: Record<Sort, string> = { new: 'الأحدث', name: 'الاسم', due: 'الأكثر متبقيًا' }
 /** Bookings drawn at a time; the rest come with «عرض المزيد». */
@@ -45,6 +45,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [limit, setLimit] = useState(PAGE)
   const [picked, setPicked] = useState(0)
+  const [cancelOpen, setCancelOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)
   // A new search or filter starts from the top of the list again, with nothing ticked.
@@ -75,7 +76,8 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
       (!svc || r.service === svc) &&
       words.every((w) => r.search.includes(w)) &&
       flags.every((f) =>
-        f === 'incomplete' ? r.incomplete
+        f === 'dup' ? r.maybe_dup
+        : f === 'incomplete' ? r.incomplete
         : f === 'docs_missing' ? r.docs_need > r.docs_have
         : f === 'docs_review' ? r.docs_review
         : f === 'visa_open' ? r.visa_need > r.visa_done
@@ -186,6 +188,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
                     {r.people > 1 && <em className="ppl">+{r.people - 1}</em>}
                     {r.is_new && <em className="new">جديد</em>}
                     {r.incomplete && <em className="gap">ناقص</em>}
+                    {r.maybe_dup && <em className="dup">مكرر؟</em>}
                   </span>
                   <span className="c-num" dir="ltr">{r.number}</span>
                   <span className="c-what">
@@ -220,6 +223,14 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             <span>{picked} محدد</span>
             <button className="back" type="submit" name="do" value="remind">تذكير</button>
             <button className="back" type="submit" name="do" value="cards">بطاقات</button>
+            {canEdit && !cancelOpen && <button className="back danger" type="button" onClick={() => setCancelOpen(true)}>إلغاء</button>}
+            {canEdit && cancelOpen && (
+              <span className="bulk-cancel">
+                <input name="note" type="text" required placeholder="سبب الإلغاء" aria-label="سبب الإلغاء" autoFocus />
+                <button className="back danger" type="submit" name="do" value="cancel">ألغِ {picked}</button>
+                <button className="linkish" type="button" onClick={() => setCancelOpen(false)}>تراجع</button>
+              </span>
+            )}
             {canEdit && buses > 0 && (
               <span className="bulk-bus">
                 <select name="busNo" aria-label="الحافلة" defaultValue="1">{Array.from({ length: buses }, (_, i) => <option key={i} value={i + 1}>حافلة {i + 1}</option>)}</select>
@@ -243,7 +254,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         <h3>تحتاج متابعة</h3>
         <div className="bflags">
           {FLAGS.map((f) => {
-            const count = rows.filter((r) => (f === 'incomplete' ? r.incomplete : f === 'docs_missing' ? r.docs_need > r.docs_have : f === 'docs_review' ? r.docs_review : f === 'visa_open' ? r.visa_need > r.visa_done : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status) : r.is_new)).length
+            const count = rows.filter((r) => (f === 'dup' ? r.maybe_dup : f === 'incomplete' ? r.incomplete : f === 'docs_missing' ? r.docs_need > r.docs_have : f === 'docs_review' ? r.docs_review : f === 'visa_open' ? r.visa_need > r.visa_done : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status) : r.is_new)).length
             return (
               <label key={f} className="adm-check">
                 <input type="checkbox" checked={flags.includes(f)} onChange={() => toggleFlag(f)} /> <span>{FLAG_NAMES[f]}</span> <b>{count}</b>

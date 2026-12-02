@@ -19,6 +19,8 @@ export interface BoardRow {
   is_new: boolean
   /** Someone on it still lacks details (an imported list saved with gaps). */
   incomplete: boolean
+  /** Another live booking on the trip has someone with the same Arabic name: maybe entered twice. */
+  maybe_dup: boolean
   /** Lower-case text the list searches: names, numbers, phones, passports and IDs of everyone on the booking. */
   search: string
 }
@@ -29,7 +31,7 @@ const LIVE: BookingStatus[] = ['pending', 'review', 'paid']
 /** Every booking on a trip with what the registrants list shows and filters on, newest first, and how many there are in each status. */
 export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{ rows: BoardRow[]; counts: StatusCounts }> {
   const [bookings, people, documents] = await Promise.all([
-    db.all<Omit<BoardRow, 'remaining' | 'docs_have' | 'docs_need' | 'docs_review' | 'docs_unclear' | 'visa_done' | 'visa_need' | 'visa_rejected' | 'on_bus' | 'is_new' | 'incomplete' | 'search' | 'people'> & { people_count: number; seen_at: string | null }>(
+    db.all<Omit<BoardRow, 'remaining' | 'docs_have' | 'docs_need' | 'docs_review' | 'docs_unclear' | 'visa_done' | 'visa_need' | 'visa_rejected' | 'on_bus' | 'is_new' | 'incomplete' | 'maybe_dup' | 'search' | 'people'> & { people_count: number; seen_at: string | null }>(
       `SELECT b.id, b.number, b.status, b.service, b.people_count, b.created_at, b.seen_at, b.hold_until, b.amount, b.pay_method,
               (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid,
               l.name_ar AS lead_name, l.phone AS lead_phone
@@ -45,6 +47,11 @@ export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{
   for (const p of people) byBooking.set(p.booking_id, [...(byBooking.get(p.booking_id) ?? []), p])
   const docsOf = new Map<string, typeof documents>()
   for (const d of documents) docsOf.set(d.pilgrim_id, [...(docsOf.get(d.pilgrim_id) ?? []), d])
+  // Names folded so spacing, hamza and alef maqsura do not hide a repeat.
+  const fold = (n: string) => n.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' ').trim()
+  const liveIds = new Set(bookings.filter((b) => LIVE.includes(b.status)).map((b) => b.id))
+  const owners = new Map<string, Set<string>>()
+  for (const p of people) if (liveIds.has(p.booking_id)) { const k = fold(p.name_ar); owners.set(k, (owners.get(k) ?? new Set()).add(p.booking_id)) }
   const twoDaysAgo = new Date(now.getTime() - 2 * 86_400_000).toISOString()
 
   const rows: BoardRow[] = bookings.map(({ people_count, seen_at, ...b }) => {
@@ -67,6 +74,7 @@ export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{
       on_bus: b.service === 'visa_only' || members.filter((m) => m.takes_seat).every((m) => m.bus_no != null),
       is_new: !seen_at && b.created_at > twoDaysAgo,
       incomplete: members.some((m) => !!m.gaps),
+      maybe_dup: live && members.some((m) => (owners.get(fold(m.name_ar))?.size ?? 0) > 1),
       search: toAsciiDigits(search).toLowerCase().replace(/[\s+-]+/g, ' '),
     }
   })

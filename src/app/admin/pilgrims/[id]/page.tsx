@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { missingFields } from '@/lib/format'
 import { notFound } from 'next/navigation'
 import type { PilgrimRow } from '@/lib/admin'
 import { getDb } from '@/lib/env'
@@ -24,23 +25,24 @@ export default async function EditPilgrim({ params, searchParams }: { params: Pr
       <header className="adm-top"><div><h1 className="h">تعديل بيانات {p.name_ar}</h1><p>اكتب البيانات كما في الجواز تمامًا. كل تعديل يُسجَّل باسمك.</p></div></header>
       {error && <p className="reg-warn" role="alert">{error === 'duplicate_passport' ? FIELD_NAMES[error] : `راجع خانة: ${error.split(',').map((f) => FIELD_NAMES[f] ?? f).join('، ')}`}. لم يُحفظ شيء.</p>}
       <form method="post" action="/admin/do/pilgrim" className="adm-form">
+        {missingFields(p).length > 0 && <p className="adm-missing"><mark>بيانات ناقصة</mark> احفظ ما تعرفه الآن، واترك الفارغ حتى يكتمل.</p>}
         <input type="hidden" name="pilgrimId" value={p.id} />
         <input type="hidden" name="bookingId" value={p.booking_id} />
         {!p.is_lead && <label className="f">صلة القرابة<input name="relation" type="text" defaultValue={p.relation ?? ''} required /></label>}
         <label className="f">الاسم الكامل بالعربية<input name="name_ar" type="text" defaultValue={p.name_ar} required /></label>
-        <label className="f">الاسم بالإنجليزية كما في الجواز<input name="name_en" type="text" dir="ltr" className="upper" defaultValue={p.name_en} required /></label>
+        <label className="f">الاسم بالإنجليزية كما في الجواز<input name="name_en" type="text" dir="ltr" className="upper" defaultValue={p.name_en} required={!!p.name_en} /></label>
         <div className="pair">
-          <label className="f">الجنسية<input name="nationality" type="text" defaultValue={p.nationality} required /></label>
-          <label className="f">الجنس<select name="gender" defaultValue={p.gender} required><option value="" disabled>اختر</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
+          <label className="f">الجنسية<input name="nationality" type="text" defaultValue={p.nationality} required={!!p.nationality} /></label>
+          <label className="f">الجنس<select name="gender" defaultValue={p.gender} required={!!p.gender}><option value="" disabled={!!p.gender}>غير محدد</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
         </div>
-        <label className="f">تاريخ الميلاد<input name="birth_date" type="date" defaultValue={p.birth_date} required /></label>
+        <label className="f">تاريخ الميلاد<input name="birth_date" type="date" defaultValue={p.birth_date} required={!!p.birth_date} /></label>
         <label className="f">الإقامة<select name="resident" defaultValue={p.resident ? '1' : '0'}><option value="1">مقيم في قطر</option><option value="0">زائر بدون إقامة</option></select></label>
         <label className="f">رقم البطاقة القطرية <small>يُترك فارغًا للزائر</small><input name="qid" type="text" dir="ltr" inputMode="numeric" defaultValue={p.qid ?? ''} /></label>
         <div className="pair">
-          <label className="f">رقم الجواز<input name="passport_no" type="text" dir="ltr" className="upper" defaultValue={p.passport_no} required /></label>
-          <label className="f">انتهاء الجواز<input name="passport_expiry" type="date" defaultValue={p.passport_expiry} required /></label>
+          <label className="f">رقم الجواز<input name="passport_no" type="text" dir="ltr" className="upper" defaultValue={p.passport_no} required={!!p.passport_no} /></label>
+          <label className="f">انتهاء الجواز<input name="passport_expiry" type="date" defaultValue={p.passport_expiry} required={!!p.passport_expiry} /></label>
         </div>
-        <label className="f">الجوال {p.is_lead ? null : <small>اختياري</small>}<input name="phone" type="tel" dir="ltr" defaultValue={p.phone ?? ''} required={!!p.is_lead} /></label>
+        <label className="f">الجوال {p.is_lead ? null : <small>اختياري</small>}<input name="phone" type="tel" dir="ltr" defaultValue={p.phone ?? ''} required={!!p.is_lead && !!p.phone} /></label>
         <label className="check"><input type="checkbox" name="has_whatsapp" defaultChecked={!!p.has_whatsapp} /><span>الرقم عليه واتساب</span></label>
         <label className="f">شخص للطوارئ <small>اختياري</small><input name="emergency_name" type="text" defaultValue={p.emergency_name ?? ''} /></label>
         <label className="f">رقم الطوارئ<input name="emergency_phone" type="tel" dir="ltr" defaultValue={p.emergency_phone ?? ''} /></label>

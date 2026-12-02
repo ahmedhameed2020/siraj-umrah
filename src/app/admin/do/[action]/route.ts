@@ -1,4 +1,4 @@
-import { cancelBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
@@ -227,6 +227,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     else await undoCheckIn(db, text('pilgrimId'), text('leg') as Leg)
     return to(back)
   }
+  if (action === 'booking-delete') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    if (!form.has('sure')) return to(`/admin/bookings/${encodeURIComponent(id)}?error=not_sure`)
+    const trip = await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', id)
+    const result = await deleteBooking(db, id, staff.id)
+    if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
+    return to(result.ok ? `/admin/bookings?trip=${trip?.trip_id ?? ''}&done=deleted` : `/admin/bookings/${encodeURIComponent(id)}?error=${result.error}`)
+  }
   if (action === 'reopen') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const id = text('bookingId')
@@ -267,6 +276,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const what = text('do')
     if (what === 'cards') return to(`/admin/cards?bookings=${ids.join(',')}`)
     if (what === 'remind') return to(`/admin/remind?ids=${ids.join(',')}`)
+    if (what === 'cancel') {
+      if (!EDITORS.includes(staff.role)) return to(back)
+      const { cancelled, skipped } = await cancelMany(db, ids, staff.id, text('note'))
+      return to(`${back}${join}done=cancelled&count=${cancelled}&left=${skipped}`)
+    }
     if (what === 'bus') {
       if (!EDITORS.includes(staff.role)) return to(back)
       const busNo = Number(text('busNo'))

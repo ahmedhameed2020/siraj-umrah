@@ -245,6 +245,7 @@ export function toCsv(rows: Record<string, string | number>[]): string {
   return '﻿' + [header.map(cell).join(','), ...rows.map((r) => header.map((h) => cell(r[h] ?? '')).join(','))].join('\r\n')
 }
 
+const MAY_STAY_EMPTY = ['name_en', 'nationality', 'gender', 'birth_date', 'passport_no', 'passport_expiry', 'phone'] as const
 const EDITABLE = ['name_ar', 'name_en', 'nationality', 'gender', 'birth_date', 'qid', 'passport_no', 'passport_expiry', 'phone', 'has_whatsapp',
   'emergency_name', 'emergency_phone', 'needs_assistance', 'relation', 'resident'] as const
 
@@ -260,8 +261,10 @@ export async function updatePilgrim(
   if (!current) return { ok: false, error: 'not_found' }
   const person = cleanPerson(input)
   const fields = personErrors(person, !!current.is_lead, today)
+  // An imported pilgrim may still lack some details: staff save what they know, and what was empty may stay empty.
+  for (const key of MAY_STAY_EMPTY) if (!person[key] && !current[key]) delete fields[key]
   if (Object.keys(fields).length) return { ok: false, error: 'invalid', fields }
-  const clash = await db.first(
+  const clash = person.passport_no && await db.first(
     `SELECT 1 AS one FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
      WHERE b.trip_id = ? AND b.status NOT IN ('expired', 'cancelled') AND p.passport_no = ? AND p.id != ?`, current.trip_id, person.passport_no, pilgrimId)
   if (clash) return { ok: false, error: 'duplicate_passport' }
@@ -278,7 +281,7 @@ export async function updatePilgrim(
   await db.batch([
     {
       sql: `UPDATE pilgrims SET ${EDITABLE.map((k) => `${k} = ?`).join(', ')}, passport_warning = ? WHERE id = ?`,
-      params: [...EDITABLE.map((k) => next[k]), passportOk(person.passport_expiry, current.depart_date) ? 0 : 1, pilgrimId],
+      params: [...EDITABLE.map((k) => next[k]), !person.passport_expiry || passportOk(person.passport_expiry, current.depart_date) ? 0 : 1, pilgrimId],
     },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'pilgrim.updated', 'pilgrim', ?, ?)`,
       params: [crypto.randomUUID(), staffId, pilgrimId, JSON.stringify({ changed })] },
@@ -362,4 +365,34 @@ export function cardRows(db: Db, scope: { tripId: string; bookingId?: string }):
      WHERE b.trip_id = ? AND b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only' AND (? IS NULL OR b.id = ?)
      ORDER BY b.number, p.is_lead DESC, p.created_at, p.rowid`,
     scope.tripId, scope.bookingId ?? null, scope.bookingId ?? null)
+}
+
+/** Cancels each picked booking that is still open, with one reason for all of them. */
+export async function cancelMany(db: Db, ids: string[], staffId: string, note: string): Promise<{ cancelled: number; skipped: number }> {
+  let cancelled = 0
+  for (const id of ids) if ((await cancelBooking(db, id, staffId, note)).ok) cancelled++
+  return { cancelled, skipped: ids.length - cancelled }
+}
+
+/**
+ * Removes a booking entered by mistake, for good. Only one nobody paid on and nobody uploaded to, so no
+ * money and no document is ever lost; the log keeps who removed what.
+ */
+export async function deleteBooking(db: Db, bookingId: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'has_payments' | 'has_documents' }> {
+  const b = await db.first<{ number: string; trip_id: string; people_count: number; name: string }>(
+    `SELECT b.number, b.trip_id, b.people_count, l.name_ar AS name FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1 WHERE b.id = ?`, bookingId)
+  if (!b) return { ok: false, error: 'not_found' }
+  if (await db.first('SELECT 1 AS one FROM payments WHERE booking_id = ?', bookingId)) return { ok: false, error: 'has_payments' }
+  if (await db.first('SELECT 1 AS one FROM documents d JOIN pilgrims p ON p.id = d.pilgrim_id WHERE p.booking_id = ?', bookingId)) return { ok: false, error: 'has_documents' }
+  const mine = 'SELECT id FROM pilgrims WHERE booking_id = ?'
+  await db.batch([
+    { sql: `DELETE FROM boarding WHERE pilgrim_id IN (${mine})`, params: [bookingId] },
+    { sql: `DELETE FROM visa_checks WHERE pilgrim_id IN (${mine})`, params: [bookingId] },
+    { sql: 'DELETE FROM notifications WHERE booking_id = ?', params: [bookingId] },
+    { sql: 'DELETE FROM pilgrims WHERE booking_id = ?', params: [bookingId] },
+    { sql: 'DELETE FROM bookings WHERE id = ?', params: [bookingId] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.deleted', 'trip', ?, ?)`,
+      params: [crypto.randomUUID(), staffId, b.trip_id, JSON.stringify({ number: b.number, name: b.name, people: b.people_count })] },
+  ])
+  return { ok: true }
 }
