@@ -13,3 +13,13 @@ describe('pilgrims saved incomplete', () => {
     expect(missingFields({ ...full, gender: '', passport_no: '', birth_date: '' })).toEqual(['الجنس', 'تاريخ الميلاد', 'رقم الجواز'])
   })
 })
+
+describe('showPhone', () => {
+  test('writes Qatari numbers one way, whatever was typed', async () => {
+    const { showPhone } = await import('@/lib/format')
+    expect(showPhone('6612 3456')).toBe('+974 6612 3456')
+    expect(showPhone('+974 66123456')).toBe('+974 6612 3456')
+    expect(showPhone('97466123456')).toBe('+974 6612 3456')
+    expect(showPhone('+20 100 123 4567')).toBe('+20 100 123 4567')
+  })
+})

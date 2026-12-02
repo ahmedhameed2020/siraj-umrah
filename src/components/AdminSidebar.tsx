@@ -25,6 +25,14 @@ export function AdminSidebar({ name, roleName, admin, unread }: { name: string; 
     return () => { window.removeEventListener('adm:menu', toggle); window.removeEventListener('keydown', onKey) }
   }, [])
   useEffect(() => { document.documentElement.classList.toggle('adm-drawer', open) }, [open])
+  // On a phone the closed drawer is off screen: its links must not take keyboard focus until it opens.
+  const [wide, setWide] = useState(true)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 900px)')
+    const sync = () => setWide(mq.matches)
+    sync(); mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
 
   const daily: Item[] = [
     { href: '/admin', label: 'اليوم', icon: 'today', match: (p) => p === '/admin' },
@@ -56,7 +64,7 @@ export function AdminSidebar({ name, roleName, admin, unread }: { name: string; 
   return (
     <>
       <div className="adm-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
-      <aside className={`adm-side${open ? ' open' : ''}`} aria-label="أقسام اللوحة">
+      <aside className={`adm-side${open ? ' open' : ''}`} aria-label="أقسام اللوحة" inert={!wide && !open}>
         <div className="adm-side-head">
           <img src="/icons/icon-192.png" alt="" width={38} height={38} />
           <div><b>سراج الحرمين</b><small>لوحة الإدارة</small></div>

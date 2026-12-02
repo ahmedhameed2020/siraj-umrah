@@ -292,3 +292,5 @@ export async function autoAssignBuses(db: Db, tripId: string, staffId: string): 
   }
   return { placed, left }
 }
+
+export { rankRooms, type RoomFit } from './roomRank'

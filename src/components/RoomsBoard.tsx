@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { genderLabel } from '@/lib/format'
+import { genderLabel, showPhone } from '@/lib/format'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Board, BoardBooking, BoardPerson, BoardRoom, City, RoomKind } from '@/lib/rooms'
+import { rankRooms } from '@/lib/roomRank'
 import type { BusRider, BusView } from '@/lib/buses'
 import { renderTemplate } from '@/lib/messages'
 import { AdmIcon } from './AdmIcon'
@@ -56,6 +57,8 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [pickedB, setPickedB] = useState<Set<string>>(new Set())
   const [waitShown, setWaitShown] = useState(WAIT_PAGE)
+  // On a phone one list at a time: who still needs a room (or bus), or the rooms (or buses) themselves.
+  const [pane, setPane] = useState<'wait' | 'main'>('wait')
   const [closed, setClosed] = useState<Set<string>>(new Set())
   const [bulkRoom, setBulkRoom] = useState('')
   const [bulkFloor, setBulkFloor] = useState('')
@@ -189,7 +192,7 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
             <Link href={`/admin/boarding${tripQuery}`}>تحضير الركاب<small>مسح بطاقات المعتمرين يوم السفر</small></Link>
           </div>
         </details>
-        {view === 'rooms' && canEdit && <button type="button" className="btn btool add" onClick={() => setSheet({ kind: 'add' })}><AdmIcon name="plus" size={18} /><span>إضافة غرف</span></button>}
+        {view === 'rooms' && canEdit && <button type="button" className="btn btool" onClick={() => setSheet({ kind: 'add' })}><AdmIcon name="plus" size={18} /><span>إضافة غرف</span></button>}
         {view === 'buses' && canEdit && <form method="post" action="/admin/do/bus-add" className="add"><Hidden /><button type="submit" className="btn btool"><AdmIcon name="plus" size={18} /><span>إضافة حافلة</span></button></form>}
       </div>
 
@@ -229,7 +232,20 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
         const byFloor = floors.map((f) => ({ f, rooms: shownRooms.filter((r) => floorOf(r.label) === f) })).filter((x) => x.rooms.length > 0)
         return (
           <>
-            {shownGroups.length > 0 && <h2 className="adm-h">بدون غرفة <small>{shownGroups.reduce((n, g) => n + g.length, 0)} في {shownGroups.length} حجزًا</small></h2>}
+            {shownGroups.length > 0 && byFloor.length > 0 && (
+              <div className="rpanes" role="tablist" aria-label="عرض">
+                <button type="button" role="tab" aria-selected={pane === 'wait'} onClick={() => setPane('wait')}>بدون غرفة <b>{shownGroups.reduce((n, g) => n + g.length, 0)}</b></button>
+                <button type="button" role="tab" aria-selected={pane === 'main'} onClick={() => setPane('main')}>الغرف <b>{shownRooms.length}</b></button>
+              </div>
+            )}
+            <div className={`rsplit${shownGroups.length > 0 && byFloor.length > 0 ? ' two' : ''}`} data-pane={pane}>
+            <div className="rpane wait">
+            {shownGroups.length > 0 && (
+              <div className="rhead">
+                <h2 className="adm-h">بدون غرفة <small>{shownGroups.reduce((n, g) => n + g.length, 0)} في {shownGroups.length} حجزًا</small></h2>
+                {canEdit && <label className="pick-all"><input type="checkbox" checked={shownGroups.length > 0 && shownGroups.every((g) => pickedB.has(g[0].booking_id))} onChange={(e) => setPickedB(e.target.checked ? new Set(shownGroups.map((g) => g[0].booking_id)) : new Set())} />تحديد الكل</label>}
+              </div>
+            )}
             {shownGroups.length > 0 && (
               <form method="post" action="/admin/do/room-assign" className="rwait-form">
                 <Hidden />
@@ -258,9 +274,10 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
                   })}
                 </ul>
                 {shownGroups.length > waitShown && <button type="button" className="back wide pg-load" onClick={() => setWaitShown((n) => n + WAIT_PAGE)}>عرض المزيد ({shownGroups.length - waitShown})</button>}
-                {canEdit && (
-                  <div className={`pipe-bulk rbulk${pickedB.size ? ' has' : ''}`}>
-                    <label className="pick-all"><input type="checkbox" name="pick" checked={shownGroups.length > 0 && shownGroups.every((g) => pickedB.has(g[0].booking_id))} onChange={(e) => setPickedB(e.target.checked ? new Set(shownGroups.map((g) => g[0].booking_id)) : new Set())} />{pickedB.size ? `${pickedPeople.length} في ${pickedB.size} حجز` : 'تحديد الكل'}</label>
+                {canEdit && pickedB.size > 0 && (
+                  <div className="pipe-bulk rbulk has">
+                    <span className="rb-count">{pickedPeople.length} في {pickedB.size} حجز</span>
+                    <button type="button" className="rb-clear" onClick={() => setPickedB(new Set())} aria-label="إلغاء التحديد">×</button>
                     {pickedB.size > 0 && (
                       <>
                         <span className="rb-pair">
@@ -286,6 +303,8 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
               </form>
             )}
 
+            </div>
+            <div className="rpane main">
             {byFloor.length > 0 && <h2 className="adm-h">الغرف <small>{shownRooms.length}</small></h2>}
             {byFloor.map(({ f, rooms }) => {
               const left = rooms.reduce((n, r) => n + Math.max(0, free(r)), 0)
@@ -307,7 +326,7 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
                           </span>
                           <span className="names">
                             {r.people.length === 0 ? <span className="muted">فاضية</span> : r.people.slice(0, 3).map((p) => <span key={p.pilgrim_id}>{firstTwo(p.name_ar)}</span>)}
-                            {r.people.length > 3 && <span className="muted">و{r.people.length - 3} آخرون</span>}
+                            {r.people.length > 3 && <em className="more">+{r.people.length - 3}</em>}
                           </span>
                           <span className="foot">{free(r) > 0 ? beds(free(r)) : 'ممتلئة'}</span>
                         </button>
@@ -317,12 +336,22 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
                 </section>
               )
             })}
+            </div>
+            </div>
           </>
         )
       })()}
 
       {view === 'buses' && (
         <>
+          {shownUnbussed.length > 0 && shownBuses.length > 0 && (
+            <div className="rpanes" role="tablist" aria-label="عرض">
+              <button type="button" role="tab" aria-selected={pane === 'wait'} onClick={() => setPane('wait')}>بدون حافلة <b>{shownUnbussed.length}</b></button>
+              <button type="button" role="tab" aria-selected={pane === 'main'} onClick={() => setPane('main')}>الحافلات <b>{shownBuses.length}</b></button>
+            </div>
+          )}
+          <div className={`rsplit${shownUnbussed.length > 0 && shownBuses.length > 0 ? ' two' : ''}`} data-pane={pane}>
+          <div className="rpane wait">
           {shownUnbussed.length > 0 && <h2 className="adm-h">بدون حافلة <small>{shownUnbussed.reduce((n, b) => n + b.seats, 0)}</small></h2>}
           {shownUnbussed.length > 0 && (
             <ul className="rwait">
@@ -337,6 +366,8 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
               ))}
             </ul>
           )}
+          </div>
+          <div className="rpane main">
           {shownBuses.length > 0 && <h2 className="adm-h">الحافلات <small>{shownBuses.length}</small></h2>}
           <div className="rgrid wide">
             {shownBuses.map((b) => {
@@ -360,6 +391,8 @@ export function RoomsBoard({ board, view, canEdit, trip, tripQuery, tripParam, i
                 </button>
               )
             })}
+          </div>
+          </div>
           </div>
           <p className="reg-hint" style={{ marginTop: 10 }}>الحجز كله يركب حافلة واحدة حتى تبقى العائلة معًا. عدد الحافلات ومقاعدها يُعدَّل من «الرحلات».</p>
         </>
@@ -623,8 +656,8 @@ function SheetBody({ sheet, board, groups, trip, canEdit, Hidden, close, open, f
       <i className="meter wide"><i style={{ width: `${Math.min(100, Math.round((f.seats / Math.max(1, f.capacity)) * 100))}%` }} /></i>
 
       <div className="bus-crew">
-        <div><small>المشرف</small><b>{f.supervisor_name || '—'}</b>{f.supervisor_phone && <a href={call(f.supervisor_phone)} dir="ltr"><AdmIcon name="phone" size={14} />{f.supervisor_phone}</a>}</div>
-        <div><small>السائق</small><b>{f.driver_name || '—'}</b>{f.driver_phone && <a href={call(f.driver_phone)} dir="ltr"><AdmIcon name="phone" size={14} />{f.driver_phone}</a>}</div>
+        <div><small>المشرف</small><b>{f.supervisor_name || '—'}</b>{f.supervisor_phone && <a href={call(f.supervisor_phone)} dir="ltr"><AdmIcon name="phone" size={14} />{showPhone(f.supervisor_phone)}</a>}</div>
+        <div><small>السائق</small><b>{f.driver_name || '—'}</b>{f.driver_phone && <a href={call(f.driver_phone)} dir="ltr"><AdmIcon name="phone" size={14} />{showPhone(f.driver_phone)}</a>}</div>
         {canEdit && <button type="button" className="back btool" onClick={() => open({ kind: 'bus-edit', no: f.no })}><AdmIcon name="edit" size={16} /><span>{f.supervisor_name || f.driver_name || f.plate ? 'تعديل' : 'إضافة البيانات'}</span></button>}
       </div>
 
@@ -725,14 +758,14 @@ function CopyText({ value }: { value: string }) {
 /** Puts some or all of one booking into a room that suits whoever is ticked. */
 function Place({ group, board, Hidden, close, open }: { group: BoardPerson[]; board: Board; Hidden: () => React.ReactNode; close: () => void; open: (s: Sheet) => void }) {
   const [ticked, setTicked] = useState<string[]>(group.map((p) => p.pilgrim_id))
+  const [picked, setPicked] = useState<string | null>(null)
   if (group.length === 0) return <Head title="تم تسكينهم" close={close} />
   const chosen = group.filter((p) => ticked.includes(p.pilgrim_id))
   const assist = chosen.some((p) => p.needs_assistance)
-  const level = (label: string) => Number(floorOf(label) || 0)
-  const rooms = board.rooms
-    .map((r) => ({ r, left: r.capacity - r.people.length, ok: chosen.length > 0 && fits(r.kind, chosen) && r.capacity - r.people.length >= chosen.length }))
-    .sort((a, b) => Number(b.ok) - Number(a.ok) || (assist ? level(a.r.label) - level(b.r.label) : 0) || a.left - b.left)
-  const best = rooms.find((x) => x.ok)
+  // Never another family's room by default: see rankRooms.
+  const rooms = rankRooms(board.rooms, chosen).map((x) => ({ r: x.room, left: x.left, ok: x.level !== 'no', note: x.note, level: x.level }))
+  const best = rooms.find((x) => x.level === 'best' || x.level === 'ok')
+  const target = rooms.find((x) => x.r.id === picked && x.ok) ?? best
   const mixed = chosen.some((p) => p.gender !== chosen[0]?.gender)
   return (
     <form method="post" action="/admin/do/room-assign">
@@ -753,16 +786,16 @@ function Place({ group, board, Hidden, close, open }: { group: BoardPerson[]; bo
         <p className="reg-hint">لا توجد غرف بعد. <button type="button" className="linkish" onClick={() => open({ kind: 'add' })}>أضف غرفًا</button></p>
       ) : (
         <div className="rchoices">
-          {rooms.map(({ r, left, ok }) => (
-            <label key={`${r.id}-${chosen.length}-${mixed}`} className={`${r.kind}${ok ? '' : ' off'}`}>
-              <input type="radio" name="roomId" value={r.id} disabled={!ok} defaultChecked={r.id === best?.r.id} required />
-              <span><b dir="ltr">{r.label}</b><small>{KIND_NAMES[r.kind]} · {left > 0 ? beds(left) : 'ممتلئة'}</small></span>
+          {rooms.map(({ r, left, ok, note }) => (
+            <label key={`${r.id}-${chosen.length}-${mixed}`} className={`${r.kind}${ok ? '' : ' off'}${note ? ' warn' : ''}`}>
+              <input type="radio" name="roomId" value={r.id} disabled={!ok} defaultChecked={r.id === best?.r.id} onChange={() => setPicked(r.id)} required />
+              <span><b dir="ltr">{r.label}</b><small>{KIND_NAMES[r.kind]} · {left > 0 ? beds(left) : 'ممتلئة'}{note && <> · <mark>{note}</mark></>}</small></span>
               <span className="beds icons">{Array.from({ length: r.capacity }, (_, i) => { const x = r.people[i]; return <i key={i} className={x ? whoClass(x) : undefined}>{x && <Who p={x} size={12} />}</i> })}</span>
             </label>
           ))}
         </div>
       )}
-      <footer><button type="button" className="back" onClick={close}>إلغاء</button><button className="btn" type="submit" disabled={!best}>{best ? 'تسكين' : 'لا توجد غرفة مناسبة'}</button></footer>
+      <footer className="sticky"><button type="button" className="back" onClick={close}>إلغاء</button><button className="btn" type="submit" disabled={!target}>{target ? `تسكين في الغرفة ${target.r.label}` : 'لا توجد غرفة مناسبة'}</button></footer>
     </form>
   )
 }

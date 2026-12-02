@@ -61,3 +61,10 @@ const NEEDED: [string, string][] = [
 export function missingFields(p: object): string[] {
   return NEEDED.filter(([k]) => !(p as Record<string, unknown>)[k]).map(([, label]) => label)
 }
+
+/** A Qatari number always as +974 XXXX XXXX; any other number as it was written. */
+export function showPhone(v: string): string {
+  const d = (v ?? '').replace(/\D/g, '')
+  const local = d.length === 8 ? d : d.length === 11 && d.startsWith('974') ? d.slice(3) : ''
+  return local ? `+974 ${local.slice(0, 4)} ${local.slice(4)}` : v
+}
