@@ -9,7 +9,7 @@ export const metadata = { title: 'بحث' }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const db = await getDb()
-  await requireStaff(db)
+  const staff = await requireStaff(db)
   const q = ((await searchParams).q ?? '').trim()
   const hits = await searchAll(db, q)
   return (
@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <Link href={`/admin/bookings/${b.id}`}>
               <span className="adm-row"><strong>{b.lead_name}</strong><span className={`tag ${b.status}`}>{b.status === 'pending' && b.paid > 0 ? 'دفع عربونًا' : statusLabel(b.status)}</span></span>
               <span className="adm-row sub"><span dir="ltr">{b.number}</span><span>{b.trip_name} · {dayMonth(b.depart_date)}</span></span>
-              <span className="adm-row sub"><span>{serviceLabel(b.service)} · {b.people_count > 1 ? `${b.people_count} أفراد` : 'فرد'}</span><b>{b.amount == null ? '—' : `${money(b.amount)} ريال`}</b></span>
+              <span className="adm-row sub"><span>{serviceLabel(b.service)} · {b.people_count > 1 ? `${b.people_count} أفراد` : 'فرد'}</span>{staff.role === 'admin' && <b>{b.amount == null ? '—' : `${money(b.amount)} ريال`}</b>}</span>
             </Link>
           </li>
         ))}

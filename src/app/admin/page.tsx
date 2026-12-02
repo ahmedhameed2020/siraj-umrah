@@ -48,13 +48,15 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const peak = Math.max(1, ...tasks.daily.map((d) => d.people))
   const week = tasks.daily.slice(-7).reduce((n, d) => n + d.people, 0)
   const total = STAGES.reduce((n, s) => n + tasks.stages[s], 0)
-  const open = tasks.docsToReview.length + tasks.expiring.length + tasks.unpaid.length + tasks.docsMissing.length + tasks.passports.length + tasks.visaToApply + tasks.visaRejected + tasks.visaToMatch + tasks.unplaced
+  // Money is for the owner only: booking staff and supervisors never see amounts.
+  const fin = staff.role === 'admin'
+  const open = tasks.docsToReview.length + tasks.expiring.length + (fin ? tasks.unpaid.length : 0) + tasks.docsMissing.length + tasks.passports.length + tasks.visaToApply + tasks.visaRejected + tasks.visaToMatch + tasks.unplaced
   const more = (count: number, href: string) => count > SHOWN && <Link className="task-more" href={href}>عرض الكل ({count})</Link>
 
   const tripQ = params.trip === trip.id ? `?trip=${trip.id}` : ''
   const counters: { key: string; icon: IconName; label: string; count: number; href: string; tone: string }[] = [
     { key: 'review', icon: 'docs', label: 'مستندات للمراجعة', count: tasks.docsToReview.length, href: '#t-review', tone: 'gold' },
-    { key: 'unpaid', icon: 'pay', label: 'لم يكتمل دفعهم', count: tasks.unpaid.length, href: '#t-unpaid', tone: 'maroon' },
+    ...(fin ? [{ key: 'unpaid', icon: 'pay' as IconName, label: 'لم يكتمل دفعهم', count: tasks.unpaid.length, href: '#t-unpaid', tone: 'maroon' }] : []),
     { key: 'missing', icon: 'docs', label: 'مستندات ناقصة', count: tasks.docsMissing.length, href: '#t-missing', tone: 'gold' },
     { key: 'visa', icon: 'visa', label: 'جاهزون للتأشيرة', count: tasks.visaToApply, href: `/admin/bookings?${tq}view=pipeline&stage=visa`, tone: 'green' },
     { key: 'rejected', icon: 'visa', label: 'تأشيرة مرفوضة', count: tasks.visaRejected, href: `/admin/bookings?${tq}view=pipeline&stage=visa`, tone: 'red' },
@@ -103,7 +105,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <b>{stats.seats}<span> / {seats}</span></b>
           <i className="meter"><i style={{ width: `${seatShare}%` }} /></i>
         </Link>
-        <Link href={`/admin/bookings?${tq}status=paid`} className="kpi">
+        {fin && <><Link href={`/admin/bookings?${tq}status=paid`} className="kpi">
           <span className="kpi-icon maroon"><AdmIcon name="money" /></span>
           <small>المحصَّل</small>
           <b>{money(stats.collected)}<span> ريال</span></b>
@@ -114,12 +116,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <small>المنتظَر تحصيله</small>
           <b>{money(stats.due)}<span> ريال</span></b>
           <em>{stats.waiting} حجز بانتظار الدفع</em>
-        </Link>
+        </Link></>}
         <Link href={`/admin/bookings${tripQ}`} className="kpi">
           <span className="kpi-icon gray"><AdmIcon name="people" /></span>
           <small>الحجوزات</small>
           <b>{stats.bookings}<span> حجز</span></b>
-          <em>{stats.people} معتمرًا · دفع {stats.paid}</em>
+          <em>{stats.people} معتمرًا{fin ? ` · دفع ${stats.paid}` : ''}</em>
         </Link>
       </section>
 
@@ -140,7 +142,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             )}
           </section>
 
-          {(tasks.docsToReview.length + tasks.expiring.length + tasks.unpaid.length + tasks.docsMissing.length + tasks.passports.length) > 0 && (
+          {(tasks.docsToReview.length + tasks.expiring.length + (fin ? tasks.unpaid.length : 0) + tasks.docsMissing.length + tasks.passports.length) > 0 && (
             <section className="dash-card task-group">
               <h2>بالتفصيل</h2>
               {tasks.docsToReview.length > 0 && (
@@ -160,7 +162,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   ))}</ul>
                 </details>
               )}
-              {tasks.unpaid.length > 0 && (
+              {fin && tasks.unpaid.length > 0 && (
                 <details className="task" id="t-unpaid">
                   <summary><i className="st-pay" />لم يكتمل دفعهم <small>{tasks.unpaid.length}</small></summary>
                   <ul>{tasks.unpaid.slice(0, SHOWN).map((b) => (

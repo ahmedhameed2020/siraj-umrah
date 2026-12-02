@@ -56,18 +56,19 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </nav>
       )}
       {trip && pipeline && <Pipeline tripId={trip.id} timing={trip.pay_timing} initial={{ stage: params.stage, q: params.q, tag: params.tag }} canEdit={staff.role !== 'supervisor'} flash={params.done === 'visa' ? 'تم تحديث حالة التأشيرة.' : null} />}
-      {trip && !pipeline && <Trip tripId={trip.id} buses={trip.buses} canEdit={staff.role !== 'supervisor'} seats={capacity(trip)} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} initial={{ status: params.status, q, sort: params.sort, flags: params.f, svc: params.svc }} flash={flash} />}
+      {trip && !pipeline && <Trip tripId={trip.id} buses={trip.buses} canEdit={staff.role !== 'supervisor'} fin={staff.role === 'admin'} seats={capacity(trip)} tripQuery={'trip' in tripParam ? `?trip=${trip.id}` : ''} initial={{ status: params.status, q, sort: params.sort, flags: params.f, svc: params.svc }} flash={flash} />}
     </main>
   )
 }
 
-async function Trip({ tripId, buses, canEdit, seats, tripQuery, initial, flash }: { tripId: string; buses: number; canEdit: boolean; seats: number; tripQuery: string; initial: { status?: string; q?: string; sort?: string; flags?: string; svc?: string }; flash: { text: string; tone: 'ok' | 'warn' } | null }) {
+async function Trip({ tripId, buses, canEdit, fin, seats, tripQuery, initial, flash }: { tripId: string; buses: number; canEdit: boolean; fin: boolean; seats: number; tripQuery: string; initial: { status?: string; q?: string; sort?: string; flags?: string; svc?: string }; flash: { text: string; tone: 'ok' | 'warn' } | null }) {
   const db = await getDb()
   const [stats, board] = await Promise.all([tripStats(db, tripId), bookingBoard(db, tripId, new Date())])
   return (
     <BookingsBoard
-      rows={board.rows} counts={board.counts} tripId={tripId} tripQuery={tripQuery} canEdit={canEdit} buses={buses} initial={initial} flash={flash}
-      stats={{ seats: stats.seats, capacity: seats, paid: stats.paid, waiting: stats.waiting, collected: stats.collected, due: stats.due }}
+      // Staff without the money view get no amounts at all, not just hidden ones.
+      rows={fin ? board.rows : board.rows.map((r) => ({ ...r, amount: null, paid: 0, remaining: null }))} counts={board.counts} fin={fin} tripId={tripId} tripQuery={tripQuery} canEdit={canEdit} buses={buses} initial={initial} flash={flash}
+      stats={{ seats: stats.seats, capacity: seats, paid: stats.paid, waiting: stats.waiting, collected: fin ? stats.collected : 0, due: fin ? stats.due : 0 }}
     />
   )
 }

@@ -11,7 +11,7 @@ interface Row { id: string; number: string; amount: number | null; paid: number;
 
 export default async function RemindPage({ searchParams }: { searchParams: Promise<{ ids?: string; back?: string }> }) {
   const db = await getDb()
-  await requireStaff(db)
+  await requireStaff(db, ['admin'])
   const q = await searchParams
   const ids = (q.ids ?? '').split(',').filter((x) => /^[\w-]{8,64}$/.test(x)).slice(0, 60)
   const [rows, templates, settings] = await Promise.all([

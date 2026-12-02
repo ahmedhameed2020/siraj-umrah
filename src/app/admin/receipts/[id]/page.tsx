@@ -14,7 +14,7 @@ export const metadata = { title: 'إيصال استلام' }
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const db = await getDb()
-  await requireStaff(db)
+  await requireStaff(db, ['admin'])
   const [r, settings] = await Promise.all([receipt(db, (await params).id), getSettings(db)])
   if (!r) notFound()
   const date = qatarDate(new Date(r.decided_at))

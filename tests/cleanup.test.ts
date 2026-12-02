@@ -100,3 +100,24 @@ describe('staff edit of an imported pilgrim', () => {
     expect(r).toMatchObject({ ok: false, error: 'invalid', fields: { birth_date: expect.any(String) } })
   })
 })
+
+describe('money is the owner’s', () => {
+  test('the export for staff carries no amounts', async () => {
+    const { exportRows } = await import('@/lib/admin')
+    await createBooking(db, registration(), NOW)
+    const [staffRow] = await exportRows(db, TRIP_ID, false)
+    expect(Object.keys(staffRow)).not.toEqual(expect.arrayContaining(['المدفوع']))
+    expect(staffRow).not.toHaveProperty('سعر الفرد')
+    expect(staffRow).not.toHaveProperty('إجمالي الحجز')
+    const [ownerRow] = await exportRows(db, TRIP_ID)
+    expect(ownerRow).toHaveProperty('المدفوع')
+  })
+
+  test('the board says whether a booking paid nothing, part or all without amounts', async () => {
+    const r = await createBooking(db, registration(), NOW)
+    if (!r.ok) throw new Error('booking')
+    await recordPayment(db, r.bookingId, 100, 'cash', staff, NOW)
+    const board = await bookingBoard(db, TRIP_ID, NOW)
+    expect(board.rows[0].pay_state).toBe('part')
+  })
+})

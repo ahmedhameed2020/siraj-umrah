@@ -228,7 +228,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to(back)
   }
   if (action === 'booking-delete') {
-    if (!EDITORS.includes(staff.role)) return to('/admin')
+    if (staff.role !== 'admin') return to('/admin')
     const id = text('bookingId')
     if (!form.has('sure')) return to(`/admin/bookings/${encodeURIComponent(id)}?error=not_sure`)
     const trip = await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', id)
@@ -275,9 +275,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (ids.length === 0) return to(`${back}${join}error=none`)
     const what = text('do')
     if (what === 'cards') return to(`/admin/cards?bookings=${ids.join(',')}`)
-    if (what === 'remind') return to(`/admin/remind?ids=${ids.join(',')}`)
+    if (what === 'remind' && staff.role === 'admin') return to(`/admin/remind?ids=${ids.join(',')}`)
     if (what === 'cancel') {
-      if (!EDITORS.includes(staff.role)) return to(back)
+      if (staff.role !== 'admin') return to(back)
       const { cancelled, skipped } = await cancelMany(db, ids, staff.id, text('note'))
       return to(`${back}${join}done=cancelled&count=${cancelled}&left=${skipped}`)
     }
@@ -339,6 +339,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 async function bookingAction(db: Db, action: string, staff: StaffMember, bookingId: string, text: (name: string) => string): Promise<ActionResult | null> {
   if (!['paid', 'payment', 'amount', 'cancelled', 'room'].includes(action)) return null
   if (!EDITORS.includes(staff.role)) return { ok: false, error: 'not_open' }
+  // Payments and amounts are the owner's.
+  if (['paid', 'payment', 'amount'].includes(action) && staff.role !== 'admin') return { ok: false, error: 'not_open' }
   if (action === 'paid') return markPaid(db, bookingId, staff.id, new Date(), text('note'))
   if (action === 'payment') {
     const paid = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))

@@ -17,6 +17,7 @@ import { requireStaff } from '@/lib/session'
 import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
+const MONEY_LOG = ['booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
 const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
 const ERRORS: Record<string, string> = {
   not_sure: 'علِّم على «متأكد» لحذف الحجز.',
@@ -43,8 +44,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   await markSeen(db, booking.id, new Date())
   const trip = await getTrip(db, booking.trip_id)
   const flash = await searchParams
-  const tab = flash.tab === 'docs' || flash.tab === 'pay' || flash.tab === 'log' ? flash.tab : 'info'
-  const activity = tab === 'log' ? await bookingActivity(db, booking.id) : []
+  // Money is for the owner only: booking staff and supervisors never see amounts or payments.
+  const fin = staff.role === 'admin'
+  const tab = flash.tab === 'docs' || (fin && flash.tab === 'pay') || flash.tab === 'log' ? flash.tab : 'info'
+  const activity = tab === 'log' ? (await bookingActivity(db, booking.id)).filter((e) => fin || !MONEY_LOG.includes(e.action)) : []
   const docs = await documentsFor(db, booking.id)
   const checks = await visaChecks(db, booking.id)
   /** The papers shown for one pilgrim: their own, plus the visa image when they travel on a visa. */
@@ -75,7 +78,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   }
   // The review request is offered once the trip is back, and then it comes first.
   const back = !!trip && qatarDate(new Date()) >= trip.return_date
-  const offered = back ? [...templates.filter((t) => t.key === 'review'), ...templates.filter((t) => t.key !== 'review')] : templates.filter((t) => t.key !== 'review')
+  // A message that carries amounts is the owner's to send.
+  const usable = templates.filter((t) => fin || !/\{(المبلغ|المدفوع|المتبقي)\}/.test(t.body))
+  const offered = back ? [...usable.filter((t) => t.key === 'review'), ...usable.filter((t) => t.key !== 'review')] : usable.filter((t) => t.key !== 'review')
 
   return (
     <main className="adm-main">
@@ -91,17 +96,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
 
       <section className="adm-summary" aria-label="ملخص الحجز">
-        <dl className="three">
+        {fin && <dl className="three">
           <div><dt>الإجمالي</dt><dd>{booking.amount != null ? money(booking.amount) : '—'}</dd></div>
           <div><dt>المدفوع</dt><dd>{money(paid)}</dd></div>
           <div><dt>المتبقي</dt><dd className={remaining ? 'due' : undefined}>{remaining != null ? money(remaining) : '—'}</dd></div>
-        </dl>
+        </dl>}
         <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي <span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></> : null}</p>
       </section>
       <nav className="adm-seg" aria-label="أقسام الحجز">
         <Link href={`/admin/bookings/${booking.id}`} replace scroll={false} aria-current={tab === 'info' ? 'page' : undefined}>البيانات</Link>
         <Link href={`/admin/bookings/${booking.id}?tab=docs`} replace scroll={false} aria-current={tab === 'docs' ? 'page' : undefined}>المستندات{toReview + missingDocs > 0 && <b>{toReview + missingDocs}</b>}</Link>
-        <Link href={`/admin/bookings/${booking.id}?tab=pay`} replace scroll={false} aria-current={tab === 'pay' ? 'page' : undefined}>الدفع</Link>
+        {fin && <Link href={`/admin/bookings/${booking.id}?tab=pay`} replace scroll={false} aria-current={tab === 'pay' ? 'page' : undefined}>الدفع</Link>}
         <Link href={`/admin/bookings/${booking.id}?tab=log`} replace scroll={false} aria-current={tab === 'log' ? 'page' : undefined}>السجل</Link>
       </nav>
 
@@ -122,7 +127,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <div><dt>الجواز</dt><dd><span dir="ltr">{p.passport_no || '—'}</span> · ينتهي <span dir="ltr">{p.passport_expiry || '—'}</span> {p.passport_warning ? <mark>أقل من 6 أشهر</mark> : null}</dd></div>
             {p.phone && <div><dt>الجوال</dt><dd><span dir="ltr">{p.phone}</span>{p.has_whatsapp ? ' · واتساب' : ''}</dd></div>}
             {p.emergency_name && <div><dt>الطوارئ</dt><dd>{p.emergency_name} · <span dir="ltr">{p.emergency_phone}</span></dd></div>}
-            <div><dt>السعر</dt><dd>{p.price != null ? `${money(p.price)} ريال` : '—'}{p.takes_seat ? '' : ' · بدون مقعد'}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
+            <div><dt>{fin ? 'السعر' : 'المقعد'}</dt><dd>{fin ? (p.price != null ? `${money(p.price)} ريال` : '—') : p.takes_seat ? 'له مقعد' : 'بدون مقعد'}{fin && !p.takes_seat ? ' · بدون مقعد' : ''}{p.needs_assistance ? <> · <mark>يحتاج مساعدة في التنقل</mark></> : null}</dd></div>
             {booking.service !== 'visa_only' && (() => {
               const at = places.find((x) => x.id === p.id)
               const room = (label: string | null | undefined, hotel: string | null | undefined) => label ? <>غرفة <span dir="ltr">{label}</span> · {hotel}</> : <mark>لم يُسكَّن بعد</mark>
@@ -241,7 +246,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <button className="back" type="submit">إعادة فتح الحجز</button>
         </form>
       )}
-      {tab === 'info' && staff.role !== 'supervisor' && payments.length === 0 && docs.length === 0 && (
+      {tab === 'info' && live && (
+        <details className="adm-form bk-delete">
+          <summary>إلغاء الحجز</summary>
+          <form method="post" action="/admin/do/cancelled">
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <label className="f">سبب الإلغاء<input name="note" type="text" required /></label>
+            <button className="back danger" type="submit">إلغاء الحجز وتحرير المقاعد</button>
+          </form>
+        </details>
+      )}
+      {tab === 'info' && fin && payments.length === 0 && docs.length === 0 && (
         <details className="adm-form bk-delete">
           <summary>حذف الحجز نهائيًا</summary>
           <form method="post" action="/admin/do/booking-delete">
@@ -307,12 +322,6 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <label className="f">المبلغ الإجمالي بالريال<input name="amount" type="text" inputMode="numeric" dir="ltr" defaultValue={booking.amount ?? ''} required /></label>
             <label className="f">السبب<input name="note" type="text" required /></label>
             <button className="back" type="submit">حفظ المبلغ</button>
-          </form>
-          <form method="post" action="/admin/do/cancelled" className="adm-form">
-            <h2>إلغاء الحجز</h2>
-            <input type="hidden" name="bookingId" value={booking.id} />
-            <label className="f">سبب الإلغاء<input name="note" type="text" required /></label>
-            <button className="back danger" type="submit">إلغاء الحجز وتحرير المقاعد</button>
           </form>
         </section>
       )}

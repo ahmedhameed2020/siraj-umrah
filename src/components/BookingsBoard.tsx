@@ -25,17 +25,17 @@ const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥�
 const norm = (s: string) => digits(s).toLowerCase().replace(/[\s+-]+/g, ' ').trim()
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join(' ')
 const phoneDigits = (p: string) => p.replace(/\D/g, '')
-const statusText = (r: BoardRow) => (r.status === 'pending' && r.paid > 0 ? 'دفع عربونًا' : STATUS_NAMES[r.status])
+const statusText = (r: BoardRow) => (r.status === 'pending' && r.pay_state === 'part' ? 'دفع عربونًا' : STATUS_NAMES[r.status])
 
 interface Stats { seats: number; capacity: number; paid: number; waiting: number; collected: number; due: number }
 interface Props {
   rows: BoardRow[]; counts: StatusCounts; stats: Stats
-  tripId: string; tripQuery: string; canEdit: boolean; buses: number
+  tripId: string; tripQuery: string; canEdit: boolean; fin: boolean; buses: number
   initial: { status?: string; q?: string; sort?: string; flags?: string; svc?: string }
   flash?: { text: string; tone: 'ok' | 'warn' } | null
 }
 
-export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit, buses, initial, flash }: Props) {
+export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit, fin, buses, initial, flash }: Props) {
   const [status, setStatus] = useState<Status>(CHIPS.includes(initial.status as Status) || initial.status === 'review' ? (initial.status as Status) : 'all')
   const [q, setQ] = useState(initial.q ?? '')
   const [sort, setSort] = useState<Sort>((['name', 'due'] as Sort[]).includes(initial.sort as Sort) ? (initial.sort as Sort) : 'new')
@@ -109,8 +109,8 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         </button>
         <button type="button" onClick={() => setStatus('paid')} className={status === 'paid' ? 'on' : undefined}><small>دفعوا</small><b>{stats.paid}</b></button>
         <button type="button" onClick={() => setStatus('pending')} className={status === 'pending' ? 'on' : undefined}><small>بانتظار الدفع</small><b>{stats.waiting}</b></button>
-        <button type="button" onClick={() => setStatus('paid')}><small>المحصَّل</small><b>{money(stats.collected)}</b></button>
-        <button type="button" onClick={() => { setStatus('pending'); setSort('due') }}><small>المنتظَر</small><b>{money(stats.due)}</b></button>
+        {fin && <button type="button" onClick={() => setStatus('paid')}><small>المحصَّل</small><b>{money(stats.collected)}</b></button>}
+        {fin && <button type="button" onClick={() => { setStatus('pending'); setSort('due') }}><small>المنتظَر</small><b>{money(stats.due)}</b></button>}
       </section>
 
       <div className="btools">
@@ -125,7 +125,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         <label className="bsort">
           <span className="sr-only">ترتيب</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="ترتيب">
-            {(Object.keys(SORT_NAMES) as Sort[]).map((s) => <option key={s} value={s}>{SORT_NAMES[s]}</option>)}
+            {(Object.keys(SORT_NAMES) as Sort[]).filter((s) => fin || s !== 'due').map((s) => <option key={s} value={s}>{SORT_NAMES[s]}</option>)}
           </select>
         </label>
         <details className="adm-menu">
@@ -172,7 +172,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         <ul className="adm-list blist">
           {shown.length > 0 && (
             <li className="bhead" aria-hidden="true">
-              <span /><span className="c-name">صاحب الحجز</span><span className="c-num">رقم الحجز</span><span className="c-what">التقدّم</span><span className="c-status">الحالة</span><span className="c-money">المبلغ</span>
+              <span /><span className="c-name">صاحب الحجز</span><span className="c-num">رقم الحجز</span><span className="c-what">التقدّم</span><span className="c-status">الحالة</span><span className="c-money">{fin ? 'المبلغ' : 'الدفع'}</span>
             </li>
           )}
           {shown.slice(0, limit).map((r) => {
@@ -202,14 +202,15 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
                   </span>
                   <span className="c-status"><span className={`tag ${r.status}`}>{statusText(r)}</span></span>
                   <span className="c-money">
-                    <b>{r.amount == null ? 'لم يُحدَّد' : `${money(r.amount)} ريال`}</b>
+                    {!fin && <small>{r.pay_state === 'full' ? 'مدفوع' : r.pay_state === 'part' ? 'دفع جزءًا' : 'لم يدفع'}</small>}
+                    {fin && <b>{r.amount == null ? 'لم يُحدَّد' : `${money(r.amount)} ريال`}</b>}
                     {r.amount != null && r.amount > 0 && <><i className="paybar"><i style={{ width: `${share}%` }} /></i><small>{r.paid >= r.amount ? 'مدفوع' : r.paid > 0 ? `باقٍ ${money(r.remaining ?? 0)}` : 'لم يدفع'}</small></>}
                   </span>
                 </Link>
                 <span className="hover-actions" aria-hidden="true">
                   {r.lead_phone && <a href={`https://wa.me/${phoneDigits(r.lead_phone)}`} target="_blank" rel="noreferrer" tabIndex={-1} title="واتساب"><AdmIcon name="chat" size={17} /></a>}
                   {r.lead_phone && <a href={`tel:${r.lead_phone}`} tabIndex={-1} title="اتصال"><AdmIcon name="phone" size={17} /></a>}
-                  {live && canEdit && (r.remaining ?? 0) > 0 && <a href={`/admin/bookings/${r.id}?tab=pay`} tabIndex={-1} title="تسجيل دفعة"><AdmIcon name="pay" size={17} /></a>}
+                  {live && fin && (r.remaining ?? 0) > 0 && <a href={`/admin/bookings/${r.id}?tab=pay`} tabIndex={-1} title="تسجيل دفعة"><AdmIcon name="pay" size={17} /></a>}
                 </span>
               </li>
             )
@@ -221,10 +222,10 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         {picked > 0 && (
           <div className="pipe-bulk on">
             <span>{picked} محدد</span>
-            <button className="back" type="submit" name="do" value="remind">تذكير</button>
+            {fin && <button className="back" type="submit" name="do" value="remind">تذكير</button>}
             <button className="back" type="submit" name="do" value="cards">بطاقات</button>
-            {canEdit && !cancelOpen && <button className="back danger" type="button" onClick={() => setCancelOpen(true)}>إلغاء</button>}
-            {canEdit && cancelOpen && (
+            {fin && !cancelOpen && <button className="back danger" type="button" onClick={() => setCancelOpen(true)}>إلغاء</button>}
+            {fin && cancelOpen && (
               <span className="bulk-cancel">
                 <input name="note" type="text" required placeholder="سبب الإلغاء" aria-label="سبب الإلغاء" autoFocus />
                 <button className="back danger" type="submit" name="do" value="cancel">ألغِ {picked}</button>
@@ -270,7 +271,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
 
       <section className={`bsheet peek${sheet ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label={sheet ? `حجز ${sheet.lead_name}` : 'حجز'} aria-hidden={!sheet}>
         <i className="grip" aria-hidden="true" />
-        {sheet && <Peek r={sheet} canEdit={canEdit} back={listUrl} onClose={() => setSheet(null)} />}
+        {sheet && <Peek r={sheet} canEdit={canEdit && fin} fin={fin} back={listUrl} onClose={() => setSheet(null)} />}
       </section>
       </div>, document.body)}
     </>
@@ -288,11 +289,11 @@ function SelectShown({ label }: { label: string }) {
 }
 
 /** The quick view of one booking: its numbers, its progress and what to do next, without leaving the list. */
-function Peek({ r, canEdit, back, onClose }: { r: BoardRow; canEdit: boolean; back: () => string; onClose: () => void }) {
+function Peek({ r, canEdit, fin, back, onClose }: { r: BoardRow; canEdit: boolean; fin: boolean; back: () => string; onClose: () => void }) {
   const live = ['pending', 'review', 'paid'].includes(r.status)
   const payable = live && canEdit && r.status !== 'paid' && (r.remaining ?? 0) > 0
   const share = r.amount ? Math.min(100, Math.round((r.paid / r.amount) * 100)) : 0
-  const hold = r.hold_until && r.paid === 0 && live ? new Date(r.hold_until) : null
+  const hold = r.hold_until && r.pay_state === 'none' && live ? new Date(r.hold_until) : null
   return (
     <>
       <header>
@@ -300,12 +301,12 @@ function Peek({ r, canEdit, back, onClose }: { r: BoardRow; canEdit: boolean; ba
         <div><h2>{r.lead_name}</h2><p><span dir="ltr">{r.number}</span> · {r.people > 1 ? `${r.people} أفراد` : 'فرد واحد'}</p></div>
         <button type="button" onClick={onClose} aria-label="إغلاق"><AdmIcon name="close" size={20} /></button>
       </header>
-      <div className="peek-money">
+      {fin && <div className="peek-money">
         <div><small>الإجمالي</small><b>{r.amount == null ? '—' : money(r.amount)}</b></div>
         <div><small>المدفوع</small><b>{money(r.paid)}</b></div>
         <div><small>المتبقي</small><b className={r.remaining ? 'due' : undefined}>{r.remaining == null ? '—' : money(r.remaining)}</b></div>
         {r.amount != null && r.amount > 0 && <i className="paybar wide"><i style={{ width: `${share}%` }} /></i>}
-      </div>
+      </div>}
       <dl className="peek-facts">
         <div><dt>الحالة</dt><dd><span className={`tag ${r.status}`}>{statusText(r)}</span>{hold && <small> · المهلة حتى {hold.toLocaleString('ar-QA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}</small>}</dd></div>
         <div><dt>الخدمة</dt><dd>{r.service === 'visa_only' ? 'تأشيرة فقط' : r.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'} · {r.pay_method === 'cash' ? 'نقدًا' : 'فورًا'}</dd></div>

@@ -215,7 +215,7 @@ export const serviceLabel = (s: Service) => SERVICE_AR[s]
 export const roomLabel = (r: RoomType | null) => (r ? ROOM_AR[r] : '')
 
 /** One row per pilgrim for the trip's spreadsheet, cancelled and expired bookings left out. */
-export async function exportRows(db: Db, tripId: string): Promise<Record<string, string | number>[]> {
+export async function exportRows(db: Db, tripId: string, withMoney = true): Promise<Record<string, string | number>[]> {
   const rows = await db.all<PilgrimRow & { number: string; service: Service; room_type: RoomType | null; status: BookingStatus; amount: number | null; pay_method: string; paid: number }>(
     `SELECT p.*, b.number, b.service, b.room_type, b.status, b.amount, b.pay_method, ${PAID} AS paid
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
@@ -228,8 +228,12 @@ export async function exportRows(db: Db, tripId: string): Promise<Record<string,
     'الجنسية': r.nationality, 'الجنس': genderLabel(r.gender), 'تاريخ الميلاد': r.birth_date,
     'الإقامة': r.resident ? 'مقيم' : 'زائر', 'رقم البطاقة': r.qid ?? '', 'رقم الجواز': r.passport_no, 'انتهاء الجواز': r.passport_expiry,
     'تنبيه الجواز': r.passport_warning ? 'أقل من 6 أشهر' : '', 'الجوال': r.phone ?? '', 'الطوارئ': [r.emergency_name, r.emergency_phone].filter(Boolean).join(' '),
-    'يحتاج مساعدة': r.needs_assistance ? 'نعم' : '', 'مقعد': r.takes_seat ? 'نعم' : 'لا', 'سعر الفرد': r.price ?? '',
-    'إجمالي الحجز': r.is_lead ? r.amount ?? '' : '', 'المدفوع': r.is_lead ? r.paid : '', 'المتبقي': r.is_lead && r.amount != null ? Math.max(0, r.amount - r.paid) : '', 'طريقة الدفع': r.pay_method === 'cash' ? 'نقدًا' : 'فورًا',
+    'يحتاج مساعدة': r.needs_assistance ? 'نعم' : '', 'مقعد': r.takes_seat ? 'نعم' : 'لا',
+    // Amounts only in the owner's copy.
+    ...(withMoney ? {
+      'سعر الفرد': r.price ?? '', 'إجمالي الحجز': r.is_lead ? r.amount ?? '' : '', 'المدفوع': r.is_lead ? r.paid : '',
+      'المتبقي': r.is_lead && r.amount != null ? Math.max(0, r.amount - r.paid) : '', 'طريقة الدفع': r.pay_method === 'cash' ? 'نقدًا' : 'فورًا',
+    } : {}),
   }))
 }
 
