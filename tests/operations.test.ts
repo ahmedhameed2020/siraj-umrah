@@ -92,6 +92,16 @@ describe('activity', () => {
 })
 
 describe('boarding', () => {
+  test('someone with no bus who boards the bus being loaded is put on it, with their whole booking', async () => {
+    const b = await book()
+    const r = await checkIn(db, TRIP_ID, b.pilgrims[0].id, 'go', staffId, NOW, 2)
+    expect(r).toMatchObject({ ok: true, wrong_bus: false, bus_no: 2, placed: true })
+    expect((await db.all<{ bus_no: number }>('SELECT bus_no FROM pilgrims WHERE booking_id = ?', b.bookingId)).every((p) => p.bus_no === 2)).toBe(true)
+  })
+  test('without a bus chosen on the scanner, nobody is placed', async () => {
+    const b = await book()
+    expect(await checkIn(db, TRIP_ID, b.pilgrims[0].id, 'go', staffId, NOW)).toMatchObject({ ok: true, bus_no: null, placed: false })
+  })
   test('a pilgrim is checked onto the bus once, and a wrong bus is flagged', async () => {
     const b = await book(); const other = await book()
     await assignBus(db, b.bookingId, 1, staffId); await assignBus(db, other.bookingId, 2, staffId)

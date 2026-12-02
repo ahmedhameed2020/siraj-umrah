@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import qrcode from 'qrcode-generator'
 import { PrintButton } from '@/components/PrintButton'
-import { cardRows, roomLabel } from '@/lib/admin'
+import { cardRows } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
@@ -19,10 +19,12 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="black"/g, 'fill="#14402F"')
 }
 
-export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string }> }) {
+export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string; place?: string }> }) {
   const db = await getDb()
   await requireStaff(db)
-  const { booking: one, trip: tripId, bookings } = await searchParams
+  const { booking: one, trip: tripId, bookings, place } = await searchParams
+  // Room, bus and seat are often decided at the hotel or at boarding: print a box to write them in, or leave them off.
+  const hidePlace = place === 'hide'
   const picked = (bookings ?? '').split(',').filter((x) => /^[\w-]{8,64}$/.test(x))
   const bookingId = one ?? picked[0]
   const scoped = bookingId ? await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', bookingId) : null
@@ -37,6 +39,10 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
       <div className="roster-tools">
         <Link className="adm-link" href={picked.length > 1 ? '/admin/bookings' : scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin/bookings?trip=${trip.id}` : '/admin/bookings'}>→ رجوع</Link>
         <PrintButton label="طباعة البطاقات / حفظ PDF" />
+        <nav className="chips" aria-label="الغرفة والحافلة على البطاقة">
+          <Link className="chip" aria-pressed={!hidePlace} href={`?${new URLSearchParams({ ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}) })}`}>خانات للكتابة باليد</Link>
+          <Link className="chip" aria-pressed={hidePlace} href={`?${new URLSearchParams({ ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}), place: 'hide' })}`}>بدون غرفة وحافلة</Link>
+        </nav>
         <span className="reg-hint">{cards.length} بطاقة · 4 في كل ورقة A4{missing ? ` · ${missing} بدون صورة شخصية` : ''}. راجع الصور قبل الطباعة.</span>
       </div>
       {cards.length === 0 && <p className="adm-empty">لا توجد بطاقات للطباعة بعد.</p>}
@@ -53,9 +59,12 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
             <div className="pcard-name"><b>{c.name_ar}</b><span dir="ltr">{c.name_en}</span></div>
             <dl>
               <div><dt>الجنسية</dt><dd>{c.nationality}</dd></div>
-              <div><dt>الغرفة</dt><dd>{[roomLabel(c.room_type), c.room_no].filter(Boolean).join(' · ') || '—'}</dd></div>
               <div><dt>الفندق في مكة</dt><dd>{trip.hotel}</dd></div>
-              <div><dt>الحافلة</dt><dd>{c.bus_no ? `رقم ${c.bus_no}` : '—'}</dd></div>
+              {!hidePlace && <>
+                <div><dt>الغرفة</dt>{c.room_no ? <dd>{c.room_no}</dd> : <dd className="write" aria-label="تُكتب عند الوصول" />}</div>
+                <div><dt>الحافلة</dt>{c.bus_no ? <dd>رقم {c.bus_no}</dd> : <dd className="write" aria-label="تُكتب يوم السفر" />}</div>
+                <div><dt>المقعد</dt>{c.seat_no ? <dd>{c.seat_no}</dd> : <dd className="write" aria-label="يُكتب عند الركوب" />}</div>
+              </>}
             </dl>
             <div className="pcard-number">
               <div><small>رقم الحجز</small><b dir="ltr">{c.number}</b></div>

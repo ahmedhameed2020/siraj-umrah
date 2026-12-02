@@ -354,7 +354,7 @@ export async function setBookingPlacement(db: Db, bookingId: string, input: { ro
 
 export interface CardRow {
   pilgrim_id: string; booking_id: string; number: string; name_ar: string; name_en: string; nationality: string
-  room_type: RoomType | null; room_no: string | null; bus_no: string | null
+  room_type: RoomType | null; room_no: string | null; bus_no: string | null; seat_no: number | null
   /** The uploaded personal photo, if any: a document id for /admin/documents/<id>. */
   photo_id: string | null
 }
@@ -363,7 +363,7 @@ export interface CardRow {
 export function cardRows(db: Db, scope: { tripId: string; bookingId?: string }): Promise<CardRow[]> {
   return db.all<CardRow>(
     `SELECT p.id AS pilgrim_id, b.id AS booking_id, b.number, p.name_ar, p.name_en, p.nationality, b.room_type,
-            COALESCE((SELECT r.label FROM rooms r WHERE r.id = p.room_id), b.room_no) AS room_no, COALESCE(CAST(p.bus_no AS TEXT), b.bus_no) AS bus_no,
+            COALESCE((SELECT r.label FROM rooms r WHERE r.id = p.room_id), b.room_no) AS room_no, COALESCE(CAST(p.bus_no AS TEXT), b.bus_no) AS bus_no, p.seat_no,
             (SELECT d.id FROM documents d WHERE d.pilgrim_id = p.id AND d.kind = 'photo') AS photo_id
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
      WHERE b.trip_id = ? AND b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only' AND (? IS NULL OR b.id = ?)

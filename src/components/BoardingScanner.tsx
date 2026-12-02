@@ -18,11 +18,11 @@ export function BoardingScanner({ tripId, leg, bus }: { tripId: string; leg: str
   async function send(pilgrimId: string) {
     try {
       const response = await fetch('/admin/boarding/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tripId, pilgrimId, leg, bus }) })
-      const r = (await response.json()) as { ok: true; name_ar: string; bus_no: number | null; already: boolean; wrong_bus: boolean } | { ok: false }
+      const r = (await response.json()) as { ok: true; name_ar: string; bus_no: number | null; placed?: boolean; already: boolean; wrong_bus: boolean } | { ok: false }
       if (!r.ok) { setResult({ tone: 'bad', title: 'ليس في هذه الرحلة', note: 'البطاقة لا تخص معتمرًا مسجّلًا في هذه الرحلة.' }); navigator.vibrate?.([120, 60, 120]); return }
       if (r.wrong_bus) { setResult({ tone: 'warn', title: r.name_ar, note: `سُجّل حضوره، لكن مكانه حافلة ${r.bus_no}.` }); navigator.vibrate?.([120, 60, 120]) }
       else if (r.already) setResult({ tone: 'warn', title: r.name_ar, note: 'سُجّل حضوره من قبل.' })
-      else { setResult({ tone: 'ok', title: r.name_ar, note: r.bus_no ? `حافلة ${r.bus_no}` : undefined }); navigator.vibrate?.(60) }
+      else { setResult({ tone: 'ok', title: r.name_ar, note: r.placed ? `وُضع هو ومن معه في حافلة ${r.bus_no}` : r.bus_no ? `حافلة ${r.bus_no}` : 'بدون حافلة: اختر الحافلة فوق ليُوضع فيها' }); navigator.vibrate?.(60) }
       router.refresh()
     } catch { setResult({ tone: 'bad', title: 'تعذّر الاتصال', note: 'تأكد من الإنترنت وأعد المسح.' }) }
   }

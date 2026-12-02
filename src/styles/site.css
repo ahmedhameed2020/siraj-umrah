@@ -1990,3 +1990,9 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 @media (max-width: 899px) {
   .rhotels, .rstats, .adm .bchips { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to left, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); padding-inline: 10px; }
 }
+.pcard dd.write { min-height: 5mm; border-bottom: 0.3mm dashed #8C9A92; }
+.later { color: var(--muted); font-weight: 500; }
+.cards .roster-tools .chips { display: inline-flex; gap: 6px; }
+@media print { .cards .roster-tools { display: none; } }
+.cards .chip[aria-pressed="true"] { color: #fff; }
+.wpass .later { font-size: 13px; line-height: 1.35; display: inline-block; }

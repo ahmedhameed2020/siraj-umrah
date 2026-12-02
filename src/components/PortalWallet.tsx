@@ -60,16 +60,16 @@ export function PortalWallet({ wallet, bookingId, number, service, trip, setting
             </div>
             <h3>{p.name_ar}</h3>
             <dl className="wpass-grid">
-              <div><dt>الحافلة</dt><dd>{p.bus ? `رقم ${p.bus.no}` : '—'}</dd></div>
-              <div><dt>المقعد</dt><dd>{p.bus?.seat ?? '—'}</dd></div>
+              <div><dt>الحافلة</dt><dd>{p.bus ? `رقم ${p.bus.no}` : <span className="later">يوم السفر</span>}</dd></div>
+              <div><dt>المقعد</dt><dd>{p.bus?.seat ?? <span className="later">عند الركوب</span>}</dd></div>
               <div><dt>{dayMonth(departDate)}</dt><dd>{p.bus?.depart_time ? <bdi dir="ltr">{p.bus.depart_time}</bdi> : '—'}</dd></div>
-              <div><dt>مكة المكرمة</dt><dd>{p.makkah ? <>{p.makkah.hotel} · <span className="nowrap">غرفة <bdi>{p.makkah.room}</bdi></span></> : '—'}</dd></div>
+              <div><dt>مكة المكرمة</dt><dd>{p.makkah ? <>{p.makkah.hotel} · <span className="nowrap">غرفة <bdi>{p.makkah.room}</bdi></span></> : <span className="later">عند الوصول للفندق</span>}</dd></div>
               {p.madinah && <div><dt>المدينة المنورة</dt><dd>{p.madinah.hotel} · <span className="nowrap">غرفة <bdi>{p.madinah.room}</bdi></span></dd></div>}
             </dl>
-            {!p.bus && !p.makkah && <p className="wpass-note">يحدد المكتب الحافلة والغرفة قبل السفر، وتظهر هنا تلقائيًا.</p>}
+            {(!p.bus || !p.makkah) && <p className="wpass-note">الحافلة والمقعد قد تُحدَّد يوم السفر، والغرفة عند الوصول للفندق. تظهر هنا تلقائيًا حين يحددها المشرف.</p>}
             <SavePassImage data={{
               name: p.name_ar, booking: number, trip: trip.name, dates: dateRange(trip.depart_date, trip.return_date), card: p.card, phone,
-              bus: p.bus ? String(p.bus.no) : '—', seat: p.bus?.seat ? String(p.bus.seat) : '—', time: p.bus?.depart_time || '—',
+              bus: p.bus ? String(p.bus.no) : 'يوم السفر', seat: p.bus?.seat ? String(p.bus.seat) : 'عند الركوب', time: p.bus?.depart_time || '—',
               makkah: p.makkah ? `${p.makkah.hotel} · غرفة ${p.makkah.room}` : null,
               madinah: p.madinah ? `${p.madinah.hotel} · غرفة ${p.madinah.room}` : null,
               supervisor: p.bus?.supervisor_name || null, supervisorPhone: p.bus?.supervisor_name ? p.bus.supervisor_phone || null : null,
