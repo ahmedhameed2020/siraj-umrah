@@ -2135,3 +2135,89 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .voucher .nowrap { white-space: nowrap; }
 .paper-signs .paper-sign b { min-height: 1.6em; }
 .paper-id b, .paper-id span { white-space: nowrap; }
+
+/* ── The receipt as a leaf of the office's receipt book ── */
+.vch { --ink: #1D3A8A; --line: #3A3A3A; page: voucher; position: relative; max-width: 820px; margin: 0 auto; background: #fff; color: #1E1E1E; border: 1px solid #DADADA; border-radius: 6px; padding: 18px 22px 14px; font-size: 15px; line-height: 1.6; box-shadow: 0 2px 10px rgba(0, 0, 0, .06); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.vch-ink { color: var(--ink); font-weight: 600; }
+.vch-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; }
+.vch-contact { display: flex; flex-direction: column; font-size: 12px; line-height: 1.5; color: #333; text-align: left; justify-self: start; order: 0; }
+.vch-brand { text-align: center; display: flex; flex-direction: column; }
+.vch-brand b { font-family: var(--font-heading); font-size: 30px; line-height: 1.25; color: var(--maroon); }
+.vch-brand span { font-weight: 600; font-size: 17px; letter-spacing: .2px; }
+.vch-brand small { font-size: 11.5px; color: #555; }
+.vch-top img { border-radius: 8px; }
+.vch-meta { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 10px 0 8px; }
+.vch-date { display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
+.vch-date .vch-ink { flex: 1; border-bottom: 1px dotted var(--line); text-align: center; min-width: 7em; }
+.vch-title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vch-pill { display: inline-flex; flex-direction: column; align-items: center; border: 1.5px solid var(--line); border-radius: 12px; padding: 2px 14px; line-height: 1.35; }
+.vch-pill b { font-size: 16px; color: var(--maroon); }
+.vch-pill small { font-size: 12px; font-weight: 700; }
+.vch-no { color: #C0182B; font-weight: 800; font-size: 20px; letter-spacing: 1px; font-family: 'Courier New', monospace; }
+.vch-amount { justify-self: end; border-collapse: separate; border-spacing: 0; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 170px; text-align: center; }
+.vch-amount th { font-size: 13px; padding: 2px 8px; border-bottom: 1.5px solid var(--line); color: var(--maroon); }
+.vch-amount tbody td { font-size: 22px; padding: 2px 10px; height: 38px; }
+.vch-amount tbody td + td, .vch-amount tfoot td + td { border-inline-start: 1.5px solid var(--line); width: 3.2em; }
+.vch-amount tfoot td { font-size: 11px; border-top: 1px solid #999; padding: 0 6px; }
+.vch-box { border: 1.5px solid var(--line); border-radius: 18px; padding: 6px 16px 10px; }
+.vch-line { display: flex; align-items: baseline; gap: 10px; padding-top: 9px; }
+.vch-ar { flex: none; font-weight: 700; }
+.vch-en { flex: none; font-weight: 600; font-size: 14.5px; }
+.vch-line .vch-ink { flex: 1; min-width: 0; border-bottom: 1px dotted var(--line); padding: 0 6px; min-height: 1.6em; }
+.vch-gap { color: #1E1E1E; font-weight: 700; margin-inline: 14px 4px; }
+.vch-nowrap { white-space: nowrap; }
+.vch-foot { margin-top: 10px; }
+.vch-terms { display: flex; justify-content: space-between; gap: 16px; font-size: 12.5px; line-height: 1.5; }
+.vch-terms p { margin: 0; }
+.vch-signs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 14px; margin-top: 10px; }
+.vch-sign { display: flex; flex-direction: column; gap: 2px; font-weight: 700; font-size: 13.5px; }
+.vch-sign .vch-ink { border-bottom: 1px dotted var(--line); min-height: 34px; display: flex; align-items: flex-end; justify-content: center; }
+.vch-signs .vch-sign:last-child { text-align: left; }
+.vch-pill.sm { margin: 0; max-width: 300px; font-size: 11.5px; text-align: center; padding: 4px 12px; font-weight: 600; }
+.vch-pill.sm small { font-size: 10px; font-weight: 400; }
+.vch-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: #666; }
+.vch-qr { width: 15mm; height: 15mm; display: block; }
+.vch-qr svg { width: 100%; height: 100%; display: block; }
+@page voucher { size: A5 landscape; margin: 7mm; }
+@media print {
+  .vch { max-width: none; border: 0; box-shadow: none; padding: 0; font-size: 12.5px; line-height: 1.45; }
+  .vch-brand b { font-size: 24px; }
+  .vch-line { padding-top: 6px; }
+}
+@media (max-width: 640px) {
+  .vch { padding: 14px 12px 12px; font-size: 14px; }
+  .vch-top { grid-template-columns: 1fr auto; }
+  .vch-contact { font-size: 11.5px; }
+  .vch-brand b { font-size: 22px; }
+  .vch-brand span { font-size: 14px; }
+  .vch-meta { grid-template-columns: 1fr 1fr; }
+  .vch-title { grid-column: 1 / -1; grid-row: 1; }
+  .vch-amount { min-width: 0; }
+  .vch-line { flex-wrap: wrap; gap: 0 8px; }
+  .vch-line .vch-ink { order: 3; flex-basis: 100%; }
+  .vch-en { font-size: 12px; color: #555; }
+  .vch-terms { flex-direction: column; gap: 6px; }
+  .vch-signs { grid-template-columns: 1fr 1fr; }
+  .vch-pill.sm { grid-column: 1 / -1; grid-row: 1; max-width: none; }
+}
+.vch-corner { display: flex; align-items: center; gap: 10px; justify-self: start; }
+.vch-corner .vch-qr { width: 19mm; height: 19mm; flex: none; }
+.vch-contact small { font-size: 10.5px; color: #777; }
+@media print {
+  .vch { font-size: 11.5px; line-height: 1.4; }
+  .vch-top img { width: 58px; height: auto; }
+  .vch-brand b { font-size: 21px; }
+  .vch-brand span { font-size: 14px; }
+  .vch-meta { margin: 6px 0 5px; }
+  .vch-amount tbody td { height: 30px; font-size: 19px; }
+  .vch-box { padding: 2px 14px 7px; }
+  .vch-line { padding-top: 4px; }
+  .vch-foot { margin-top: 6px; }
+  .vch-signs { margin-top: 4px; }
+  .vch-sign .vch-ink { min-height: 24px; }
+}
+@media (max-width: 640px) {
+  .vch-corner { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .vch-corner .vch-qr { width: 64px; height: 64px; }
+  .vch-contact { flex-direction: column; text-align: left; }
+}
