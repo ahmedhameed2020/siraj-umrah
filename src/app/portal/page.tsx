@@ -14,6 +14,7 @@ import { askForReview, getPortal, nextStep, type NextStepInput } from '@/lib/por
 import { getPilgrimBooking } from '@/lib/session'
 import { getSettings, qatarDate } from '@/lib/trips'
 import { getWallet } from '@/lib/wallet'
+import { ORIGINAL_NAMES } from '@/lib/papers'
 
 export const metadata = { title: 'حجزي' }
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,10 @@ export default async function PortalPage() {
   const step = nextStep({ ...portal, depart_date: portal.trip.depart_date, missing })
   const docsDone = live && missing.length === 0
   const gappy = portal.pilgrims.filter((p) => p.gaps.length).map(({ id, name_ar, gaps }) => ({ id, name_ar, gaps }))
+  const refunds = await db.all<{ id: string; amount: number; created_at: string }>('SELECT id, amount, created_at FROM refunds WHERE booking_id = ? ORDER BY created_at', portal.id)
+  const held = await db.all<{ kind: keyof typeof ORIGINAL_NAMES; name_ar: string }>(
+    'SELECT o.kind, p.name_ar FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ? AND o.returned_at IS NULL ORDER BY p.is_lead DESC, o.received_at', portal.id)
+  const hasOriginals = held.length > 0 || !!(await db.first('SELECT 1 AS one FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ?', portal.id))
   const review = askForReview({ status: portal.status, returnDate: portal.trip.return_date, today: qatarDate(new Date()), reviewUrl: settings.review_url ?? '' })
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
@@ -102,6 +107,20 @@ export default async function PortalPage() {
         </div>
 
         {wallet && <PortalWallet wallet={wallet} bookingId={portal.id} number={portal.number} service={portal.service} trip={portal.trip} settings={settings} />}
+
+        {(live || portal.paid > 0 || refunds.length > 0 || hasOriginals) && (
+          <section className="p-papers" id="papers">
+            <h2>أوراقي <small>اطبعها أو احفظها PDF</small></h2>
+            <div className="paper-links">
+              {live && <Link className="back" href="/portal/papers/confirmation">تأكيد الحجز</Link>}
+              {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/statement">كشف الحساب</Link>}
+              {refunds.map((r) => <Link key={r.id} className="back" href={`/portal/refunds/${r.id}`}>إيصال استرداد {money(r.amount)}</Link>)}
+              {hasOriginals && <Link className="back" href="/portal/papers/originals">إيصال المستندات الأصلية</Link>}
+            </div>
+            {held.length > 0 && <p className="reg-hint">عند المكتب الآن: {held.map((h) => `${ORIGINAL_NAMES[h.kind]} ${h.name_ar}`).join('، ')}.</p>}
+            {wallet && portal.paid > 0 && <p className="reg-hint">إيصالات الدفعات في «محفظتي» أعلاه، وفي كشف الحساب.</p>}
+          </section>
+        )}
 
         {live && (
           <details className="p-docs" id="docs" open={!docsDone}>

@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react'
+import { qrSvg } from '@/lib/qr'
+
+export type Settings = Record<string, string | undefined>
+const real = (v?: string) => !!v && !v.includes('[')
+
+/**
+ * The frame every printed paper shares: the campaign's emblem and licence on top, the paper's name, number
+ * and date, and at the bottom a code anyone can scan to check the paper is genuine.
+ */
+export function Paper({ title, number, date, verify, settings, void: cancelled, children, sign }: {
+  title: string; number: string; date: string; verify: string; settings: Settings; void?: string; children: ReactNode
+  /** Who signs at the foot, if the paper is signed. */
+  sign?: { label: string; name: string | null }
+}) {
+  return (
+    <article className={`paper${cancelled ? ' is-void' : ''}`}>
+      {cancelled && <span className="paper-void" aria-label={cancelled}>{cancelled}</span>}
+      <header className="paper-head">
+        <img src="/media/emblem.jpg" alt="" width={64} height={67} />
+        <div className="paper-org">
+          <b>حملة سراج الحرمين للعمرة</b>
+          <span>{settings.company_name_ar ?? ''}</span>
+          {real(settings.license_no) && <span>رقم القيد لدى وزارة الأوقاف والشؤون الإسلامية: {settings.license_no}</span>}
+        </div>
+        <div className="paper-id">
+          <small>{title}</small>
+          <b dir="ltr">{number}</b>
+          <span dir="ltr">{date}</span>
+        </div>
+      </header>
+      <div className="paper-body">{children}</div>
+      <footer className="paper-foot">
+        <div className="paper-check">
+          <span className="paper-qr" dangerouslySetInnerHTML={{ __html: qrSvg(verify) }} />
+          <small>امسح الرمز للتحقق من صحة هذه الورقة</small>
+        </div>
+        {sign && <div className="paper-sign"><small>{sign.label}</small><b>{sign.name ?? ''}</b><span className="sign-line" /><small>التوقيع والختم</small></div>}
+      </footer>
+      <p className="paper-contact">
+        {real(settings.office_address) && <>{settings.office_address} · </>}
+        <span dir="ltr">{settings.phone}</span> · sirajumrah.com
+      </p>
+    </article>
+  )
+}
+
+/** Rows of label and value. */
+export function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  return <dl className="paper-facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+}

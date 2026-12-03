@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import qrcode from 'qrcode-generator'
 import { PrintButton } from '@/components/PrintButton'
 import { cardRows } from '@/lib/admin'
+import { qrSvg } from '@/lib/qr'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
@@ -10,14 +10,6 @@ import { getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'بطاقات المعتمرين' }
-
-/** A QR code as inline SVG, so it prints sharply at any size. */
-function qrSvg(text: string): string {
-  const qr = qrcode(0, 'M')
-  qr.addData(text)
-  qr.make()
-  return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="black"/g, 'fill="#14402F"')
-}
 
 export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string; place?: string }> }) {
   const db = await getDb()

@@ -1,6 +1,5 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { PrintButton } from '@/components/PrintButton'
+import { PaperPage } from '@/components/papers/PaperPage'
 import { ReceiptCard } from '@/components/ReceiptCard'
 import { getDb } from '@/lib/env'
 import { getPilgrimBooking } from '@/lib/session'
@@ -18,12 +17,8 @@ export default async function PortalReceiptPage({ params }: { params: Promise<{ 
   const [r, settings] = await Promise.all([walletReceipt(db, bookingId, (await params).id), getSettings(db)])
   if (!r) notFound()
   return (
-    <main className="roster receipt-page">
-      <div className="roster-tools">
-        <Link className="adm-link" href="/portal#wallet">→ رجوع إلى حافظتي</Link>
-        <PrintButton label="طباعة / حفظ PDF" />
-      </div>
+    <PaperPage back={{ href: '/portal#papers', label: 'رجوع إلى حجزي' }}>
       <ReceiptCard r={r} settings={settings} />
-    </main>
+    </PaperPage>
   )
 }

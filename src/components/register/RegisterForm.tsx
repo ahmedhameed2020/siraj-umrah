@@ -529,6 +529,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
         {done.pilgrims?.length ? <a className="back" href="#docs">ارفع المستندات</a> : null}
         <Link className="back" href="/portal">متابعة حجزي</Link>
       </div>
+      <Link className="back wide" href="/portal/papers/confirmation">تأكيد الحجز للطباعة أو الحفظ</Link>
       <a className="back wide" href={wa}>أرسل رقم الحجز على واتساب</a>
       {pay.channel && <a className="channel-link" href={pay.channel} target="_blank" rel="noopener noreferrer">تابع قناتنا على واتساب لمواعيد الرحلات القادمة</a>}
       <p className="reg-hint center">تتابع حجزك في أي وقت برقم بطاقتك أو جوازك مع رقم جوالك، بلا أي رمز. صوّر هذه الشاشة لتحتفظ برقم الحجز.</p>
@@ -552,6 +553,7 @@ function OfficeSuccess({ done, phone, onNew }: { done: Done; phone: string; onNe
       </div>
       <p className="reg-hint center">يتابع المعتمر حجزه برقم بطاقته أو جوازه مع رقم جواله، من غير أي رمز.</p>
       {digits && <a className="btn wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">أرسل رقم الحجز على واتساب</a>}
+      <Link className="back wide" href={`/admin/papers/${done.bookingId}/confirmation`}>اطبع تأكيد الحجز</Link>
       <Link className="back wide" href={`/admin/bookings/${done.bookingId}`}>افتح الحجز</Link>
       <button type="button" className="back wide" onClick={onNew}>تسجيل حجز آخر</button>
     </main>

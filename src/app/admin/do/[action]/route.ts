@@ -1,6 +1,7 @@
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
+import { receiveOriginals, recordRefund, returnOriginal, type OriginalKind } from '@/lib/papers'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
 import { reviewDocument } from '@/lib/documents'
@@ -310,6 +311,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const result = await unlockLogin(db, id, staff.id)
     if (!result.ok) return new Response('Not found', { status: 404 })
     return to(`/admin/bookings/${encodeURIComponent(id)}?done=unlocked`)
+  }
+  if (action === 'refund') {
+    // Money going back is the owner's, like money coming in.
+    if (staff.role !== 'admin') return to('/admin')
+    const id = text('bookingId')
+    const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
+    const result = await recordRefund(db, id, { amount, method: text('method') === 'cash' ? 'cash' : 'transfer', note: text('note') }, staff.id, new Date())
+    if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
+    return to(`/admin/bookings/${encodeURIComponent(id)}?tab=pay&${result.ok ? `done=refund&refund=${result.id}` : `error=refund-${result.error}`}`)
+  }
+  if (action === 'originals-in') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    const items = form.getAll('item').map(String).map((v) => { const [pilgrimId, kind] = v.split(':'); return { pilgrimId, kind: kind as OriginalKind, detail: text(`detail-${pilgrimId}`) } })
+    const ids = await receiveOriginals(db, id, items, staff.id, new Date())
+    return to(`/admin/bookings/${encodeURIComponent(id)}?tab=docs&${ids.length ? 'done=originals-in' : 'error=originals-none'}#originals`)
+  }
+  if (action === 'originals-out') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    const ok = await returnOriginal(db, id, text('originalId'), staff.id, new Date())
+    return to(`/admin/bookings/${encodeURIComponent(id)}?tab=docs&${ok ? 'done=originals-out' : 'error=not_found'}#originals`)
   }
   const bookingId = text('bookingId')
   if (action === 'visa-check') {

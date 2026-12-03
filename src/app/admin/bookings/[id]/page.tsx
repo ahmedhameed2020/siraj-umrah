@@ -15,11 +15,13 @@ import { ageOn, passportOk } from '@/lib/rules'
 import { PROBLEM_NAMES, visaChecks, visaNeed } from '@/lib/visa'
 import type { DocumentKind } from '@/lib/documents'
 import { requireStaff } from '@/lib/session'
+import { ORIGINAL_NAMES, originalsReceipt, type OriginalKind } from '@/lib/papers'
+import { verifyUrl } from '@/lib/qr'
 import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const MONEY_LOG = ['booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
-const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.' }
+const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
+const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.' }
 const ERRORS: Record<string, string> = {
   not_sure: 'علِّم على «متأكد» لحذف الحجز.',
   has_payments: 'لا يُحذف حجز سُجّلت عليه دفعة. ألغِه بدلًا من ذلك.',
@@ -32,10 +34,13 @@ const ERRORS: Record<string, string> = {
   not_found: 'الحجز غير موجود.',
   note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
   trip_full: 'لا توجد مقاعد كافية في الرحلة لإعادة فتح الحجز.', duplicate_passport: 'أحد جوازات هذا الحجز مسجّل في حجز آخر الآن.',
+  has_originals: 'لا يُحذف حجز يحتفظ المكتب بمستنداته الأصلية. سلِّمها أولًا أو ألغِ الحجز.',
+  'refund-too_much': 'مبلغ الاسترداد أكبر من المدفوع الباقي على الحجز.', 'refund-invalid': 'اكتب مبلغ الاسترداد رقمًا صحيحًا.',
+  'originals-none': 'اختر مستندًا واحدًا على الأقل.',
   paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
 }
 
-export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; tab?: string }> }) {
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; tab?: string; refund?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const detail = await getBookingDetail(db, (await params).id)
@@ -71,6 +76,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const missingDocs = pilgrims.reduce((n, p) => n + requiredKinds(!!p.resident, visaNeed(booking.service, p.nationality) === 'own').filter((kind) => !docs.some((d) => d.pilgrim_id === p.id && d.kind === kind)).length, 0)
   const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
   const [templates, settings] = await Promise.all([getTemplates(db), getSettings(db)])
+  const refunds = fin && tab === 'pay' ? await db.all<{ id: string; amount: number; method: string; note: string | null; created_at: string; staff_name: string | null }>(
+    'SELECT r.id, r.amount, r.method, r.note, r.created_at, s.name AS staff_name FROM refunds r LEFT JOIN staff s ON s.id = r.staff_id WHERE r.booking_id = ? ORDER BY r.created_at, r.rowid', booking.id) : []
+  const refunded = fin ? (await db.first<{ n: number }>('SELECT COALESCE(SUM(amount), 0) AS n FROM refunds WHERE booking_id = ?', booking.id))?.n ?? 0 : 0
+  const originals = tab === 'docs' || tab === 'info' ? (await originalsReceipt(db, booking.id))?.items ?? [] : []
+  const held = originals.filter((o) => !o.returned_at)
+  // Right after money changes hands, the paper for it is one tap away.
+  const lastPay = fin && (flash.done === 'payment' || flash.done === 'paid') ? payments[payments.length - 1] : undefined
+  const justRefunded = fin && flash.done === 'refund' && flash.refund && /^[\w-]{8,64}$/.test(flash.refund) ? flash.refund : undefined
   const values: Record<string, string> = {
     'الاسم': booking.lead_name, 'رقم_الحجز': booking.number, 'الرحلة': trip?.name ?? '', 'تاريخ_السفر': trip ? dayLabel(trip.depart_date) : '',
     'المبلغ': booking.amount != null ? money(booking.amount) : '—', 'المدفوع': money(paid), 'المتبقي': remaining != null ? money(remaining) : '—',
@@ -95,6 +108,21 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       </header>
       {flash.done && DONE[flash.done] && <p className="adm-ok" role="status">{DONE[flash.done]}</p>}
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
+      {lastPay && (
+        <div className="paper-prompt" role="status">
+          <p><b>أعطِ المعتمر إيصاله.</b> دفعة {money(lastPay.amount)} ريال سُجّلت.</p>
+          <div>
+            <Link className="btn" href={`/admin/receipts/${lastPay.id}`}>اطبع الإيصال</Link>
+            {booking.lead_phone && <a className="back" href={whatsappLink(booking.lead_phone, `السلام عليكم ${booking.lead_name}،\nاستلمنا منكم ${money(lastPay.amount)} ريال لحجز ${booking.number}. جزاكم الله خيرًا.\nالإيصال والتحقق منه: ${verifyUrl('r', lastPay.id)}`)} target="_blank" rel="noreferrer">أرسله على واتساب</a>}
+          </div>
+        </div>
+      )}
+      {justRefunded && (
+        <div className="paper-prompt" role="status">
+          <p><b>إيصال الاسترداد جاهز.</b> يوقّع عليه المعتمر عند الاستلام.</p>
+          <div><Link className="btn" href={`/admin/refunds/${justRefunded}`}>اطبع إيصال الاسترداد</Link></div>
+        </div>
+      )}
 
       <section className="adm-summary" aria-label="ملخص الحجز">
         {!fin && <dl className="three">
@@ -213,6 +241,58 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       </div>
 
       <aside className="bk-side">
+        {tab === 'info' && (
+          <section className="adm-form bk-papers">
+            <h2>الأوراق <small>للطباعة أو الإرسال</small></h2>
+            <div className="paper-links">
+              <Link className="back" href={`/admin/papers/${booking.id}/confirmation`}>تأكيد الحجز</Link>
+              {fin && <Link className="back" href={`/admin/papers/${booking.id}/statement`}>كشف الحساب</Link>}
+              {originals.length > 0 && <Link className="back" href={`/admin/papers/${booking.id}/originals`}>إيصال المستندات{held.length > 0 && <b>{held.length}</b>}</Link>}
+            </div>
+            {fin && payments.length > 0 && <p className="reg-hint">إيصالات الدفعات في قسم «الدفع».</p>}
+          </section>
+        )}
+        {tab === 'docs' && (
+          <section className="adm-form bk-originals" id="originals">
+            <h2>الأصول عند المكتب <small>{held.length ? `${held.length} محفوظ` : 'لا شيء محفوظ'}</small></h2>
+            {originals.length > 0 && (
+              <ul className="orig-list">
+                {originals.map((o) => (
+                  <li key={o.id} className={o.returned_at ? 'out' : undefined}>
+                    <span><b>{ORIGINAL_NAMES[o.kind]}</b> · {o.name_ar}{o.detail ? ` · ${o.detail}` : ''}<small>{o.returned_at ? `سُلِّم ${o.returned_at.slice(0, 10)}` : `استُلم ${o.received_at.slice(0, 10)}`}</small></span>
+                    {!o.returned_at && staff.role !== 'supervisor' && (
+                      <form method="post" action="/admin/do/originals-out">
+                        <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="originalId" value={o.id} />
+                        <button className="back sm" type="submit">سُلِّم لصاحبه</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {originals.length > 0 && <p className="adm-contact"><Link className="back" href={`/admin/papers/${booking.id}/originals`}>طباعة إيصال الاستلام</Link></p>}
+            {staff.role !== 'supervisor' && (
+              <details className="bk-orig-in" open={originals.length === 0}>
+                <summary className="back">استلام أصول</summary>
+                <form method="post" action="/admin/do/originals-in">
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                  {pilgrims.map((p) => (
+                    <fieldset key={p.id} className="orig-person">
+                      <legend>{p.name_ar}</legend>
+                      <div className="chips">
+                        {(Object.keys(ORIGINAL_NAMES) as OriginalKind[]).map((k) => (
+                          <label key={k} className="chip-check"><input type="checkbox" name="item" value={`${p.id}:${k}`} /><span>{ORIGINAL_NAMES[k]}</span></label>
+                        ))}
+                      </div>
+                      <label className="f">تفاصيل <small>اختياري، مثل: صورتان، شهادة تطعيم</small><input name={`detail-${p.id}`} type="text" maxLength={120} /></label>
+                    </fieldset>
+                  ))}
+                  <button className="btn" type="submit">تسجيل الاستلام</button>
+                </form>
+              </details>
+            )}
+          </section>
+        )}
         {tab === 'info' && wa && (
           <section className="adm-form bk-contact">
             <h2>التواصل</h2>
@@ -303,6 +383,29 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
+      {tab === 'pay' && refunds.length > 0 && (
+        <section className="adm-person">
+          <h2>المبالغ المستردة</h2>
+          <dl>
+            {refunds.map((r) => (
+              <div key={r.id}><dt>{money(r.amount)} ريال</dt><dd>{r.method === 'cash' ? 'نقدًا' : 'تحويل'} · <span dir="ltr">{r.created_at.slice(0, 10)}</span>{r.staff_name ? ` · ${r.staff_name}` : ''}{r.note ? ` · ${r.note}` : ''} · <Link href={`/admin/refunds/${r.id}`}>إيصال</Link></dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {tab === 'pay' && fin && paid - refunded > 0 && (
+        <details className="adm-form bk-refund">
+          <summary>استرداد مبلغ للمعتمر</summary>
+          <form method="post" action="/admin/do/refund">
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <p className="reg-hint">يُطبع للمعتمر إيصال استرداد يوقّع عليه. الحد الأقصى {money(paid - refunded)} ريال.</p>
+            <label className="f">المبلغ بالريال<input name="amount" type="text" inputMode="numeric" dir="ltr" required /></label>
+            <label className="f">الطريقة<select name="method" defaultValue="transfer"><option value="transfer">تحويل</option><option value="cash">نقدًا</option></select></label>
+            <label className="f">السبب<input name="note" type="text" required /></label>
+            <button className="back" type="submit">تسجيل الاسترداد</button>
+          </form>
+        </details>
+      )}
       {tab === 'pay' && !canEdit && <p className="reg-hint">{staff.role === 'supervisor' ? 'تسجيل الدفعات من صلاحية موظف الحجز.' : 'هذا الحجز مغلق، لا تُسجَّل عليه دفعات.'}</p>}
       {tab === 'pay' && canEdit && (
         <section className="adm-actions">

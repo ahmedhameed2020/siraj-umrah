@@ -15,6 +15,9 @@ function describe(r: Raw): string {
   const person = r.name ?? 'المعتمر'
   switch (r.action) {
     case 'booking.payment': return `دفعة ${money(d.amount)} ريال ${d.method === 'cash' ? 'نقدًا' : 'فورًا'}، الباقي ${money(d.left)}${d.note ? ` (${d.note})` : ''}`
+    case 'booking.refund': return `استرداد ${money(d.amount)} ريال ${d.method === 'cash' ? 'نقدًا' : 'تحويلًا'}${note}`
+    case 'booking.originals_in': return `استلام ${d.count} من المستندات الأصلية`
+    case 'booking.originals_out': return 'تسليم مستند أصلي لصاحبه'
     case 'booking.amount': return `تعديل المبلغ من ${d.from == null ? '—' : money(d.from)} إلى ${money(d.to)}${note}`
     case 'booking.room': return `نوع الغرفة: ${ROOMS[String(d.to)] ?? d.to}`
     case 'booking.cancelled': return `أُلغي الحجز${note}`

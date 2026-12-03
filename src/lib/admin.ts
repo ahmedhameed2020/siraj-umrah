@@ -189,7 +189,7 @@ export async function tripStats(db: Db, tripId: string): Promise<TripStats> {
   const row = await db.first<TripStats>(
     `SELECT COALESCE(SUM(seats), 0) AS seats, COUNT(*) AS bookings, COALESCE(SUM(people_count), 0) AS people,
             COALESCE(SUM(status = 'paid'), 0) AS paid, COALESCE(SUM(status IN ${OPEN}), 0) AS waiting,
-            COALESCE(SUM(${PAID}), 0) AS collected,
+            COALESCE(SUM(${PAID} - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id)), 0) AS collected,
             COALESCE(SUM(CASE WHEN status IN ${OPEN} AND amount IS NOT NULL THEN amount - ${PAID} END), 0) AS due
      FROM bookings b WHERE trip_id = ? AND status IN ${SEAT_HOLDING}`,
     tripId,
@@ -382,12 +382,13 @@ export async function cancelMany(db: Db, ids: string[], staffId: string, note: s
  * Removes a booking entered by mistake, for good. Only one nobody paid on and nobody uploaded to, so no
  * money and no document is ever lost; the log keeps who removed what.
  */
-export async function deleteBooking(db: Db, bookingId: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'has_payments' | 'has_documents' }> {
+export async function deleteBooking(db: Db, bookingId: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'has_payments' | 'has_documents' | 'has_originals' }> {
   const b = await db.first<{ number: string; trip_id: string; people_count: number; name: string }>(
     `SELECT b.number, b.trip_id, b.people_count, l.name_ar AS name FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1 WHERE b.id = ?`, bookingId)
   if (!b) return { ok: false, error: 'not_found' }
   if (await db.first('SELECT 1 AS one FROM payments WHERE booking_id = ?', bookingId)) return { ok: false, error: 'has_payments' }
   if (await db.first('SELECT 1 AS one FROM documents d JOIN pilgrims p ON p.id = d.pilgrim_id WHERE p.booking_id = ?', bookingId)) return { ok: false, error: 'has_documents' }
+  if (await db.first('SELECT 1 AS one FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ?', bookingId)) return { ok: false, error: 'has_originals' }
   const mine = 'SELECT id FROM pilgrims WHERE booking_id = ?'
   await db.batch([
     { sql: `DELETE FROM boarding WHERE pilgrim_id IN (${mine})`, params: [bookingId] },
