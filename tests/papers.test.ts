@@ -136,3 +136,12 @@ describe('verifying a paper from its QR', () => {
     expect((await verifyPaper(db, 'o', bookingId))!).toMatchObject({ title: 'إيصال استلام مستندات', state: 'valid', held: 1 })
   })
 })
+
+describe('a companion with papers at the office', () => {
+  test('is not removed while the office holds their originals', async () => {
+    const { removeCompanion } = await import('@/lib/companions')
+    await receiveOriginals(db, bookingId, [{ pilgrimId: pilgrims[1].id, kind: 'passport' }], staff, NOW)
+    const fakeBucket = { delete: async () => {} } as unknown as Parameters<typeof removeCompanion>[1]
+    expect(await removeCompanion(db, fakeBucket, pilgrims[1].id, staff, 'أُلغي سفرها')).toEqual({ ok: false, error: 'has_originals' })
+  })
+})

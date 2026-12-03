@@ -56,7 +56,7 @@ export async function addCompanion(db: Db, bookingId: string, input: PersonInput
  * Takes a companion off an open booking: their seat is freed, the total drops by their price, and their uploaded documents are deleted.
  * Refused for the booking's owner, and when more has already been paid than the booking would then cost.
  */
-export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: string, staffId: string, reason: string): Promise<{ ok: true } | Fail<'not_found' | 'lead' | 'not_open' | 'invalid' | 'paid_more'>> {
+export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: string, staffId: string, reason: string): Promise<{ ok: true } | Fail<'not_found' | 'lead' | 'not_open' | 'invalid' | 'paid_more' | 'has_originals'>> {
   const p = await db.first<{ booking_id: string; is_lead: number; name_ar: string; price: number | null; takes_seat: number; status: string; amount: number | null; paid: number }>(
     `SELECT p.booking_id, p.is_lead, p.name_ar, p.price, p.takes_seat, b.status, b.amount,
             (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid
@@ -68,6 +68,8 @@ export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: str
   if (!note) return { ok: false, error: 'invalid' }
   const price = p.price ?? 0
   if (p.amount != null && p.paid > p.amount - price) return { ok: false, error: 'paid_more' }
+  // Their passport may still be in the office drawer: hand it back first.
+  if (await db.first('SELECT 1 AS one FROM originals WHERE pilgrim_id = ? AND returned_at IS NULL', pilgrimId)) return { ok: false, error: 'has_originals' }
 
   const keys = await db.all<{ r2_key: string }>('SELECT r2_key FROM documents WHERE pilgrim_id = ?', pilgrimId)
   const open = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${OPEN})`
@@ -75,12 +77,13 @@ export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: str
     log(staffId, 'booking.companion_removed', p.booking_id, { name: p.name_ar, note }, open, [p.booking_id]),
     { sql: `DELETE FROM boarding WHERE pilgrim_id = ? AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `DELETE FROM documents WHERE pilgrim_id = ? AND ${open}`, params: [pilgrimId, p.booking_id] },
+    { sql: `DELETE FROM originals WHERE pilgrim_id = ? AND returned_at IS NOT NULL AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `DELETE FROM pilgrims WHERE id = ? AND is_lead = 0 AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `UPDATE bookings SET people_count = people_count - 1, seats = seats - ?, amount = CASE WHEN amount IS NULL THEN NULL ELSE amount - ? END
             WHERE id = ? AND status IN ${OPEN} AND NOT EXISTS (SELECT 1 FROM pilgrims WHERE id = ?)`,
       params: [p.takes_seat, price, p.booking_id, pilgrimId] },
   ])
-  if (results[3].changes !== 1) return { ok: false, error: 'not_open' }
+  if (results[4].changes !== 1) return { ok: false, error: 'not_open' }
   // The files go last: a failure here leaves an orphan file, never a document row pointing at nothing.
   for (const { r2_key } of keys) await bucket.delete(r2_key).catch(() => undefined)
   return { ok: true }
