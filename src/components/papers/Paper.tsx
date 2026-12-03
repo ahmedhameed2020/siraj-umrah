@@ -10,8 +10,8 @@ const real = (v?: string) => !!v && !v.includes('[')
  */
 export function Paper({ title, number, date, verify, settings, void: cancelled, children, sign }: {
   title: string; number: string; date: string; verify: string; settings: Settings; void?: string; children: ReactNode
-  /** Who signs at the foot, if the paper is signed. */
-  sign?: { label: string; name: string | null }
+  /** Who signs at the foot, if the paper is signed: one signer, or several side by side. */
+  sign?: { label: string; name: string | null } | { label: string; name: string | null }[]
 }) {
   return (
     <article className={`paper${cancelled ? ' is-void' : ''}`}>
@@ -35,11 +35,13 @@ export function Paper({ title, number, date, verify, settings, void: cancelled, 
           <span className="paper-qr" dangerouslySetInnerHTML={{ __html: qrSvg(verify) }} />
           <small>امسح الرمز للتحقق من صحة هذه الورقة</small>
         </div>
-        {sign && <div className="paper-sign"><small>{sign.label}</small><b>{sign.name ?? ''}</b><span className="sign-line" /><small>التوقيع والختم</small></div>}
+        {sign && <div className="paper-signs">{(Array.isArray(sign) ? sign : [sign]).map((x) => (
+          <div key={x.label} className="paper-sign"><small>{x.label}</small><b>{x.name ?? ''}</b><span className="sign-line" /><small>التوقيع</small></div>
+        ))}</div>}
       </footer>
       <p className="paper-contact">
         {real(settings.office_address) && <>{settings.office_address} · </>}
-        <span dir="ltr">{settings.phone}</span> · sirajumrah.com
+        <span dir="ltr">{settings.phone}</span>{real(settings.email) && <> · <span dir="ltr">{settings.email}</span></>} · sirajumrah.com
       </p>
     </article>
   )

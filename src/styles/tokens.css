@@ -30,7 +30,7 @@ body {
 a { color: var(--green); }
 a:hover { color: var(--maroon); }
 
-.h { font-family: var(--font-heading); color: var(--green); margin: 0; }
+.h { font-family: var(--font-heading); color: var(--maroon); margin: 0; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
 .btn, .ghost {
