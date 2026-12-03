@@ -2221,3 +2221,23 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .vch-corner .vch-qr { width: 64px; height: 64px; }
   .vch-contact { flex-direction: column; text-align: left; }
 }
+
+/* The office signature and stamp on papers */
+.office-mark { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; pointer-events: none; }
+.office-mark img { display: block; }
+.mark-sig { max-height: 52px; max-width: 150px; position: relative; z-index: 1; mix-blend-mode: multiply; }
+.mark-stamp { position: absolute; inset-inline-start: 50%; bottom: -14px; transform: translateX(-10%) rotate(-9deg); max-height: 78px; max-width: 110px; opacity: .88; mix-blend-mode: multiply; }
+.paper-sign .sign-line { position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: visible; }
+.paper-sign .sign-line.bare { border-bottom: 0; height: 70px; }
+.vch-sign .vch-signed { position: relative; min-height: 46px; overflow: visible; }
+.vch-who { font-weight: 400; color: #555; font-size: 11.5px; }
+.seal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.seal-current { height: 150px; border: 1.5px dashed var(--border-strong); border-radius: 12px; display: grid; place-items: center; background: #fff repeating-conic-gradient(#F3F3F3 0 25%, #fff 0 50%) 0 0 / 16px 16px; margin-bottom: 8px; }
+.seal-current img { max-height: 130px; max-width: 90%; }
+.seal-current.empty span { color: var(--muted); background: #fff; padding: 4px 10px; border-radius: 8px; }
+.seal-preview { height: 150px; border: 1.5px solid var(--green); border-radius: 12px; display: grid; place-items: center; background: #fff repeating-conic-gradient(#F3F3F3 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.seal-preview img { max-height: 130px; max-width: 90%; }
+.seal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.seal-remove { margin-top: 8px; }
+@media print { .vch-sign .vch-signed { min-height: 40px; } .mark-sig { max-height: 44px; } .mark-stamp { max-height: 66px; } }
+.vch-signed .mark-stamp { bottom: -20px; max-height: 66px; transform: translateX(-60%) rotate(-9deg); }

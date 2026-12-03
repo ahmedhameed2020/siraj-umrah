@@ -1,3 +1,4 @@
+import { OfficeMark } from '@/components/papers/Paper'
 import { roomLabel } from '@/lib/admin'
 import { dateRange, money } from '@/lib/format'
 import { qrSvg, verifyUrl } from '@/lib/qr'
@@ -78,7 +79,7 @@ export function ReceiptCard({ r, settings }: { r: Receipt; settings: Record<stri
         <div className="vch-signs">
           <div className="vch-sign"><span>توقيع المستلم</span><span className="vch-ink" /><span dir="ltr">Receiver Sign</span></div>
           <p className="vch-pill sm">في حال التأخر عن موعد الرحلة فإن الحملة غير ملزمة برد المبلغ المدفوع<small dir="ltr">If the participant is late for the scheduled trip, the organizer shall not be liable to issue a refund.</small></p>
-          <div className="vch-sign"><span>توقيع المحاسب</span><span className="vch-ink">{r.staff_name ?? ''}</span><span dir="ltr">Accountant Sign</span></div>
+          <div className="vch-sign"><span>توقيع المحاسب {r.staff_name && <small className="vch-who">({r.staff_name})</small>}</span><span className="vch-ink vch-signed"><OfficeMark settings={settings} /></span><span dir="ltr">Accountant Sign</span></div>
         </div>
       </footer>
     </article>

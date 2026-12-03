@@ -3,6 +3,11 @@ import { qrSvg } from '@/lib/qr'
 
 export type Settings = Record<string, string | undefined>
 const real = (v?: string) => !!v && !v.includes('[')
+/** Where the office signature or stamp is served, if the owner has uploaded it. */
+export const sealSrc = (settings: Settings, kind: 'signature' | 'stamp') => {
+  const key = settings[`seal_${kind}`]
+  return key ? `/seal/${kind}?v=${encodeURIComponent(key.slice(-12))}` : null
+}
 
 /**
  * The frame every printed paper shares: the campaign's emblem and licence on top, the paper's name, number
@@ -34,9 +39,11 @@ export function Paper({ title, number, date, verify, settings, void: cancelled, 
           <span className="paper-qr" dangerouslySetInnerHTML={{ __html: qrSvg(verify) }} />
           <small>امسح الرمز للتحقق من صحة هذه الورقة</small>
         </div>
-        {sign && <div className="paper-signs">{(Array.isArray(sign) ? sign : [sign]).map((x) => (
-          <div key={x.label} className="paper-sign"><small>{x.label}</small><b>{x.name ?? ''}</b><span className="sign-line" /><small>التوقيع</small></div>
+        {sign && <div className="paper-signs">{(Array.isArray(sign) ? sign : [sign]).map((x, i) => (
+          <div key={x.label} className="paper-sign"><small>{x.label}</small><b>{x.name ?? ''}</b>
+            <span className="sign-line">{i === 0 && <OfficeMark settings={settings} />}</span><small>التوقيع</small></div>
         ))}</div>}
+        {!sign && sealSrc(settings, 'stamp') && <div className="paper-sign"><span className="sign-line bare"><OfficeMark settings={settings} /></span><small>ختم الحملة</small></div>}
       </footer>
       <p className="paper-contact">
         {real(settings.office_address) && <>{settings.office_address} · </>}
@@ -49,4 +56,16 @@ export function Paper({ title, number, date, verify, settings, void: cancelled, 
 /** Rows of label and value. */
 export function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="paper-facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+}
+
+/** The office signature with the stamp pressed over it, as the owner uploaded them. */
+export function OfficeMark({ settings }: { settings: Settings }) {
+  const sig = sealSrc(settings, 'signature'), stamp = sealSrc(settings, 'stamp')
+  if (!sig && !stamp) return null
+  return (
+    <span className="office-mark">
+      {sig && <img className="mark-sig" src={sig} alt="التوقيع" />}
+      {stamp && <img className="mark-stamp" src={stamp} alt="ختم الحملة" />}
+    </span>
+  )
 }

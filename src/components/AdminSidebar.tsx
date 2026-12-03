@@ -48,6 +48,7 @@ export function AdminSidebar({ name, roleName, admin, unread }: { name: string; 
     ...(admin ? [
       { href: '/admin/messages', label: 'رسائل واتساب', icon: 'chat', match: (p: string) => p.startsWith('/admin/messages') } as Item,
       { href: '/admin/staff', label: 'الموظفون', icon: 'team', match: (p: string) => p.startsWith('/admin/staff') } as Item,
+      { href: '/admin/office', label: 'التوقيع والختم', icon: 'edit', match: (p: string) => p.startsWith('/admin/office') } as Item,
     ] : []),
   ]
   const list = (items: Item[]) => items.map((i) => {
