@@ -105,7 +105,7 @@ for k, h in manifest.items():
     p = f'{BK}/check/{k}'
     if not r2_get(DST, k, p) or sha(p) != h: bad.append(k)
 ok('files: every restored file byte-identical (sha256)', not bad, bad[:3] or f'{len(manifest)} files')
-for kind in ('document:passport', 'document:residence', 'document:photo', 'seal_signature', 'seal_stamp'):
+for kind in ('document:passport', 'document:residence', 'document:photo', 'document:visa', 'seal_signature', 'seal_stamp'):
     ok(f'files: {kind} present and identical', any(v == kind for v in keys.values()) and not [k for k in bad if keys[k] == kind])
 
 # 4. Point in time: after the backup, staff replace a passport and the stamp through the app;

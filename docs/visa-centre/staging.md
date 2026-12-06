@@ -19,3 +19,40 @@ The platform sends no e-mail or SMS of its own; WhatsApp messages are links staf
 Data: synthetic only. Real pilgrim lists must never be imported here.
 
 Schema: all 24 migrations applied to `siraj-staging` (recorded in its `d1_migrations`).
+
+Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enabled = 0` everywhere until the official portal is known.
+
+## رمز البناء (Build token) بأقل صلاحيات — يعمله أحمد بنفسه
+
+نموذج «Create an app» لا يقبل لصق رمز: يعرض رموز البناء الموجودة أو «Create new token» فقط.
+لذلك الطريقة الأسلم: Cloudflare يصنع الرمز بنفسه ويحفظه عنده (لا يظهر لأحد، لا يُنسخ، لا يمر بالمحادثة ولا GitHub)،
+ثم نضيّق صلاحياته فورًا.
+
+**لا تختر أي رمز موجود** (المختار الآن «trakova build token»، وهو لمشروع آخر). كل رمز لمشروعه.
+
+1. في تبويب **Create an app** المفتوح ← Advanced settings ← **API token** ← **Create new token**. ثم **Deploy**.
+2. بعد النشر: صورتك أعلى اليمين ← **My Profile** ← **API Tokens** ← الرمز الجديد (اسمه فيه siraj-umrah-staging) ← **Edit**.
+3. اجعل الصلاحيات هذه فقط:
+   - Account › Workers Scripts › Edit
+   - Account › Account Settings › Read
+   - Zone › Workers Routes › Edit
+   - User › User Details › Read
+   - User › Memberships › Read
+   - **احذف** Workers KV Storage وWorkers R2 Storage (النشر بروابط D1 وR2 لا يحتاج صلاحية عليها).
+4. Zone Resources: Include › Specific zone › **sirajumrah.com** فقط (بدل كل المواقع).
+5. TTL: حتى بعد 60 يومًا. Continue ← Update token.
+6. Worker **siraj-umrah-staging** ← Settings ← Builds: فرع البناء `visa-centre`، وPreview builds مطفأة. ثم Retry build للتأكد أن الرمز المضيّق يكفي.
+7. اختياري: بعد أن أصبح الـWorker موجودًا، غيّر Workers Scripts إلى Worker واحد `siraj-umrah-staging`.
+
+إذا فشل البناء بعد التضييق، أرسل لي سطر الخطأ من سجل البناء فقط.
+
+## حماية الموقع التجريبي
+النموذج مفعّل فيه «Protect with Cloudflare Access» لكل الزيارات، بسياسة «Cloudflare account» (أعضاء حسابك فقط).
+موظفو الحملة ليسوا أعضاء في الحساب، فبعد النشر: Zero Trust ← Access ← Applications ← تطبيق staging ← Policies ←
+أضف سياسة Allow بـ Emails: بريد صاحب الحملة والموظفين المشاركين، وطريقة الدخول One-time PIN (رمز يصل لبريدهم).
+لا تضف «Everyone» أبدًا. من ليس في القائمة يقف عند صفحة Cloudflare ولا يصل للموقع.
+
+## بعد التشغيل
+1. افتح https://staging.sirajumrah.com/admin/setup واعمل حساب المدير الأول (لا ترسل كلمة المرور لأحد).
+2. أضف الموظفين من صفحة الموظفين بكلمات مرور مؤقتة؛ كل واحد يغيرها أول دخول.
+3. أخبرني، وأتحقق من: الشريط، منع الروابط الخارجية، الحماية، الفصل عن الإنتاج.

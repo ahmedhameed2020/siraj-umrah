@@ -153,6 +153,8 @@ with sync_playwright() as pw:
     post(op, '/admin/visa/do', [('op', 'rejected'), ('appId', a2), ('category', 'other'), ('note', 'اختبار'), ('back', '/admin/visa')])
     st = {x['id']: x['status'] for x in sql("SELECT id, status FROM visa_applications")}
     ok('visa', 'issued, submitted after unclear, rejected recorded', [st[a0], st[a1], st[a2]] == ['issued', 'submitted', 'rejected'], [st[a0], st[a1], st[a2]])
+    vr = upload(apps[0]['pilgrim_id'], 'visa')
+    ok('visa', 'issued visa image stored with the pilgrim', vr.status in (200, 201) and sql(f"SELECT COUNT(*) n FROM documents WHERE kind='visa' AND pilgrim_id='{apps[0]['pilgrim_id']}'")[0]['n'] == 1, vr.status)
     ok('visa', 'pilgrim visa status follows the application', sql(f"SELECT visa_status FROM pilgrims WHERE id='{apps[0]['pilgrim_id']}'")[0]['visa_status'] == 'issued')
     r = post(cp, '/admin/do/visa-set', [('pilgrimId', apps[3]['pilgrim_id']), ('status', 'issued'), ('visaNo', 'V6009'), ('back', '/admin')])
     ok('visa', 'clerk cannot mark issued through the old button', 'visa-forbidden' in loc(r), loc(r))
@@ -183,7 +185,7 @@ with sync_playwright() as pw:
     info = subprocess.run(['pdfinfo', '/tmp/wf-receipt.pdf'], capture_output=True, text=True).stdout
     ok('receipts', 'receipt prints on one A5 page', 'Pages:           1' in info and '594.96 x 420' in info)
     ok('receipts', 'receipt QR checks out publicly', anon.get(B + f"/v/r/{pay[0]['id']}").status == 200)
-    op.goto(B + f'/admin/papers/{SB}/statement'); stxt = op.locator('main').inner_text()
+    op.goto(B + f'/admin/papers/{SB}/statement'); stxt = (op.wait_for_load_state('networkidle'), op.locator('main:not(.adm-skeleton)').last.inner_text())[1]
     ok('receipts', 'statement lists 600 then 800, total paid 1,400, nothing left', '600 ريال\t600 ريال' in stxt and '800 ريال\t1,400 ريال' in stxt and 'مجموع المدفوع\t1,400' in stxt and 'لا شيء' in stxt, stxt[-300:])
 
     # 12. Refund part of the family booking
@@ -191,8 +193,8 @@ with sync_playwright() as pw:
     ref = sql(f"SELECT id, amount FROM refunds WHERE booking_id='{FB}'")
     r2 = post(op, '/admin/do/refund', [('bookingId', FB), ('amount', '99999'), ('method', 'cash'), ('note', 'أكثر من المدفوع')])
     ok('refunds', 'refund of 1400 recorded; more than paid refused', len(ref) == 1 and ref[0]['amount'] == 1400 and 'error=refund' in loc(r2), loc(r2))
-    op.goto(B + f"/admin/refunds/{ref[0]['id']}"); ok('refunds', 'refund voucher shows 1,400', '1,400' in op.locator('main').inner_text())
-    op.goto(B + f'/admin/papers/{FB}/statement'); ftxt = op.locator('main').inner_text()
+    op.goto(B + f"/admin/refunds/{ref[0]['id']}"); ok('refunds', 'refund voucher shows 1,400', '1,400' in (op.wait_for_load_state('networkidle'), op.locator('main:not(.adm-skeleton)').last.inner_text())[1])
+    op.goto(B + f'/admin/papers/{FB}/statement'); ftxt = (op.wait_for_load_state('networkidle'), op.locator('main:not(.adm-skeleton)').last.inner_text())[1]
     ok('refunds', 'family statement shows paid 5,600 and refunded 1,400', 'مجموع المدفوع\t5,600' in ftxt and 'مجموع المسترد\t1,400' in ftxt and '−1,400 ريال\t4,200 ريال' in ftxt, ftxt[-300:])
 
     # 13. Rooms
@@ -239,7 +241,7 @@ with sync_playwright() as pw:
     r3 = op.request.post(B + '/admin/boarding/check', data=json.dumps({'tripId': TRIP, 'pilgrimId': 'nobody', 'leg': 'go'}), headers={**H, 'Content-Type': 'application/json'})
     ok('boarding', 'scan boards once; second scan harmless; unknown refused', r.status == 200 and r2.status == 200 and r3.status == 404 and
        sql(f"SELECT COUNT(*) n FROM boarding WHERE pilgrim_id='{single_p}' AND leg='go'")[0]['n'] == 1, (r.status, r2.json(), r3.status))
-    op.goto(B + f'/admin/boarding?trip={TRIP}'); ok('boarding', 'boarding list opens', op.locator('main').count() == 1)
+    op.goto(B + f'/admin/boarding?trip={TRIP}'); op.wait_for_load_state('networkidle'); ok('boarding', 'boarding list opens', op.locator('main:not(.adm-skeleton)').count() == 1)
 
     # 17. Close the trip
     post(op, '/admin/do/trip-save', [('tripId', TRIP), ('name', 'رحلة تجريبية يناير'), ('depart_date', '2027-01-21'), ('return_date', '2027-01-28'), ('register_until', '2027-01-14'),
