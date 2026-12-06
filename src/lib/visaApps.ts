@@ -42,10 +42,10 @@ export interface ApplicationRow extends Application { name_ar: string; number: s
 
 const clean = (s: unknown, max = 80) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max)
 
-function attempt(appId: string, event: string, from: AppStatus | null, to: AppStatus | null, source: Source, staffId: string | null, detail: Record<string, unknown> = {}): SqlStatement {
+function attempt(appId: string, event: string, from: AppStatus | null, to: AppStatus | null, source: Source, staffId: string | null, detail: Record<string, unknown>, now: Date): SqlStatement {
   return {
-    sql: `INSERT INTO visa_attempts (id, application_id, event, from_status, to_status, source, detail, staff_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    params: [crypto.randomUUID(), appId, event, from, to, source, JSON.stringify(detail), staffId],
+    sql: `INSERT INTO visa_attempts (id, application_id, event, from_status, to_status, source, detail, staff_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    params: [crypto.randomUUID(), appId, event, from, to, source, JSON.stringify(detail), staffId, now.toISOString()],
   }
 }
 
@@ -75,7 +75,7 @@ async function move(
           WHERE id = ? AND version = ? AND status = ?`,
     params: [to, now.toISOString(), ...cols.map((c) => set[c] as string | number | null), app.id, app.version, app.status],
   }
-  const after = [attempt(app.id, event, app.status, to, source, staffId, detail), ...(pilgrimStatus ? visaStatusStatements([app.pilgrim_id], pilgrimStatus, staffId) : [])]
+  const after = [attempt(app.id, event, app.status, to, source, staffId, detail, now), ...(pilgrimStatus ? visaStatusStatements([app.pilgrim_id], pilgrimStatus, staffId) : [])]
   const results = await db.batch([update, ...after.map((s) => onlyIfWon(s, app.id, app.version))])
   return results[0].changes === 1
 }
@@ -114,7 +114,7 @@ export async function prepareApplications(
       { sql: `INSERT INTO visa_applications (id, pilgrim_id, booking_id, trip_id, batch_id, portal, status, assigned_to, idempotency_key, created_at, updated_at)
               VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`,
         params: [created[i], t.pilgrimId, t.bookingId, tripId, batchId, portal, staff.id, crypto.randomUUID(), now.toISOString(), now.toISOString()] },
-      attempt(created[i], 'queued', null, 'queued', 'manual', staff.id, batchName ? { batch: batchName } : {}),
+      attempt(created[i], 'queued', null, 'queued', 'manual', staff.id, batchName ? { batch: batchName } : {}, now),
     ]),
   ]
   try {

@@ -43,7 +43,11 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
 
   return (
     <main className="adm-main visa-centre">
-      <header className="adm-top"><div><h1 className="h">مركز التأشيرات</h1><p>{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</p></div></header>
+      <header className="adm-top"><div><h1 className="h">مركز التأشيرات</h1><p>{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</p></div>
+        <div className="adm-top-acts">
+          {(staff.role === 'admin' || staff.role === 'booking') && <Link className="back" href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
+          <Link className="back" href="/admin/pilot">ملاحظات التجربة</Link>
+        </div></header>
       {q.done && DONE[q.done] && <p className="adm-ok" role="status">{DONE[q.done]}{q.skipped ? ` لم يُضف ${q.skipped}.` : ''}</p>}
       {q.error && ERRORS[q.error] && <p className="reg-warn" role="alert">{ERRORS[q.error]}</p>}
 

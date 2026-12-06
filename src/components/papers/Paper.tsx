@@ -1,3 +1,4 @@
+import { brand } from '@/lib/brand'
 import type { ReactNode } from 'react'
 import { qrSvg } from '@/lib/qr'
 
@@ -24,7 +25,7 @@ export function Paper({ title, number, date, verify, settings, void: cancelled, 
       <header className="paper-head">
         <img src="/media/emblem.jpg" alt="" width={64} height={67} />
         <div className="paper-org">
-          <b>حملة سراج الحرمين للعمرة</b>
+          <b>{brand(settings).name_ar}</b>
           {real(settings.license_no) && <span>رقم القيد لدى وزارة الأوقاف والشؤون الإسلامية: {settings.license_no}</span>}
         </div>
         <div className="paper-id">

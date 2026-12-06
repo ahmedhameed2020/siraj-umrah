@@ -1,3 +1,4 @@
+import { brand } from '@/lib/brand'
 import { OfficeMark } from '@/components/papers/Paper'
 import { roomLabel } from '@/lib/admin'
 import { dateRange, money } from '@/lib/format'
@@ -39,8 +40,8 @@ export function ReceiptCard({ r, settings }: { r: Receipt; settings: Record<stri
         </div>
         </div>
         <div className="vch-brand">
-          <b>حملة سراج الحرمين للعمرة</b>
-          <span dir="ltr">Siraj Al-Haramain Umrah Campaign</span>
+          <b>{brand(settings).name_ar}</b>
+          <span dir="ltr">{brand(settings).name_en}</span>
           {real(settings.license_no) && <small>رقم القيد لدى وزارة الأوقاف: {settings.license_no}</small>}
         </div>
         <img src="/media/emblem.jpg" alt="" width={74} height={78} />
