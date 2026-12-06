@@ -18,7 +18,7 @@ The platform sends no e-mail or SMS of its own; WhatsApp messages are links staf
 
 Data: synthetic only. Real pilgrim lists must never be imported here.
 
-Schema: all 24 migrations applied to `siraj-staging` (recorded in its `d1_migrations`).
+Schema: all 25 migrations applied to `siraj-staging` (recorded in its `d1_migrations`).
 
 Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enabled = 0` everywhere until the official portal is known.
 
@@ -42,7 +42,19 @@ Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enab
 4. Zone Resources: Include › Specific zone › **sirajumrah.com** فقط (بدل كل المواقع).
 5. TTL: حتى بعد 60 يومًا. Continue ← Update token.
 6. Worker **siraj-umrah-staging** ← Settings ← Builds: فرع البناء `visa-centre`، وPreview builds مطفأة. ثم Retry build للتأكد أن الرمز المضيّق يكفي.
-7. اختياري: بعد أن أصبح الـWorker موجودًا، غيّر Workers Scripts إلى Worker واحد `siraj-umrah-staging`.
+7. **إلزامي** بعد أول نشر: غيّر Workers Scripts من «كل الحساب» إلى Worker واحد `siraj-umrah-staging`.
+   بدون ذلك يستطيع الرمز نظريًا نشر كود على Worker الإنتاج `siraj-umrah`.
+8. **إلزامي** بعد أن يعمل الدومين staging.sirajumrah.com: احذف Zone › Workers Routes من الرمز، ثم Retry build.
+   النشر بلا تغيير في الدومين لا يحتاجها، وبدونها لا يستطيع الرمز تغيير مسارات sirajumrah.com.
+   (إن فشل البناء لأن wrangler يعيد تسجيل الدومين، نرجعها ونقيّدها على sirajumrah.com فقط، ونذكر ذلك في التقرير.)
+
+### بعد التضييق، صلاحيات الرمز على موارد الإنتاج
+| المورد | صلاحية الكتابة |
+|---|---|
+| Worker الإنتاج `siraj-umrah` | لا (Worker واحد: staging) |
+| D1 `siraj` | لا (لا صلاحية D1 أصلًا) |
+| R2 `siraj-files` | لا (لا صلاحية R2) |
+| مسارات sirajumrah.com | لا بعد الخطوة 8 |
 
 إذا فشل البناء بعد التضييق، أرسل لي سطر الخطأ من سجل البناء فقط.
 
@@ -51,6 +63,15 @@ Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enab
 موظفو الحملة ليسوا أعضاء في الحساب، فبعد النشر: Zero Trust ← Access ← Applications ← تطبيق staging ← Policies ←
 أضف سياسة Allow بـ Emails: بريد صاحب الحملة والموظفين المشاركين، وطريقة الدخول One-time PIN (رمز يصل لبريدهم).
 لا تضف «Everyone» أبدًا. من ليس في القائمة يقف عند صفحة Cloudflare ولا يصل للموقع.
+
+## روابط أخرى للموقع
+- `workers_dev: false` و`preview_urls: false` في إعداد staging، فلا يوجد رابط workers.dev ولا روابط Preview.
+- في نموذج الإنشاء: «Enable Preview builds» مطفأة، والحماية على «All traffic».
+- الفحص الحي بعد التشغيل يجرّب الرابطين مباشرة ويؤكد أنهما لا يفتحان.
+
+## قفل R2 على Staging (قبل الإنتاج)
+R2 ← `siraj-files-staging` ← Settings ← Bucket lock rules ← Add rule: الاسم `keep-35-days`، بلا prefix، Retention 35 يومًا.
+ثم في الفحص الحي: رفع مستند، استبداله، رفع ختم واستبداله، والتأكد أن كل شيء يعمل والملف القديم باقٍ.
 
 ## بعد التشغيل
 1. افتح https://staging.sirajumrah.com/admin/setup واعمل حساب المدير الأول (لا ترسل كلمة المرور لأحد).
