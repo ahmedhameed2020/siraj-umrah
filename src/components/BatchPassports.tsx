@@ -123,7 +123,7 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
       {error && <p className="reg-warn" role="alert">{error}</p>}
       {phase.kind === 'saved' && (
         <p className="adm-ok" role="status">
-          حُجز {phase.created}{phase.skipped ? `، وتُرك ${phase.skipped} لأنه محجوز من قبل` : ''}.{phase.images ? ` حُفظت ${phase.images} صورة جواز في المستندات.` : ''}{phase.failedImages ? ` تعذّر حفظ ${phase.failedImages} صورة، ارفعها من صفحة الحجز.` : ''}{' '}
+          حُجز {phase.created}{phase.skipped ? `، وتُرك ${phase.skipped} لأنه محجوز من قبل` : ''}.{phase.images ? ` حُفظت صور الجوازات في المستندات (${phase.images}).` : ''}{phase.failedImages ? ` تعذّر حفظ ${phase.failedImages} صورة، ارفعها من صفحة الحجز.` : ''}{' '}
           <Link href="/admin/visa">افتح مركز التأشيرات</Link>
         </p>
       )}
@@ -132,7 +132,7 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
         <>
           <div className="batch-wrap">
             <table className="batch-table">
-              <thead><tr><th /><th>المصدر</th><th>الاسم بالعربي</th><th>الاسم بالإنجليزية</th><th>رقم الجواز</th><th>الجنسية</th><th>الجنس</th><th>الميلاد</th><th>انتهاء الجواز</th><th>ملاحظات</th></tr></thead>
+              <thead><tr><th /><th>المصدر</th><th>الاسم بالعربي</th><th>الاسم بالإنجليزية <small>راجعه دائمًا</small></th><th>رقم الجواز</th><th>الجنسية</th><th>الجنس</th><th>الميلاد</th><th>انتهاء الجواز</th><th>ملاحظات</th></tr></thead>
               <tbody>
                 {checked.map(({ row, flags }, i) => {
                   const u = (f: BatchField) => (row.uncertain.includes(f) ? 'unsure' : undefined)
@@ -164,7 +164,7 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
               {phase.kind === 'saving' ? `جارٍ الحفظ: ${phase.step}` : `احجز ${chosen.length} في الرحلة`}
             </button>
             {blocked.length > 0 && <small className="reg-warn">أزل علامة الصفوف المكررة أو التي بلا رقم جواز ({blocked.length}).</small>}
-            <small className="reg-hint">الحقول الملوّنة لم يؤكدها الشريط الآلي: طابقها مع الجواز. كل حجز يدخل «بانتظار الدفع».</small>
+            <small className="reg-hint">الحقول الملوّنة لم يؤكدها الشريط الآلي، والاسم لا رقم تحقق له: طابقها مع الجواز. الاسم العربي الفارغ يُحفظ بالإنجليزي ويُكمل لاحقًا. كل حجز يدخل «بانتظار الدفع».</small>
           </div>
         </>
       )}

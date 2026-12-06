@@ -2295,3 +2295,8 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .pilot-cards b { font-size: 24px; color: var(--maroon); }
 .pilot-cards span { font-size: 13px; color: var(--muted); }
 .adm-top-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.visa-act form input[type=text], .visa-act form select { font: inherit; font-size: 15px; min-height: 42px; padding: 6px 10px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: #fff; }
+.batch-table select { min-width: 110px; }
+.batch-table input[type=date] { min-width: 140px; }
+.batch-table th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+@media (max-width: 720px) { .visa-tabs { display: flex; overflow-x: auto; scrollbar-width: none; } .visa-tabs .vt { flex: 0 0 auto; min-width: 92px; } }

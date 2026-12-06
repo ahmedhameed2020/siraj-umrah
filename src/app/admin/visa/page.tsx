@@ -165,6 +165,10 @@ function Actions({ e, section, back, perms, meId, connector }: { e: Entry; secti
       </details>
     )
   }
+  if ((a.status === 'queued' || a.status === 'failed') && prepare) {
+    // Someone who prepares but does not submit can still take a mistaken entry out of the queue.
+    return <form method="post" action="/admin/visa/do" className="visa-act"><Hidden op="withdraw" id={a.id} back={back} /><button className="back danger sm" type="submit">اسحبه من الطابور</button></form>
+  }
   if (a.status === 'uncertain' && submit) {
     return (
       <details className="visa-act" open>

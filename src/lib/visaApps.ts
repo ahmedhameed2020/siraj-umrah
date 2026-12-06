@@ -87,7 +87,7 @@ const load = (db: Db, id: string) => db.first<Application>('SELECT * FROM visa_a
  * waiting on the campaign's visa that was never applied for: papers in, and payment as the trip requires.
  */
 export async function prepareApplications(
-  db: Db, tripId: string, pilgrimIds: string[], staff: StaffMember, options: { batchName?: string; portal?: string }, now: Date,
+  db: Db, tripId: string, pilgrimIds: string[], staff: StaffMember, options: { batchName?: string; portal?: string }, now: Date, retried = false,
 ): Promise<{ ok: true; batchId: string | null; created: string[]; skipped: { pilgrimId: string; reason: 'not_found' | 'no_visa' | 'not_ready' | 'open' }[] } | { ok: false; error: 'invalid' }> {
   const ids = [...new Set(pilgrimIds)]
   if (ids.length === 0 || ids.length > 200) return { ok: false, error: 'invalid' }
@@ -119,9 +119,10 @@ export async function prepareApplications(
   ]
   try {
     await db.batch(statements)
-  } catch {
-    // Someone queued one of them a moment ago: nothing was written, so start over with the fresh picture.
-    return prepareApplications(db, tripId, ids, staff, options, now)
+  } catch (e) {
+    // Someone queued one of them a moment ago: nothing was written, so look again once with the fresh picture.
+    if (retried) throw e
+    return prepareApplications(db, tripId, ids, staff, options, now, true)
   }
   return { ok: true, batchId, created, skipped }
 }
