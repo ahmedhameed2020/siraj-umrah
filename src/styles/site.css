@@ -2241,3 +2241,8 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .seal-remove { margin-top: 8px; }
 @media print { .vch-sign .vch-signed { min-height: 40px; } .mark-sig { max-height: 44px; } .mark-stamp { max-height: 66px; } }
 .vch-signed .mark-stamp { bottom: -20px; max-height: 66px; transform: translateX(-60%) rotate(-9deg); }
+.perm-form { flex-basis: 100%; }
+.perm-form fieldset { border: 1px solid var(--border, #e3e3e3); border-radius: 12px; padding: 8px 12px 12px; margin: 0 0 8px; }
+.perm-form legend { font-weight: 700; color: var(--maroon); padding: 0 6px; }
+.perm-form legend small { font-weight: 400; color: var(--muted); margin-inline-start: 6px; }
+.chip-check input:disabled + span { opacity: .65; cursor: default; }

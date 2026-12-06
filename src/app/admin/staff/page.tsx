@@ -2,11 +2,12 @@ import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { requireStaff } from '@/lib/session'
 import { MIN_PASSWORD_LENGTH, ROLES, ROLE_NAMES, listStaff } from '@/lib/staff'
+import { PERMS, PERM_NAMES, permissionsOf, roleDefaults } from '@/lib/permissions'
 
 export const dynamic = 'force-dynamic'
 const DONE: Record<string, string> = {
   added: 'أُضيف الحساب. أعطِ صاحبه البريد وكلمة المرور المؤقتة، وسيُطلب منه تغييرها عند أول دخول.',
-  active: 'تم تحديث حالة الحساب.', role: 'تم تغيير الصلاحية.', reset: 'تم تعيين كلمة مرور مؤقتة جديدة.',
+  active: 'تم تحديث حالة الحساب.', role: 'تم تغيير الصلاحية.', perms: 'تم حفظ صلاحيات التأشيرات.', reset: 'تم تعيين كلمة مرور مؤقتة جديدة.',
 }
 const ERRORS: Record<string, string> = {
   email_taken: 'هذا البريد مسجّل لحساب آخر.', name: 'اكتب الاسم.', email: 'اكتب بريدًا إلكترونيًّا صحيحًا.', role: 'اختر الصلاحية.',
@@ -19,6 +20,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const db = await getDb()
   const me = await requireStaff(db, ['admin'])
   const [staff, flash] = await Promise.all([listStaff(db), searchParams])
+  const held = new Map(await Promise.all(staff.map(async (s) => [s.id, await permissionsOf(db, s)] as const)))
   return (
     <main className="adm-main">
       <Link className="adm-link adm-back" href="/admin/more">→ المزيد</Link>
@@ -37,6 +39,20 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                 <select name="role" defaultValue={s.role} aria-label="الصلاحية">{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
                 <button className="back" type="submit">حفظ الصلاحية</button>
               </form>
+              {s.role !== 'admin' && s.active ? (
+                <form method="post" action="/admin/do/staff-perms" className="perm-form">
+                  <input type="hidden" name="staffId" value={s.id} />
+                  <fieldset>
+                    <legend>صلاحيات التأشيرات <small>لا تفتح أي شيء من المالية</small></legend>
+                    <div className="chips">
+                      {PERMS.map((p) => (
+                        <label key={p} className="chip-check" title={roleDefaults(s.role).has(p) ? 'ضمن دوره' : PERM_NAMES[p]}><input type="checkbox" name="perm" value={p} defaultChecked={held.get(s.id)?.has(p)} disabled={roleDefaults(s.role).has(p)} /><span>{PERM_NAMES[p]}</span></label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <button className="back" type="submit">حفظ صلاحيات التأشيرات</button>
+                </form>
+              ) : null}
               <form method="post" action="/admin/do/staff-reset">
                 <input type="hidden" name="staffId" value={s.id} />
                 <input name="password" type="text" dir="ltr" autoComplete="off" minLength={MIN_PASSWORD_LENGTH} placeholder="كلمة مرور مؤقتة جديدة" aria-label="كلمة مرور مؤقتة جديدة" required />

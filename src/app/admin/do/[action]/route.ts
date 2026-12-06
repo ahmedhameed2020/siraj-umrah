@@ -1,6 +1,7 @@
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
+import { PERMS, setPermissions, type Perm } from '@/lib/permissions'
 import { receiveOriginals, recordRefund, returnOriginal, type OriginalKind } from '@/lib/papers'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
@@ -85,6 +86,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       action === 'staff-active' ? await setStaffActive(db, id, text('active') === '1', staff.id)
       : action === 'staff-role' ? await setStaffRole(db, id, text('role') as Role, staff.id)
       : action === 'staff-reset' ? await resetStaffPassword(db, id, text('password'), staff.id)
+      : action === 'staff-perms' ? await setPermissions(db, id, form.getAll('perm').map(String).filter((p): p is Perm => PERMS.includes(p as Perm)), staff)
       : null
     if (!result) return new Response('Not found', { status: 404 })
     return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
