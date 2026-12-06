@@ -43,11 +43,29 @@ describe('pilot measurements', () => {
     await recordSubmission(db, p.created[0], { outcome: 'submitted', reference: 'R1' }, admin, 'connector', at(6))
 
     const rep = await pilotReport(db, { from: '2026-12-01', to: '2026-12-31' })
-    expect(rep.ocr).toEqual({ read: 10, ok: 8, rate: 0.8, corrections: 3, avgMsPerPassport: 4000 })
+    expect(rep.ocr).toEqual({ read: 10, ok: 8, rate: 0.8, corrections: 3, avgMsPerPassport: 4000, reviewSecondsPerPassport: 0 })
     expect(rep.errors).toEqual([{ category: 'otp', count: 1 }])
     expect(rep.perPilgrim).toMatchObject({ count: 1, medianMinutes: 6 })
     expect(rep.batches).toEqual([{ name: 'الفوج الأول', pilgrims: 1, submitted: 1, minutes: 6 }])
     expect(rep.outside).toEqual([{ label: 'دفع رسوم التأشيرة', count: 1 }])
     expect(JSON.stringify(rep)).not.toMatch(/محمد|A12345678/)
+  })
+})
+
+describe('what the pilot adds up to', () => {
+  test('reasons a passport was not read, issues, review time, and time saved against the office estimate', async () => {
+    await logPilot(db, admin.id, { kind: 'ocr.read', count: 20, ms: 60_000 }, NOW)
+    await logPilot(db, admin.id, { kind: 'ocr.fail', count: 2, label: 'no_strip' }, NOW)
+    await logPilot(db, admin.id, { kind: 'ocr.fail', count: 1, label: 'file' }, NOW)
+    expect(await logPilot(db, admin.id, { kind: 'ocr.fail', count: 1, label: 'Ahmed A123' }, NOW)).toEqual({ ok: false, error: 'invalid' })
+    await logPilot(db, admin.id, { kind: 'ocr.review', count: 20, ms: 600_000 }, NOW)
+    await logPilot(db, admin.id, { kind: 'issue', label: 'بطء البوابة أو توقفها' }, NOW)
+    await db.run(`INSERT INTO settings (key, value) VALUES ('pilot_manual_minutes', '15')`)
+    const r = await pilotReport(db, { from: '2026-12-01', to: '2026-12-31' })
+    expect(r.failures).toEqual({ file: 1, no_strip: 2, partial: 0 })
+    expect(r.ocr.reviewSecondsPerPassport).toBe(30)
+    expect(r.issues).toEqual([{ label: 'بطء البوابة أو توقفها', count: 1 }])
+    // 20 passports: 15 min each by hand vs 3 s reading + 30 s review each = 300 - 11 = 289 minutes saved.
+    expect(r.saved).toEqual({ manualMinutes: 15, passports: 20, minutesSaved: 289 })
   })
 })

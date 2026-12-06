@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
-import { BATCH_FIELDS, FLAG_NAMES, checkRows, fromRead, toCells, type BatchField, type BatchRow } from '@/lib/passportBatch'
+import { BATCH_FIELDS, FLAG_NAMES, checkRows, failureCounts, fromRead, toCells, type BatchField, type BatchRow } from '@/lib/passportBatch'
 
 type Item = { row: BatchRow; read: BatchRow; include: boolean }
 type Phase = { kind: 'idle' } | { kind: 'reading'; done: number; total: number } | { kind: 'saving'; step: string } | { kind: 'saved'; created: number; skipped: number; images: number; failedImages: number }
@@ -16,6 +16,7 @@ const NATIONALITIES = ['مصري', 'سوداني', 'سوري', 'أردني', 'ف
 export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: string; departDate: string; today: string; onTrip: { passport_no: string; nationality: string }[] }) {
   const input = useRef<HTMLInputElement>(null)
   const images = useRef(new Map<string, Blob>())
+  const readAt = useRef(0)
   const [items, setItems] = useState<Item[]>([])
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [service, setService] = useState('trip_visa')
@@ -36,27 +37,35 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
     let done = 0
     try {
       for (const file of list) {
-        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-          for await (const { page, canvas } of pdfPages(file)) {
-            const key = `${file.name}#${page}-${crypto.randomUUID().slice(0, 6)}`
-            const row = fromRead(key, `${file.name} · صفحة ${page}`, await reader.read(canvas, today))
-            const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
-            if (blob) images.current.set(key, blob)
+        // One bad file never stops the rest: it becomes a row saying it could not be read.
+        try {
+          if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+            for await (const { page, canvas } of pdfPages(file)) {
+              const key = `${file.name}#${page}-${crypto.randomUUID().slice(0, 6)}`
+              const row = fromRead(key, `${file.name} · صفحة ${page}`, await reader.read(canvas, today))
+              const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+              canvas.width = 0; canvas.height = 0
+              if (blob) images.current.set(key, blob)
+              out.push({ row, read: row, include: true })
+            }
+          } else if (file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic)$/i.test(file.name)) {
+            const key = `${file.name}-${crypto.randomUUID().slice(0, 6)}`
+            const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+            const row = fromRead(key, file.name, await reader.read(bitmap, today))
+            bitmap.close()
+            images.current.set(key, file)
             out.push({ row, read: row, include: true })
+          } else {
+            const row = fromRead(`${file.name}-${crypto.randomUUID().slice(0, 6)}`, file.name, null, 'file')
+            out.push({ row, read: row, include: false })
           }
-        } else if (file.type.startsWith('image/')) {
-          const key = `${file.name}-${crypto.randomUUID().slice(0, 6)}`
-          const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-          const row = fromRead(key, file.name, await reader.read(bitmap, today))
-          bitmap.close()
-          images.current.set(key, file)
-          out.push({ row, read: row, include: true })
+        } catch {
+          const row = fromRead(`${file.name}-${crypto.randomUUID().slice(0, 6)}`, file.name, null, 'file')
+          out.push({ row, read: row, include: false })
         }
         done++
         setPhase({ kind: 'reading', done, total: list.length })
       }
-    } catch {
-      setError('تعذّرت قراءة أحد الملفات. أكملنا ما قُرئ.')
     } finally {
       await reader.close()
     }
@@ -65,6 +74,8 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
     setTiming({ ms, n: out.length, ok })
     void pilot({ kind: 'ocr.read', count: out.length, ms })
     void pilot({ kind: 'ocr.ok', count: ok })
+    for (const [reason, count] of Object.entries(failureCounts(out.map((i) => i.row)))) if (count) void pilot({ kind: 'ocr.fail', count, label: reason })
+    readAt.current = performance.now()
     setItems((prev) => {
       const next = [...prev, ...out]
       return next.map((it) => ({ ...it }))
@@ -80,7 +91,7 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
 
   const corrections = items.reduce((n, it) => n + BATCH_FIELDS.filter((f) => it.read[f] && it.row[f] !== it.read[f]).length, 0)
   const chosen = checked.map((c, i) => ({ ...c, item: items[i] })).filter((c) => c.item.include)
-  const blocked = chosen.filter((c) => c.flags.includes('dup_batch') || c.flags.includes('dup_trip') || !c.row.passport_no)
+  const blocked = chosen.filter((c) => c.flags.includes('dup_batch') || c.flags.includes('dup_trip') || !c.row.passport_no || !c.row.name_en)
   const dupCount = checked.filter((c) => c.flags.includes('dup_batch') || c.flags.includes('dup_trip')).length
 
   async function save() {
@@ -104,6 +115,7 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
       }
     }
     void pilot({ kind: 'ocr.correction', count: corrections })
+    if (readAt.current) void pilot({ kind: 'ocr.review', count: rows.length, ms: Math.round(performance.now() - readAt.current) })
     if (dupCount) void pilot({ kind: 'ocr.duplicate', count: dupCount })
     images.current.clear()
     setItems([])
@@ -117,6 +129,7 @@ export function BatchPassports({ tripId, departDate, today, onTrip }: { tripId: 
         <button type="button" className="btn" disabled={phase.kind !== 'idle'} onClick={() => input.current?.click()}>اختر صور أو ملفات PDF للجوازات</button>
         <p className="reg-hint">صفحة البيانات كاملة لكل جواز، وفي ملف PDF جواز في كل صفحة. القراءة تتم على هذا الجهاز، ولا يُرفع شيء قبل الحفظ.</p>
         {phase.kind === 'reading' && <p className="adm-ok" role="status">نقرأ {phase.done} من {phase.total}…</p>}
+        <p className="reg-hint">حتى 120 ملفًا في المرة. الملف الذي لا يُفتح يظهر صفًا مستقلًا ولا يوقف الباقي.</p>
         {timing && phase.kind === 'idle' && items.length > 0 && <p className="reg-hint">قُرئ {timing.n} في {(timing.ms / 1000).toFixed(1)} ثانية · {timing.ok} كاملة بلا حقول غير مؤكدة.</p>}
       </div>
 

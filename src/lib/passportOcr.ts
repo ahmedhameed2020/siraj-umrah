@@ -28,6 +28,19 @@ export function prepare(img: ImageBitmap | HTMLCanvasElement, fromY: number): HT
   return c
 }
 
+/** The image turned by a few degrees on a white page, so a skewed strip lies level for the OCR. */
+function rotate(img: ImageBitmap | HTMLCanvasElement, deg: number): HTMLCanvasElement {
+  const rad = (deg * Math.PI) / 180
+  const w = img.width, h = img.height
+  const c = document.createElement('canvas')
+  c.width = Math.ceil(Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad)))
+  c.height = Math.ceil(Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad)))
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height)
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(rad); ctx.drawImage(img, -w / 2, -h / 2)
+  return c
+}
+
 export interface PassportReader {
   read(img: ImageBitmap | HTMLCanvasElement, today: string): Promise<MrzRead | null>
   close(): Promise<void>
@@ -42,11 +55,23 @@ export async function createReader(onProgress?: (pct: number) => void): Promise<
   return {
     async read(img, today) {
       let found: MrzRead | null = null
+      const good = (r: MrzRead | null) => !!r && !!(r.passport_no || r.birth)
       // The strip sits at the bottom of the photo page; fall back to the whole photo if it was framed loosely.
       for (const fromY of [0.6, 0.4, 0]) {
         const { data } = await worker.recognize(prepare(img, fromY))
         found = parseMrz(data.text, today)
-        if (found && (found.passport_no || found.birth)) break
+        if (good(found)) return found
+      }
+      // A photo taken at an angle: straighten it a few ways and try again. Only when the plain read failed.
+      for (const deg of [-4, 4, -8, 8, -12, 12]) {
+        const turned = rotate(img, deg)
+        for (const fromY of [0.5, 0]) {
+          const { data } = await worker.recognize(prepare(turned, fromY))
+          const r = parseMrz(data.text, today)
+          if (good(r)) { turned.width = 0; return r }
+          if (r && !found) found = r
+        }
+        turned.width = 0
       }
       return found
     },

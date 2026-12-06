@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { readTable } from '@/lib/importList'
-import { checkRows, fromRead, toCells, type BatchRow } from '@/lib/passportBatch'
+import { BATCH_FIELDS, checkRows, failureCounts, fromRead, toCells, type BatchRow } from '@/lib/passportBatch'
 
 const DEPART = '2027-01-21'
 const good = (over: Partial<BatchRow> = {}): BatchRow => ({
@@ -48,5 +48,17 @@ describe('saving goes through the existing list import', () => {
       ['محمد علي', 'MOHAMED ALI', 'A1234567', 'male', '2031-03-01', '1980-05-01'],
       ['SARA ALI', 'SARA ALI', 'B7654321', 'female', '2031-03-01', '1980-05-01'],
     ])
+  })
+})
+
+describe('passports that could not be read', () => {
+  test('a file that would not open, or with no strip found, becomes a row saying why', () => {
+    expect(fromRead('k', 'broken.jpg', null, 'file')).toMatchObject({ failure: 'file', uncertain: BATCH_FIELDS })
+    const rows = checkRows([fromRead('k', 'x.jpg', null, 'no_strip')], [], DEPART, '2026-12-06')
+    expect(rows[0].flags).toEqual(['unreadable'])
+  })
+  test('the reasons are counted for the pilot without any personal detail', () => {
+    const rows = [fromRead('a', 'a', null, 'file'), fromRead('b', 'b', null, 'no_strip'), fromRead('c', 'c', { passport_no: 'A1' }), good()]
+    expect(failureCounts(rows)).toEqual({ file: 1, no_strip: 1, partial: 1 })
   })
 })

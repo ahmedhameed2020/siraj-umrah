@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { ERROR_NAMES } from '@/lib/visaApps'
 import { permissionsOf } from '@/lib/permissions'
-import { OUTSIDE_STEPS, pilotReport } from '@/lib/pilot'
+import { ISSUES, OUTSIDE_STEPS, pilotReport } from '@/lib/pilot'
+import { FAILURE_NAMES } from '@/lib/passportBatch'
 import { requireStaff } from '@/lib/session'
 import { qatarDate } from '@/lib/trips'
 
@@ -37,6 +38,13 @@ export default async function PilotPage({ searchParams }: { searchParams: Promis
           <button className="btn" type="submit">سجّل</button>
         </form>
         <form method="post" action="/admin/pilot/event" className="adm-form">
+          <h2>مشكلة تشغيلية</h2>
+          <input type="hidden" name="kind" value="issue" />
+          <div className="chips">{ISSUES.map((s) => <label key={s} className="chip-check"><input type="radio" name="label" value={s} /><span>{s}</span></label>)}</div>
+          <label className="f">أو اكتبها<input name="other" type="text" maxLength={120} /></label>
+          <button className="btn" type="submit">سجّل</button>
+        </form>
+        <form method="post" action="/admin/pilot/event" className="adm-form">
           <h2>ملاحظة</h2>
           <input type="hidden" name="kind" value="note" />
           <label className="f">ما الذي أبطأك أو أربكك؟ <small>بلا أسماء ولا أرقام</small><textarea name="label" rows={3} maxLength={300} required /></label>
@@ -54,7 +62,20 @@ export default async function PilotPage({ searchParams }: { searchParams: Promis
             <div><b>{r.duplicates}</b><span>مكرر في الدفعات</span></div>
             <div><b>{r.perPilgrim.medianMinutes} د</b><span>وسيط تجهيز المعتمر حتى التقديم ({r.perPilgrim.count})</span></div>
             <div><b>{r.unclear}</b><span>نتائج غير مؤكدة</span></div>
+            <div><b>{r.ocr.reviewSecondsPerPassport} ث</b><span>متوسط مراجعة الجواز قبل الحفظ</span></div>
+            <div><b>{r.saved ? `${Math.round(r.saved.minutesSaved / 60 * 10) / 10} س` : '—'}</b><span>{r.saved ? `وقت موفَّر تقديريًا على ${r.saved.passports} جواز (يدويًا ${r.saved.manualMinutes} د للجواز)` : 'الوقت الموفَّر: حدّد تقدير المكتب أدناه'}</span></div>
           </div>
+          {staff.role === 'admin' && (
+            <form method="post" action="/admin/pilot/event" className="pilot-range">
+              <input type="hidden" name="kind" value="baseline" />
+              <label>كم دقيقة يأخذ الجواز يدويًا اليوم؟ <input name="minutes" type="number" min={1} max={240} defaultValue={r.saved?.manualMinutes ?? ''} required /></label>
+              <button className="back sm" type="submit">حفظ التقدير</button>
+            </form>
+          )}
+          <h2>أسباب فشل القراءة</h2>
+          <ul>{(Object.keys(r.failures) as (keyof typeof r.failures)[]).map((k) => <li key={k}>{FAILURE_NAMES[k]}: {r.failures[k]}</li>)}</ul>
+          <h2>المشكلات التشغيلية</h2>
+          {r.issues.length ? <ul>{r.issues.map((o) => <li key={o.label}>{o.label}: {o.count}</li>)}</ul> : <p className="reg-hint">لا شيء بعد.</p>}
           <h2>دفعات عمل التأشيرات</h2>
           {r.batches.length ? <table className="paper-table"><thead><tr><th>الدفعة</th><th>المعتمرون</th><th>قُدِّم</th><th>المدة بالدقائق</th></tr></thead><tbody>{r.batches.map((b) => <tr key={b.name}><td>{b.name}</td><td>{b.pilgrims}</td><td>{b.submitted}</td><td>{b.minutes ?? '—'}</td></tr>)}</tbody></table> : <p className="reg-hint">لا دفعات بعد.</p>}
           <h2>أخطاء التقديم</h2>

@@ -5,8 +5,11 @@
  */
 import type { Db } from './db'
 
-export type PilotKind = 'ocr.read' | 'ocr.ok' | 'ocr.correction' | 'ocr.duplicate' | 'note' | 'outside'
-const KINDS: PilotKind[] = ['ocr.read', 'ocr.ok', 'ocr.correction', 'ocr.duplicate', 'note', 'outside']
+export type PilotKind = 'ocr.read' | 'ocr.ok' | 'ocr.correction' | 'ocr.duplicate' | 'ocr.fail' | 'ocr.review' | 'note' | 'outside' | 'issue'
+const KINDS: PilotKind[] = ['ocr.read', 'ocr.ok', 'ocr.correction', 'ocr.duplicate', 'ocr.fail', 'ocr.review', 'note', 'outside', 'issue']
+/** Operational problems staff can tick in one tap. */
+export const ISSUES = ['انقطاع الإنترنت', 'بطء البوابة أو توقفها', 'رمز التحقق لم يصل', 'صورة جواز غير واضحة', 'بيانات ناقصة من المعتمر', 'مشكلة طباعة']
+const FAIL_REASONS = ['file', 'no_strip', 'partial']
 /** Steps the office still does outside the system, offered as quick choices. */
 export const OUTSIDE_STEPS = ['دفع رسوم التأشيرة', 'رمز التحقق على جوال آخر', 'إرسال الصور على واتساب', 'تعبئة بيانات يدويًا في البوابة', 'طباعة أو تصوير مستند', 'متابعة الحالة من البوابة']
 
@@ -17,7 +20,8 @@ export async function logPilot(db: Db, staffId: string | null, e: { kind: string
   const count = Number.isInteger(e.count) && e.count! >= 0 && e.count! <= 10_000 ? e.count! : 1
   const ms = Number.isInteger(e.ms) && e.ms! >= 0 && e.ms! < 86_400_000 ? e.ms! : null
   const label = e.label ? scrub(String(e.label)) : null
-  if ((e.kind === 'note' || e.kind === 'outside') && !label) return { ok: false, error: 'invalid' }
+  if ((e.kind === 'note' || e.kind === 'outside' || e.kind === 'issue') && !label) return { ok: false, error: 'invalid' }
+  if (e.kind === 'ocr.fail' && !FAIL_REASONS.includes(label ?? '')) return { ok: false, error: 'invalid' }
   await db.run('INSERT INTO pilot_events (id, kind, staff_id, trip_id, count, ms, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     crypto.randomUUID(), e.kind, staffId, e.tripId ?? null, count, ms, label, now.toISOString())
   return { ok: true }
@@ -56,11 +60,24 @@ export async function pilotReport(db: Db, range: { from: string; to: string }) {
   const unclear = (await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM visa_attempts WHERE event IN ('uncertain', 'expired') AND created_at BETWEEN ? AND ?`, from, to))?.n ?? 0
   const outside = await db.all<{ label: string; count: number }>(
     `SELECT label, COUNT(*) AS count FROM pilot_events WHERE kind = 'outside' AND created_at BETWEEN ? AND ? GROUP BY label ORDER BY count DESC`, from, to)
+  const failRows = await db.all<{ label: string; n: number }>(
+    `SELECT label, SUM(count) AS n FROM pilot_events WHERE kind = 'ocr.fail' AND created_at BETWEEN ? AND ? GROUP BY label`, from, to)
+  const failures = { file: 0, no_strip: 0, partial: 0 }
+  for (const f of failRows) if (f.label in failures) failures[f.label as keyof typeof failures] = f.n
+  const review = sums.find((s) => s.kind === 'ocr.review')
+  const reviewSeconds = review?.n ? Math.round(review.ms / review.n / 1000) : 0
+  const issues = await db.all<{ label: string; count: number }>(
+    `SELECT label, COUNT(*) AS count FROM pilot_events WHERE kind = 'issue' AND created_at BETWEEN ? AND ? GROUP BY label ORDER BY count DESC`, from, to)
+  // Time saved: the office's own estimate of minutes per passport by hand, against measured reading and review.
+  const manual = Number((await db.first<{ value: string }>(`SELECT value FROM settings WHERE key = 'pilot_manual_minutes'`))?.value)
+  const spentMinutes = (readMs + (review?.ms ?? 0)) / 60_000
+  const saved = manual > 0 ? { manualMinutes: manual, passports: read, minutesSaved: Math.max(0, Math.round(manual * read - spentMinutes)) } : null
   const notes = await db.all<{ label: string; created_at: string }>(
     `SELECT label, created_at FROM pilot_events WHERE kind = 'note' AND created_at BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 100`, from, to)
 
   return {
-    ocr: { read, ok, rate: read ? Math.round((ok / read) * 100) / 100 : 0, corrections: sum('ocr.correction'), avgMsPerPassport: read ? Math.round(readMs / read) : 0 },
+    ocr: { read, ok, rate: read ? Math.round((ok / read) * 100) / 100 : 0, corrections: sum('ocr.correction'), avgMsPerPassport: read ? Math.round(readMs / read) : 0, reviewSecondsPerPassport: reviewSeconds },
+    failures, issues, saved,
     duplicates: sum('ocr.duplicate'),
     perPilgrim: { count: done.length, medianMinutes: median(durations), averageMinutes: durations.length ? Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10 : 0 },
     batches, errors, unclear, outside, notes,
