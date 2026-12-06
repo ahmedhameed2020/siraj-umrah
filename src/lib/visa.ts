@@ -8,7 +8,9 @@ export const GULF = ['قطري', 'سعودي', 'إماراتي', 'كويتي', '
 export type VisaNeed = 'campaign' | 'own' | 'none'
 export function visaNeed(service: Service, nationality: string): VisaNeed {
   if (service !== 'trip') return 'campaign'
-  return GULF.includes(nationality.trim()) ? 'none' : 'own'
+  // Diacritics vary with who typed it («عُماني» from the passport reader, «عماني» by hand).
+  const bare = (s: string) => s.replace(/[\u064B-\u0652\u0670]/g, '').trim()
+  return GULF.map(bare).includes(bare(nationality)) ? 'none' : 'own'
 }
 
 export interface VisaCheckInput {

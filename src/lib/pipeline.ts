@@ -86,16 +86,20 @@ export async function tripProgress(db: Db, tripId: string, documents?: TripDocum
   })
 }
 
-/** Sets the visa status of one or many pilgrims; unknown ids are skipped. */
-export async function setVisaStatus(db: Db, pilgrimIds: string[], status: VisaStatus, staffId: string): Promise<{ ok: true; changed: number } | { ok: false; error: 'invalid' }> {
-  if (!VISA_STATUSES.includes(status) || pilgrimIds.length === 0 || pilgrimIds.length > 200) return { ok: false, error: 'invalid' }
-  const statements: SqlStatement[] = pilgrimIds.flatMap((id) => [
+/** The statements that set pilgrims' visa status, each logged only when it really changes. */
+export function visaStatusStatements(pilgrimIds: string[], status: VisaStatus, staffId: string | null): SqlStatement[] {
+  return pilgrimIds.flatMap((id) => [
     // The log line is written first, and only for a pilgrim whose status really changes.
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail)
             SELECT ?, ?, 'pilgrim.visa', 'pilgrim', id, json_object('from', visa_status, 'to', ?) FROM pilgrims WHERE id = ? AND visa_status != ?`,
       params: [crypto.randomUUID(), staffId, status, id, status] },
     { sql: 'UPDATE pilgrims SET visa_status = ? WHERE id = ? AND visa_status != ?', params: [status, id, status] },
   ])
-  const results = await db.batch(statements)
+}
+
+/** Sets the visa status of one or many pilgrims; unknown ids are skipped. */
+export async function setVisaStatus(db: Db, pilgrimIds: string[], status: VisaStatus, staffId: string): Promise<{ ok: true; changed: number } | { ok: false; error: 'invalid' }> {
+  if (!VISA_STATUSES.includes(status) || pilgrimIds.length === 0 || pilgrimIds.length > 200) return { ok: false, error: 'invalid' }
+  const results = await db.batch(visaStatusStatements(pilgrimIds, status, staffId))
   return { ok: true, changed: results.filter((_, i) => i % 2 === 1).reduce((n, r) => n + r.changes, 0) }
 }
