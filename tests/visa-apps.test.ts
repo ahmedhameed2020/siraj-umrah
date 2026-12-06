@@ -3,7 +3,7 @@ import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin, type StaffMember } from '@/lib/staff'
 import {
-  applicationsForTrip, attemptsOf, claimApplication, prepareApplications, recordDecision, recordSubmission,
+  applicationsForTrip, attemptsOf, claimApplication, prepareApplications, recordDecision, recordSubmission, releaseClaim, renewClaim,
   resolveUncertain, sweepStale, withdrawApplication,
 } from '@/lib/visaApps'
 import { migratedD1 } from './helpers/d1'
@@ -169,5 +169,43 @@ describe('who needs a visa', () => {
     expect(visaNeed('trip', 'عُماني')).toBe('none')
     expect(visaNeed('trip', 'عماني')).toBe('none')
     expect(visaNeed('trip', 'مصري')).toBe('own')
+  })
+})
+
+describe('holding an application while working on it', () => {
+  test('the holder can renew before it runs out; nobody else can', async () => {
+    const id = await queued()
+    await claimApplication(db, id, admin, NOW)
+    expect(await renewClaim(db, id, other, at(8))).toEqual({ ok: false, error: 'locked' })
+    expect(await renewClaim(db, id, admin, at(8))).toMatchObject({ ok: true })
+    expect(await sweepStale(db, at(15))).toBe(0)
+    expect(await sweepStale(db, at(19))).toBe(1)
+  })
+
+  test('a claim that already ran out cannot be renewed: it is unclear, and stays so', async () => {
+    const id = await queued()
+    await claimApplication(db, id, admin, NOW)
+    expect(await renewClaim(db, id, admin, at(11))).toEqual({ ok: false, error: 'uncertain' })
+    expect(await statusOf(id)).toBe('uncertain')
+  })
+
+  test('the holder can let go before sending anything; it goes back to the queue', async () => {
+    const id = await queued()
+    await claimApplication(db, id, admin, NOW)
+    expect(await releaseClaim(db, id, other, at(1))).toEqual({ ok: false, error: 'locked' })
+    expect(await releaseClaim(db, id, admin, at(1))).toEqual({ ok: true })
+    expect(await statusOf(id)).toBe('queued')
+    expect((await attemptsOf(db, id)).map((x) => x.event)).toEqual(['queued', 'claimed', 'released'])
+  })
+
+  test('a result arriving after the claim ran out is kept as evidence, without changing the state', async () => {
+    const id = await queued()
+    await claimApplication(db, id, admin, NOW)
+    await sweepStale(db, at(11))
+    expect(await recordSubmission(db, id, { outcome: 'submitted', reference: 'LATE-1' }, admin, 'connector', at(12))).toEqual({ ok: false, error: 'uncertain' })
+    expect(await statusOf(id)).toBe('uncertain')
+    const events = await attemptsOf(db, id)
+    expect(events.at(-1)).toMatchObject({ event: 'late_result' })
+    expect(JSON.parse(events.at(-1)!.detail)).toEqual({ outcome: 'submitted', reference: 'LATE-1' })
   })
 })

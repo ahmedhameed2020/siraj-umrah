@@ -55,7 +55,7 @@ export default async function PilotPage({ searchParams }: { searchParams: Promis
             <div><b>{r.perPilgrim.medianMinutes} د</b><span>وسيط تجهيز المعتمر حتى التقديم ({r.perPilgrim.count})</span></div>
             <div><b>{r.unclear}</b><span>نتائج غير مؤكدة</span></div>
           </div>
-          <h2>الأفواج والدفعات</h2>
+          <h2>دفعات عمل التأشيرات</h2>
           {r.batches.length ? <table className="paper-table"><thead><tr><th>الدفعة</th><th>المعتمرون</th><th>قُدِّم</th><th>المدة بالدقائق</th></tr></thead><tbody>{r.batches.map((b) => <tr key={b.name}><td>{b.name}</td><td>{b.pilgrims}</td><td>{b.submitted}</td><td>{b.minutes ?? '—'}</td></tr>)}</tbody></table> : <p className="reg-hint">لا دفعات بعد.</p>}
           <h2>أخطاء التقديم</h2>
           {r.errors.length ? <ul>{r.errors.map((e) => <li key={e.category}>{ERROR_NAMES[e.category as keyof typeof ERROR_NAMES] ?? e.category}: {e.count}</li>)}</ul> : <p className="reg-hint">لا أخطاء مسجّلة.</p>}

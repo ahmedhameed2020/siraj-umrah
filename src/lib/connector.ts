@@ -83,7 +83,9 @@ export async function redeemToken(db: Db, key: string, token: string, op: Op, no
   const staff = await db.first<StaffMember>('SELECT id, name, role, must_change FROM staff WHERE id = ? AND active = 1', row.staff_id)
   if (!staff || !(await can(db, staff, 'visa.submit'))) return { ok: false, error: 'forbidden' }
   const app = await db.first<{ status: string; lock_by: string | null }>('SELECT status, lock_by FROM visa_applications WHERE id = ?', row.application_id)
-  if (!app || app.status !== 'submitting' || app.lock_by !== staff.id) return { ok: false, error: 'state' }
+  // A result may still arrive after the claim ran out: it is recorded as evidence, never as a fresh submission.
+  const late = op === 'result' && app?.status === 'uncertain'
+  if (!app || (!late && (app.status !== 'submitting' || app.lock_by !== staff.id))) return { ok: false, error: 'state' }
   const { changes } = await db.run('UPDATE connector_tokens SET used_at = ? WHERE jti = ? AND used_at IS NULL AND revoked_at IS NULL', now.toISOString(), claims.jti)
   if (changes !== 1) return { ok: false, error: 'used' }
   return { ok: true, applicationId: row.application_id, staff }

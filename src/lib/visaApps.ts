@@ -163,9 +163,14 @@ export async function claimApplication(db: Db, id: string, staff: StaffMember, n
 export async function recordSubmission(
   db: Db, id: string, input: { outcome: 'submitted' | 'uncertain' | 'failed'; reference?: string; category?: ErrorCategory; note?: string },
   staff: StaffMember, source: Source, now: Date,
-): Promise<{ ok: true; repeated?: true } | { ok: false; error: 'not_found' | 'locked' | 'state' | 'invalid' }> {
+): Promise<{ ok: true; repeated?: true } | { ok: false; error: 'not_found' | 'locked' | 'state' | 'invalid' | 'uncertain' }> {
   const app = await load(db, id)
   if (!app) return { ok: false, error: 'not_found' }
+  if (app.status === 'uncertain' && source === 'connector') {
+    // The claim ran out before this arrived. Keep what the connector saw for the person who settles it; change nothing.
+    await db.batch([attempt(app.id, 'late_result', 'uncertain', null, source, staff.id, { outcome: input.outcome, ...(clean(input.reference, 60) ? { reference: clean(input.reference, 60) } : {}) }, now)])
+    return { ok: false, error: 'uncertain' }
+  }
   const reference = clean(input.reference, 60) || null
   if (input.outcome === 'submitted' && app.status === 'submitted') {
     return !reference || reference === app.reference ? { ok: true, repeated: true } : { ok: false, error: 'state' }
@@ -184,6 +189,29 @@ export async function recordSubmission(
         ? await move(db, app, 'uncertain', { ...unlock, error_note: note }, 'uncertain', source, staff.id, note ? { note } : {}, undefined, now)
         : await move(db, app, 'failed', { ...unlock, error_category: input.category ?? 'other', error_note: note }, 'failed', source, staff.id, { category: input.category ?? 'other' }, undefined, now)
   return won ? { ok: true } : { ok: false, error: 'locked' }
+}
+
+/** The holder keeps the claim while still working. A claim that already ran out is unclear and cannot be revived. */
+export async function renewClaim(db: Db, id: string, staff: StaffMember, now: Date, leaseMinutes = LEASE_MINUTES): Promise<{ ok: true; lockUntil: string } | { ok: false; error: 'not_found' | 'locked' | 'uncertain' | 'state' }> {
+  await sweepStale(db, now)
+  const app = await load(db, id)
+  if (!app) return { ok: false, error: 'not_found' }
+  if (app.status === 'uncertain') return { ok: false, error: 'uncertain' }
+  if (app.status !== 'submitting') return { ok: false, error: 'state' }
+  if (app.lock_by !== staff.id) return { ok: false, error: 'locked' }
+  const lockUntil = new Date(now.getTime() + leaseMinutes * 60_000).toISOString()
+  return (await move(db, app, 'submitting', { lock_until: lockUntil }, 'renewed', 'manual', staff.id, {}, undefined, now)) ? { ok: true, lockUntil } : { ok: false, error: 'locked' }
+}
+
+/** The holder lets go before anything was sent: the application goes back to the queue. */
+export async function releaseClaim(db: Db, id: string, staff: StaffMember, now: Date): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'locked' | 'uncertain' | 'state' }> {
+  await sweepStale(db, now)
+  const app = await load(db, id)
+  if (!app) return { ok: false, error: 'not_found' }
+  if (app.status === 'uncertain') return { ok: false, error: 'uncertain' }
+  if (app.status !== 'submitting') return { ok: false, error: 'state' }
+  if (app.lock_by !== staff.id) return { ok: false, error: 'locked' }
+  return (await move(db, app, 'queued', { lock_by: null, lock_until: null }, 'released', 'manual', staff.id, {}, undefined, now)) ? { ok: true } : { ok: false, error: 'locked' }
 }
 
 /** Claims that ran out of time while submitting: nobody knows whether the portal received them. */

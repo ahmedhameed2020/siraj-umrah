@@ -15,7 +15,7 @@ export const metadata = { title: 'مركز التأشيرات' }
 
 const DONE: Record<string, string> = {
   queued: 'أُضيفوا إلى طابور العمل.', submitted: 'سُجّل التقديم.', failed: 'سُجّل أن التقديم تعذّر. يمكن المحاولة مرة أخرى.', uncertain: 'سُجّلت النتيجة «غير مؤكد». لن يُعاد إرسالها حتى يحسمها أحد.',
-  resolved: 'حُسمت النتيجة.', issued: 'سُجّلت التأشيرة صادرة. طابق صورتها من صفحة الحجز.', rejected: 'سُجّل الرفض.', withdrawn: 'سُحب الطلب من الطابور.',
+  resolved: 'حُسمت النتيجة.', renewed: 'مُدّد وقت التقديم عشر دقائق.', released: 'حُرّر الطلب وعاد إلى الطابور.', issued: 'سُجّلت التأشيرة صادرة. طابق صورتها من صفحة الحجز.', rejected: 'سُجّل الرفض.', withdrawn: 'سُحب الطلب من الطابور.',
 }
 const ERRORS: Record<string, string> = {
   none: 'اختر معتمرًا واحدًا على الأقل.', state: 'تغيّرت حالة الطلب قبل حفظك. راجع الصفحة.', locked: 'شخص آخر يقدّم هذا الطلب الآن.',
@@ -57,8 +57,8 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
         </nav>
       )}
       {buses.length > 0 && (
-        <nav className="adm-trips" aria-label="الفوج">
-          <Link href={`/admin/visa?${new URLSearchParams({ trip: trip.id, s: section })}`} className="chip" aria-current={bus == null ? 'true' : undefined}>كل الأفواج</Link>
+        <nav className="adm-trips" aria-label="الحافلة">
+          <Link href={`/admin/visa?${new URLSearchParams({ trip: trip.id, s: section })}`} className="chip" aria-current={bus == null ? 'true' : undefined}>كل الحافلات</Link>
           {buses.map((b) => <Link key={b} href={link({ bus: b })} className="chip" aria-current={bus === b ? 'true' : undefined}>حافلة {b}</Link>)}
         </nav>
       )}
@@ -143,6 +143,13 @@ function Actions({ e, section, back, perms, meId, connector }: { e: Entry; secti
       <details className="visa-act">
         <summary className="back sm">سجّل نتيجة التقديم</summary>
         {connector && a.status !== 'submitting' && <ConnectorStart appId={a.id} />}
+        {a.status === 'submitting' && (
+          <div className="visa-lock">
+            <small>تقدّمه أنت حتى {a.lock_until ? new Date(a.lock_until).toLocaleTimeString('ar-QA-u-nu-latn', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Qatar' }) : ''}. إن لم تُرسل شيئًا بعد، حرّره ليعود إلى الطابور.</small>
+            <form method="post" action="/admin/visa/lock"><input type="hidden" name="op" value="renew" /><input type="hidden" name="appId" value={a.id} /><input type="hidden" name="back" value={back} /><button className="back sm" type="submit">مدّد الوقت</button></form>
+            <form method="post" action="/admin/visa/lock"><input type="hidden" name="op" value="release" /><input type="hidden" name="appId" value={a.id} /><input type="hidden" name="back" value={back} /><button className="back sm" type="submit">لم أرسل شيئًا، حرّره</button></form>
+          </div>
+        )}
         <form method="post" action="/admin/visa/do">
           <Hidden op="submitted" id={a.id} back={back} />
           <label className="f">رقم الطلب في البوابة <small>إن ظهر</small><input name="reference" type="text" dir="ltr" maxLength={60} /></label>

@@ -96,3 +96,17 @@ describe('tokens', () => {
     expect(both.filter((r) => r.ok)).toHaveLength(1)
   })
 })
+
+describe('a result after the claim ran out', () => {
+  test('is accepted as evidence only: the application stays unclear', async () => {
+    const s = await startConnector(db, KEY, admin, appId, NOW)
+    if (!s.ok) throw new Error(s.error)
+    const { sweepStale, recordSubmission } = await import('@/lib/visaApps')
+    await sweepStale(db, at(11))
+    const r = await redeemToken(db, KEY, s.result, 'result', at(4))
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(await recordSubmission(db, r.applicationId, { outcome: 'submitted', reference: 'X' }, r.staff, 'connector', at(12))).toEqual({ ok: false, error: 'uncertain' })
+    expect((await db.first<{ status: string }>('SELECT status FROM visa_applications WHERE id = ?', appId))!.status).toBe('uncertain')
+  })
+})

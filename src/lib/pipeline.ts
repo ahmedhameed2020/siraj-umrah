@@ -24,7 +24,7 @@ export interface ProgressRow {
   paid: 'none' | 'part' | 'full'
   placed: boolean
   has_room: boolean; has_bus: boolean
-  /** The bus they ride (the trip's «فوج»), when placed. */
+  /** The bus they ride, when placed. */
   bus_no: number | null
   /** Whose visa they travel on, and where its image stands: missing, waiting to be matched, matched or not. */
   visa_need: VisaNeed

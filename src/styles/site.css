@@ -2300,3 +2300,4 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .batch-table input[type=date] { min-width: 140px; }
 .batch-table th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
 @media (max-width: 720px) { .visa-tabs { display: flex; overflow-x: auto; scrollbar-width: none; } .visa-tabs .vt { flex: 0 0 auto; min-width: 92px; } }
+.visa-lock { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; } .visa-lock small { flex-basis: 100%; color: var(--muted); } .visa-lock form { margin: 0; padding: 0; border: 0; }
