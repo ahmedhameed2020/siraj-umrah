@@ -1,3 +1,4 @@
+import { featureState } from '@/lib/features'
 import Link from 'next/link'
 import { ConnectorStart } from '@/components/ConnectorStart'
 import { getDb } from '@/lib/env'
@@ -6,7 +7,7 @@ import { permissionsOf } from '@/lib/permissions'
 import { tripProgress } from '@/lib/pipeline'
 import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
-import { getSettings, qatarDate } from '@/lib/trips'
+import { qatarDate } from '@/lib/trips'
 import { APP_STATUS_NAMES, ERROR_NAMES, REJECT_NAMES, applicationsForTrip, sweepStale } from '@/lib/visaApps'
 import { SECTIONS, SECTION_NAMES, visaCentre, type Entry, type Section } from '@/lib/visaCentre'
 
@@ -27,6 +28,12 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
   const db = await getDb()
   const staff = await requireStaff(db)
   const perms = await permissionsOf(db, staff)
+  const flags = await featureState(db)
+  if (!flags.visaCentre) return (
+    <main className="adm-main"><header className="adm-top"><div><h1 className="h">مركز التأشيرات</h1></div></header>
+      <p className="adm-empty">مركز التأشيرات غير مفعّل. أزرار التأشيرة في صفحة كل حجز تعمل كالمعتاد.</p>
+      {staff.role === 'admin' && <form method="post" action="/admin/do/feature-visa"><input type="hidden" name="on" value="1" /><button className="btn">تفعيل مركز التأشيرات</button></form>}
+    </main>)
   if (!perms.has('visa.view')) return <main className="adm-main"><p className="adm-empty">ليست لديك صلاحية مركز التأشيرات.</p></main>
   const q = await searchParams
   const [trip, trips] = await Promise.all([pickTrip(db, qatarDate(new Date()), q.trip), listTrips(db)])
@@ -39,7 +46,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
   const link = (o: { s?: string; bus?: number | null }) => `/admin/visa?${new URLSearchParams({ trip: trip.id, ...(o.bus ?? bus) != null ? { bus: String(o.bus ?? bus) } : {}, s: o.s ?? section })}`
   const back = link({})
   const list = sections[section]
-  const connector = (await getSettings(db)).connector_enabled === '1'
+  const connector = flags.connector
 
   return (
     <main className="adm-main visa-centre">
@@ -47,6 +54,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
         <div className="adm-top-acts">
           {(staff.role === 'admin' || staff.role === 'booking') && <Link className="back" href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
           <Link className="back" href="/admin/pilot">ملاحظات التجربة</Link>
+          {staff.role === 'admin' && <form method="post" action="/admin/do/feature-visa"><input type="hidden" name="on" value="0" /><button className="back">إيقاف المركز مؤقتًا</button></form>}
         </div></header>
       {q.done && DONE[q.done] && <p className="adm-ok" role="status">{DONE[q.done]}{q.skipped ? ` لم يُضف ${q.skipped}.` : ''}</p>}
       {q.error && ERRORS[q.error] && <p className="reg-warn" role="alert">{ERRORS[q.error]}</p>}

@@ -29,6 +29,7 @@ beforeEach(async () => {
   const p = await prepareApplications(db, TRIP_ID, [r.pilgrims[0].id], admin, {}, NOW)
   if (!p.ok) throw new Error('prepare')
   appId = p.created[0]
+  await db.run(`INSERT OR REPLACE INTO settings (key, value) VALUES ('visa_centre_enabled', '1'), ('connector_enabled', '1')`)
 })
 
 describe('starting the connector on an application', () => {

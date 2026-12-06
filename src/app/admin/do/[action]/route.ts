@@ -1,3 +1,4 @@
+import { setFeature } from '@/lib/features'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
@@ -79,6 +80,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   if (staff.must_change) return to('/admin/password')
 
+  if (action === 'feature-visa') {
+    await setFeature(db, 'visa_centre_enabled', text('on') === '1', staff)
+    return to('/admin/visa')
+  }
   if (action.startsWith('staff-')) {
     if (staff.role !== 'admin') return to('/admin')
     const id = text('staffId')

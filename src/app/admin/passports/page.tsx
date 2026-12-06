@@ -1,3 +1,4 @@
+import { featureState } from '@/lib/features'
 import Link from 'next/link'
 import { BatchPassports } from '@/components/BatchPassports'
 import { getDb } from '@/lib/env'
@@ -13,6 +14,7 @@ export const metadata = { title: 'قراءة الجوازات' }
 export default async function PassportsPage({ searchParams }: { searchParams: Promise<{ trip?: string }> }) {
   const db = await getDb()
   await requireStaff(db, ['admin', 'booking'])
+  if (!(await featureState(db)).visaCentre) return <main className="adm-main"><p className="adm-empty">مركز التأشيرات غير مفعّل.</p></main>
   const q = await searchParams
   const today = qatarDate(new Date())
   const [trip, trips] = await Promise.all([pickTrip(db, today, q.trip), listTrips(db)])

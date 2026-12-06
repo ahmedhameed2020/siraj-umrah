@@ -27,4 +27,6 @@ for (let i = 1; i <= 30; i++) {
    VALUES (${q(pilgrim)}, ${q(booking)}, 1, ${q(`${GIVEN[g]} ${SUR[s]}`)}, ${q(`${GIVEN_EN[g]} ${SUR_EN[s]}`)}, ${q(NAT[i % NAT.length])}, ${q(female ? 'female' : 'male')},
            '${1960 + (i % 40)}-0${1 + (i % 9)}-1${i % 9}', NULL, 'TS${String(1000000 + i * 137)}', '${i % 7 === 0 ? '2027-05-01' : '2031-06-30'}', '+97400000${String(100 + i)}', 1, ${service === 'trip' ? 600 : 1050}, 1, 0);`)
 }
+// The visa centre is on in staging; the connector stays off until the official portal is known.
+out.push(`INSERT OR REPLACE INTO settings (key, value) VALUES ('visa_centre_enabled', '1'), ('connector_enabled', '0');`)
 console.log(out.join('\n'))

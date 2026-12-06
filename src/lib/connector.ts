@@ -9,6 +9,7 @@
  * - The fields handed over are the few a visa form needs. Phone, Qatari ID and document images never are.
  * - Nothing here writes passport details to a log.
  */
+import { featureState } from './features'
 import type { Db } from './db'
 import { iso3For } from './mrz'
 import { can } from './permissions'
@@ -48,8 +49,9 @@ async function sign(key: string, claims: { jti: string; app: string; op: Op; exp
 
 /** Claims the application for this staff member and issues its fill and result tokens. */
 export async function startConnector(db: Db, key: string, staff: StaffMember, appId: string, now: Date): Promise<
-  { ok: true; fill: string; result: string; expiresAt: string } | { ok: false; error: 'forbidden' | 'not_found' | 'locked' | 'uncertain' | 'state' }
+  { ok: true; fill: string; result: string; expiresAt: string } | { ok: false; error: 'disabled' | 'forbidden' | 'not_found' | 'locked' | 'uncertain' | 'state' }
 > {
+  if (!(await featureState(db)).connector) return { ok: false, error: 'disabled' }
   if (!(await can(db, staff, 'visa.submit'))) return { ok: false, error: 'forbidden' }
   const claim = await claimApplication(db, appId, staff, now)
   if (!claim.ok) return claim
@@ -64,8 +66,9 @@ export async function startConnector(db: Db, key: string, staff: StaffMember, ap
 
 /** Checks a token and spends it. Only one of two simultaneous uses gets through. */
 export async function redeemToken(db: Db, key: string, token: string, op: Op, now: Date): Promise<
-  { ok: true; applicationId: string; staff: StaffMember } | { ok: false; error: 'invalid' | 'expired' | 'used' | 'revoked' | 'forbidden' | 'state' }
+  { ok: true; applicationId: string; staff: StaffMember } | { ok: false; error: 'disabled' | 'invalid' | 'expired' | 'used' | 'revoked' | 'forbidden' | 'state' }
 > {
+  if (!(await featureState(db)).connector) return { ok: false, error: 'disabled' }
   const [body, sig] = String(token ?? '').split('.')
   if (!body || !sig) return { ok: false, error: 'invalid' }
   let claims: { jti: string; app: string; op: Op; exp: number }

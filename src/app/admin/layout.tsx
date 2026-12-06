@@ -1,3 +1,4 @@
+import { featureState } from '@/lib/features'
 import type { Metadata, Viewport } from 'next'
 import { Suspense, type ReactNode } from 'react'
 import { AdminTabs, type AdminTab } from '@/components/AdminTabs'
@@ -28,6 +29,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   // Holds past their deadline are released as soon as anyone on staff looks.
   if (signedIn) await expireHolds(db, new Date())
   const unread = signedIn ? await unreadNotifications(db, staff.id) : 0
+  const visaOn = signedIn ? (await featureState(db)).visaCentre : false
   const tabs: AdminTab[] = signedIn
     ? [
         { href: '/admin', label: 'اليوم', icon: 'today' },
@@ -40,7 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <div className={`adm${signedIn ? ' with-side' : ''}`}>
       {signedIn && <AdminTitleBar />}
-      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} /></Suspense>}
+      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} visa={visaOn || staff.role === 'admin'} /></Suspense>}
       <div className="adm-content">{children}</div>
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>

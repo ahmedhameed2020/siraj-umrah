@@ -1,3 +1,4 @@
+import { featureState } from '@/lib/features'
 import { getDb } from '@/lib/env'
 import { can } from '@/lib/permissions'
 import { getStaff } from '@/lib/session'
@@ -10,6 +11,7 @@ export async function POST(request: Request) {
   const db = await getDb()
   const staff = await getStaff(db)
   if (!staff || staff.must_change || !(await can(db, staff, 'visa.submit'))) return Response.json({ ok: false, error: 'forbidden' }, { status: 403 })
+  if (!(await featureState(db)).visaCentre) return Response.json({ ok: false, error: 'disabled' }, { status: 503 })
   const isForm = (request.headers.get('content-type') ?? '').includes('form')
   let appId = '', op = '', back = '/admin/visa'
   try {

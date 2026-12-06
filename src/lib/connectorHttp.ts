@@ -21,4 +21,4 @@ export function reply(body: unknown, status: number, origin: string | null): Res
 }
 
 export const bearer = (request: Request) => (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
-export const STATUS: Record<string, number> = { invalid: 401, expired: 401, used: 409, revoked: 401, forbidden: 403, state: 409, not_found: 404, locked: 409, uncertain: 409 }
+export const STATUS: Record<string, number> = { disabled: 503, invalid: 401, expired: 401, used: 409, revoked: 401, forbidden: 403, state: 409, not_found: 404, locked: 409, uncertain: 409 }

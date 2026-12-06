@@ -11,7 +11,7 @@ interface Item { href: string; label: string; icon: IconName; badge?: number; ma
  * The staff panel's side navigation: always open on a wide screen, a drawer from the right on a phone.
  * The phone's menu button (in the title bar) opens it with an `adm:menu` event.
  */
-export function AdminSidebar({ name, roleName, admin, unread }: { name: string; roleName: string; admin: boolean; unread: number }) {
+export function AdminSidebar({ name, roleName, admin, unread, visa }: { name: string; roleName: string; admin: boolean; unread: number; visa: boolean }) {
   const path = usePathname()
   const view = useSearchParams().get('view')
   const [open, setOpen] = useState(false)
@@ -38,7 +38,7 @@ export function AdminSidebar({ name, roleName, admin, unread }: { name: string; 
     { href: '/admin', label: 'اليوم', icon: 'today', match: (p) => p === '/admin' },
     { href: '/admin/bookings', label: 'المسجلون', icon: 'people', match: (p, v) => (p.startsWith('/admin/bookings') && v !== 'pipeline') || p.startsWith('/admin/pilgrims') || p.startsWith('/admin/receipts') || p.startsWith('/admin/search') || p.startsWith('/admin/remind') },
     { href: '/admin/bookings?view=pipeline', label: 'مسار المعتمرين', icon: 'route', match: (p, v) => p === '/admin/bookings' && v === 'pipeline' },
-    { href: '/admin/visa', label: 'مركز التأشيرات', icon: 'passport', match: (p) => p.startsWith('/admin/visa') || p.startsWith('/admin/passports') },
+    ...(visa ? [{ href: '/admin/visa', label: 'مركز التأشيرات', icon: 'passport', match: (p: string) => p.startsWith('/admin/visa') || p.startsWith('/admin/passports') } as Item] : []),
     { href: '/admin/rooms', label: 'التسكين والحافلات', icon: 'bed', match: (p) => p.startsWith('/admin/rooms') },
     { href: '/admin/boarding', label: 'تحضير الركاب', icon: 'scan', match: (p) => p.startsWith('/admin/boarding') },
   ]
