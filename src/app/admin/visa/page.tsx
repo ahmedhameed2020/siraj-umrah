@@ -1,11 +1,12 @@
 import Link from 'next/link'
+import { ConnectorStart } from '@/components/ConnectorStart'
 import { getDb } from '@/lib/env'
 import { dateRange, dayMonth } from '@/lib/format'
 import { permissionsOf } from '@/lib/permissions'
 import { tripProgress } from '@/lib/pipeline'
 import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
-import { qatarDate } from '@/lib/trips'
+import { getSettings, qatarDate } from '@/lib/trips'
 import { APP_STATUS_NAMES, ERROR_NAMES, REJECT_NAMES, applicationsForTrip, sweepStale } from '@/lib/visaApps'
 import { SECTIONS, SECTION_NAMES, visaCentre, type Entry, type Section } from '@/lib/visaCentre'
 
@@ -38,6 +39,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
   const link = (o: { s?: string; bus?: number | null }) => `/admin/visa?${new URLSearchParams({ trip: trip.id, ...(o.bus ?? bus) != null ? { bus: String(o.bus ?? bus) } : {}, s: o.s ?? section })}`
   const back = link({})
   const list = sections[section]
+  const connector = (await getSettings(db)).connector_enabled === '1'
 
   return (
     <main className="adm-main visa-centre">
@@ -92,7 +94,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
           {list.map((e) => (
             <li key={e.row.pilgrim_id}>
               <Person e={e} />
-              <Actions e={e} section={section} back={back} perms={perms} meId={staff.id} />
+              <Actions e={e} section={section} back={back} perms={perms} meId={staff.id} connector={connector} />
             </li>
           ))}
         </ul>
@@ -127,7 +129,7 @@ function Hidden({ op, id, back }: { op: string; id: string; back: string }) {
   return <><input type="hidden" name="op" value={op} /><input type="hidden" name="appId" value={id} /><input type="hidden" name="back" value={back} /></>
 }
 
-function Actions({ e, section, back, perms, meId }: { e: Entry; section: Section; back: string; perms: Set<string>; meId: string }) {
+function Actions({ e, section, back, perms, meId, connector }: { e: Entry; section: Section; back: string; perms: Set<string>; meId: string; connector: boolean }) {
   const a = e.app
   if (section === 'matching') return <Link className="back sm" href={`/admin/bookings/${e.row.booking_id}?tab=docs`}>طابق الصورة</Link>
   if (!a) return null
@@ -136,6 +138,7 @@ function Actions({ e, section, back, perms, meId }: { e: Entry; section: Section
     return (
       <details className="visa-act">
         <summary className="back sm">سجّل نتيجة التقديم</summary>
+        {connector && a.status !== 'submitting' && <ConnectorStart appId={a.id} />}
         <form method="post" action="/admin/visa/do">
           <Hidden op="submitted" id={a.id} back={back} />
           <label className="f">رقم الطلب في البوابة <small>إن ظهر</small><input name="reference" type="text" dir="ltr" maxLength={60} /></label>

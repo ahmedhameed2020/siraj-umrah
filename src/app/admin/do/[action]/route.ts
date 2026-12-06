@@ -2,6 +2,7 @@ import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, reco
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
 import { PERMS, setPermissions, type Perm } from '@/lib/permissions'
+import { revokeTokensFor } from '@/lib/connector'
 import { receiveOriginals, recordRefund, returnOriginal, type OriginalKind } from '@/lib/papers'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
@@ -59,6 +60,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to('/admin')
   }
   if (action === 'logout') {
+    // Any connector tokens this person still holds end with the session.
+    const leaving = await getStaff(db, { ignoreStamp: true })
+    if (leaving) await revokeTokensFor(db, leaving.id, new Date())
     await endStaffSession()
     return to('/admin/login')
   }
@@ -89,6 +93,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       : action === 'staff-perms' ? await setPermissions(db, id, form.getAll('perm').map(String).filter((p): p is Perm => PERMS.includes(p as Perm)), staff)
       : null
     if (!result) return new Response('Not found', { status: 404 })
+    // A change of account or rights ends the connector tokens that colleague holds.
+    if (result.ok && action !== 'staff-reset') await revokeTokensFor(db, id, new Date())
     return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
   }
   if (action === 'message-save' || action === 'message-reset') {
