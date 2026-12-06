@@ -23,6 +23,11 @@ SB = sql("SELECT b.id FROM bookings b JOIN pilgrims p ON p.booking_id=b.id WHERE
 IMP = sql("SELECT b.id, b.amount FROM bookings b JOIN pilgrims p ON p.booking_id=b.id WHERE p.passport_no='TS8000001'")[0]
 queued = sql("SELECT a.pilgrim_id, p.booking_id FROM visa_applications a JOIN pilgrims p ON p.id=a.pilgrim_id WHERE a.status='queued' LIMIT 1")[0]
 noapp = sql("SELECT p.id, p.booking_id FROM pilgrims p WHERE p.passport_no='TS8000002'")[0]
+ADJ = sql("SELECT b.id, b.amount FROM bookings b JOIN pilgrims p ON p.booking_id=b.id WHERE p.passport_no='TS8000003'")[0]
+sql(f"UPDATE bookings SET amount = amount - 100 WHERE id='{ADJ['id']}'")
+sql(f"INSERT INTO booking_adjustments (id, booking_id, amount, kind, reason) VALUES ('adj-before', '{ADJ['id']}', -100, 'price', 'خصم قبل الرجوع')")
+FB = sql("SELECT b.id FROM bookings b JOIN pilgrims p ON p.booking_id=b.id WHERE p.passport_no='TS7000002'")[0]['id']
+SINCE = sql("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now') t")[0]['t']
 counts0 = sql('SELECT (SELECT COUNT(*) FROM bookings) b, (SELECT COUNT(*) FROM payments) pay, (SELECT COUNT(*) FROM visa_applications) apps, (SELECT COUNT(*) FROM documents) docs')[0]
 
 PAGES = ['/admin', '/admin/bookings', '/admin/bookings?view=pipeline', f'/admin/bookings/{SB}', f'/admin/bookings/{SB}?tab=pay',
@@ -45,6 +50,9 @@ def session(port, label, write):
             pg.request.post(B + '/admin/do/payment', data=f"bookingId={IMP['id']}&amount=500&method=cash&note=old", headers=H, max_redirects=0)
             pg.request.post(B + '/admin/do/visa-set', data=f"pilgrimId={queued['pilgrim_id']}&status=applied&back=/admin", headers=H, max_redirects=0)
             pg.request.post(B + '/admin/do/visa-set', data=f"pilgrimId={noapp['id']}&status=issued&back=/admin", headers=H, max_redirects=0)
+            # money actions under the old code: a value change on an adjusted booking, and a plain refund on a paid booking
+            pg.request.post(B + '/admin/do/amount', data=f"bookingId={ADJ['id']}&amount={ADJ['amount'] - 150}&note=old-code-discount", headers=H, max_redirects=0)
+            pg.request.post(B + '/admin/do/refund', data=f"bookingId={FB}&amount=300&method=cash&note=old-code-refund", headers=H, max_redirects=0)
         p2 = br.new_page(); p2.goto(B + '/login'); p2.fill('input[name=id]', '28481800001'); p2.fill('input[name=phone]', '00000501'); p2.click('button[type=submit]')
         try: p2.wait_for_url('**/portal**', timeout=15000); portal = p2.goto(B + '/portal/papers/statement').status == 200
         except Exception: portal = False
@@ -59,6 +67,20 @@ ok('old code: its new payment was saved', pay == 1, pay)
 counts1 = sql('SELECT (SELECT COUNT(*) FROM bookings) b, (SELECT COUNT(*) FROM payments) pay, (SELECT COUNT(*) FROM visa_applications) apps, (SELECT COUNT(*) FROM documents) docs')[0]
 ok('old code: nothing written before the rollback was lost', counts1['b'] == counts0['b'] and counts1['apps'] == counts0['apps'] and counts1['docs'] == counts0['docs'] and counts1['pay'] == counts0['pay'] + 1, (counts0, counts1))
 
+before = sql(f"SELECT amount FROM bookings WHERE id='{ADJ['id']}'")[0]['amount']
+ok('old code: changed the value of a booking that had an adjustment', before == ADJ['amount'] - 150, before)
+broken = sql(f"SELECT b.amount - (SELECT SUM(amount) FROM booking_adjustments WHERE booking_id=b.id) AS original FROM bookings b WHERE b.id='{ADJ['id']}'")[0]['original']
+ok('before reconciling, the original value reads wrong (as expected)', broken != ADJ['amount'], broken)
+rec = open(ROOT + '/scripts/reconcile-after-rollback.sql').read().replace('SINCE', SINCE)
+open('/tmp/reconcile.sql', 'w').write(rec)
+for _ in range(2):  # run twice: must be safe to repeat
+    subprocess.run(['npx', 'wrangler', 'd1', 'execute', 'siraj', '--local', '--persist-to', RB, '--file', '/tmp/reconcile.sql', '--yes'], cwd=ROOT, capture_output=True)
+m = sql(f"SELECT b.amount AS final, (SELECT SUM(amount) FROM booking_adjustments WHERE booking_id=b.id) AS adj FROM bookings b WHERE b.id='{ADJ['id']}'")[0]
+ok('after reconciling (run twice): original value restored, both changes kept as adjustments', m['final'] - m['adj'] == ADJ['amount'] and m['adj'] == -150 and sql(f"SELECT COUNT(*) n FROM booking_adjustments WHERE booking_id='{ADJ['id']}'")[0]['n'] == 2, m)
+NETQ = "((SELECT COALESCE(SUM(amount),0) FROM payments WHERE booking_id=b.id AND status='confirmed') - (SELECT COALESCE(SUM(amount),0) FROM refunds WHERE booking_id=b.id))"
+ok('after reconciling: no booking marked paid that still owes money', not sql(f"SELECT b.id FROM bookings b WHERE b.status='paid' AND b.amount - {NETQ} != 0"))
+fb = sql(f"SELECT b.status, b.amount - {NETQ} AS balance FROM bookings b WHERE b.id='{FB}'")[0]
+ok('after reconciling: the family refunded under the old code owes 300 and can pay again', fb == {'status': 'pending', 'balance': 300}, fb)
 new = serve(ROOT, 8804)
 session(8804, 'new code back', write=False)
 new.terminate(); new.wait(); time.sleep(2)
