@@ -32,8 +32,8 @@ with sync_playwright() as p:
     r=op.request.post(B+'/admin/do/visa-set', data=urlencode([('pilgrimId',pilgrim),('pilgrimId',pilgrim2),('status','issued'),('visaNo','6009998887'),('back',f'/admin/bookings/{bk}')]), headers={'Origin':B,'Content-Type':'application/x-www-form-urlencoded'}, max_redirects=0); ok('one number for several refused', 'visa-visa_no' in loc(r), loc(r))
     r=anon.post(B+'/admin/do/visa-set', form={'pilgrimId':pilgrim,'status':'issued','visaNo':'1'}, headers={'Origin':B}, max_redirects=0); ok('signed-out old route refused', r.status in (302,303,307) and 'login' in loc(r), str(r.status)+loc(r))
     r=post(cp,'/admin/visa/do',{'op':'issued','appId':'x','visaNo':'6001','back':'/admin/visa'}); ok('clerk cannot record issued (new route)', 'error=forbidden' in loc(r), loc(r))
-    r=cp.request.post(B+'/admin/visa/connector', data={'appId':'x'}, headers={'Origin':B}); ok('clerk cannot start connector', r.status==403, str(r.status))
-    r=anon.post(B+'/api/connector/payload', headers={'Authorization':'Bearer forged.token'}); ok('forged connector token refused', r.status==401, str(r.status))
+    r=cp.request.post(B+'/admin/visa/connector', data={'appId':'x'}, headers={'Origin':B}); ok('clerk cannot start connector (refused; 503 while the connector is switched off)', r.status in (403, 503), str(r.status))
+    r=anon.post(B+'/api/connector/payload', headers={'Authorization':'Bearer forged.token'}); ok('forged connector token refused (503 while switched off)', r.status in (401, 503), str(r.status))
     r=op.request.post(B+'/admin/visa/do', form={'op':'issued','appId':'x','visaNo':'1'}, headers={'Origin':'https://evil.example'}, max_redirects=0); ok('cross-site post refused', r.status==403, str(r.status))
     # Finance stays with the owner
     r=cp.goto(B+f'/admin/papers/{BK}/statement'); ok('clerk cannot open statement', 'could not be found' in cp.content() and cp.locator('.paper').count()==0, str(r.status))
