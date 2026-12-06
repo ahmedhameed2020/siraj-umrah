@@ -24,7 +24,8 @@ export async function saveSeal(db: Db, bucket: BucketLike, kind: SealKind, bytes
     { sql: 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [settingKey(kind), key] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'office.seal', 'settings', ?, '{}')`, params: [crypto.randomUUID(), staffId, kind] },
   ])
-  if (previous && previous !== key) await bucket.delete(previous)
+  // The old picture stays in storage, so restoring the database to before this change still finds it.
+  if (previous && previous !== key) await db.batch([{ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), staffId, 'settings', kind, JSON.stringify({ key: previous })] }])
   return { ok: true }
 }
 
@@ -34,8 +35,9 @@ export async function removeSeal(db: Db, bucket: BucketLike, kind: SealKind, sta
   await db.batch([
     { sql: 'DELETE FROM settings WHERE key = ?', params: [settingKey(kind)] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'office.seal_removed', 'settings', ?, '{}')`, params: [crypto.randomUUID(), staffId, kind] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), staffId, 'settings', kind, JSON.stringify({ key: previous })] },
   ])
-  await bucket.delete(previous)
+  void bucket
 }
 
 export async function loadSeal(db: Db, bucket: BucketLike, kind: SealKind): Promise<{ body: ReadableStream; contentType: string } | null> {

@@ -84,7 +84,9 @@ export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: str
       params: [p.takes_seat, price, p.booking_id, pilgrimId] },
   ])
   if (results[4].changes !== 1) return { ok: false, error: 'not_open' }
-  // The files go last: a failure here leaves an orphan file, never a document row pointing at nothing.
-  for (const { r2_key } of keys) await bucket.delete(r2_key).catch(() => undefined)
+  // The files stay in storage, so restoring the database to before this removal still finds them.
+  // They are logged for the retention clean-up instead (docs/visa-centre/backup.md).
+  if (keys.length) await db.batch(keys.map(({ r2_key }) => ({ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), staffId, 'pilgrim', pilgrimId, JSON.stringify({ key: r2_key })] })))
+  void bucket
   return { ok: true }
 }

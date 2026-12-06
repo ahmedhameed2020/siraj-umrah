@@ -39,12 +39,13 @@ describe('the office signature and stamp', () => {
     expect(await db.first(`SELECT COUNT(*) AS n FROM audit_log WHERE action = 'office.seal'`)).toEqual({ n: 1 })
   })
 
-  test('a new picture replaces the old one, and removing it clears it', async () => {
+  test('a new picture replaces the old one, and removing it clears it; the files stay for a restore', async () => {
     await saveSeal(db, store.bucket, 'signature', PNG, staff)
     await saveSeal(db, store.bucket, 'signature', PNG, staff)
-    expect(store.objects.size).toBe(1)
+    expect(store.objects.size).toBe(2)
     await removeSeal(db, store.bucket, 'signature', staff)
-    expect(store.objects.size).toBe(0)
+    expect(store.objects.size).toBe(2)
+    expect(await db.first(`SELECT COUNT(*) AS n FROM audit_log WHERE action = 'file.retired'`)).toEqual({ n: 2 })
     expect((await getSettings(db)).seal_signature).toBeUndefined()
     expect(await loadSeal(db, store.bucket, 'signature')).toBeNull()
   })

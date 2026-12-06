@@ -71,12 +71,13 @@ describe('saveDocument', () => {
     expect(object.type).toBe('image/jpeg')
     expect(await db.first('SELECT pilgrim_id, kind, status FROM documents')).toEqual({ pilgrim_id: booking.pilgrims[0].id, kind: 'passport', status: 'uploaded' })
   })
-  test('a second upload of the same document replaces the first and removes the old file', async () => {
+  test('a second upload replaces the first in the record but keeps the old file, so a database restore still finds it', async () => {
     await upload()
     const firstKey = [...store.objects.keys()][0]
     expect(await upload({ bytes: PNG })).toMatchObject({ ok: true })
-    expect(store.objects.size).toBe(1)
-    expect(store.objects.has(firstKey)).toBe(false)
+    expect(store.objects.size).toBe(2)
+    expect(store.objects.has(firstKey)).toBe(true)
+    expect(await db.first(`SELECT detail FROM audit_log WHERE action = 'file.retired'`)).toEqual({ detail: JSON.stringify({ key: firstKey }) })
     expect(await db.first('SELECT COUNT(*) AS n FROM documents')).toEqual({ n: 1 })
   })
   test('a wrong access code is refused and five of them lock uploads for fifteen minutes', async () => {
@@ -143,8 +144,9 @@ describe('saveDocumentAsStaff', () => {
   test('it replaces what the pilgrim uploaded', async () => {
     await upload()
     await saveDocumentAsStaff(db, store.bucket, { pilgrimId: booking.pilgrims[0].id, kind: 'passport', bytes: PNG }, staffId)
-    expect(store.objects.size).toBe(1)
-    expect([...store.objects.values()][0].type).toBe('image/png')
+    expect(store.objects.size).toBe(2)
+    const { r2_key } = (await db.first<{ r2_key: string }>('SELECT r2_key FROM documents'))!
+    expect(store.objects.get(r2_key)!.type).toBe('image/png')
   })
   test('a wrong file, an unknown pilgrim or an unknown kind is refused', async () => {
     expect(await saveDocumentAsStaff(db, store.bucket, { pilgrimId: booking.pilgrims[0].id, kind: 'passport', bytes: HTML }, staffId)).toEqual({ ok: false, error: 'bad_file' })

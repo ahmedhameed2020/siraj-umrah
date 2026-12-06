@@ -136,7 +136,8 @@ describe('companions', () => {
     expect(await removeCompanion(db, bucket, added.pilgrimId, staffId, 'لن تسافر')).toEqual({ ok: true })
     d = (await getBookingDetail(db, b.bookingId))!
     expect([d.booking.people_count, d.booking.seats, d.booking.amount, d.pilgrims.length]).toEqual([1, 1, 1025, 1])
-    expect(bucket.deleted).toEqual(['trip/x/passport'])
+    expect(bucket.deleted).toEqual([])
+    expect(await db.first(`SELECT detail FROM audit_log WHERE action = 'file.retired'`)).toEqual({ detail: JSON.stringify({ key: 'trip/x/passport' }) })
     expect((await bookingActivity(db, b.bookingId)).map((e) => e.text).slice(0, 2)).toEqual(['حُذف مرافق: محمد أحمد عبد الله (لن تسافر)', 'أُضيف مرافق: محمد أحمد عبد الله'])
   })
   test('adding is refused when the bus is full, the passport is already on the trip, or the booking is closed', async () => {
