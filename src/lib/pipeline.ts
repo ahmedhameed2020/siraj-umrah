@@ -24,6 +24,8 @@ export interface ProgressRow {
   paid: 'none' | 'part' | 'full'
   placed: boolean
   has_room: boolean; has_bus: boolean
+  /** The bus they ride (the trip's «فوج»), when placed. */
+  bus_no: number | null
   /** Whose visa they travel on, and where its image stands: missing, waiting to be matched, matched or not. */
   visa_need: VisaNeed
   visa_doc: 'na' | 'missing' | 'uploaded' | 'match' | 'mismatch'
@@ -81,7 +83,7 @@ export async function tripProgress(db: Db, tripId: string, documents?: TripDocum
     const stage: Stage = docState !== 'done' ? 'docs' : payFirst ? 'pay' : visaOpen ? 'visa' : paid !== 'full' ? 'pay' : !placed ? 'place' : 'ready'
     return {
       pilgrim_id: r.pilgrim_id, name_ar: r.name_ar, gender: r.gender, is_lead: r.is_lead, booking_id: r.booking_id, number: r.number, service: r.service,
-      lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, has_room: !!r.room_id, has_bus: !!r.bus_no || !r.takes_seat, visa_need: need, visa_doc, stage,
+      lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, has_room: !!r.room_id, has_bus: !!r.bus_no || !r.takes_seat, bus_no: r.bus_no, visa_need: need, visa_doc, stage,
     }
   })
 }

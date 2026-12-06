@@ -2246,3 +2246,28 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .perm-form legend { font-weight: 700; color: var(--maroon); padding: 0 6px; }
 .perm-form legend small { font-weight: 400; color: var(--muted); margin-inline-start: 6px; }
 .chip-check input:disabled + span { opacity: .65; cursor: default; }
+
+/* Visa centre */
+.visa-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 12px 0 14px; }
+.visa-tabs .vt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; background: #fff; border: 1.5px solid var(--border-strong); border-radius: 12px; text-decoration: none; color: var(--text); text-align: center; min-height: 64px; justify-content: center; }
+.visa-tabs .vt b { font-size: 20px; line-height: 1; color: var(--maroon); }
+.visa-tabs .vt span { font-size: 12.5px; }
+.visa-tabs .vt[aria-current] { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+.visa-tabs .vt[aria-current] b { color: #fff; }
+.visa-tabs .vt-uncertain b, .visa-tabs .vt-rejected b { color: #A12A2A; }
+.visa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.visa-list > li { background: #fff; border-radius: 12px; padding: 10px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; border: 1px solid var(--border, #e3e3e3); }
+.visa-pick { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; flex: 1; }
+.visa-pick input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--maroon); }
+.visa-person { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.visa-person small { color: var(--muted); font-size: 13px; }
+.visa-person .visa-note { color: #8a4b00; }
+.visa-bar { position: sticky; bottom: 12px; margin-top: 12px; background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.visa-bar .f { flex: 1; min-width: 220px; margin: 0; }
+.visa-act { flex-basis: 100%; }
+.visa-act > summary { display: inline-flex; list-style: none; }
+.visa-act > summary::-webkit-details-marker { display: none; }
+.visa-act form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border, #e3e3e3); }
+.visa-act form .f { margin: 0; flex: 1; min-width: 200px; }
+.visa-act form > input[type=text] { flex: 1; min-width: 180px; }
+@media (max-width: 720px) { .visa-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
