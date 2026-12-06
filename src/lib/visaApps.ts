@@ -12,6 +12,7 @@
  */
 import type { Db, SqlStatement } from './db'
 import { tripProgress, visaStatusStatements, type VisaStatus } from './pipeline'
+import { permissionsOf } from './permissions'
 import type { StaffMember } from './staff'
 
 export type AppStatus = 'queued' | 'submitting' | 'submitted' | 'uncertain' | 'failed' | 'issued' | 'rejected' | 'withdrawn'
@@ -29,6 +30,18 @@ export const REJECT_NAMES: Record<RejectCategory, string> = {
   documents: 'المستندات', data: 'البيانات', eligibility: 'الأهلية', quota: 'اكتمال الحصة', other: 'سبب آخر',
 }
 export const LEASE_MINUTES = 10
+
+/** Every move an application may make. Nothing changes state except through this table. */
+export const TRANSITIONS: Record<AppStatus, AppStatus[]> = {
+  queued: ['submitting', 'submitted', 'withdrawn'],
+  submitting: ['submitting', 'submitted', 'uncertain', 'failed', 'queued'],
+  failed: ['submitting', 'submitted', 'withdrawn'],
+  uncertain: ['submitted', 'queued'],
+  submitted: ['issued', 'rejected'],
+  issued: [],
+  rejected: [],
+  withdrawn: [],
+}
 type Source = 'manual' | 'connector' | 'system'
 
 export interface Application {
@@ -69,6 +82,7 @@ async function move(
   db: Db, app: Application, to: AppStatus, set: Record<string, unknown>, event: string, source: Source, staffId: string | null,
   detail: Record<string, unknown> = {}, pilgrimStatus?: VisaStatus, now = new Date(),
 ): Promise<boolean> {
+  if (!TRANSITIONS[app.status].includes(to)) return false
   const cols = Object.keys(set)
   const update: SqlStatement = {
     sql: `UPDATE visa_applications SET status = ?, version = version + 1, updated_at = ?${cols.map((c) => `, ${c} = ?`).join('')}
@@ -234,4 +248,84 @@ export function attemptsOf(db: Db, id: string): Promise<{ event: string; from_st
   return db.all(
     `SELECT t.event, t.from_status, t.to_status, t.source, t.detail, s.name AS staff_name, t.created_at
      FROM visa_attempts t LEFT JOIN staff s ON s.id = t.staff_id WHERE t.application_id = ? ORDER BY t.created_at, t.rowid`, id)
+}
+
+/** Opens (or finds) the live application for a pilgrim whose booking includes the visa, without the readiness check. */
+async function openFor(db: Db, pilgrimId: string, staff: StaffMember, now: Date): Promise<Application | 'not_found' | 'no_visa'> {
+  const p = await db.first<{ booking_id: string; trip_id: string; service: string }>(
+    'SELECT p.booking_id, b.trip_id, b.service FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ?', pilgrimId)
+  if (!p) return 'not_found'
+  if (p.service === 'trip') return 'no_visa'
+  const open = await db.first<Application>(`SELECT * FROM visa_applications WHERE pilgrim_id = ? AND trip_id = ? AND status NOT IN ('rejected', 'withdrawn')`, pilgrimId, p.trip_id)
+  if (open) return open
+  const id = crypto.randomUUID()
+  await db.batch([
+    { sql: `INSERT INTO visa_applications (id, pilgrim_id, booking_id, trip_id, portal, status, assigned_to, idempotency_key, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'manual', 'queued', ?, ?, ?, ?)`, params: [id, pilgrimId, p.booking_id, p.trip_id, staff.id, crypto.randomUUID(), now.toISOString(), now.toISOString()] },
+    attempt(id, 'queued', null, 'queued', 'manual', staff.id, { from: 'legacy' }, now),
+  ])
+  return (await load(db, id))!
+}
+
+type LegacyStatus = 'none' | 'applied' | 'issued' | 'rejected'
+type Refusal = 'not_found' | 'no_visa' | 'state' | 'locked' | 'forbidden' | 'invalid'
+
+/**
+ * The older visa buttons (booking page, pipeline board) set a pilgrim's visa status in one step. They now
+ * go through the same applications and rules: «قُدِّمت» records a submission, «صدرت» needs its visa number
+ * (one pilgrim at a time) and the right to verify, «رُفضت» the right to verify, and «لم تُقدَّم» only takes
+ * back an application that was never sent.
+ */
+export async function applyVisaStatus(
+  db: Db, pilgrimIds: string[], status: LegacyStatus, staff: StaffMember, input: { visaNo?: string; category?: RejectCategory; note?: string }, now: Date,
+): Promise<{ ok: true; changed: number; refused: { pilgrimId: string; error: Refusal }[] } | { ok: false; error: 'forbidden' | 'invalid' | 'visa_no' }> {
+  const ids = [...new Set(pilgrimIds.filter(Boolean))]
+  if (!['none', 'applied', 'issued', 'rejected'].includes(status) || ids.length === 0 || ids.length > 200) return { ok: false, error: 'invalid' }
+  const perms = await permissionsOf(db, staff)
+  const need = status === 'none' ? 'visa.prepare' : status === 'applied' ? 'visa.submit' : 'visa.verify'
+  if (!perms.has(need)) return { ok: false, error: 'forbidden' }
+  const visaNo = clean(input.visaNo, 30).replace(/\s+/g, '')
+  if (status === 'issued' && (ids.length !== 1 || !/^[A-Za-z0-9-]{4,30}$/.test(visaNo))) return { ok: false, error: 'visa_no' }
+
+  let changed = 0
+  const refused: { pilgrimId: string; error: Refusal }[] = []
+  for (const id of ids) {
+    const r = await one(id)
+    if (r === true) changed++
+    else if (r) refused.push({ pilgrimId: id, error: r })
+  }
+  return { ok: true, changed, refused }
+
+  /** true when something changed, null when it already was so, or why it was refused. */
+  async function one(pilgrimId: string): Promise<true | null | Refusal> {
+    if (status === 'none') {
+      const p = await db.first<{ trip_id: string; service: string }>('SELECT b.trip_id, b.service FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ?', pilgrimId)
+      if (!p) return 'not_found'
+      if (p.service === 'trip') return 'no_visa'
+      const open = await db.first<Application>(`SELECT * FROM visa_applications WHERE pilgrim_id = ? AND trip_id = ? AND status NOT IN ('rejected', 'withdrawn')`, pilgrimId, p.trip_id)
+      if (!open) return (await db.first<{ visa_status: string }>('SELECT visa_status FROM pilgrims WHERE id = ?', pilgrimId))?.visa_status === 'none' ? null : 'state'
+      const w = await withdrawApplication(db, open.id, staff, now)
+      return w.ok ? true : w.error
+    }
+    let app = await openFor(db, pilgrimId, staff, now)
+    if (typeof app === 'string') return app
+    // Reaching «submitted» first, by hand, when the button skips that step.
+    if (app.status !== 'submitted' && app.status !== 'issued') {
+      if (!perms.has('visa.submit')) return 'forbidden'
+      const r = app.status === 'uncertain'
+        ? await resolveUncertain(db, app.id, { decision: 'submitted' }, staff, now)
+        : await recordSubmission(db, app.id, { outcome: 'submitted' }, staff, 'manual', now)
+      if (!r.ok) return r.error === 'not_found' ? 'not_found' : r.error === 'locked' ? 'locked' : 'state'
+      if (status === 'applied') return true
+      app = (await load(db, app.id))!
+    } else if (status === 'applied') return app.status === 'submitted' ? null : 'state'
+    if (status === 'issued') {
+      if (app.status === 'issued') return app.visa_no === visaNo ? null : 'state'
+      const r = await recordDecision(db, app.id, { result: 'issued', visa_no: visaNo }, staff, 'manual', now)
+      return r.ok ? true : r.error === 'invalid' ? 'invalid' : 'state'
+    }
+    if (app.status !== 'submitted') return 'state'
+    const r = await recordDecision(db, app.id, { result: 'rejected', category: input.category && input.category in REJECT_NAMES ? input.category : 'other', note: input.note }, staff, 'manual', now)
+    return r.ok ? true : 'state'
+  }
 }

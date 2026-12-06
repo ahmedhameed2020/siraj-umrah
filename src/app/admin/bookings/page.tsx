@@ -12,6 +12,13 @@ import type { PayTiming } from '@/lib/trips'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { qatarDate } from '@/lib/trips'
 
+const VISA_ERRORS: Record<string, string> = {
+  'visa-visa_no': 'لتسجيل «صدرت» اكتب رقم التأشيرة، لمعتمر واحد في كل مرة. للمجموعة استخدم مركز التأشيرات.',
+  'visa-forbidden': 'ليست لديك صلاحية هذه الخطوة في التأشيرات. يمنحها المدير من صفحة الموظفين.',
+  'visa-state': 'لا يمكن هذا التغيير: الطلب قُدِّم أو صدر. راجع مركز التأشيرات.', 'visa-locked': 'شخص آخر يقدّم هذا الطلب الآن.',
+  'visa-no_visa': 'هذا الحجز بدون تأشيرة.', 'visa-invalid': 'رقم التأشيرة حروف وأرقام فقط.', 'visa-same': 'لم يتغير شيء.', 'visa-not_found': 'المعتمر غير موجود.',
+}
+
 export const dynamic = 'force-dynamic'
 
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; done?: string; error?: string; trip?: string; view?: string; stage?: string; tag?: string; placed?: string; left?: string; count?: string; sort?: string; f?: string; svc?: string }> }) {
@@ -42,7 +49,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       {params.done === 'cancelled' && <p className="adm-ok" role="status">أُلغي {params.count ?? 0} حجز{Number(params.left) > 0 ? `، وتُرك ${params.left} لأنه مغلق من قبل أو بدون سبب` : ''}.</p>}
       {params.done === 'deleted' && <p className="adm-ok" role="status">حُذف الحجز نهائيًا، وبقي ذكره في سجل الرحلة.</p>}
       {params.error === 'none' && <p className="reg-warn" role="alert">علِّم على حجز واحد على الأقل.</p>}
-      {params.done === 'visa' && <p className="adm-ok" role="status">تم تحديث حالة التأشيرة.</p>}
+      {params.done === 'visa' && <p className="adm-ok" role="status">تم تحديث حالة التأشيرة{Number(params.left) > 0 ? `، وتُرك ${params.left} لم تسمح حالته بالتغيير` : ''}.</p>}
+      {params.error?.startsWith('visa-') && VISA_ERRORS[params.error] && <p className="reg-warn" role="alert">{VISA_ERRORS[params.error]}</p>}
       {trips.length > 1 && (
         <nav className="adm-trips" aria-label="الرحلة">
           {[...trips].sort((a, b) => Number(b.id === trip?.id) - Number(a.id === trip?.id)).map((t) => <Link key={t.id} href={`/admin/bookings?trip=${t.id}${pipeline ? '&view=pipeline' : ''}`} className="chip" aria-current={t.id === trip?.id ? 'true' : undefined}>{t.name} · {dayMonth(t.depart_date)}</Link>)}

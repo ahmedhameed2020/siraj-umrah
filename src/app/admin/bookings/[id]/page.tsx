@@ -23,6 +23,10 @@ export const dynamic = 'force-dynamic'
 const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
 const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.' }
 const ERRORS: Record<string, string> = {
+  'visa-visa_no': 'لتسجيل «صدرت» اكتب رقم التأشيرة، لمعتمر واحد في كل مرة. للمجموعة استخدم مركز التأشيرات.',
+  'visa-forbidden': 'ليست لديك صلاحية هذه الخطوة في التأشيرات. يمنحها المدير من صفحة الموظفين.',
+  'visa-state': 'لا يمكن هذا التغيير: الطلب قُدِّم أو صدر. راجع مركز التأشيرات.', 'visa-locked': 'شخص آخر يقدّم هذا الطلب الآن.',
+  'visa-no_visa': 'هذا الحجز بدون تأشيرة.', 'visa-same': 'لم يتغير شيء.',
   not_sure: 'علِّم على «متأكد» لحذف الحجز.',
   has_payments: 'لا يُحذف حجز سُجّلت عليه دفعة. ألغِه بدلًا من ذلك.',
   has_documents: 'لا يُحذف حجز رُفعت له مستندات. ألغِه بدلًا من ذلك.',
@@ -180,6 +184,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <label>التأشيرة
                 <select name="status" defaultValue={places.find((x) => x.id === p.id)?.visa_status ?? 'none'}>{VISA_STATUSES.map((v) => <option key={v} value={v}>{VISA_NAMES[v]}</option>)}</select>
               </label>
+              <label>رقم التأشيرة <small>لـ«صدرت»</small><input name="visaNo" type="text" dir="ltr" maxLength={30} /></label>
               <button className="back" type="submit">حفظ</button>
             </form>
           )}

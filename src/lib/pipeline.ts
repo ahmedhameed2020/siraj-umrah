@@ -98,10 +98,3 @@ export function visaStatusStatements(pilgrimIds: string[], status: VisaStatus, s
     { sql: 'UPDATE pilgrims SET visa_status = ? WHERE id = ? AND visa_status != ?', params: [status, id, status] },
   ])
 }
-
-/** Sets the visa status of one or many pilgrims; unknown ids are skipped. */
-export async function setVisaStatus(db: Db, pilgrimIds: string[], status: VisaStatus, staffId: string): Promise<{ ok: true; changed: number } | { ok: false; error: 'invalid' }> {
-  if (!VISA_STATUSES.includes(status) || pilgrimIds.length === 0 || pilgrimIds.length > 200) return { ok: false, error: 'invalid' }
-  const results = await db.batch(visaStatusStatements(pilgrimIds, status, staffId))
-  return { ok: true, changed: results.filter((_, i) => i % 2 === 1).reduce((n, r) => n + r.changes, 0) }
-}
