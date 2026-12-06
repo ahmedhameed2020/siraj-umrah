@@ -59,7 +59,7 @@ export async function addCompanion(db: Db, bookingId: string, input: PersonInput
 export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: string, staffId: string, reason: string): Promise<{ ok: true } | Fail<'not_found' | 'lead' | 'not_open' | 'invalid' | 'paid_more' | 'has_originals'>> {
   const p = await db.first<{ booking_id: string; is_lead: number; name_ar: string; price: number | null; takes_seat: number; status: string; amount: number | null; paid: number }>(
     `SELECT p.booking_id, p.is_lead, p.name_ar, p.price, p.takes_seat, b.status, b.amount,
-            (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid
+            (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id) AS paid
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ?`, pilgrimId)
   if (!p) return { ok: false, error: 'not_found' }
   if (p.is_lead) return { ok: false, error: 'lead' }

@@ -5,6 +5,7 @@ import type { Db, SqlStatement } from './db'
 import { passportOk, toAsciiDigits, type RoomType, type Service } from './rules'
 import { cleanPerson, personErrors, type PersonInput } from './validation'
 import { SEAT_HOLDING } from './trips'
+import { NET_SQL } from './money'
 
 export type BookingStatus = 'pending' | 'review' | 'paid' | 'expired' | 'cancelled'
 
@@ -14,6 +15,8 @@ export interface BookingRow {
   lead_name: string; lead_phone: string | null
   /** Confirmed payments so far. */
   paid: number
+  /** Payments less refunds: what the campaign holds. */
+  net: number
 }
 
 export interface PaymentRow { id: string; amount: number; method: 'fawran' | 'cash'; note: string | null; decided_at: string; staff_name: string | null }
@@ -28,8 +31,11 @@ export interface PilgrimRow {
 export type ActionResult = { ok: true } | { ok: false; error: 'not_found' | 'not_open' | 'no_amount' | 'invalid' }
 
 const OPEN = `('pending', 'review')`
+/** A booking money can still come in for: open, or paid but owed again after a refund. */
+const PAYABLE: BookingStatus[] = ['pending', 'review', 'paid']
+const PAYABLE_SQL = `('pending', 'review', 'paid')`
 const PAID = `(SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed')`
-const BOOKING_COLUMNS = `b.id, b.number, b.service, b.room_type, b.people_count, b.seats, b.amount, b.pay_method, b.status, b.hold_until, b.created_at, ${PAID} AS paid`
+const BOOKING_COLUMNS = `b.id, b.number, b.service, b.room_type, b.people_count, b.seats, b.amount, b.pay_method, b.status, b.hold_until, b.created_at, ${PAID} AS paid, ${NET_SQL} AS net`
 
 const audit = (staffId: string, action: string, bookingId: string, detail: unknown, guard: string): SqlStatement => ({
   sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, ?, 'booking', ?, ? WHERE ${guard}`,
@@ -41,7 +47,7 @@ const SORTS: Record<BookingSort, string> = {
   new: 'b.created_at DESC, b.number DESC',
   name: 'l.name_ar COLLATE NOCASE, b.number',
   // Most left to pay first; bookings without a price last.
-  due: `(b.amount IS NULL), (COALESCE(b.amount, 0) - ${PAID}) DESC, b.number`,
+  due: `(b.amount IS NULL), (COALESCE(b.amount, 0) - ${NET_SQL}) DESC, b.number`,
 }
 
 export function listBookings(db: Db, tripId: string, filter: { q?: string; status?: BookingStatus; sort?: BookingSort } = {}): Promise<BookingRow[]> {
@@ -90,7 +96,7 @@ export async function getBookingDetail(db: Db, bookingId: string): Promise<{ boo
     `SELECT p.id, p.amount, p.method, p.note, p.decided_at, s.name AS staff_name FROM payments p LEFT JOIN staff s ON s.id = p.decided_by
      WHERE p.booking_id = ? AND p.status = 'confirmed' ORDER BY p.decided_at`, bookingId)
   const placement = (await db.first<{ room_no: string | null; bus_no: string | null }>('SELECT room_no, bus_no FROM bookings WHERE id = ?', bookingId))!
-  return { booking, pilgrims, payments, placement, paid: booking.paid, remaining: booking.amount === null ? null : Math.max(0, booking.amount - booking.paid) }
+  return { booking, pilgrims, payments, placement, paid: booking.paid, remaining: booking.amount === null ? null : Math.max(0, booking.amount - booking.net) }
 }
 
 async function why(db: Db, bookingId: string): Promise<ActionResult> {
@@ -104,13 +110,15 @@ async function why(db: Db, bookingId: string): Promise<ActionResult> {
 export async function recordPayment(
   db: Db, bookingId: string, amount: number, method: 'fawran' | 'cash', staffId: string, now: Date, note?: string,
 ): Promise<ActionResult> {
-  const booking = await db.first<{ amount: number | null; status: BookingStatus; paid: number }>(`SELECT b.amount, b.status, ${PAID} AS paid FROM bookings b WHERE b.id = ?`, bookingId)
+  const booking = await db.first<{ amount: number | null; status: BookingStatus; net: number }>(`SELECT b.amount, b.status, ${NET_SQL} AS net FROM bookings b WHERE b.id = ?`, bookingId)
   if (!booking) return { ok: false, error: 'not_found' }
-  if (booking.status !== 'pending' && booking.status !== 'review') return { ok: false, error: 'not_open' }
+  if (!PAYABLE.includes(booking.status)) return { ok: false, error: 'not_open' }
   if (booking.amount === null) return { ok: false, error: 'no_amount' }
-  const remaining = booking.amount - booking.paid
+  if (booking.status === 'paid' && booking.amount - booking.net <= 0) return { ok: false, error: 'not_open' }
+  // What is owed is the value less what the campaign holds: a refund alone makes money owed again.
+  const remaining = booking.amount - booking.net
   if (!Number.isInteger(amount) || amount <= 0 || amount > remaining || (method !== 'fawran' && method !== 'cash')) return { ok: false, error: 'invalid' }
-  const open = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${OPEN})`
+  const open = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${PAYABLE_SQL})`
   const reason = note?.trim() || null
   const payment: SqlStatement = {
     sql: `INSERT INTO payments (id, booking_id, amount, method, status, decided_by, decided_at, note)
@@ -120,7 +128,7 @@ export async function recordPayment(
   const log = audit(staffId, 'booking.payment', bookingId, { amount, method, left: remaining - amount, note: reason ?? undefined }, open)
   log.params.push(bookingId)
   const update: SqlStatement = {
-    sql: `UPDATE bookings SET status = CASE WHEN ? THEN 'paid' ELSE status END, hold_until = NULL WHERE id = ? AND status IN ${OPEN}`,
+    sql: `UPDATE bookings SET status = CASE WHEN ? THEN 'paid' ELSE status END, hold_until = NULL WHERE id = ? AND status IN ${PAYABLE_SQL}`,
     params: [amount === remaining ? 1 : 0, bookingId],
   }
   const results = await db.batch([payment, log, update])
@@ -129,33 +137,40 @@ export async function recordPayment(
 
 /** Confirms that everything still owed on the booking was received, by the method the pilgrim chose. */
 export async function markPaid(db: Db, bookingId: string, staffId: string, now: Date, note?: string): Promise<ActionResult> {
-  const booking = await db.first<{ amount: number | null; status: BookingStatus; pay_method: 'fawran' | 'cash'; paid: number }>(
-    `SELECT b.amount, b.status, b.pay_method, ${PAID} AS paid FROM bookings b WHERE b.id = ?`, bookingId)
+  const booking = await db.first<{ amount: number | null; status: BookingStatus; pay_method: 'fawran' | 'cash'; net: number }>(
+    `SELECT b.amount, b.status, b.pay_method, ${NET_SQL} AS net FROM bookings b WHERE b.id = ?`, bookingId)
   if (!booking) return { ok: false, error: 'not_found' }
-  if (booking.status !== 'pending' && booking.status !== 'review') return { ok: false, error: 'not_open' }
+  if (!PAYABLE.includes(booking.status)) return { ok: false, error: 'not_open' }
   if (booking.amount === null) return { ok: false, error: 'no_amount' }
-  return recordPayment(db, bookingId, booking.amount - booking.paid, booking.pay_method, staffId, now, note)
+  return recordPayment(db, bookingId, booking.amount - booking.net, booking.pay_method, staffId, now, note)
 }
 
 /** Sets what a booking costs: the agreed visa price, or a group discount. A reason is required. */
 export async function setBookingAmount(db: Db, bookingId: string, amount: number, staffId: string, note: string): Promise<ActionResult> {
   const reason = (note ?? '').trim()
   if (!reason || !Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return { ok: false, error: 'invalid' }
-  const booking = await db.first<{ amount: number | null; status: BookingStatus; paid: number }>(`SELECT b.amount, b.status, ${PAID} AS paid FROM bookings b WHERE b.id = ?`, bookingId)
+  const booking = await db.first<{ amount: number | null; status: BookingStatus; net: number }>(`SELECT b.amount, b.status, ${NET_SQL} AS net FROM bookings b WHERE b.id = ?`, bookingId)
   if (!booking) return { ok: false, error: 'not_found' }
+  // A settled booking keeps its value; after a refund it is open again. Settlements on a paid booking go with the refund.
   if (booking.status !== 'pending' && booking.status !== 'review') return { ok: false, error: 'not_open' }
-  if (amount < booking.paid) return { ok: false, error: 'invalid' }
-  // Nothing left to pay, including a booking the office makes free, is settled.
-  const settled = amount === booking.paid
+  if (amount < booking.net) return { ok: false, error: 'invalid' }
+  // Nothing left to pay, including a booking the office makes free, is settled; something owed again reopens it.
+  const settled = amount === booking.net
   const open = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${OPEN})`
   const log = audit(staffId, 'booking.amount', bookingId, { from: booking.amount, to: amount, note: reason }, open)
   log.params.push(bookingId)
+  // The change is kept as an adjustment, so the original value stays readable.
+  const delta = booking.amount == null ? 0 : amount - booking.amount
+  const adjust: SqlStatement[] = delta === 0 ? [] : [{
+    sql: `INSERT INTO booking_adjustments (id, booking_id, amount, kind, reason, staff_id) SELECT ?, ?, ?, 'price', ?, ? WHERE ${open}`,
+    params: [crypto.randomUUID(), bookingId, delta, reason, staffId, bookingId],
+  }]
   const update: SqlStatement = {
     sql: `UPDATE bookings SET amount = ?, status = CASE WHEN ? THEN 'paid' ELSE status END WHERE id = ? AND status IN ${OPEN}`,
     params: [amount, settled ? 1 : 0, bookingId],
   }
-  const results = await db.batch([log, update])
-  return results[1].changes === 1 ? { ok: true } : why(db, bookingId)
+  const results = await db.batch([log, ...adjust, update])
+  return results[results.length - 1].changes === 1 ? { ok: true } : why(db, bookingId)
 }
 
 /** The office assigns the room. The price does not change: the trip price covers either room. */
@@ -190,7 +205,7 @@ export async function tripStats(db: Db, tripId: string): Promise<TripStats> {
     `SELECT COALESCE(SUM(seats), 0) AS seats, COUNT(*) AS bookings, COALESCE(SUM(people_count), 0) AS people,
             COALESCE(SUM(status = 'paid'), 0) AS paid, COALESCE(SUM(status IN ${OPEN}), 0) AS waiting,
             COALESCE(SUM(${PAID} - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id)), 0) AS collected,
-            COALESCE(SUM(CASE WHEN status IN ${OPEN} AND amount IS NOT NULL THEN amount - ${PAID} END), 0) AS due
+            COALESCE(SUM(CASE WHEN status IN ${OPEN} AND amount IS NOT NULL THEN amount - ${NET_SQL} END), 0) AS due
      FROM bookings b WHERE trip_id = ? AND status IN ${SEAT_HOLDING}`,
     tripId,
   )

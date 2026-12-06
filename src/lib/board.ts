@@ -33,9 +33,9 @@ const LIVE: BookingStatus[] = ['pending', 'review', 'paid']
 /** Every booking on a trip with what the registrants list shows and filters on, newest first, and how many there are in each status. */
 export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{ rows: BoardRow[]; counts: StatusCounts }> {
   const [bookings, people, documents] = await Promise.all([
-    db.all<Omit<BoardRow, 'remaining' | 'docs_have' | 'docs_need' | 'docs_review' | 'docs_unclear' | 'visa_done' | 'visa_need' | 'visa_rejected' | 'on_bus' | 'is_new' | 'incomplete' | 'maybe_dup' | 'pay_state' | 'search' | 'people'> & { people_count: number; seen_at: string | null }>(
+    db.all<Omit<BoardRow, 'remaining' | 'docs_have' | 'docs_need' | 'docs_review' | 'docs_unclear' | 'visa_done' | 'visa_need' | 'visa_rejected' | 'on_bus' | 'is_new' | 'incomplete' | 'maybe_dup' | 'pay_state' | 'search' | 'people'> & { people_count: number; seen_at: string | null; refunded: number }>(
       `SELECT b.id, b.number, b.status, b.service, b.people_count, b.created_at, b.seen_at, b.hold_until, b.amount, b.pay_method,
-              (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid,
+              (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid, (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id) AS refunded,
               l.name_ar AS lead_name, l.phone AS lead_phone
        FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
        WHERE b.trip_id = ? ORDER BY b.created_at DESC, b.number DESC`, tripId),
@@ -69,14 +69,14 @@ export async function bookingBoard(db: Db, tripId: string, now: Date): Promise<{
     const withVisa = live && b.service !== 'trip'
     const search = [b.number, ...members.flatMap((m) => [m.name_ar, m.name_en, m.phone ?? '', m.passport_no, m.qid ?? ''])].join(' ')
     return {
-      ...b, people: people_count, remaining: b.amount == null ? null : Math.max(0, b.amount - b.paid),
+      ...b, people: people_count, remaining: b.amount == null ? null : Math.max(0, b.amount - (b.paid - b.refunded)),
       docs_have: have, docs_need: need, docs_review: review, docs_unclear: unclear,
       visa_need: withVisa ? members.length : 0, visa_done: withVisa ? members.filter((m) => m.visa_status === 'issued').length : 0,
       visa_rejected: withVisa && members.some((m) => m.visa_status === 'rejected'),
       on_bus: b.service === 'visa_only' || members.filter((m) => m.takes_seat).every((m) => m.bus_no != null),
       is_new: !seen_at && b.created_at > twoDaysAgo,
       incomplete: members.some((m) => !!m.gaps),
-      pay_state: b.status === 'paid' || (b.amount != null && b.amount > 0 && b.paid >= b.amount) ? 'full' : b.paid > 0 ? 'part' : 'none',
+      pay_state: b.status === 'paid' || (b.amount != null && b.amount > 0 && b.paid - b.refunded >= b.amount) ? 'full' : b.paid > 0 ? 'part' : 'none',
       maybe_dup: live && members.some((m) => (owners.get(fold(m.name_ar))?.size ?? 0) > 1),
       search: toAsciiDigits(search).toLowerCase().replace(/[\s+-]+/g, ' '),
     }

@@ -39,7 +39,7 @@ const ERRORS: Record<string, string> = {
   note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
   trip_full: 'لا توجد مقاعد كافية في الرحلة لإعادة فتح الحجز.', duplicate_passport: 'أحد جوازات هذا الحجز مسجّل في حجز آخر الآن.',
   has_originals: 'المكتب يحتفظ بمستندات أصلية هنا. سلِّمها لأصحابها أولًا من قسم «المستندات»، ثم احذف.',
-  'refund-too_much': 'مبلغ الاسترداد أكبر من المدفوع الباقي على الحجز.', 'refund-invalid': 'اكتب مبلغ الاسترداد رقمًا صحيحًا.',
+  'refund-too_much': 'مبلغ الاسترداد أكبر من المدفوع الباقي على الحجز.', 'refund-invalid': 'اكتب مبلغ الاسترداد رقمًا صحيحًا، وسبب التسوية إن اخترتها.',
   'originals-none': 'اختر مستندًا واحدًا على الأقل.',
   paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
 }
@@ -137,6 +137,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         {fin && <dl className="three">
           <div><dt>الإجمالي</dt><dd>{booking.amount != null ? money(booking.amount) : '—'}</dd></div>
           <div><dt>المدفوع</dt><dd>{money(paid)}</dd></div>
+          {refunded > 0 && <div><dt>المسترد</dt><dd>{money(refunded)}</dd></div>}
           <div><dt>المتبقي</dt><dd className={remaining ? 'due' : undefined}>{remaining != null ? money(remaining) : '—'}</dd></div>
         </dl>}
         <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي <span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></> : null}</p>
@@ -407,6 +408,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <label className="f">المبلغ بالريال<input name="amount" type="text" inputMode="numeric" dir="ltr" required /></label>
             <label className="f">الطريقة<select name="method" defaultValue="transfer"><option value="transfer">تحويل</option><option value="cash">نقدًا</option></select></label>
             <label className="f">السبب<input name="note" type="text" required /></label>
+            <fieldset className="f"><legend>أثره على قيمة الحجز</legend>
+              <label className="chip-check"><input type="radio" name="effect" value="refund" defaultChecked /><span>رد مبلغ فقط: القيمة كما هي، والمبلغ يصبح مستحقًا مرة أخرى</span></label>
+              <label className="chip-check"><input type="radio" name="effect" value="settle" /><span>رد مع تسوية: تنخفض قيمة الحجز بنفس المبلغ (اعتماد صاحب الحملة)</span></label>
+            </fieldset>
+            <label className="f">سبب التسوية <small>مطلوب عند اختيار التسوية</small><input name="settleReason" type="text" maxLength={200} /></label>
             <button className="back" type="submit">تسجيل الاسترداد</button>
           </form>
         </details>

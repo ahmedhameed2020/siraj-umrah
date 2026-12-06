@@ -334,7 +334,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (staff.role !== 'admin') return to('/admin')
     const id = text('bookingId')
     const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
-    const result = await recordRefund(db, id, { amount, method: text('method') === 'cash' ? 'cash' : 'transfer', note: text('note') }, staff.id, new Date())
+    const result = await recordRefund(db, id, { amount, method: text('method') === 'cash' ? 'cash' : 'transfer', note: text('note'), ...(text('effect') === 'settle' ? { settle: { reason: text('settleReason') } } : {}) }, staff.id, new Date())
     if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
     return to(`/admin/bookings/${encodeURIComponent(id)}?tab=pay&${result.ok ? `done=refund&refund=${result.id}` : `error=refund-${result.error}`}`)
   }

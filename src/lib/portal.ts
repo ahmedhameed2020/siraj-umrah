@@ -58,9 +58,9 @@ export interface Portal {
 
 /** What a pilgrim sees about their booking. Names and statuses only: no ID or passport numbers, no document images. */
 export async function getPortal(db: Db, bookingId: string): Promise<Portal | null> {
-  const b = await db.first<Omit<Portal, 'trip' | 'pilgrims' | 'remaining'> & { name: string; depart_date: string; return_date: string }>(
+  const b = await db.first<Omit<Portal, 'trip' | 'pilgrims' | 'remaining'> & { name: string; depart_date: string; return_date: string; refunded: number }>(
     `SELECT b.id, b.number, b.service, b.status, b.room_type, b.amount, b.hold_until,
-            (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid,
+            (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid, (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id) AS refunded,
             t.name, t.depart_date, t.return_date
      FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?`, bookingId)
   if (!b) return null
@@ -72,7 +72,7 @@ export async function getPortal(db: Db, bookingId: string): Promise<Portal | nul
   const { name, depart_date, return_date, ...booking } = b
   return {
     ...booking,
-    remaining: b.amount === null ? null : Math.max(0, b.amount - b.paid),
+    remaining: b.amount === null ? null : Math.max(0, b.amount - (b.paid - b.refunded)),
     trip: { name, depart_date, return_date },
     pilgrims: people.map((p) => ({
       id: p.id, name_ar: p.name_ar, resident: !!p.resident, ownVisa: visaNeed(b.service, p.nationality) === 'own', gaps: gapsOf(p),

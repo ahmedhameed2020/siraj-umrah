@@ -195,7 +195,16 @@ with sync_playwright() as pw:
     ok('refunds', 'refund of 1400 recorded; more than paid refused', len(ref) == 1 and ref[0]['amount'] == 1400 and 'error=refund' in loc(r2), loc(r2))
     op.goto(B + f"/admin/refunds/{ref[0]['id']}"); ok('refunds', 'refund voucher shows 1,400', '1,400' in (op.wait_for_load_state('networkidle'), op.locator('main:not(.adm-skeleton)').last.inner_text())[1])
     op.goto(B + f'/admin/papers/{FB}/statement'); ftxt = (op.wait_for_load_state('networkidle'), op.locator('main:not(.adm-skeleton)').last.inner_text())[1]
-    ok('refunds', 'family statement shows paid 5,600 and refunded 1,400', 'مجموع المدفوع\t5,600' in ftxt and 'مجموع المسترد\t1,400' in ftxt and '−1,400 ريال\t4,200 ريال' in ftxt, ftxt[-300:])
+    ok('refunds', 'refund only: value stays 5,600, net 4,200, 1,400 owed again', 'مجموع المدفوع\t5,600' in ftxt and 'مجموع المسترد\t1,400' in ftxt and 'صافي التحصيل\t4,200' in ftxt and 'المتبقي\t1,400' in ftxt, ftxt[-300:])
+    ok('refunds', 'refund only: booking waits for payment again', sql(f"SELECT status, amount FROM bookings WHERE id='{FB}'")[0] == {'status': 'pending', 'amount': 5600})
+    post(op, '/admin/do/payment', [('bookingId', FB), ('amount', '1400'), ('method', 'cash'), ('note', 'إعادة دفع')])
+    ok('refunds', 'the 1,400 can be collected again, then the booking is settled', sql(f"SELECT status FROM bookings WHERE id='{FB}'")[0]['status'] == 'paid')
+    r = post(op, '/admin/do/refund', [('bookingId', SB), ('amount', '200'), ('method', 'cash'), ('note', 'خصم'), ('effect', 'settle'), ('settleReason', '')])
+    ok('refunds', 'settlement without a reason refused', 'error=refund-invalid' in loc(r), loc(r))
+    post(op, '/admin/do/refund', [('bookingId', SB), ('amount', '200'), ('method', 'cash'), ('note', 'خصم'), ('effect', 'settle'), ('settleReason', 'اعتذر عن زيارة المدينة')])
+    op.goto(B + f'/admin/papers/{SB}/statement'); stxt2 = (op.wait_for_load_state('networkidle'), op.locator('main:not(.adm-skeleton)').last.inner_text())[1]
+    ok('refunds', 'settlement: original 1,400, settlement −200, final 1,200, net 1,200, nothing left', 'قيمة الحجز الأصلية\t1,400' in stxt2 and 'قيمة الحجز النهائية\t1,200' in stxt2 and 'صافي التحصيل\t1,200' in stxt2 and 'لا شيء' in stxt2 and 'اعتذر عن زيارة المدينة' in stxt2, stxt2[-400:])
+    ok('refunds', 'settlement recorded with the refund it belongs to', sql(f"SELECT COUNT(*) n FROM booking_adjustments a JOIN refunds r ON r.id=a.refund_id WHERE a.booking_id='{SB}' AND a.amount=-200 AND a.kind='settlement'")[0]['n'] == 1)
 
     # 13. Rooms
     post(op, '/admin/do/room-add', [('tripId', TRIP), ('label', '101-104'), ('kind', 'men'), ('capacity', '4')])
@@ -251,11 +260,14 @@ with sync_playwright() as pw:
     st, late = register({'tripId': TRIP, 'service': 'trip_visa', 'roomType': 'quad', 'payMethod': 'fawran', 'lead': person(9), 'companions': [], 'acceptedTerms': True})
     ok('close', 'new registration refused after closing', late.get('error') == 'trip_closed', late)
     ok('close', 'portal still works after closing', pm.goto(B + '/portal').status == 200 and single['number'] in pm.content())
-    ok('close', 'money totals unchanged by closing', sql(f"SELECT SUM(amount) s FROM payments WHERE status='confirmed'")[0]['s'] == 7000)
+    ok('close', 'money totals unchanged by closing', sql(f"SELECT SUM(amount) s FROM payments WHERE status='confirmed'")[0]['s'] == 8400 and sql('SELECT SUM(amount) s FROM refunds')[0]['s'] == 1600)
 
     # 18. Integrity
     ok('integrity', 'no broken links between tables', not sql('PRAGMA foreign_key_check'))
-    ok('integrity', 'no booking paid more than its amount', not sql("SELECT b.id FROM bookings b JOIN (SELECT booking_id, SUM(amount) s FROM payments WHERE status='confirmed' GROUP BY booking_id) p ON p.booking_id=b.id WHERE p.s > b.amount"))
+    NET = "((SELECT COALESCE(SUM(amount),0) FROM payments WHERE booking_id=b.id AND status='confirmed') - (SELECT COALESCE(SUM(amount),0) FROM refunds WHERE booking_id=b.id))"
+    ok('integrity', 'no booking holds more than its final value', not sql(f"SELECT b.id FROM bookings b WHERE b.amount IS NOT NULL AND {NET} > b.amount"))
+    ok('integrity', 'original = final − adjustments for every adjusted booking', not sql("SELECT b.id FROM bookings b JOIN (SELECT booking_id, SUM(amount) s FROM booking_adjustments GROUP BY booking_id) a ON a.booking_id=b.id WHERE b.amount - a.s <= 0"))
+    ok('integrity', 'a booking marked paid owes nothing', not sql(f"SELECT b.id FROM bookings b WHERE b.status='paid' AND b.amount IS NOT NULL AND b.amount - {NET} != 0"))
     ok('integrity', 'no refund above what was paid', not sql("SELECT r.booking_id FROM (SELECT booking_id, SUM(amount) s FROM refunds GROUP BY booking_id) r JOIN (SELECT booking_id, SUM(amount) s FROM payments WHERE status='confirmed' GROUP BY booking_id) p ON p.booking_id=r.booking_id WHERE r.s > p.s"))
     ok('integrity', 'every document row has a stored file', all(owner.request.get(B + f"/admin/documents/{d['id']}").status == 200 for d in sql('SELECT id FROM documents')))
     br.close()
