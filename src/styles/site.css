@@ -2301,3 +2301,6 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .batch-table th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
 @media (max-width: 720px) { .visa-tabs { display: flex; overflow-x: auto; scrollbar-width: none; } .visa-tabs .vt { flex: 0 0 auto; min-width: 92px; } }
 .visa-lock { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; } .visa-lock small { flex-basis: 100%; color: var(--muted); } .visa-lock form { margin: 0; padding: 0; border: 0; }
+/* Staging only */
+.staging-band { position: sticky; top: 0; z-index: 1000; background: repeating-linear-gradient(-45deg, #8a5a00, #8a5a00 12px, #9c6800 12px, #9c6800 24px); color: #fff; text-align: center; font-size: 13px; font-weight: 700; padding: 4px 8px; }
+.staging-toast { position: fixed; bottom: 96px; inset-inline: 16px; z-index: 1001; background: #1E2622; color: #fff; border-radius: 12px; padding: 10px 14px; text-align: center; font-size: 14px; }

@@ -93,3 +93,12 @@ describe('only the engine writes a visa status', () => {
     expect(users.map((f) => f.split('/src/')[1])).toEqual(['lib/visaApps.ts'])
   })
 })
+
+describe('staging keeps tests away from real people', () => {
+  test('messages, calls, mail and other sites count as outbound; this site does not', async () => {
+    const { isOutbound } = await import('@/lib/appEnv')
+    const here = 'https://staging.sirajumrah.com/admin'
+    for (const h of ['https://wa.me/97455500147', 'tel:+97455500147', 'mailto:a@b.c', 'https://maps.app.goo.gl/x', 'whatsapp://send?phone=1']) expect(isOutbound(h, here)).toBe(true)
+    for (const h of ['/admin/visa', 'https://staging.sirajumrah.com/portal', '#papers']) expect(isOutbound(h, here)).toBe(false)
+  })
+})
