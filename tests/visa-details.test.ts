@@ -14,7 +14,7 @@ let pilgrimId: string
 const full = {
   marital_status: 'married', occupation: 'مهندس', religion: 'muslim', birth_place: 'Cairo', passport_issue_date: '2022-03-01',
   passport_type: 'normal', residence_expiry: '2027-08-01', city: 'Doha', address: 'Building 12, Street 340, Zone 56',
-  postcode: '', po_box: '1234', email: 'Pilgrim@Example.com ',
+  postcode: '00000', po_box: '1234', email: 'Pilgrim@Example.com ',
 }
 
 beforeEach(async () => {
@@ -30,12 +30,12 @@ beforeEach(async () => {
 describe('details the e-visa form asks for', () => {
   test('a pilgrim with nothing saved lacks every required one', async () => {
     expect(await getVisaDetails(db, pilgrimId)).toBeNull()
-    expect(missingVisaDetails(null)).toEqual(['marital_status', 'occupation', 'religion', 'birth_place', 'passport_issue_date', 'residence_expiry', 'city', 'address', 'email'])
+    expect(missingVisaDetails(null)).toEqual(['marital_status', 'occupation', 'religion', 'birth_place', 'passport_issue_date', 'residence_expiry', 'city', 'postcode', 'po_box', 'email'])
   })
   test('saved details are cleaned, kept, and logged with the staff member', async () => {
     expect(await saveVisaDetails(db, pilgrimId, full, staffId, '2026-12-07')).toEqual({ ok: true })
     const d = await getVisaDetails(db, pilgrimId)
-    expect(d).toMatchObject({ ...full, email: 'pilgrim@example.com', postcode: null })
+    expect(d).toMatchObject({ ...full, email: 'pilgrim@example.com' })
     expect(missingVisaDetails(d)).toEqual([])
     const log = await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM audit_log WHERE action = 'pilgrim.visa_details' AND entity_id = ?`, pilgrimId)
     expect(log?.n).toBe(1)

@@ -56,7 +56,7 @@ export default async function EditPilgrim({ params, searchParams }: { params: Pr
 
       <form method="post" action="/admin/do/visa-details" className="adm-form" id="visa-details">
         <h2 className="h">بيانات نموذج التأشيرة</h2>
-        <p className="reg-hint">يطلبها نموذج التأشيرة الإلكترونية في ksavisa.sa ولا تُطلب عند التسجيل. احفظ ما تعرفه الآن.</p>
+        <p className="reg-hint">يطلبها نموذج التأشيرة الإلكترونية في ksavisa.sa ولا تُطلب عند التسجيل، وتملؤها إضافة كروم «سراج الحرمين». احفظ ما تعرفه الآن.</p>
         {done === 'visa-details' && <p className="adm-ok" role="status">حُفظت بيانات التأشيرة.</p>}
         {vdError && <p className="reg-warn" role="alert">راجع خانة: {vdError.split(',').map((f) => VISA_DETAIL_NAMES[f] ?? f).join('، ')}. لم يُحفظ شيء.</p>}
         {!vdError && vdMissing.length > 0 && <p className="adm-missing"><mark>ناقص {vdMissing.length}</mark> {vdMissing.map((f) => VISA_DETAIL_NAMES[f]).join('، ')}</p>}
@@ -79,10 +79,10 @@ export default async function EditPilgrim({ params, searchParams }: { params: Pr
         </div>
         <div className="pair">
           <label className="f">المدينة<input name="city" type="text" defaultValue={vd?.city ?? ''} placeholder="الدوحة" /></label>
-          <label className="f">صندوق البريد <small>اختياري</small><input name="po_box" type="text" dir="ltr" defaultValue={vd?.po_box ?? ''} /></label>
+          <label className="f">صندوق البريد<input name="po_box" type="text" dir="ltr" defaultValue={vd?.po_box ?? ''} /></label>
         </div>
-        <label className="f">العنوان <small>رقم المبنى والشارع والمنطقة</small><input name="address" type="text" defaultValue={vd?.address ?? ''} /></label>
-        <label className="f">الرمز البريدي <small>اختياري</small><input name="postcode" type="text" dir="ltr" defaultValue={vd?.postcode ?? ''} /></label>
+        <label className="f">العنوان في قطر <small>اختياري. عنوان السكن في السعودية يُؤخذ من فندق مكة للرحلة</small><input name="address" type="text" defaultValue={vd?.address ?? ''} /></label>
+        <label className="f">الرمز البريدي <small>البوابة تطلبه؛ اكتب ما يعتمده المكتب لقطر</small><input name="postcode" type="text" dir="ltr" defaultValue={vd?.postcode ?? ''} /></label>
         <button className="btn" type="submit">حفظ بيانات التأشيرة</button>
       </form>
     </main>

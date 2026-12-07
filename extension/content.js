@@ -1,0 +1,296 @@
+// «سراج الحرمين» on ksavisa.sa: a small panel that fills the visible step of the e-visa form for one pilgrim.
+// It never presses next, submit or pay, and never answers the health or insurance questions.
+(() => {
+  if (window.__sirajPanel) return
+  window.__sirajPanel = true
+
+  const send = (msg) => new Promise((resolve) => chrome.runtime.sendMessage(msg, (r) => resolve(r ?? { error: chrome.runtime.lastError?.message ?? 'no_reply' })))
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const latin = (s) => String(s ?? '').replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+  const norm = (s) => latin(s).replace(/[ً-ْٰ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase()
+  const visible = (el) => !!el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'
+
+  // ---------- form helpers ----------
+  const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }))
+  function setNative(el, value) {
+    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value)
+  }
+  function typeText(el, value) {
+    el.focus(); setNative(el, value); fire(el, 'input'); fire(el, 'change'); el.blur(); fire(el, 'blur')
+  }
+  const labelOf = (el) => {
+    let n = el
+    for (let i = 0; i < 6 && n; i++) { n = n.parentElement; const l = n?.querySelector('label'); if (l && l.textContent.trim()) return l.textContent.replace(/\s+/g, ' ').trim() }
+    return ''
+  }
+
+  async function fillText(id, value) {
+    const el = document.getElementById(id)
+    if (!visible(el)) return null
+    if (!value) return 'empty'
+    if (el.value && norm(el.value) === norm(value)) return 'same'
+    typeText(el, value)
+    return 'filled'
+  }
+
+  // Angular Material date boxes are read-only: try typing the date, and if the form does not take it, pick it in the calendar.
+  async function fillDate(id, iso) {
+    const el = document.getElementById(id)
+    if (!visible(el)) return null
+    if (!iso) return 'empty'
+    const [y, m, d] = iso.split('-')
+    for (const text of [`${d}/${m}/${y}`, iso, `${m}/${d}/${y}`]) {
+      el.removeAttribute('readonly'); typeText(el, text); el.setAttribute('readonly', '')
+      await sleep(150)
+      if (el.value && el.classList.contains('ng-valid')) return 'filled'
+    }
+    return (await pickInCalendar(el, +y, +m, +d)) ? 'filled' : 'failed'
+  }
+  async function pickInCalendar(el, y, m, d) {
+    const toggle = el.parentElement?.querySelector('button')
+    if (!toggle) return false
+    toggle.click(); await sleep(300)
+    const cal = document.querySelector('.mat-calendar')
+    if (!cal) return false
+    const cells = () => [...document.querySelectorAll('.mat-calendar-body-cell')]
+    const text = (c) => latin(c.textContent).replace(/\D/g, '')
+    cal.querySelector('.mat-calendar-period-button')?.click(); await sleep(200)
+    for (let i = 0; i < 12 && !cells().some((c) => text(c) === String(y)); i++) {
+      const years = cells().map((c) => +text(c)).filter(Boolean)
+      ;(y < Math.min(...years) ? cal.querySelector('.mat-calendar-previous-button') : cal.querySelector('.mat-calendar-next-button'))?.click()
+      await sleep(150)
+    }
+    const yc = cells().find((c) => text(c) === String(y)); if (!yc) return false
+    yc.click(); await sleep(200)
+    const mc = cells()[m - 1]; if (!mc) return false
+    mc.click(); await sleep(200)
+    const dc = cells().find((c) => text(c) === String(d)); if (!dc) return false
+    dc.click(); await sleep(200)
+    return !!el.value
+  }
+
+  // ng-select: find the visible one by its label, open it, search, and click the option that matches.
+  function findSelect(labels) {
+    const shown = [...document.querySelectorAll('ng-select')].filter(visible)
+    return shown.find((ng) => labels.some((l) => norm(labelOf(ng)) === norm(l))) ?? shown.find((ng) => labels.some((l) => norm(labelOf(ng)).startsWith(norm(l))))
+  }
+  async function fillChoice(labels, candidates) {
+    const ng = findSelect(labels)
+    if (!ng) return null
+    if (!candidates?.length) return 'empty'
+    const current = ng.querySelector('.ng-value-label')?.textContent
+    if (current && candidates.some((c) => norm(current) === norm(c))) return 'same'
+    const want = candidates.map(norm)
+    for (const term of candidates) {
+      const box = ng.querySelector('.ng-select-container')
+      box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      await sleep(150)
+      const input = ng.querySelector('input')
+      if (input) { setNative(input, term); fire(input, 'input') }
+      await sleep(500)
+      const options = [...document.querySelectorAll('.ng-dropdown-panel .ng-option')].filter((o) => !o.classList.contains('ng-option-disabled'))
+      const pick = options.find((o) => want.includes(norm(o.textContent))) ?? options.find((o) => want.some((w) => norm(o.textContent).includes(w)))
+      if (pick) { pick.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); pick.click(); await sleep(200); return 'filled' }
+      if (input) { setNative(input, ''); fire(input, 'input') }
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(100)
+    }
+    return 'failed'
+  }
+
+  function fillPhoneCode(code) {
+    const tel = document.getElementById('mobileNumber')
+    const sel = tel?.closest('.phone-input-group')?.querySelector('select')
+    if (!visible(sel)) return null
+    if (!code) return 'empty'
+    const opt = [...sel.options].find((o) => o.value === code || o.textContent.trim() === `+${code}`)
+    if (!opt) return 'failed'
+    setNative(sel, opt.value); fire(sel, 'change')
+    return 'filled'
+  }
+
+  // File boxes have no labels of their own: tell them apart by the step heading above them, and use only the step on screen.
+  function headingBefore(el) {
+    let last = null
+    for (const h of document.querySelectorAll('h1,h2,h3,h4,h5,legend')) {
+      if (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) last = h; else break
+    }
+    return last
+  }
+  function fileInputFor(kind) {
+    const words = { passport: ['جواز السفر', 'passport'], residence: ['الإقامة', 'الاقامة', 'residen'], photo: ['الصورة الشخصية', 'صورة شخصية', 'المعلومات الشخصية', 'photo'] }[kind]
+    return [...document.querySelectorAll('input[type=file]')].find((f) => {
+      const h = headingBefore(f)
+      return h && visible(h) && words.some((w) => norm(h.textContent).includes(norm(w)))
+    })
+  }
+  async function fillFile(kind, docId, name) {
+    const input = fileInputFor(kind)
+    if (!input) return null
+    if (!docId) return 'empty'
+    if (input.files?.length) return 'same'
+    const got = await send({ type: 'file', id: docId })
+    if (got.error) return 'failed'
+    const bytes = Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0))
+    const ext = got.type.includes('pdf') ? 'pdf' : got.type.includes('png') ? 'png' : 'jpeg'
+    const dt = new DataTransfer()
+    dt.items.add(new File([bytes], `${name}.${ext}`, { type: got.type }))
+    input.files = dt.files
+    fire(input, 'change'); fire(input, 'input')
+    return 'filled'
+  }
+
+  // ---------- what goes where ----------
+  const GENDER = { male: ['ذكر', 'Male'], female: ['أنثى', 'انثى', 'Female'] }
+  const MARITAL = { single: ['أعزب', 'اعزب', 'عازب', 'غير متزوج', 'Single'], married: ['متزوج', 'Married'], divorced: ['مطلق', 'Divorced'], widowed: ['أرمل', 'ارمل', 'Widowed'] }
+  const RELIGION = { muslim: ['مسلم', 'الإسلام', 'Muslim', 'Islam'], christian: ['مسيحي', 'Christian'], other: ['أخرى', 'Other'] }
+  const PASSPORT = { normal: ['عادي', 'Normal', 'Ordinary'], diplomatic: ['دبلوماسي', 'Diplomatic'], special: ['خاص', 'Special'] }
+  const country = (c) => (c ? [c.ar, c.en] : [])
+
+  async function fillVisibleStep(f) {
+    const r = []
+    const add = (label, status) => { if (status) r.push({ label, status }) }
+    // Files first: the portal may read the passport and fill boxes itself; ours then go on top of what it read.
+    add('صورة الجواز', await fillFile('passport', f.files.passport, 'passport'))
+    add('صورة الإقامة', await fillFile('residence', f.files.residence, 'residence'))
+    add('الصورة الشخصية', await fillFile('photo', f.files.photo, 'photo'))
+    if (r.some((x) => x.status === 'filled')) await sleep(2500)
+
+    add('تاريخ الوصول', await fillDate('expectedArrivalDate', f.arrival_date))
+    add('مكان الإقامة (الدولة)', await fillChoice(['مكان الإقامة'], country(f.residence_country)))
+    add('أقرب سفارة', await fillChoice(['أقرب سفارة'], ['الدوحة', 'Doha', 'قطر', 'Qatar']))
+
+    for (const [id, v, label] of [
+      ['firstNameEn', f.name_en.first, 'الاسم الأول'], ['middleNameEn', f.name_en.middle, 'اسم الأب'], ['grandfatherNameEn', f.name_en.grandfather, 'اسم الجد'], ['lastNameEn', f.name_en.last, 'اسم العائلة'],
+      ['firstNameAr', f.name_ar.first, 'الاسم الأول بالعربية'], ['middleNameAr', f.name_ar.middle, 'اسم الأب بالعربية'], ['grandfatherNameAr', f.name_ar.grandfather, 'اسم الجد بالعربية'], ['lastNameAr', f.name_ar.last, 'اسم العائلة بالعربية'],
+      ['mobileNumber', f.phone.number, 'رقم الهاتف'], ['email', f.email, 'البريد الإلكتروني'], ['occupationDescription', f.occupation, 'المهنة'],
+    ]) add(label, await fillText(id, v))
+    add('مفتاح الدولة', fillPhoneCode(f.phone.code))
+    add('الجنسية', await fillChoice(['الجنسية'], country(f.nationality)))
+    add('الجنس', await fillChoice(['الجنس'], GENDER[f.gender]))
+    add('الحالة الاجتماعية', await fillChoice(['الحالة الاجتماعية'], MARITAL[f.marital_status]))
+    add('تاريخ الميلاد', await fillDate('birthdate', f.birth_date))
+    add('الديانة', await fillChoice(['الديانة'], RELIGION[f.religion]))
+
+    add('نوع جواز السفر', await fillChoice(['نوع جواز السفر'], PASSPORT[f.passport_type]))
+    add('رقم جواز السفر', await fillText('passportNumber', f.passport_no))
+    add('بلد إصدار الجواز', await fillChoice(['بلد إصدار'], country(f.passport_country)))
+    add('مكان الميلاد', await fillText('placeOfBirth', f.birth_place))
+    add('تاريخ إصدار الجواز', await fillDate('issueDate', f.passport_issue_date))
+    add('تاريخ انتهاء الجواز', await fillDate('expiryDate', f.passport_expiry))
+
+    add('رقم الإقامة', await fillText('residenceIdNumber', f.residence_id))
+    add('انتهاء الإقامة', await fillDate('residencyExpiryDate', f.residence_expiry))
+    add('المدينة', await fillText('residenceCity', f.city))
+    add('الرمز البريدي', await fillText('zipCode', f.postcode))
+    add('صندوق البريد', await fillText('pOBox', f.po_box))
+    add('العنوان داخل السعودية', await fillText('address', f.saudi_address))
+    return r
+  }
+
+  // ---------- the panel ----------
+  const host = document.createElement('div')
+  host.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483646'
+  const root = host.attachShadow({ mode: 'closed' })
+  root.innerHTML = `
+  <style>
+    :host{all:initial}
+    *{box-sizing:border-box;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+    .card{direction:rtl;width:320px;max-height:70vh;display:flex;flex-direction:column;background:#fff;border:1px solid #E3E8E3;border-top:3px solid #C9B37A;border-radius:14px;box-shadow:0 10px 30px rgba(20,64,47,.18);color:#14402F;font-size:14px;overflow:hidden}
+    header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#14402F;color:#fff}
+    header b{font-size:15px}
+    header button{all:unset;cursor:pointer;color:#E2CF9A;font-size:13px;padding:2px 6px}
+    .body{padding:12px 14px;overflow:auto;display:grid;gap:10px}
+    select,input{width:100%;padding:8px 10px;border:1px solid #D5DDD6;border-radius:9px;font-size:14px;background:#F6F7F3;color:#14402F}
+    ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:200px;overflow:auto}
+    li button{all:unset;cursor:pointer;display:block;width:100%;padding:7px 10px;border-radius:8px;border:1px solid transparent}
+    li button:hover,li button:focus-visible{background:#EEF3EF}
+    li button[aria-pressed=true]{background:#EEF3EF;border-color:#BFD8C6}
+    li small{color:#6b7770;display:block;font-size:12px}
+    .go{all:unset;cursor:pointer;text-align:center;padding:10px;border-radius:10px;background:#6E1433;color:#fff;font-weight:600}
+    .go[disabled]{opacity:.5;cursor:default}
+    .note{margin:0;padding:8px 10px;border-radius:9px;font-size:13px;background:#EEF5EF;border:1px solid #BFD8C6}
+    .note.warn{background:#FFF7E6;border-color:#F1D59A;color:#7A4A06}
+    .note.bad{background:#FDECEC;border-color:#f3c0c0;color:#9B1C1C}
+    .rep li{font-size:13px;display:flex;gap:6px}
+    .rep .filled::before{content:"✓";color:#1D5440}.rep .same::before{content:"✓";color:#9aa89f}
+    .rep .empty::before{content:"—";color:#7A4A06}.rep .failed::before{content:"✗";color:#9B1C1C}
+    .rep .empty,.rep .failed{font-weight:600}
+    .mini{all:unset;cursor:pointer;direction:rtl;padding:9px 14px;border-radius:999px;background:#14402F;color:#fff;border:2px solid #C9B37A;font-size:14px;box-shadow:0 6px 18px rgba(20,64,47,.25)}
+    a{color:#6E1433}
+    [hidden]{display:none !important}
+  </style>
+  <button class="mini" hidden>سراج الحرمين</button>
+  <section class="card" aria-label="سراج الحرمين">
+    <header><b>سراج الحرمين</b><button class="hide" title="تصغير">تصغير</button></header>
+    <div class="body"></div>
+  </section>`
+  const card = root.querySelector('.card'), mini = root.querySelector('.mini'), body = root.querySelector('.body')
+  root.querySelector('.hide').onclick = () => { card.hidden = true; mini.hidden = false }
+  mini.onclick = () => { card.hidden = false; mini.hidden = true }
+
+  const NAMES = { name_en: 'الاسم بالإنجليزية', nationality: 'الجنسية', phone: 'الجوال', email: 'البريد الإلكتروني', occupation: 'المهنة', passport_no: 'رقم الجواز', birth_place: 'مكان الميلاد', residence_id: 'رقم الإقامة', city: 'المدينة', postcode: 'الرمز البريدي', po_box: 'صندوق البريد', saudi_address: 'فندق مكة للرحلة', photo: 'الصورة الشخصية', passport_file: 'صورة الجواز', residence_file: 'صورة الإقامة' }
+  const ERRORS = { signed_out: 'سجّل دخولك في لوحة سراج الحرمين على sirajumrah.com في نفس المتصفح، ثم اضغط «تحديث».', forbidden: 'حسابك في سراج الحرمين لا يملك صلاحية تقديم التأشيرات.', visa_centre_off: 'مركز التأشيرات متوقف في سراج الحرمين.' }
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const state = { trips: [], trip: sessionStorage.getItem('siraj.trip') || '', pilgrims: [], pick: sessionStorage.getItem('siraj.pilgrim') || '', form: null, filter: '' }
+
+  function error(e) { body.innerHTML = `<p class="note bad">${esc(ERRORS[e] ?? 'تعذّر الاتصال بسراج الحرمين.')}</p><button class="go retry">تحديث</button>`; body.querySelector('.retry').onclick = start }
+
+  async function start() {
+    body.innerHTML = '<p class="note">جارٍ التحميل…</p>'
+    const r = await send({ type: 'api', query: '' })
+    if (r.error) return error(r.error)
+    state.trips = r.trips
+    if (!state.trips.find((t) => t.id === state.trip)) state.trip = state.trips[0]?.id ?? ''
+    await loadPilgrims()
+  }
+  async function loadPilgrims() {
+    if (!state.trip) { body.innerHTML = '<p class="note">لا يوجد معتمرون بانتظار التقديم. جهّزهم أولًا من مركز التأشيرات.</p>'; return }
+    sessionStorage.setItem('siraj.trip', state.trip)
+    const r = await send({ type: 'api', query: `?trip=${encodeURIComponent(state.trip)}` })
+    if (r.error) return error(r.error)
+    state.pilgrims = r.pilgrims
+    if (state.pick && state.pilgrims.some((p) => p.pilgrim_id === state.pick)) return choose(state.pick)
+    state.pick = ''
+    render()
+  }
+  async function choose(id) {
+    state.pick = id; sessionStorage.setItem('siraj.pilgrim', id); state.form = null; render()
+    const r = await send({ type: 'api', query: `?pilgrim=${encodeURIComponent(id)}` })
+    if (r.error) return error(r.error)
+    state.form = r.form; render()
+  }
+
+  function render(report) {
+    const f = state.form
+    const list = state.pilgrims.filter((p) => !state.filter || norm(`${p.name_ar} ${p.name_en} ${p.number}`).includes(norm(state.filter)))
+    body.innerHTML = `
+      <label>الرحلة<select class="trip">${state.trips.map((t) => `<option value="${esc(t.id)}" ${t.id === state.trip ? 'selected' : ''}>${esc(t.name)} (${t.waiting})</option>`).join('')}</select></label>
+      <input class="find" type="search" placeholder="ابحث بالاسم أو رقم الحجز" value="${esc(state.filter)}">
+      <ul class="list">${list.map((p) => `<li><button aria-pressed="${p.pilgrim_id === state.pick}" data-id="${esc(p.pilgrim_id)}">${esc(p.name_ar)}<small>حجز ${esc(p.number)}${p.status === 'failed' ? '، تعذّر سابقًا' : ''}</small></button></li>`).join('') || '<li class="note">لا نتائج</li>'}</ul>
+      ${f ? `
+        ${f.missing.length ? `<p class="note warn">ناقص في سراج الحرمين: ${f.missing.map((k) => NAMES[k] ?? k).join('، ')}. <a href="https://sirajumrah.com/admin/pilgrims/${esc(f.pilgrim_id)}#visa-details" target="_blank" rel="noopener">أكمله</a></p>` : ''}
+        <button class="go fill">املأ هذه الخطوة لـ ${esc(f.label)}</button>
+        <p class="note">راجع الخانات، ثم اضغط «التالي» بنفسك واملأ الخطوة التالية. التقديم والتأمين والدفع عليك.</p>` : state.pick ? '<p class="note">جارٍ جلب البيانات…</p>' : '<p class="note">اختر المعتمر.</p>'}
+      ${report ? `<ul class="rep">${report.length ? report.map((x) => `<li class="${x.status}">${esc(x.label)}${x.status === 'empty' ? ': لا بيانات' : x.status === 'failed' ? ': املأها بنفسك' : ''}</li>`).join('') : '<li class="note warn">لا خانات معروفة ظاهرة في هذه الخطوة.</li>'}</ul>` : ''}`
+    body.querySelector('.trip').onchange = (e) => { state.trip = e.target.value; state.pick = ''; state.form = null; loadPilgrims() }
+    const find = body.querySelector('.find')
+    find.oninput = (e) => { state.filter = e.target.value; render(); const n = body.querySelector('.find'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
+    body.querySelectorAll('.list button').forEach((b) => { b.onclick = () => choose(b.dataset.id) })
+    const go = body.querySelector('.fill')
+    if (go) go.onclick = async () => {
+      go.disabled = true; go.textContent = 'جارٍ التعبئة…'
+      try { render(await fillVisibleStep(state.form)) } catch (e) { render([{ label: `حدث خطأ: ${e?.message ?? e}`, status: 'failed' }]) }
+    }
+  }
+
+  // The portal is a single-page app: show the panel only on an application form.
+  const onForm = () => /^\/visa\/[^/]+\/apply/.test(location.pathname)
+  let shown = false
+  function sync() {
+    if (onForm() && !shown) { document.documentElement.appendChild(host); shown = true; start() }
+    else if (!onForm() && shown) { host.remove(); shown = false }
+  }
+  sync()
+  setInterval(sync, 1000)
+})()
