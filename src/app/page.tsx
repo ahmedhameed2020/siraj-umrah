@@ -15,7 +15,7 @@ const real = (v?: string) => !!v && !v.includes('[')
 async function tripInfo(db: Db, trip: TripRow) {
   const [prices, taken] = await Promise.all([getPriceTable(db, trip.id), seatsTaken(db, trip.id)])
   const base = prices.rooms[0] ?? trip
-  return { trip, noVisa: base.price_no_visa, withVisa: base.price_with_visa, left: capacity(trip) - taken }
+  return { trip, noVisa: base.price_no_visa, withVisa: base.price_with_visa, left: capacity(trip) - taken, seats: capacity(trip) }
 }
 type Info = Awaited<ReturnType<typeof tripInfo>>
 
@@ -31,8 +31,9 @@ const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
 )
 
 function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
-  const { trip, noVisa, withVisa, left } = info
+  const { trip, noVisa, withVisa, left, seats } = info
   const full = left <= 0
+  const taken = seats > 0 ? Math.min(100, Math.round(((seats - Math.max(left, 0)) / seats) * 100)) : 0
   return (
     <div className="h-card" id="book">
       <div className="h-card-top">
@@ -43,6 +44,9 @@ function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
       <p className="h-date">{dateRange(trip.depart_date, trip.return_date)}</p>
       <p className="h-sub">{daysWord(tripDays(trip.depart_date, trip.return_date) + 1)} · {trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'}</p>
       <p className="h-from"><small>يبدأ من</small><b>{money(Math.min(noVisa, withVisa))}</b><span>ريال للفرد</span></p>
+      {!full && seats > 0 && taken >= 10 && (
+        <div className="h-meter" role="img" aria-label={`حُجز ${taken}٪ من المقاعد`}><i style={{ width: `${taken}%` }} /><small>حُجز {taken}٪ من المقاعد</small></div>
+      )}
       <div className="h-actions">
         {full ? <a className="h-btn" href={tel}>اتصل بنا</a> : <Link className="h-btn" href={`/register?trip=${trip.id}`}>احجز مقعدك</Link>}
         <WhatsApp href={wa} />
