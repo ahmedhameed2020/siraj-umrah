@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const staff = await getStaff(db)
   if (!staff || staff.must_change) return Response.redirect(new URL('/admin/login', request.url), 303)
   if (!(await featureState(db)).visaCentre) return Response.redirect(new URL('/admin/visa', request.url), 303)
-  const form = await request.formData()
+  const form = await request.formData().catch(() => new FormData())
   const text = (k: string) => String(form.get(k) ?? '').trim()
   const op = text('op')
   const backRaw = text('back')

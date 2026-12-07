@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to('/login')
   }
   if (action !== 'login') return new Response('Not found', { status: 404 })
-  const form = await request.formData()
+  const form = await request.formData().catch(() => new FormData())
   const db = await getDb()
   const now = new Date()
   const key = await signingKey(db)

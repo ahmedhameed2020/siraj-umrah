@@ -88,7 +88,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
       <header className="adm-top visa-head">
         <div><h1 className="h">مركز التأشيرات</h1><p>{trip.name}، {dateRange(trip.depart_date, trip.return_date)}</p></div>
         <div className="adm-top-acts">
-          {(staff.role === 'admin' || staff.role === 'booking') && <Link className={bulkReady ? 'back' : 'btn'} href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
+          {(staff.role === 'admin' || staff.role === 'booking') && <Link className={bulkReady || total === 0 ? 'back' : 'btn'} href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
           {bulkReady && <Link className="btn" href={`/admin/visa/bulk?trip=${trip.id}`}>سجّل الردود دفعة واحدة</Link>}
           <details className="visa-more">
             <summary className="back" aria-label="خيارات المركز"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></summary>
