@@ -26,5 +26,33 @@
     { "pattern": "sirajumrah.com", "custom_domain": true },
     { "pattern": "www.sirajumrah.com", "custom_domain": true }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Staging: its own Worker, database, bucket and keys. Nothing here touches production.
+  // Built with NEXT_PUBLIC_APP_ENV=staging so the band shows and outbound links are stopped.
+  "env": {
+    "staging": {
+      "name": "siraj-umrah-staging",
+      "vars": { "APP_ENV": "staging" },
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "siraj-umrah-staging" }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "siraj-staging",
+          "database_id": "dfeed3c4-58da-4bbc-8c84-aec13f30565f",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "DOCS", "bucket_name": "siraj-files-staging" }
+      ],
+      "routes": [
+        { "pattern": "staging.sirajumrah.com", "custom_domain": true }
+      ],
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": true }
+    }
+  }
 }

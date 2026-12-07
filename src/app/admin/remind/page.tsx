@@ -16,10 +16,10 @@ export default async function RemindPage({ searchParams }: { searchParams: Promi
   const ids = (q.ids ?? '').split(',').filter((x) => /^[\w-]{8,64}$/.test(x)).slice(0, 60)
   const [rows, templates, settings] = await Promise.all([
     ids.length ? db.all<Row>(
-      `SELECT b.id, b.number, b.amount, (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid,
+      `SELECT b.id, b.number, b.amount, (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id) AS paid,
               l.name_ar AS lead_name, l.phone AS lead_phone, t.name AS trip_name, t.depart_date
        FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1 JOIN trips t ON t.id = b.trip_id
-       WHERE b.id IN (${ids.map(() => '?').join(', ')}) AND b.status IN ('pending', 'review') ORDER BY b.number`, ...ids) : Promise.resolve([]),
+       WHERE b.id IN (${ids.map(() => '?').join(', ')}) AND b.status IN ('pending', 'review', 'paid') ORDER BY b.number`, ...ids) : Promise.resolve([]),
     getTemplates(db), getSettings(db),
   ])
   const body = templates.find((t) => t.key === 'pay_reminder')?.body ?? ''

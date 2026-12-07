@@ -32,9 +32,9 @@ export async function todayTasks(db: Db, tripId: string, now: Date): Promise<Tod
       `SELECT * FROM (
          SELECT b.id AS booking_id, b.number, l.name_ar AS lead_name, l.phone AS lead_phone,
                 (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid,
-                b.amount - (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS remaining
+                b.amount - ((SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id)) AS remaining
          FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
-         WHERE b.trip_id = ? AND b.status IN ('pending', 'review') AND b.amount IS NOT NULL)
+         WHERE b.trip_id = ? AND b.status IN ('pending', 'review', 'paid') AND b.amount IS NOT NULL)
        WHERE remaining > 0 ORDER BY number`, tripId),
     db.all<{ day: string; people: number }>(
       `SELECT substr(datetime(created_at, '+3 hours'), 1, 10) AS day, SUM(people_count) AS people FROM bookings

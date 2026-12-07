@@ -9,7 +9,7 @@ import { bookingNumber, capacity, passportOk, quote, type Service } from './rule
 import { SEAT_HOLDING, getPriceTable, getTrip } from './trips'
 
 export type ImportResult =
-  | { ok: true; created: number; skipped: { line: number; name_ar: string; reason: string }[] }
+  | { ok: true; created: number; skipped: { line: number; name_ar: string; reason: string }[]; ids: { line: number; bookingId: string; pilgrimId: string }[] }
   | { ok: false; error: 'no_trip' }
   | { ok: false; error: 'trip_full'; seatsLeft: number }
 
@@ -47,9 +47,10 @@ export async function importBookings(
   if (input.service !== 'visa_only' && seats > seatsLeft) return { ok: false, error: 'trip_full', seatsLeft }
 
   const prefix = bookingNumber(input.service, trip.depart_date, 0).slice(0, -3)
+  const ids = rows.map((r) => ({ line: r.line, bookingId: crypto.randomUUID(), pilgrimId: crypto.randomUUID() }))
   const statements: SqlStatement[] = rows.flatMap((r, i) => {
     const q = priced[i]
-    const bookingId = crypto.randomUUID()
+    const { bookingId, pilgrimId } = ids[i]
     return [
       {
         sql: `INSERT INTO bookings (id, number, trip_id, service, room_type, people_count, seats, amount, pay_method, status, hold_until, code_hash, code_salt, seen_at)
@@ -60,7 +61,7 @@ export async function importBookings(
         sql: `INSERT INTO pilgrims (id, booking_id, is_lead, name_ar, name_en, nationality, gender, birth_date, qid, passport_no, passport_expiry,
                                     phone, passport_warning, price, takes_seat, resident)
               VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        params: [crypto.randomUUID(), bookingId, r.name_ar, r.name_en, r.nationality, r.gender, r.birth_date, r.qid || null, r.passport_no,
+        params: [pilgrimId, bookingId, r.name_ar, r.name_en, r.nationality, r.gender, r.birth_date, r.qid || null, r.passport_no,
           r.passport_expiry, r.phone || null, r.passport_expiry && !passportOk(r.passport_expiry, trip.depart_date) ? 1 : 0,
           q?.people[0]?.price ?? null, q?.people[0]?.takesSeat === false ? 0 : 1, r.qid ? 1 : 0],
       },
@@ -72,5 +73,5 @@ export async function importBookings(
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.imported', 'trip', ?, ?)`,
       params: [crypto.randomUUID(), staffId, trip.id, JSON.stringify({ trip: trip.id, created: rows.length, skipped: skipped.length })] },
   ])
-  return { ok: true, created: rows.length, skipped }
+  return { ok: true, created: rows.length, skipped, ids }
 }

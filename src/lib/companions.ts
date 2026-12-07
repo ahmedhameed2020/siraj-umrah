@@ -59,7 +59,7 @@ export async function addCompanion(db: Db, bookingId: string, input: PersonInput
 export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: string, staffId: string, reason: string): Promise<{ ok: true } | Fail<'not_found' | 'lead' | 'not_open' | 'invalid' | 'paid_more' | 'has_originals'>> {
   const p = await db.first<{ booking_id: string; is_lead: number; name_ar: string; price: number | null; takes_seat: number; status: string; amount: number | null; paid: number }>(
     `SELECT p.booking_id, p.is_lead, p.name_ar, p.price, p.takes_seat, b.status, b.amount,
-            (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') AS paid
+            (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id) AS paid
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ?`, pilgrimId)
   if (!p) return { ok: false, error: 'not_found' }
   if (p.is_lead) return { ok: false, error: 'lead' }
@@ -84,7 +84,9 @@ export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: str
       params: [p.takes_seat, price, p.booking_id, pilgrimId] },
   ])
   if (results[4].changes !== 1) return { ok: false, error: 'not_open' }
-  // The files go last: a failure here leaves an orphan file, never a document row pointing at nothing.
-  for (const { r2_key } of keys) await bucket.delete(r2_key).catch(() => undefined)
+  // The files stay in storage, so restoring the database to before this removal still finds them.
+  // They are logged for the retention clean-up instead (docs/visa-centre/backup.md).
+  if (keys.length) await db.batch(keys.map(({ r2_key }) => ({ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), staffId, 'pilgrim', pilgrimId, JSON.stringify({ key: r2_key })] })))
+  void bucket
   return { ok: true }
 }

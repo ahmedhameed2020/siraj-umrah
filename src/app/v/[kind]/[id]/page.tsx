@@ -1,3 +1,4 @@
+import { brand } from '@/lib/brand'
 import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { money } from '@/lib/format'
@@ -18,7 +19,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ kind: s
   return (
     <main className="verify">
       <img src="/media/emblem.jpg" alt="" width={72} height={75} />
-      <p className="verify-org">حملة سراج الحرمين للعمرة</p>
+      <p className="verify-org">{brand(settings).name_ar}</p>
       {!v && (
         <section className="verify-card bad">
           <h1>لم نجد هذه الورقة</h1>

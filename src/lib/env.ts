@@ -12,6 +12,8 @@ export interface AppEnv {
   DB: D1Like
   DOCS: BucketLike
   SESSION_SECRET: string
+  /** Optional: the browser connector's signing key. Generated and kept in the database when unset. */
+  CONNECTOR_SECRET?: string
 }
 
 export async function getEnv(): Promise<AppEnv> {

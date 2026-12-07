@@ -101,7 +101,7 @@ async function drawPass(d: PassData): Promise<Blob> {
   text(`${d.trip} · ${d.dates}`, W - 222, 180, `500 32px ${BODY}`, '#F3DC97', 'right', W - 300)
 
   text('بطاقة المعتمر', W - 70, 340, `600 30px ${BODY}`, '#8A7A5A')
-  text(d.name, W - 70, 420, `700 76px ${HEAD}`, GREEN, 'right', W - 140)
+  text(d.name, W - 70, 420, `700 76px ${HEAD}`, MAROON, 'right', W - 140)
 
   // Bus, seat, time in three boxes.
   const boxes: [string, string][] = [['الحافلة', d.bus], ['المقعد', d.seat], ['الساعة', d.time]]

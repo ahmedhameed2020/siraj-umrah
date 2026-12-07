@@ -3,6 +3,7 @@
  * receipt for original documents the office holds. Payment receipts live in receipts.ts.
  */
 import type { Db } from './db'
+import { ADJUSTED_SQL, money } from './money'
 
 export type RefundMethod = 'cash' | 'transfer'
 export type OriginalKind = 'passport' | 'qid' | 'photo' | 'other'
@@ -18,9 +19,9 @@ export interface PaperBooking {
 export interface PaperTrip { id: string; name: string; depart_date: string; return_date: string; hotel: string }
 
 async function head(db: Db, bookingId: string) {
-  return db.first<PaperBooking & { amount: number | null; paid: number; refunded: number; t_id: string; t_name: string; depart_date: string; return_date: string; hotel: string }>(
+  return db.first<PaperBooking & { amount: number | null; paid: number; refunded: number; adjusted: number; t_id: string; t_name: string; depart_date: string; return_date: string; hotel: string }>(
     `SELECT b.id, b.number, b.service, b.status, b.people_count, b.seats, b.room_type, b.created_at, b.hold_until, b.pay_method, b.amount,
-            l.name_ar AS lead_name, l.phone AS lead_phone, ${PAID} AS paid, ${REFUNDED} AS refunded,
+            l.name_ar AS lead_name, l.phone AS lead_phone, ${PAID} AS paid, ${REFUNDED} AS refunded, ${ADJUSTED_SQL} AS adjusted,
             t.id AS t_id, t.name AS t_name, t.depart_date, t.return_date, t.hotel
      FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1 JOIN trips t ON t.id = b.trip_id WHERE b.id = ?`, bookingId)
 }
@@ -33,7 +34,12 @@ const split = (h: NonNullable<Awaited<ReturnType<typeof head>>>) => ({
 export interface Confirmation {
   booking: PaperBooking; trip: PaperTrip
   people: { name_ar: string; name_en: string; relation: string | null; is_lead: number; passport_no: string; nationality: string; price: number | null; takes_seat: number }[]
-  total: number | null; paid: number; refunded: number; remaining: number | null
+  /** Value before adjustments; total is the final value. net = paid − refunded; remaining = total − net. */
+  original: number | null; total: number | null; paid: number; refunded: number; net: number; remaining: number | null
+}
+const figures = (h: { amount: number | null; adjusted: number; paid: number; refunded: number }) => {
+  const m = money(h.amount, h.adjusted, h.paid, h.refunded)
+  return { original: m.original, total: m.final, paid: m.paid, refunded: m.refunded, net: m.net, remaining: m.balance }
 }
 
 export async function confirmation(db: Db, bookingId: string): Promise<Confirmation | null> {
@@ -41,11 +47,12 @@ export async function confirmation(db: Db, bookingId: string): Promise<Confirmat
   if (!h) return null
   const people = await db.all<Confirmation['people'][number]>(
     `SELECT name_ar, name_en, relation, is_lead, passport_no, nationality, price, takes_seat FROM pilgrims WHERE booking_id = ? ORDER BY is_lead DESC, created_at, rowid`, bookingId)
-  return { ...split(h), people, total: h.amount, paid: h.paid, refunded: h.refunded, remaining: h.amount == null ? null : Math.max(0, h.amount - h.paid) }
+  return { ...split(h), people, ...figures(h) }
 }
 
 export interface StatementEntry { kind: 'payment' | 'refund'; id: string; number: string; at: string; amount: number; method: string; note: string | null }
-export interface Statement extends Omit<Confirmation, 'people'> { entries: StatementEntry[] }
+export interface Adjustment { id: string; at: string; amount: number; kind: 'price' | 'settlement'; reason: string }
+export interface Statement extends Omit<Confirmation, 'people'> { entries: StatementEntry[]; adjustments: Adjustment[] }
 
 export async function statement(db: Db, bookingId: string): Promise<Statement | null> {
   const h = await head(db, bookingId)
@@ -58,24 +65,37 @@ export async function statement(db: Db, bookingId: string): Promise<Statement | 
     ...payments.map((p, i) => ({ ...p, kind: 'payment' as const, number: `${h.number}-${i + 1}` })),
     ...refunds.map((r, i) => ({ ...r, kind: 'refund' as const, number: `${h.number}-R${i + 1}` })),
   ].sort((a, b) => a.at.localeCompare(b.at))
-  return { ...split(h), entries, total: h.amount, paid: h.paid, refunded: h.refunded, remaining: h.amount == null ? null : Math.max(0, h.amount - h.paid) }
+  const adjustments = await db.all<Adjustment>('SELECT id, created_at AS at, amount, kind, reason FROM booking_adjustments WHERE booking_id = ? ORDER BY created_at, rowid', bookingId)
+  return { ...split(h), entries, adjustments, ...figures(h) }
 }
 
 /** Money given back. Never more than was paid and not yet refunded; logged like a payment. */
 export async function recordRefund(
-  db: Db, bookingId: string, input: { amount: number; method: RefundMethod; note?: string }, staffId: string, now: Date,
+  db: Db, bookingId: string, input: { amount: number; method: RefundMethod; note?: string; settle?: { reason: string } }, staffId: string, now: Date,
 ): Promise<{ ok: true; id: string } | { ok: false; error: 'not_found' | 'invalid' | 'too_much' }> {
-  const b = await db.first<{ paid: number; refunded: number }>(`SELECT ${PAID} AS paid, ${REFUNDED} AS refunded FROM bookings b WHERE b.id = ?`, bookingId)
+  const b = await db.first<{ amount: number | null; status: string; paid: number; refunded: number }>(`SELECT b.amount, b.status, ${PAID} AS paid, ${REFUNDED} AS refunded FROM bookings b WHERE b.id = ?`, bookingId)
   if (!b) return { ok: false, error: 'not_found' }
   if (!Number.isInteger(input.amount) || input.amount <= 0 || (input.method !== 'cash' && input.method !== 'transfer')) return { ok: false, error: 'invalid' }
+  const reason = input.settle ? input.settle.reason.trim().slice(0, 200) : ''
+  // A settlement lowers the booking value by the same amount; it needs a reason and a value to lower.
+  if (input.settle && (!reason || b.amount == null || b.amount < input.amount)) return { ok: false, error: 'invalid' }
   if (input.amount > b.paid - b.refunded) return { ok: false, error: 'too_much' }
   const id = crypto.randomUUID()
   const note = input.note?.trim().slice(0, 200) || null
+  const at = now.toISOString()
   await db.batch([
     { sql: 'INSERT INTO refunds (id, booking_id, amount, method, note, staff_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      params: [id, bookingId, input.amount, input.method, note, staffId, now.toISOString()] },
+      params: [id, bookingId, input.amount, input.method, note, staffId, at] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.refund', 'booking', ?, ?)`,
-      params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ amount: input.amount, method: input.method, note: note ?? undefined })] },
+      params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ amount: input.amount, method: input.method, note: note ?? undefined, settle: reason || undefined })] },
+    ...(input.settle ? [
+      { sql: `INSERT INTO booking_adjustments (id, booking_id, amount, kind, reason, refund_id, staff_id, created_at) VALUES (?, ?, ?, 'settlement', ?, ?, ?, ?)`,
+        params: [crypto.randomUUID(), bookingId, -input.amount, reason, id, staffId, at] },
+      { sql: 'UPDATE bookings SET amount = amount - ? WHERE id = ?', params: [input.amount, bookingId] },
+    ] : [
+      // A refund alone leaves money owed again: a booking marked paid goes back to waiting for payment (with no hold).
+      { sql: `UPDATE bookings SET status = 'pending', hold_until = NULL WHERE id = ? AND status = 'paid'`, params: [bookingId] },
+    ]),
   ])
   return { ok: true, id }
 }

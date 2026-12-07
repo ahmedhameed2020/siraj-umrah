@@ -32,6 +32,10 @@ describe('importBookings', () => {
     expect(bookings[0]).toMatchObject({ status: 'pending', hold_until: null, people_count: 1, seats: 1, amount: 1025, pay_method: 'cash' })
     expect(bookings.map((b) => b.number)).toEqual(['SH-1218-001', 'SH-1218-002'])
     expect(await seatsTaken(db, TRIP_ID)).toBe(2)
+    // Each line says which booking and pilgrim it became, so its passport image can follow.
+    if (!r.ok) throw new Error('import')
+    const lead = await db.first<{ id: string; booking_id: string }>('SELECT id, booking_id FROM pilgrims WHERE passport_no = ?', 'A7654321')
+    expect(r.ids).toContainEqual({ line: 2, bookingId: lead!.booking_id, pilgrimId: lead!.id })
   })
 
   test('what is missing is saved empty, ready to complete later', async () => {

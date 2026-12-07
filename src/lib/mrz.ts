@@ -23,6 +23,14 @@ const NATIONALITY_BY_ISO3: Record<string, string> = {
   ETH: 'إثيوبي', ERI: 'إريتري', NGA: 'نيجيري', KEN: 'كيني', GBR: 'بريطاني', USA: 'أمريكي',
 }
 
+/** The ISO 3166 alpha-3 code for a nationality as the platform writes it, ignoring diacritics. */
+export function iso3For(nationality: string): string | null {
+  const bare = (x: string) => x.replace(/[\u064B-\u0652\u0670]/g, '').trim()
+  const want = bare(nationality)
+  for (const [code, name] of Object.entries(NATIONALITY_BY_ISO3)) if (bare(name) === want) return code
+  return null
+}
+
 const TO_DIGIT: Record<string, string> = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', T: '1', Z: '2', S: '5', B: '8', G: '6' }
 const TO_LETTER: Record<string, string> = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G' }
 const digits = (s: string) => s.replace(/[A-Z]/g, (c) => TO_DIGIT[c] ?? c)

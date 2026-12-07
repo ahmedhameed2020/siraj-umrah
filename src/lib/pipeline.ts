@@ -24,6 +24,8 @@ export interface ProgressRow {
   paid: 'none' | 'part' | 'full'
   placed: boolean
   has_room: boolean; has_bus: boolean
+  /** The bus they ride, when placed. */
+  bus_no: number | null
   /** Whose visa they travel on, and where its image stands: missing, waiting to be matched, matched or not. */
   visa_need: VisaNeed
   visa_doc: 'na' | 'missing' | 'uploaded' | 'match' | 'mismatch'
@@ -81,21 +83,18 @@ export async function tripProgress(db: Db, tripId: string, documents?: TripDocum
     const stage: Stage = docState !== 'done' ? 'docs' : payFirst ? 'pay' : visaOpen ? 'visa' : paid !== 'full' ? 'pay' : !placed ? 'place' : 'ready'
     return {
       pilgrim_id: r.pilgrim_id, name_ar: r.name_ar, gender: r.gender, is_lead: r.is_lead, booking_id: r.booking_id, number: r.number, service: r.service,
-      lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, has_room: !!r.room_id, has_bus: !!r.bus_no || !r.takes_seat, visa_need: need, visa_doc, stage,
+      lead_name: r.lead_name, lead_phone: r.lead_phone, docs: docState, docs_missing, visa, paid, placed, has_room: !!r.room_id, has_bus: !!r.bus_no || !r.takes_seat, bus_no: r.bus_no, visa_need: need, visa_doc, stage,
     }
   })
 }
 
-/** Sets the visa status of one or many pilgrims; unknown ids are skipped. */
-export async function setVisaStatus(db: Db, pilgrimIds: string[], status: VisaStatus, staffId: string): Promise<{ ok: true; changed: number } | { ok: false; error: 'invalid' }> {
-  if (!VISA_STATUSES.includes(status) || pilgrimIds.length === 0 || pilgrimIds.length > 200) return { ok: false, error: 'invalid' }
-  const statements: SqlStatement[] = pilgrimIds.flatMap((id) => [
+/** The statements that set pilgrims' visa status, each logged only when it really changes. */
+export function visaStatusStatements(pilgrimIds: string[], status: VisaStatus, staffId: string | null): SqlStatement[] {
+  return pilgrimIds.flatMap((id) => [
     // The log line is written first, and only for a pilgrim whose status really changes.
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail)
             SELECT ?, ?, 'pilgrim.visa', 'pilgrim', id, json_object('from', visa_status, 'to', ?) FROM pilgrims WHERE id = ? AND visa_status != ?`,
       params: [crypto.randomUUID(), staffId, status, id, status] },
     { sql: 'UPDATE pilgrims SET visa_status = ? WHERE id = ? AND visa_status != ?', params: [status, id, status] },
   ])
-  const results = await db.batch(statements)
-  return { ok: true, changed: results.filter((_, i) => i % 2 === 1).reduce((n, r) => n + r.changes, 0) }
 }

@@ -4,6 +4,8 @@ import '../styles/tokens.css'
 import '../styles/site.css'
 import { Pwa } from '@/components/Pwa'
 import { TabBar } from '@/components/TabBar'
+import { StagingGuard } from '@/components/StagingGuard'
+import { IS_STAGING } from '@/lib/appEnv'
 
 const TITLE = 'حملة سراج الحرمين للعمرة'
 const DESCRIPTION = 'عمرة بالحافلة من الدوحة. سجّل من جوالك وتابع حجزك وتأشيرتك.'
@@ -21,6 +23,7 @@ export const metadata: Metadata = {
     images: [{ url: '/og-v2.jpg', width: 1200, height: 630, alt: 'من الدوحة إلى الحرمين: عمرة بالحافلة مع حملة سراج الحرمين' }],
   },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og-v2.jpg'] },
+  ...(IS_STAGING ? { robots: { index: false, follow: false } } : {}),
 }
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#14402F' }
@@ -52,7 +55,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap"
         />
       </head>
-      <body>
+      <body className={IS_STAGING ? 'is-staging' : undefined}>
+        {IS_STAGING && <StagingGuard />}
         {children}
         <TabBar />
         <Pwa />

@@ -89,7 +89,8 @@ async function store(
        created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
     id, input.pilgrimId, input.kind, key,
   )
-  if (previous && previous.r2_key !== key) await bucket.delete(previous.r2_key)
+  // The old file stays in storage, so restoring the database to before this upload still finds it.
+  if (previous && previous.r2_key !== key) await db.batch([{ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), null, 'pilgrim', input.pilgrimId, JSON.stringify({ key: previous.r2_key })] }])
   // A new image of the visa has not been matched yet.
   if (input.kind === 'visa') await db.run('DELETE FROM visa_checks WHERE pilgrim_id = ?', input.pilgrimId)
   const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)

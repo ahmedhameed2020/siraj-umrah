@@ -1,31 +1,10 @@
 'use client'
 
 import { useRef, useState, type ChangeEvent } from 'react'
-import { parseMrz, type MrzRead } from '@/lib/mrz'
+import type { MrzRead } from '@/lib/mrz'
+import { createReader } from '@/lib/passportOcr'
 
 type State = { kind: 'idle' } | { kind: 'reading'; pct: number } | { kind: 'failed' } | { kind: 'done'; count: number }
-
-/** Draws part of the photo in grey, upscaled with contrast stretched: what the OCR reads best. */
-function prepare(img: ImageBitmap, fromY: number): HTMLCanvasElement {
-  const sy = Math.round(img.height * fromY)
-  const sh = img.height - sy
-  const scale = Math.min(3, Math.max(1, 1800 / img.width))
-  const c = document.createElement('canvas')
-  c.width = Math.round(img.width * scale); c.height = Math.round(sh * scale)
-  const ctx = c.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, sy, img.width, sh, 0, 0, c.width, c.height)
-  const data = ctx.getImageData(0, 0, c.width, c.height)
-  const px = data.data
-  let lo = 255, hi = 0
-  for (let i = 0; i < px.length; i += 4) {
-    const g = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000
-    px[i] = g; if (g < lo) lo = g; if (g > hi) hi = g
-  }
-  const span = Math.max(1, hi - lo)
-  for (let i = 0; i < px.length; i += 4) { const v = ((px[i] - lo) / span) * 255; px[i] = px[i + 1] = px[i + 2] = v }
-  ctx.putImageData(data, 0, 0)
-  return c
-}
 
 /**
  * «صوّر الجواز»: reads the passport's machine-readable strip on the phone itself. The photo never leaves the
@@ -41,19 +20,9 @@ export function PassportScan({ today, onRead }: { today: string; onRead: (read: 
     setState({ kind: 'reading', pct: 0 })
     try {
       const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
-      const { createWorker, PSM } = await import('tesseract.js')
-      const worker = await createWorker('eng', 1, {
-        logger: (m) => { if (m.status === 'recognizing text') setState({ kind: 'reading', pct: Math.round(m.progress * 100) }) },
-      })
-      await worker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<', tessedit_pageseg_mode: PSM.SINGLE_BLOCK })
-      let found: MrzRead | null = null
-      // The strip sits at the bottom of the photo page; fall back to the whole photo if it was framed loosely.
-      for (const fromY of [0.6, 0.4, 0]) {
-        const { data } = await worker.recognize(prepare(img, fromY))
-        found = parseMrz(data.text, today)
-        if (found && (found.passport_no || found.birth)) break
-      }
-      await worker.terminate()
+      const reader = await createReader((pct) => setState({ kind: 'reading', pct }))
+      const found = await reader.read(img, today)
+      await reader.close()
       img.close()
       const count = found ? onRead(found) : 0
       setState(count ? { kind: 'done', count } : { kind: 'failed' })

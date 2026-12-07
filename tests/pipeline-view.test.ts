@@ -4,7 +4,7 @@ import { stageGroups, stageTags } from '@/lib/pipelineView'
 
 const row = (o: Partial<ProgressRow>): ProgressRow => ({
   pilgrim_id: 'p', name_ar: 'محمد', gender: 'male', is_lead: 1, booking_id: 'b', number: 'SH-1218-001', service: 'trip_visa', lead_name: 'محمد', lead_phone: '+97455500147',
-  docs: 'done', docs_missing: 0, visa: 'none', paid: 'none', placed: false, has_room: false, has_bus: false, visa_need: 'campaign', visa_doc: 'missing', stage: 'docs', ...o,
+  docs: 'done', docs_missing: 0, visa: 'none', paid: 'none', placed: false, has_room: false, has_bus: false, bus_no: null, visa_need: 'campaign', visa_doc: 'missing', stage: 'docs', ...o,
 })
 
 describe('stage groups', () => {

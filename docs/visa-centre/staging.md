@@ -1,0 +1,79 @@
+# Staging (بيئة الاختبار)
+
+| | Production | Staging |
+|---|---|---|
+| Worker | `siraj-umrah` | `siraj-umrah-staging` |
+| Domain | sirajumrah.com | staging.sirajumrah.com (behind Cloudflare Access) |
+| D1 | `siraj` (f647e64b…) | `siraj-staging` (dfeed3c4…) |
+| R2 | `siraj-files` | `siraj-files-staging` |
+| Session key | own `session_key` / `SESSION_SECRET` | its own, generated in its own D1 |
+| Connector key | own | its own, generated in its own D1 |
+| Build | `npx opennextjs-cloudflare build` | `NEXT_PUBLIC_APP_ENV=staging npx opennextjs-cloudflare build` |
+| Deploy | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy -- --env staging` |
+| Branch | `main` | `visa-centre` |
+
+On staging every page shows a band («بيئة اختبار · بيانات اصطناعية فقط»), search engines are told not to index,
+and every link that would reach a real person or site (WhatsApp, calls, e-mail, maps, other sites) is stopped.
+The platform sends no e-mail or SMS of its own; WhatsApp messages are links staff open, and those are stopped.
+
+Data: synthetic only. Real pilgrim lists must never be imported here.
+
+Schema: all 25 migrations applied to `siraj-staging` (recorded in its `d1_migrations`).
+
+Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enabled = 0` everywhere until the official portal is known.
+
+## رمز البناء (Build token) بأقل صلاحيات — يعمله أحمد بنفسه
+
+نموذج «Create an app» لا يقبل لصق رمز: يعرض رموز البناء الموجودة أو «Create new token» فقط.
+لذلك الطريقة الأسلم: Cloudflare يصنع الرمز بنفسه ويحفظه عنده (لا يظهر لأحد، لا يُنسخ، لا يمر بالمحادثة ولا GitHub)،
+ثم نضيّق صلاحياته فورًا.
+
+**لا تختر أي رمز موجود** (المختار الآن «trakova build token»، وهو لمشروع آخر). كل رمز لمشروعه.
+
+1. في تبويب **Create an app** المفتوح ← Advanced settings ← **API token** ← **Create new token**. ثم **Deploy**.
+2. بعد النشر: صورتك أعلى اليمين ← **My Profile** ← **API Tokens** ← الرمز الجديد (اسمه فيه siraj-umrah-staging) ← **Edit**.
+3. اجعل الصلاحيات هذه فقط:
+   - Account › Workers Scripts › Edit
+   - Account › Account Settings › Read
+   - Zone › Workers Routes › Edit
+   - User › User Details › Read
+   - User › Memberships › Read
+   - **احذف** Workers KV Storage وWorkers R2 Storage (النشر بروابط D1 وR2 لا يحتاج صلاحية عليها).
+4. Zone Resources: Include › Specific zone › **sirajumrah.com** فقط (بدل كل المواقع).
+5. TTL: حتى بعد 60 يومًا. Continue ← Update token.
+6. Worker **siraj-umrah-staging** ← Settings ← Builds: فرع البناء `visa-centre`، وPreview builds مطفأة. ثم Retry build للتأكد أن الرمز المضيّق يكفي.
+7. **إلزامي** بعد أول نشر: غيّر Workers Scripts من «كل الحساب» إلى Worker واحد `siraj-umrah-staging`.
+   بدون ذلك يستطيع الرمز نظريًا نشر كود على Worker الإنتاج `siraj-umrah`.
+8. **إلزامي** بعد أن يعمل الدومين staging.sirajumrah.com: احذف Zone › Workers Routes من الرمز، ثم Retry build.
+   النشر بلا تغيير في الدومين لا يحتاجها، وبدونها لا يستطيع الرمز تغيير مسارات sirajumrah.com.
+   (إن فشل البناء لأن wrangler يعيد تسجيل الدومين، نرجعها ونقيّدها على sirajumrah.com فقط، ونذكر ذلك في التقرير.)
+
+### بعد التضييق، صلاحيات الرمز على موارد الإنتاج
+| المورد | صلاحية الكتابة |
+|---|---|
+| Worker الإنتاج `siraj-umrah` | لا (Worker واحد: staging) |
+| D1 `siraj` | لا (لا صلاحية D1 أصلًا) |
+| R2 `siraj-files` | لا (لا صلاحية R2) |
+| مسارات sirajumrah.com | لا بعد الخطوة 8 |
+
+إذا فشل البناء بعد التضييق، أرسل لي سطر الخطأ من سجل البناء فقط.
+
+## حماية الموقع التجريبي
+النموذج مفعّل فيه «Protect with Cloudflare Access» لكل الزيارات، بسياسة «Cloudflare account» (أعضاء حسابك فقط).
+موظفو الحملة ليسوا أعضاء في الحساب، فبعد النشر: Zero Trust ← Access ← Applications ← تطبيق staging ← Policies ←
+أضف سياسة Allow بـ Emails: بريد صاحب الحملة والموظفين المشاركين، وطريقة الدخول One-time PIN (رمز يصل لبريدهم).
+لا تضف «Everyone» أبدًا. من ليس في القائمة يقف عند صفحة Cloudflare ولا يصل للموقع.
+
+## روابط أخرى للموقع
+- `workers_dev: false` و`preview_urls: false` في إعداد staging، فلا يوجد رابط workers.dev ولا روابط Preview.
+- في نموذج الإنشاء: «Enable Preview builds» مطفأة، والحماية على «All traffic».
+- الفحص الحي بعد التشغيل يجرّب الرابطين مباشرة ويؤكد أنهما لا يفتحان.
+
+## قفل R2 على Staging (قبل الإنتاج)
+R2 ← `siraj-files-staging` ← Settings ← Bucket lock rules ← Add rule: الاسم `keep-35-days`، بلا prefix، Retention 35 يومًا.
+ثم في الفحص الحي: رفع مستند، استبداله، رفع ختم واستبداله، والتأكد أن كل شيء يعمل والملف القديم باقٍ.
+
+## بعد التشغيل
+1. افتح https://staging.sirajumrah.com/admin/setup واعمل حساب المدير الأول (لا ترسل كلمة المرور لأحد).
+2. أضف الموظفين من صفحة الموظفين بكلمات مرور مؤقتة؛ كل واحد يغيرها أول دخول.
+3. أخبرني، وأتحقق من: الشريط، منع الروابط الخارجية، الحماية، الفصل عن الإنتاج.

@@ -23,6 +23,10 @@ export const dynamic = 'force-dynamic'
 const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
 const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.' }
 const ERRORS: Record<string, string> = {
+  'visa-visa_no': 'لتسجيل «صدرت» اكتب رقم التأشيرة، لمعتمر واحد في كل مرة. للمجموعة استخدم مركز التأشيرات.',
+  'visa-forbidden': 'ليست لديك صلاحية هذه الخطوة في التأشيرات. يمنحها المدير من صفحة الموظفين.',
+  'visa-state': 'لا يمكن هذا التغيير: الطلب قُدِّم أو صدر. راجع مركز التأشيرات.', 'visa-locked': 'شخص آخر يقدّم هذا الطلب الآن.',
+  'visa-no_visa': 'هذا الحجز بدون تأشيرة.', 'visa-same': 'لم يتغير شيء.',
   not_sure: 'علِّم على «متأكد» لحذف الحجز.',
   has_payments: 'لا يُحذف حجز سُجّلت عليه دفعة. ألغِه بدلًا من ذلك.',
   has_documents: 'لا يُحذف حجز رُفعت له مستندات. ألغِه بدلًا من ذلك.',
@@ -35,7 +39,7 @@ const ERRORS: Record<string, string> = {
   note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
   trip_full: 'لا توجد مقاعد كافية في الرحلة لإعادة فتح الحجز.', duplicate_passport: 'أحد جوازات هذا الحجز مسجّل في حجز آخر الآن.',
   has_originals: 'المكتب يحتفظ بمستندات أصلية هنا. سلِّمها لأصحابها أولًا من قسم «المستندات»، ثم احذف.',
-  'refund-too_much': 'مبلغ الاسترداد أكبر من المدفوع الباقي على الحجز.', 'refund-invalid': 'اكتب مبلغ الاسترداد رقمًا صحيحًا.',
+  'refund-too_much': 'مبلغ الاسترداد أكبر من المدفوع الباقي على الحجز.', 'refund-invalid': 'اكتب مبلغ الاسترداد رقمًا صحيحًا، وسبب التسوية إن اخترتها.',
   'originals-none': 'اختر مستندًا واحدًا على الأقل.',
   paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
 }
@@ -133,6 +137,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         {fin && <dl className="three">
           <div><dt>الإجمالي</dt><dd>{booking.amount != null ? money(booking.amount) : '—'}</dd></div>
           <div><dt>المدفوع</dt><dd>{money(paid)}</dd></div>
+          {refunded > 0 && <div><dt>المسترد</dt><dd>{money(refunded)}</dd></div>}
           <div><dt>المتبقي</dt><dd className={remaining ? 'due' : undefined}>{remaining != null ? money(remaining) : '—'}</dd></div>
         </dl>}
         <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي <span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></> : null}</p>
@@ -180,6 +185,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <label>التأشيرة
                 <select name="status" defaultValue={places.find((x) => x.id === p.id)?.visa_status ?? 'none'}>{VISA_STATUSES.map((v) => <option key={v} value={v}>{VISA_NAMES[v]}</option>)}</select>
               </label>
+              <label>رقم التأشيرة <small>لـ«صدرت»</small><input name="visaNo" type="text" dir="ltr" maxLength={30} /></label>
               <button className="back" type="submit">حفظ</button>
             </form>
           )}
@@ -402,6 +408,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <label className="f">المبلغ بالريال<input name="amount" type="text" inputMode="numeric" dir="ltr" required /></label>
             <label className="f">الطريقة<select name="method" defaultValue="transfer"><option value="transfer">تحويل</option><option value="cash">نقدًا</option></select></label>
             <label className="f">السبب<input name="note" type="text" required /></label>
+            <fieldset className="f"><legend>أثره على قيمة الحجز</legend>
+              <label className="chip-check"><input type="radio" name="effect" value="refund" defaultChecked /><span>رد مبلغ فقط: القيمة كما هي، والمبلغ يصبح مستحقًا مرة أخرى</span></label>
+              <label className="chip-check"><input type="radio" name="effect" value="settle" /><span>رد مع تسوية: تنخفض قيمة الحجز بنفس المبلغ (اعتماد صاحب الحملة)</span></label>
+            </fieldset>
+            <label className="f">سبب التسوية <small>مطلوب عند اختيار التسوية</small><input name="settleReason" type="text" maxLength={200} /></label>
             <button className="back" type="submit">تسجيل الاسترداد</button>
           </form>
         </details>

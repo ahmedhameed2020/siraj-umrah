@@ -1,11 +1,14 @@
+import { setFeature } from '@/lib/features'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
+import { PERMS, setPermissions, type Perm } from '@/lib/permissions'
+import { revokeTokensFor } from '@/lib/connector'
 import { receiveOriginals, recordRefund, returnOriginal, type OriginalKind } from '@/lib/papers'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
 import { addCompanion, removeCompanion } from '@/lib/companions'
 import { reviewDocument } from '@/lib/documents'
-import { setVisaStatus, type VisaStatus } from '@/lib/pipeline'
+import { applyVisaStatus } from '@/lib/visaApps'
 import { checkVisa } from '@/lib/visa'
 import { addBus, autoSeats, removeLastBus, saveBusInfo, setSeat } from '@/lib/buses'
 import { addHotel, addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRooms, deleteHotel, deleteRoom, renameHotel, type City, type RoomKind } from '@/lib/rooms'
@@ -58,6 +61,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to('/admin')
   }
   if (action === 'logout') {
+    // Any connector tokens this person still holds end with the session.
+    const leaving = await getStaff(db, { ignoreStamp: true })
+    if (leaving) await revokeTokensFor(db, leaving.id, new Date())
     await endStaffSession()
     return to('/admin/login')
   }
@@ -74,6 +80,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   if (staff.must_change) return to('/admin/password')
 
+  if (action === 'feature-visa') {
+    await setFeature(db, 'visa_centre_enabled', text('on') === '1', staff)
+    return to('/admin/visa')
+  }
   if (action.startsWith('staff-')) {
     if (staff.role !== 'admin') return to('/admin')
     const id = text('staffId')
@@ -85,8 +95,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       action === 'staff-active' ? await setStaffActive(db, id, text('active') === '1', staff.id)
       : action === 'staff-role' ? await setStaffRole(db, id, text('role') as Role, staff.id)
       : action === 'staff-reset' ? await resetStaffPassword(db, id, text('password'), staff.id)
+      : action === 'staff-perms' ? await setPermissions(db, id, form.getAll('perm').map(String).filter((p): p is Perm => PERMS.includes(p as Perm)), staff)
       : null
     if (!result) return new Response('Not found', { status: 404 })
+    // A change of account or rights ends the connector tokens that colleague holds.
+    if (result.ok && action !== 'staff-reset') await revokeTokensFor(db, id, new Date())
     return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
   }
   if (action === 'message-save' || action === 'message-reset') {
@@ -123,12 +136,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to(`/admin/trips/${tripId ? encodeURIComponent(tripId) : 'new'}?${back}`)
   }
   if (action === 'visa-set') {
-    if (!EDITORS.includes(staff.role)) return to('/admin')
+    // The older visa buttons, now through the application engine and its rules.
     const ids = form.getAll('pilgrimId').map(String).filter(Boolean)
     const back = localPath(text('back'), '/admin/bookings?view=pipeline&stage=visa')
     if (ids.length === 0) return to(back)
-    const result = await setVisaStatus(db, ids, text('status') as VisaStatus, staff.id)
-    return to(`${back}${back.includes('?') ? '&' : '?'}${result.ok ? 'done=visa' : 'error=invalid'}`)
+    const status = text('status') as 'none' | 'applied' | 'issued' | 'rejected'
+    const result = await applyVisaStatus(db, ids, status, staff, { visaNo: text('visaNo') }, new Date())
+    const sep = back.includes('?') ? '&' : '?'
+    if (!result.ok) return to(`${back}${sep}error=visa-${result.error}`)
+    const refused = result.refused.length
+    return to(`${back}${sep}${result.changed ? 'done=visa' : `error=visa-${refused ? result.refused[0].error : 'same'}`}${refused && result.changed ? `&left=${refused}` : ''}`)
   }
   if (action.startsWith('room-') || action.startsWith('bus-') || action.startsWith('hotel-')) {
     if (!EDITORS.includes(staff.role)) return to('/admin/rooms')
@@ -317,7 +334,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (staff.role !== 'admin') return to('/admin')
     const id = text('bookingId')
     const amount = Number(toAsciiDigits(text('amount')).replace(/[,\s]/g, ''))
-    const result = await recordRefund(db, id, { amount, method: text('method') === 'cash' ? 'cash' : 'transfer', note: text('note') }, staff.id, new Date())
+    const result = await recordRefund(db, id, { amount, method: text('method') === 'cash' ? 'cash' : 'transfer', note: text('note'), ...(text('effect') === 'settle' ? { settle: { reason: text('settleReason') } } : {}) }, staff.id, new Date())
     if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
     return to(`/admin/bookings/${encodeURIComponent(id)}?tab=pay&${result.ok ? `done=refund&refund=${result.id}` : `error=refund-${result.error}`}`)
   }
