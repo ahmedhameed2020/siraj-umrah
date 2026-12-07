@@ -219,6 +219,8 @@
     .mini{all:unset;cursor:pointer;direction:rtl;padding:9px 14px;border-radius:999px;background:#14402F;color:#fff;border:2px solid #C9B37A;font-size:14px;box-shadow:0 6px 18px rgba(20,64,47,.25)}
     a{color:#6E1433}
     [hidden]{display:none !important}
+    label{display:grid;gap:4px;font-size:13px}
+    form{margin:0}
   </style>
   <button class="mini" hidden>سراج الحرمين</button>
   <section class="card" aria-label="سراج الحرمين">
@@ -232,7 +234,7 @@
   const NAMES = { name_en: 'الاسم بالإنجليزية', nationality: 'الجنسية', phone: 'الجوال', email: 'البريد الإلكتروني', occupation: 'المهنة', passport_no: 'رقم الجواز', birth_place: 'مكان الميلاد', residence_id: 'رقم الإقامة', city: 'المدينة', postcode: 'الرمز البريدي', po_box: 'صندوق البريد', saudi_address: 'فندق مكة للرحلة', photo: 'الصورة الشخصية', passport_file: 'صورة الجواز', residence_file: 'صورة الإقامة' }
   const ERRORS = { signed_out: 'سجّل دخولك في لوحة سراج الحرمين على sirajumrah.com في نفس المتصفح، ثم اضغط «تحديث».', forbidden: 'حسابك في سراج الحرمين لا يملك صلاحية تقديم التأشيرات.', visa_centre_off: 'مركز التأشيرات متوقف في سراج الحرمين.' }
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-  const state = { trips: [], trip: sessionStorage.getItem('siraj.trip') || '', pilgrims: [], pick: sessionStorage.getItem('siraj.pilgrim') || '', form: null, filter: '' }
+  const state = { trips: [], trip: sessionStorage.getItem('siraj.trip') || '', pilgrims: [], pick: sessionStorage.getItem('siraj.pilgrim') || '', form: null, filter: '', booking: '', found: null }
 
   function error(e) { body.innerHTML = `<p class="note bad">${esc(ERRORS[e] ?? 'تعذّر الاتصال بسراج الحرمين.')}</p><button class="go retry">تحديث</button>`; body.querySelector('.retry').onclick = start }
 
@@ -245,18 +247,26 @@
     await loadPilgrims()
   }
   async function loadPilgrims() {
-    if (!state.trip) { body.innerHTML = '<p class="note">لا يوجد معتمرون بانتظار التقديم. جهّزهم أولًا من مركز التأشيرات.</p>'; return }
+    if (!state.trip) { state.pilgrims = []; render(); return }
     sessionStorage.setItem('siraj.trip', state.trip)
     const r = await send({ type: 'api', query: `?trip=${encodeURIComponent(state.trip)}` })
     if (r.error) return error(r.error)
     state.pilgrims = r.pilgrims
-    if (state.pick && state.pilgrims.some((p) => p.pilgrim_id === state.pick)) return choose(state.pick)
-    state.pick = ''
+    if (state.pick) return choose(state.pick)
     render()
+  }
+  async function byBooking(number) {
+    state.booking = number.trim()
+    if (!state.booking) { state.found = null; return render() }
+    state.found = 'loading'; render()
+    const r = await send({ type: 'api', query: `?booking=${encodeURIComponent(state.booking)}` })
+    if (r.error) return error(r.error)
+    state.found = r.pilgrims; render()
   }
   async function choose(id) {
     state.pick = id; sessionStorage.setItem('siraj.pilgrim', id); state.form = null; render()
     const r = await send({ type: 'api', query: `?pilgrim=${encodeURIComponent(id)}` })
+    if (r.error === 'not_found') { state.pick = ''; sessionStorage.removeItem('siraj.pilgrim'); return render() }
     if (r.error) return error(r.error)
     state.form = r.form; render()
   }
@@ -264,18 +274,24 @@
   function render(report) {
     const f = state.form
     const list = state.pilgrims.filter((p) => !state.filter || norm(`${p.name_ar} ${p.name_en} ${p.number}`).includes(norm(state.filter)))
+    const row = (p) => `<li><button aria-pressed="${p.pilgrim_id === state.pick}" data-id="${esc(p.pilgrim_id)}">${esc(p.name_ar)}<small>حجز ${esc(p.number)}${p.status === 'failed' ? '، تعذّر سابقًا' : p.status === 'none' ? '، غير مجهّز في المركز' : ''}</small></button></li>`
     body.innerHTML = `
-      <label>الرحلة<select class="trip">${state.trips.map((t) => `<option value="${esc(t.id)}" ${t.id === state.trip ? 'selected' : ''}>${esc(t.name)} (${t.waiting})</option>`).join('')}</select></label>
-      <input class="find" type="search" placeholder="ابحث بالاسم أو رقم الحجز" value="${esc(state.filter)}">
-      <ul class="list">${list.map((p) => `<li><button aria-pressed="${p.pilgrim_id === state.pick}" data-id="${esc(p.pilgrim_id)}">${esc(p.name_ar)}<small>حجز ${esc(p.number)}${p.status === 'failed' ? '، تعذّر سابقًا' : ''}</small></button></li>`).join('') || '<li class="note">لا نتائج</li>'}</ul>
+      <form class="bk"><label>رقم الحجز<input class="num" dir="ltr" placeholder="SH-1218-113" value="${esc(state.booking)}"></label></form>
+      ${state.found === 'loading' ? '<p class="note">جارٍ البحث…</p>' : Array.isArray(state.found) ? `<ul class="list">${state.found.map(row).join('') || '<li class="note warn">لا يوجد حجز بهذا الرقم يشمل التأشيرة.</li>'}</ul>` : ''}
+      ${state.trips.length ? `<label>أو من المجهّزين في مركز التأشيرات<select class="trip">${state.trips.map((t) => `<option value="${esc(t.id)}" ${t.id === state.trip ? 'selected' : ''}>${esc(t.name)} (${t.waiting})</option>`).join('')}</select></label>
+      <input class="find" type="search" placeholder="ابحث بالاسم" value="${esc(state.filter)}">
+      <ul class="list">${list.map(row).join('') || '<li class="note">لا نتائج</li>'}</ul>` : ''}
       ${f ? `
+        ${f.resident ? '' : '<p class="note warn">المعتمر زائر بدون إقامة: اختر في البوابة الخيار الذي ينطبق عليه، والإضافة تملأ بلد إقامته من جنسيته.</p>'}
         ${f.missing.length ? `<p class="note warn">ناقص في سراج الحرمين: ${f.missing.map((k) => NAMES[k] ?? k).join('، ')}. <a href="https://sirajumrah.com/admin/pilgrims/${esc(f.pilgrim_id)}#visa-details" target="_blank" rel="noopener">أكمله</a></p>` : ''}
         <button class="go fill">املأ هذه الخطوة لـ ${esc(f.label)}</button>
-        <p class="note">راجع الخانات، ثم اضغط «التالي» بنفسك واملأ الخطوة التالية. التقديم والتأمين والدفع عليك.</p>` : state.pick ? '<p class="note">جارٍ جلب البيانات…</p>' : '<p class="note">اختر المعتمر.</p>'}
+        <p class="note">راجع الخانات، ثم اضغط «التالي» بنفسك واملأ الخطوة التالية. التقديم والتأمين والدفع عليك.</p>` : state.pick ? '<p class="note">جارٍ جلب البيانات…</p>' : '<p class="note">اكتب رقم الحجز أو اختر المعتمر.</p>'}
       ${report ? `<ul class="rep">${report.length ? report.map((x) => `<li class="${x.status}">${esc(x.label)}${x.status === 'empty' ? ': لا بيانات' : x.status === 'failed' ? ': املأها بنفسك' : ''}</li>`).join('') : '<li class="note warn">لا خانات معروفة ظاهرة في هذه الخطوة.</li>'}</ul>` : ''}`
-    body.querySelector('.trip').onchange = (e) => { state.trip = e.target.value; state.pick = ''; state.form = null; loadPilgrims() }
+    body.querySelector('.bk').onsubmit = (e) => { e.preventDefault(); byBooking(body.querySelector('.num').value) }
+    const tripSel = body.querySelector('.trip')
+    if (tripSel) tripSel.onchange = (e) => { state.trip = e.target.value; state.pick = ''; state.form = null; loadPilgrims() }
     const find = body.querySelector('.find')
-    find.oninput = (e) => { state.filter = e.target.value; render(); const n = body.querySelector('.find'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
+    if (find) find.oninput = (e) => { state.filter = e.target.value; render(); const n = body.querySelector('.find'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
     body.querySelectorAll('.list button').forEach((b) => { b.onclick = () => choose(b.dataset.id) })
     const go = body.querySelector('.fill')
     if (go) go.onclick = async () => {

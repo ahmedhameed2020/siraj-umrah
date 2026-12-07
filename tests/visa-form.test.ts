@@ -51,6 +51,12 @@ describe('everything the extension fills for one pilgrim', () => {
     })
     expect(f.missing).toEqual([])
   })
+  test('a visitor without residence lives in their own country, and needs no residence number or residence image', () => {
+    const f = visaFormData({ ...pilgrim, qid: null }, details, trip, docs.filter((d) => d.kind !== 'residence'), false)
+    expect(f.residence_country).toEqual({ ar: 'مصر', en: 'Egypt' })
+    expect(f.resident).toBe(false)
+    expect(f.missing).toEqual([])
+  })
   test('lists what the portal requires and the platform lacks', () => {
     const f = visaFormData({ ...pilgrim, qid: null, phone: '' }, null, { depart_date: '2027-01-10', makkah_hotel: null }, [])
     expect(f.missing).toEqual(['phone', 'email', 'occupation', 'birth_place', 'residence_id', 'city', 'postcode', 'po_box', 'saudi_address', 'photo', 'passport_file', 'residence_file'])
@@ -62,7 +68,7 @@ describe('what the extension reads from the platform', async () => {
   const { createBooking } = await import('@/lib/registration')
   const { createFirstAdmin } = await import('@/lib/staff')
   const { prepareApplications, recordSubmission } = await import('@/lib/visaApps')
-  const { extensionForm, extensionPilgrims, extensionTrips } = await import('@/lib/visaForm')
+  const { extensionBooking, extensionForm, extensionPilgrims, extensionTrips } = await import('@/lib/visaForm')
   const { migratedD1 } = await import('./helpers/d1')
   const { TRIP_ID, registration } = await import('./helpers/fixtures')
   const NOW = new Date('2026-12-07T08:00:00Z')
@@ -87,5 +93,9 @@ describe('what the extension reads from the platform', async () => {
     expect(await extensionForm(db, 'nope')).toBeNull()
     await recordSubmission(db, prep.created[0], { outcome: 'submitted', reference: 'R-1' }, admin, 'manual', NOW)
     expect(await extensionPilgrims(db, TRIP_ID)).toEqual([])
+    // A booking number finds its pilgrims whether or not they were prepared in the visa centre.
+    const number = (await db.first<{ number: string }>('SELECT number FROM bookings WHERE id = ?', r.bookingId))!.number
+    expect((await extensionBooking(db, ` ${number.toLowerCase()} `)).map((p) => p.pilgrim_id)).toEqual([pid])
+    expect(await extensionBooking(db, 'SH-0000-000')).toEqual([])
   })
 })
