@@ -47,6 +47,7 @@ export default async function GuidePage() {
       <div className="g-head">
         <h1>دليل المعتمر</h1>
         <p>ما تحتاجه من التجهيز حتى التحلل: الخطوات بترتيبها، والأذكار الواردة بمصادرها، والتطبيقات والأرقام. احفظ هذه الصفحة في جوالك.</p>
+        <Link className="g-start" href="/guide/umrah"><b>رفيق العمرة</b><span>يعدّ أشواطك ويذكّرك بالذكر في موضعه، خطوة بخطوة</span></Link>
       </div>
 
       <nav className="g-nav" aria-label="أقسام الدليل">

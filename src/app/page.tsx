@@ -184,6 +184,12 @@ export default async function HomePage() {
             <h2 id="guide-h">دليل المعتمر</h2>
             <ul className="h-more">
               <li>
+                <Link href="/guide/umrah">
+                  <span><b>رفيق العمرة</b><small>يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر في موضعه</small></span>
+                  <em>ابدأ</em>
+                </Link>
+              </li>
+              <li>
                 <Link href="/guide">
                   <span><b>خطوات العمرة والأدعية الواردة</b><small>وقائمة التجهيز، وتطبيق نسك، وأرقام الطوارئ</small></span>
                   <em>افتح الدليل</em>
