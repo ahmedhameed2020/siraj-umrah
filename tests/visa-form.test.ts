@@ -99,3 +99,15 @@ describe('what the extension reads from the platform', async () => {
     expect(await extensionBooking(db, 'SH-0000-000')).toEqual([])
   })
 })
+
+describe('checks before filling', () => {
+  const p = { id: 'p', name_ar: 'أ ب', name_en: 'A B', nationality: 'مصري', gender: 'male', birth_date: '2010-05-01', passport_no: 'X1', passport_expiry: '2027-03-01', phone: '+97433001122', qid: '1' }
+  test('warns of a passport short of six months, a minor, and residence ending before travel', () => {
+    const f = visaFormData(p, { residence_expiry: '2026-12-30' }, { depart_date: '2027-01-10', makkah_hotel: 'H' }, [])
+    expect(f.warnings).toEqual(['passport_6_months', 'minor', 'residence_expires'])
+  })
+  test('nothing to warn about', () => {
+    const f = visaFormData({ ...p, birth_date: '1980-01-01', passport_expiry: '2030-01-01' }, { residence_expiry: '2028-01-01' }, { depart_date: '2027-01-10', makkah_hotel: 'H' }, [])
+    expect(f.warnings).toEqual([])
+  })
+})

@@ -323,7 +323,7 @@ type Refusal = 'not_found' | 'no_visa' | 'state' | 'locked' | 'forbidden' | 'inv
  * back an application that was never sent.
  */
 export async function applyVisaStatus(
-  db: Db, pilgrimIds: string[], status: LegacyStatus, staff: StaffMember, input: { visaNo?: string; category?: RejectCategory; note?: string }, now: Date,
+  db: Db, pilgrimIds: string[], status: LegacyStatus, staff: StaffMember, input: { visaNo?: string; category?: RejectCategory; note?: string; reference?: string }, now: Date,
 ): Promise<{ ok: true; changed: number; refused: { pilgrimId: string; error: Refusal }[] } | { ok: false; error: 'forbidden' | 'invalid' | 'visa_no' }> {
   const ids = [...new Set(pilgrimIds.filter(Boolean))]
   if (!['none', 'applied', 'issued', 'rejected'].includes(status) || ids.length === 0 || ids.length > 200) return { ok: false, error: 'invalid' }
@@ -359,8 +359,8 @@ export async function applyVisaStatus(
     if (app.status !== 'submitted' && app.status !== 'issued') {
       if (!perms.has('visa.submit')) return 'forbidden'
       const r = app.status === 'uncertain'
-        ? await resolveUncertain(db, app.id, { decision: 'submitted' }, staff, now)
-        : await recordSubmission(db, app.id, { outcome: 'submitted' }, staff, 'manual', now)
+        ? await resolveUncertain(db, app.id, { decision: 'submitted', reference: input.reference }, staff, now)
+        : await recordSubmission(db, app.id, { outcome: 'submitted', reference: input.reference }, staff, 'manual', now)
       if (!r.ok) return r.error === 'not_found' ? 'not_found' : r.error === 'locked' ? 'locked' : 'state'
       if (status === 'applied') return true
       app = (await load(db, app.id))!
