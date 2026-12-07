@@ -18,10 +18,11 @@ export interface VisaDetails {
 export const VISA_DETAIL_NAMES: Record<string, string> = {
   marital_status: 'الحالة الاجتماعية', occupation: 'المهنة', religion: 'الديانة', birth_place: 'مكان الميلاد',
   passport_issue_date: 'تاريخ إصدار الجواز', passport_type: 'نوع الجواز', residence_expiry: 'انتهاء الإقامة', city: 'المدينة',
-  address: 'العنوان', postcode: 'الرمز البريدي', po_box: 'صندوق البريد', email: 'البريد الإلكتروني',
+  address: 'العنوان في قطر', postcode: 'الرمز البريدي', po_box: 'صندوق البريد', email: 'البريد الإلكتروني',
 }
 
-const REQUIRED = ['marital_status', 'occupation', 'religion', 'birth_place', 'passport_issue_date', 'residence_expiry', 'city', 'address', 'email'] as const
+// What the portal asks for. Its address box is the stay in Saudi Arabia, which comes from the trip's Makkah hotel, so a home address is optional here.
+const REQUIRED = ['marital_status', 'occupation', 'religion', 'birth_place', 'passport_issue_date', 'residence_expiry', 'city', 'postcode', 'po_box', 'email'] as const
 const FIELDS = ['marital_status', 'occupation', 'religion', 'birth_place', 'passport_issue_date', 'passport_type', 'residence_expiry', 'city', 'address', 'postcode', 'po_box', 'email'] as const
 
 export function missingVisaDetails(d: VisaDetails | null): string[] {
