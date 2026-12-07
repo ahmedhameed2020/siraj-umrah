@@ -71,12 +71,17 @@
   }
 
   // ng-select: find the visible one by its label, open it, search, and click the option that matches.
-  function findSelect(labels) {
+  // The portal names each list by an id on its label (residenceCountryId-label…), the same in Arabic and English.
+  function findSelect(labels, key) {
+    if (key) {
+      const byKey = [...document.querySelectorAll(`ng-select[aria-labelledby="${key}-label"]`)].filter((ng) => !ng.classList.contains('ng-select-disabled'))
+      if (byKey.length) return byKey.find((ng) => !ng.querySelector('.ng-value-label')?.textContent.trim()) ?? byKey[0]
+    }
     const shown = [...document.querySelectorAll('ng-select')].filter(visible)
     return shown.find((ng) => labels.some((l) => norm(labelOf(ng)) === norm(l))) ?? shown.find((ng) => labels.some((l) => norm(labelOf(ng)).startsWith(norm(l))))
   }
-  async function fillChoice(labels, candidates) {
-    const ng = findSelect(labels)
+  async function fillChoice(labels, candidates, key) {
+    const ng = findSelect(labels, key)
     if (!ng) return null
     if (!candidates?.length) return 'empty'
     const current = ng.querySelector('.ng-value-label')?.textContent
@@ -89,7 +94,8 @@
       const input = ng.querySelector('input')
       if (input) { setNative(input, term); fire(input, 'input') }
       await sleep(500)
-      const options = [...document.querySelectorAll('.ng-dropdown-panel .ng-option')].filter((o) => !o.classList.contains('ng-option-disabled'))
+      let options = []
+      for (let i = 0; i < 6 && !options.length; i++) { await sleep(250); options = [...document.querySelectorAll('.ng-dropdown-panel .ng-option')].filter((o) => !o.classList.contains('ng-option-disabled')) }
       const pick = options.find((o) => want.includes(norm(o.textContent))) ?? options.find((o) => want.some((w) => norm(o.textContent).includes(w)))
       if (pick) { pick.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); pick.click(); await sleep(200); return 'filled' }
       if (input) { setNative(input, ''); fire(input, 'input') }
@@ -157,8 +163,8 @@
     if (r.some((x) => x.status === 'filled')) await sleep(2500)
 
     add('تاريخ الوصول', await fillDate('expectedArrivalDate', f.arrival_date))
-    add('مكان الإقامة (الدولة)', await fillChoice(['مكان الإقامة'], country(f.residence_country)))
-    add('أقرب سفارة', await fillChoice(['أقرب سفارة'], ['الدوحة', 'Doha', 'قطر', 'Qatar']))
+    add('مكان الإقامة (الدولة)', await fillChoice(['مكان الإقامة'], country(f.residence_country), 'residenceCountryId'))
+    add('أقرب سفارة', await fillChoice(['أقرب سفارة'], ['الدوحة', 'Doha', 'قطر', 'Qatar'], 'embassyId'))
 
     for (const [id, v, label] of [
       ['firstNameEn', f.name_en.first, 'الاسم الأول'], ['middleNameEn', f.name_en.middle, 'اسم الأب'], ['grandfatherNameEn', f.name_en.grandfather, 'اسم الجد'], ['lastNameEn', f.name_en.last, 'اسم العائلة'],
@@ -166,15 +172,15 @@
       ['mobileNumber', f.phone.number, 'رقم الهاتف'], ['email', f.email, 'البريد الإلكتروني'], ['occupationDescription', f.occupation, 'المهنة'],
     ]) add(label, await fillText(id, v))
     add('مفتاح الدولة', fillPhoneCode(f.phone.code))
-    add('الجنسية', await fillChoice(['الجنسية'], country(f.nationality)))
-    add('الجنس', await fillChoice(['الجنس'], GENDER[f.gender]))
-    add('الحالة الاجتماعية', await fillChoice(['الحالة الاجتماعية'], MARITAL[f.marital_status]))
+    add('الجنسية', await fillChoice(['الجنسية'], country(f.nationality), 'nationalityCode'))
+    add('الجنس', await fillChoice(['الجنس'], GENDER[f.gender], 'gender'))
+    add('الحالة الاجتماعية', await fillChoice(['الحالة الاجتماعية'], MARITAL[f.marital_status], 'maritalStatus'))
     add('تاريخ الميلاد', await fillDate('birthdate', f.birth_date))
-    add('الديانة', await fillChoice(['الديانة'], RELIGION[f.religion]))
+    add('الديانة', await fillChoice(['الديانة'], RELIGION[f.religion], 'religion'))
 
-    add('نوع جواز السفر', await fillChoice(['نوع جواز السفر'], PASSPORT[f.passport_type]))
+    add('نوع جواز السفر', await fillChoice(['نوع جواز السفر'], PASSPORT[f.passport_type], 'passportType'))
     add('رقم جواز السفر', await fillText('passportNumber', f.passport_no))
-    add('بلد إصدار الجواز', await fillChoice(['بلد إصدار'], country(f.passport_country)))
+    add('بلد إصدار الجواز', await fillChoice(['بلد إصدار'], country(f.passport_country), 'issueCountry'))
     add('مكان الميلاد', await fillText('placeOfBirth', f.birth_place))
     add('تاريخ إصدار الجواز', await fillDate('issueDate', f.passport_issue_date))
     add('تاريخ انتهاء الجواز', await fillDate('expiryDate', f.passport_expiry))
@@ -247,7 +253,7 @@
     await loadPilgrims()
   }
   async function loadPilgrims() {
-    if (!state.trip) { state.pilgrims = []; render(); return }
+    if (!state.trip) { state.pilgrims = []; return state.pick ? choose(state.pick) : render() }
     sessionStorage.setItem('siraj.trip', state.trip)
     const r = await send({ type: 'api', query: `?trip=${encodeURIComponent(state.trip)}` })
     if (r.error) return error(r.error)
@@ -276,7 +282,7 @@
     const list = state.pilgrims.filter((p) => !state.filter || norm(`${p.name_ar} ${p.name_en} ${p.number}`).includes(norm(state.filter)))
     const row = (p) => `<li><button aria-pressed="${p.pilgrim_id === state.pick}" data-id="${esc(p.pilgrim_id)}">${esc(p.name_ar)}<small>حجز ${esc(p.number)}${p.status === 'failed' ? '، تعذّر سابقًا' : p.status === 'none' ? '، غير مجهّز في المركز' : ''}</small></button></li>`
     body.innerHTML = `
-      <form class="bk"><label>رقم الحجز<input class="num" dir="ltr" placeholder="SH-1218-113" value="${esc(state.booking)}"></label></form>
+      <form class="bk"><label>رقم الحجز<input class="num" dir="ltr" placeholder="مثال: SH-0000-000" value="${esc(state.booking)}"></label></form>
       ${state.found === 'loading' ? '<p class="note">جارٍ البحث…</p>' : Array.isArray(state.found) ? `<ul class="list">${state.found.map(row).join('') || '<li class="note warn">لا يوجد حجز بهذا الرقم يشمل التأشيرة.</li>'}</ul>` : ''}
       ${state.trips.length ? `<label>أو من المجهّزين في مركز التأشيرات<select class="trip">${state.trips.map((t) => `<option value="${esc(t.id)}" ${t.id === state.trip ? 'selected' : ''}>${esc(t.name)} (${t.waiting})</option>`).join('')}</select></label>
       <input class="find" type="search" placeholder="ابحث بالاسم" value="${esc(state.filter)}">
