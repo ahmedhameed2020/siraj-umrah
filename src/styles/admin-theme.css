@@ -1,0 +1,110 @@
+/*
+ * Staff panel skin — «سراج الحرمين» design system (claude.ai/artifact/4BUBmPhBg4Fd9WgVS7uiHr).
+ * Loaded after site.css and scoped to the staff panel (.adm), so the public site keeps its look.
+ * Green for structure, one maroon action per screen, gold only for the journey thread.
+ */
+.adm {
+  --ds-green: #14402F; --ds-green-700: #1D5440; --ds-green-50: #EEF3EF;
+  --ds-maroon: #6E1433; --ds-gold: #A8842C; --ds-gold-500: #C9B37A; --ds-gold-200: #E2CF9A; --ds-gold-100: #ECE5CF;
+  --ds-ground: #F6F7F3; --ds-line: #E3E8E3; --ds-field: #D5DDD6; --ds-line-strong: #B9C4BC; --ds-nav: #D6E0D9;
+  --ds-warn-bg: #FFF7E6; --ds-warn-line: #F1D59A; --ds-warn-ink: #7A4A06;
+  --ds-danger: #9B1C1C; --ds-danger-bg: #FDECEC; --ds-ok-bg: #EEF5EF; --ds-ok-line: #BFD8C6;
+  background: var(--ds-ground);
+}
+html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
+.adm { min-height: 100vh; min-height: 100dvh; }
+
+/* Focus: one gold ring everywhere */
+.adm :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 2px; }
+
+/* Headings carry the green, the maroon is kept for the one action */
+.adm h1, .adm .adm-top h1 { color: var(--ds-green); }
+.adm-top h1 { font-weight: 700; }
+
+/* ---------- Side menu: deep green, gold marks the page you are on ---------- */
+.adm-side { background: var(--ds-green); border-inline-end: 0; color: var(--ds-nav); }
+.adm-side-head img { background: var(--ds-green-700); box-shadow: 0 0 0 1px var(--ds-gold-500); }
+.adm-side-head b { color: #fff; }
+.adm-side-head small { color: #B8C7BD; }
+.adm-side-close { background: rgba(255, 255, 255, .08); color: var(--ds-gold-200); }
+.adm-side-search { background: rgba(255, 255, 255, .08); color: #B8C7BD; }
+.adm-side-search input { color: #fff; }
+.adm-side-search input::placeholder { color: #A9BBB0; }
+.adm-side-search:focus-within { background: rgba(255, 255, 255, .14); box-shadow: 0 0 0 2px var(--ds-gold-500); }
+.adm-side nav small { color: #9FB3A7; }
+.adm-side nav a { color: var(--ds-nav); }
+.adm-side nav a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.adm-side nav a.on { background: var(--ds-green-700); color: #fff; }
+.adm-side nav a.on::before { background: var(--ds-gold-500); }
+.adm-side nav a b { background: var(--ds-gold-500); color: var(--ds-green); font-weight: 700; }
+.adm-side-foot { border-top-color: rgba(255, 255, 255, .12); }
+.adm-side-foot .avatar { background: var(--ds-gold-500); color: var(--ds-green); }
+.adm-side-foot b { color: #fff; }
+.adm-side-foot small { color: #B8C7BD; }
+.adm-side-foot a, .adm-side-foot button { color: #B8C7BD; }
+.adm-side-foot a:hover, .adm-side-foot button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+
+/* Phone: green bar on top, calm tab bar below */
+.adm-bar.nav.on, .adm-bar:not(.nav) { background: rgba(246, 247, 243, .9); }
+.adm-bar-back, .adm-bar-menu, .adm-bar.on .adm-bar-title { color: var(--ds-green); }
+.tabbar.adm-tabs a.on { background: var(--ds-green-50); color: var(--ds-green); }
+
+/* ---------- Surfaces: white, a hairline border, no shadows ---------- */
+.adm :is(.dash-card, .kpi, .adm-person, .adm-form, .adm-stats > div, .adm-empty, .visa-bar) { border: 1px solid var(--ds-line); box-shadow: none; }
+.adm :is(.dash-card, .kpi, .adm-person, .adm-form, .adm-empty) { border-radius: 18px; }
+.adm .adm-list a { border: 1px solid var(--ds-line); border-radius: 14px; }
+.adm .adm-list a:hover, .adm .adm-list a.fresh { border-color: var(--ds-line-strong); }
+.adm .kpi:hover { transform: none; box-shadow: none; border-color: var(--ds-line-strong); }
+.adm .kpi b, .adm .adm-stats b { font-family: var(--font-heading); color: var(--ds-green); }
+.adm .kpi-icon.maroon { background: var(--ds-green-50); color: var(--ds-green); }
+.adm .kpi-icon.gold { background: #F7F1E1; color: var(--ds-gold); }
+/* the gold thread: every progress meter */
+.adm .kpi .meter { background: var(--ds-gold-100); height: 4px; }
+.adm .kpi .meter i { background: var(--ds-gold); }
+.adm .dash-countdown { background: #F7F1E1; color: #6B5214; }
+.adm .dash-tasks h2 small { background: var(--ds-green); }
+.adm .counter { background: #fff; border: 1px solid var(--ds-line); }
+.adm .counter:hover { background: #fff; border-color: var(--ds-line-strong); }
+.adm .counter.red b { color: var(--ds-danger); }
+.adm .shortcut svg { background: var(--ds-green-50); }
+.adm .shortcut:hover svg { background: #F7F1E1; color: var(--ds-gold); }
+.adm .adm-empty { color: #55605A; padding: 40px 20px; }
+
+/* ---------- Actions ---------- */
+.adm .btn { border-radius: 10px; }
+.adm .ghost, .adm a.back, .adm button.back { border: 1px solid var(--ds-line-strong); background: #fff; color: var(--ds-green); border-radius: 10px; }
+.adm .ghost:hover, .adm a.back:hover, .adm button.back:hover { border-color: var(--ds-green); color: var(--ds-green); }
+.adm .adm-link { color: var(--ds-green); }
+.adm .adm-link.danger { color: var(--ds-danger); }
+.adm .chip { border-width: 1px; border-color: var(--ds-field); }
+.adm .chip[aria-pressed="true"], .adm a.chip[aria-current] { background: var(--ds-green); border-color: var(--ds-green); }
+.adm .chip-check span { border-width: 1px; border-color: var(--ds-field); }
+.adm .chip-check input:checked + span { background: var(--ds-green); border-color: var(--ds-green); }
+
+/* ---------- Fields ---------- */
+.adm :is(input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="number"], input[type="date"], input[type="password"], input:not([type]), select, textarea) {
+  border-width: 1px; border-color: var(--ds-field);
+}
+.adm .adm-search input, .adm .adm-form input, .adm .adm-form textarea { background: #FAFBF9; }
+
+/* ---------- Messages ---------- */
+.adm .adm-ok { background: var(--ds-ok-bg); border: 1px solid var(--ds-ok-line); color: var(--ds-green); border-radius: 12px; }
+.adm mark { background: var(--ds-warn-bg); color: var(--ds-warn-ink); }
+
+/* ---------- Visa centre: stages read as one route on a gold thread ---------- */
+.adm .visa-tabs { position: relative; padding-top: 22px; }
+.adm .visa-tabs::before { content: ''; position: absolute; top: 8px; inset-inline: 4%; height: 2px; background: var(--ds-gold-100); }
+.adm .visa-tabs::after { content: ''; position: absolute; top: 4px; inset-inline-start: 4%; width: 10px; height: 10px; border-radius: 50%; background: var(--ds-gold); box-shadow: 0 0 0 3px var(--ds-ground); }
+.adm .visa-tabs .vt { border: 1px solid var(--ds-line); border-radius: 14px; }
+.adm .visa-tabs .vt b { font-family: var(--font-heading); color: var(--ds-green); }
+.adm .visa-tabs .vt[aria-current] { background: var(--ds-green); border-color: var(--ds-green); }
+.adm .visa-tabs .vt-uncertain { background: var(--ds-warn-bg); border-color: var(--ds-warn-line); }
+.adm .visa-tabs .vt-uncertain b, .adm .visa-tabs .vt-uncertain span { color: var(--ds-warn-ink); }
+.adm .visa-tabs .vt-rejected b { color: var(--ds-danger); }
+.adm .visa-tabs .vt[aria-current] b, .adm .visa-tabs .vt[aria-current] span { color: #fff; }
+.adm .visa-list > li { border-color: var(--ds-line); border-radius: 14px; }
+.adm .visa-pick input { accent-color: var(--ds-green); }
+.adm .visa-bar { border-radius: 14px; box-shadow: 0 18px 40px rgba(20, 64, 47, .16); }
+@media (max-width: 720px) { .adm .visa-tabs::before, .adm .visa-tabs::after { display: none; } .adm .visa-tabs { padding-top: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .adm .kpi .meter i { transition: none; } }
