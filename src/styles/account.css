@@ -66,3 +66,39 @@
 .acc-reg .reg-resume { border: 1px solid var(--line); border-radius: 14px; }
 .acc-reg .f [aria-invalid="true"] { border-color: #B3261E; background: #FFF8F7; }
 .acc-reg .f [aria-invalid="true"]:focus { border-color: #B3261E; box-shadow: 0 0 0 3px rgba(179, 38, 30, .14); }
+
+/* Portal («حجزي»): a green band that greets the pilgrim, then the same cards in the home skin */
+.acc-portal .p-band h1 { margin-top: 6px; }
+.p-band-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px !important; font-size: 14px; color: var(--gold2) !important; }
+.p-band-top b { color: #fff; font-variant-numeric: tabular-nums; }
+.acc-portal .reg.portal { max-width: 560px; margin-top: -40px; position: relative; padding-top: 0; }
+.acc-portal .p-next h1, .acc-portal .p-next .h { color: #fff; }
+.acc-portal .p-next { border-radius: 22px; }
+.acc-portal .p-sum, .acc-portal .p-docs, .acc-portal .wsheet, .acc-portal .wreceipts, .acc-portal .p-complete, .acc-portal .p-papers { border: 1px solid var(--line); border-radius: 20px; box-shadow: none; }
+.acc-portal .h { color: var(--g900); }
+.acc-portal .p-next .h, .acc-portal .p-next h1 { color: #fff; }
+.acc-portal .p-docs > summary { color: var(--g900); }
+.acc-portal .p-sum p b, .acc-portal .p-sum dd { color: var(--g900); }
+.acc-portal .wbtn { border-color: var(--g700); color: var(--g700); }
+.acc-portal .wbtn:hover { background: var(--g50); }
+.acc-portal .back { border-color: var(--field); color: var(--g900); border-radius: 16px; }
+.acc-portal .wallet-head .h { font-family: var(--font-heading); }
+.acc-portal .wsheet h3, .acc-portal .wsheet h4 { color: var(--g900); }
+.acc-portal .wsheet dd a { color: var(--g700); }
+
+/* Plain pages (payment, terms): the band carries the title; the text sits on a card that overlaps it */
+.acc-page .page-narrow { max-width: 600px; margin: -40px auto 0; position: relative; padding: 18px 18px 30px; background: #fff; border: 1px solid var(--line); border-radius: 22px; box-sizing: border-box; width: calc(100% - 32px); margin-bottom: 36px; }
+.acc-page .page-narrow h2 { color: var(--g900); font-family: var(--font-heading); font-size: 20px; }
+.acc-page .page-narrow h2:first-child, .acc-page .page-narrow > .draft-note:first-child + h2 { margin-top: 4px; }
+.acc-page .page-narrow li, .acc-page .page-narrow p { line-height: 1.85; }
+.acc-page .page-narrow li::marker { color: var(--gold7); }
+.acc-page .pay-card { border: 1px solid var(--line); border-radius: 18px; background: #FAFBF9; }
+.acc-page .pay-card:first-child { margin-top: 0; }
+.acc-page .pay-card h2 { font-size: 19px; }
+.acc-page .pay-card.after { background: var(--g50); border-color: #BFD8C6; }
+.acc-page .pay-value { border-radius: 14px; }
+.acc-page .note { color: var(--muted); font-size: 14px; }
+.acc-page .page-narrow.bare { background: none; border: 0; padding: 0 0 8px; }
+.acc-page .page-narrow.bare .pay-card { background: #fff; }
+.acc-page .page-narrow.bare .pay-card.after { background: var(--g50); }
+.acc-page .page-narrow.bare .note { padding: 0 4px; }

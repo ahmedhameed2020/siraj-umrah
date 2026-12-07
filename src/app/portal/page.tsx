@@ -6,7 +6,6 @@ import { PushOptIn } from '@/components/PushOptIn'
 import { PortalLogout } from '@/components/WalletClient'
 import { DocumentUploads } from '@/components/register/DocumentUploads'
 import { SiteFooter } from '@/components/SiteFooter'
-import { SiteHeader } from '@/components/SiteHeader'
 import { roomLabel, serviceLabel } from '@/lib/admin'
 import { getDb } from '@/lib/env'
 import { dateRange, dayLabel, money } from '@/lib/format'
@@ -61,13 +60,17 @@ export default async function PortalPage() {
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
   return (
-    <>
-      <SiteHeader mini phone={settings.phone} />
+    <div className="home acc acc-portal">
+      <header className="h-top">
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <Link className="h-pill" href="/guide">الدليل</Link>
+      </header>
+      <div className="acc-head p-band">
+        <p className="p-band-top"><span>حجز رقم <b dir="ltr">{portal.number}</b></span><span className={`tag ${portal.status}`}>{state.label}</span></p>
+        <h1>{portal.pilgrims[0]?.name_ar ? `أهلًا ${portal.pilgrims[0].name_ar.split(' ')[0]}` : 'حجزي'}</h1>
+        <p>{portal.trip.name} · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>
+      </div>
       <main className="reg done step portal">
-        <div className="p-head">
-          <span>حجز رقم <b dir="ltr">{portal.number}</b></span>
-          <span className={`tag ${portal.status}`}>{state.label}</span>
-        </div>
 
         {live && gappy.length > 0 && (
           <section className="p-complete" id="complete">
@@ -148,6 +151,6 @@ export default async function PortalPage() {
         <PortalLogout />
       </main>
       <SiteFooter settings={settings} />
-    </>
+    </div>
   )
 }
