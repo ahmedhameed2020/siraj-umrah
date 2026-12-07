@@ -59,3 +59,28 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// Reminders sent by the campaign's staff (night before the trip, before the miqat). Tapping one opens its page.
+self.addEventListener('push', (event) => {
+  let msg = {}
+  try { msg = event.data ? event.data.json() : {} } catch { msg = { body: event.data && event.data.text() } }
+  const title = msg.title || 'حملة سراج الحرمين'
+  event.waitUntil(self.registration.showNotification(title, {
+    body: msg.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    data: { url: typeof msg.url === 'string' && msg.url.startsWith('/') ? msg.url : '/portal' },
+  }))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = new URL(event.notification.data && event.notification.data.url || '/portal', self.location.origin).href
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => c.url.startsWith(self.location.origin))
+    if (open) return open.focus().then((c) => c.navigate(url))
+    return self.clients.openWindow(url)
+  }))
+})

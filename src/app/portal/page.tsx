@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { CompleteDetails } from '@/components/CompleteDetails'
 import { redirect } from 'next/navigation'
 import { PortalWallet } from '@/components/PortalWallet'
+import { PushOptIn } from '@/components/PushOptIn'
 import { PortalLogout } from '@/components/WalletClient'
 import { DocumentUploads } from '@/components/register/DocumentUploads'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -108,6 +109,7 @@ export default async function PortalPage() {
             <Link className="p-guide-go" href={phase.phase === 'during' ? '/guide/umrah' : '/guide'}>{phase.phase === 'during' ? 'افتح رفيق العمرة' : 'افتح دليل المعتمر'}</Link>
           </section>
         )}
+        {live && <PushOptIn />}
 
         <div className="p-sum">
           <p><b>{portal.trip.name}</b> · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>

@@ -1,5 +1,6 @@
 import { setFeature } from '@/lib/features'
 import { saveVisaDetails } from '@/lib/visaDetails'
+import { PUSH_TEMPLATES, pushRecipients, sendToTrip } from '@/lib/push'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
@@ -322,6 +323,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (result.error === 'not_found') return new Response('Not found', { status: 404 })
     const why = result.error === 'invalid' ? Object.keys(result.fields).join(',') : result.error
     return to(`/admin/pilgrims/${encodeURIComponent(pilgrimId)}?error=${encodeURIComponent(why)}`)
+  }
+  if (action === 'push-send') {
+    const tripId = text('tripId')
+    if (!tripId || !(await db.first('SELECT 1 AS one FROM trips WHERE id = ?', tripId))) return to('/admin/push?error=trip')
+    const kind = text('kind') as keyof typeof PUSH_TEMPLATES
+    const tpl = PUSH_TEMPLATES[kind] ?? PUSH_TEMPLATES.night_before
+    const body = tpl.kind === 'custom' ? text('body').trim().slice(0, 170) : tpl.body
+    if (!body) return to('/admin/push?error=empty')
+    if ((await pushRecipients(db, tripId)).length === 0) return to('/admin/push?error=none')
+    const r = await sendToTrip(db, staff, { tripId, kind: tpl.kind, title: tpl.title, body, url: tpl.url }, new Date())
+    return to(`/admin/push?sent=${r.sent}&failed=${r.failed}`)
   }
   if (action === 'visa-details') {
     if (!EDITORS.includes(staff.role)) return to('/admin')

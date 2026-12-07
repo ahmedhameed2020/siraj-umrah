@@ -2317,3 +2317,21 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .p-guide.during h2 { color: #fff; }
 .p-guide.during p { color: rgba(255, 255, 255, .85); }
 .p-guide.during .p-guide-go { background: #E2CF9A; border-color: #E2CF9A; color: #14402F; }
+/* Portal: turn on trip reminders */
+.p-push { margin-top: 14px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid #E3E8E3; }
+.p-push p { margin: 0; font-size: 15px; line-height: 1.8; color: #3C4A43; }
+.p-push b { color: #14402F; }
+.p-push.on { background: #EEF3EF; border-color: #BFD8C6; }
+.p-push.blocked, .p-push.install { background: #FFF7E6; border-color: #F1D59A; }
+.p-push-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 12px; border-radius: 14px; border: 1.5px solid #1D5440; background: #fff; color: #1D5440; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.p-push-go:hover { background: #EEF3EF; }
+
+/* Staff: send a push reminder */
+.adm-field { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.adm-field > span, .adm-field > legend { font-size: 14px; font-weight: 600; color: var(--text-soft, #3C4A43); padding: 0; }
+.adm-field select { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: #fff; width: 100%; }
+.adm-radio { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #EEF1EE; cursor: pointer; }
+.adm-radio input { width: 20px; height: 20px; margin-top: 3px; accent-color: #1D5440; flex: none; }
+.adm-radio span { display: flex; flex-direction: column; gap: 2px; }
+.adm-radio small { color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+.adm-person .adm-list li { background: #FAFBF9; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.7; }
