@@ -11,6 +11,7 @@ import { tripProgress } from '@/lib/pipeline'
 import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { getSettings, qatarDate } from '@/lib/trips'
+import { VISA_DETAIL_NAMES, getVisaDetails, missingVisaDetails } from '@/lib/visaDetails'
 import { APP_STATUS_NAMES, ERROR_NAMES, REJECT_NAMES, applicationsForTrip, attemptsOf, sweepStale } from '@/lib/visaApps'
 import { SECTIONS, SECTION_NAMES, visaCentre, type Entry, type Section } from '@/lib/visaCentre'
 
@@ -253,11 +254,13 @@ const when = (iso: string) => new Date(iso).toLocaleString('ar-QA-u-nu-latn', { 
 
 async function Drawer({ e, msg, close, back, perms, meId, connector }: { e: Entry; msg: { label: string; href: string } | null; close: string; back: string; perms: Set<string>; meId: string; connector: boolean }) {
   const db = await getDb()
-  const [p, docs, log] = await Promise.all([
+  const [p, docs, log, vd] = await Promise.all([
     db.first<{ name_en: string; passport_no: string; passport_expiry: string; nationality: string }>('SELECT name_en, passport_no, passport_expiry, nationality FROM pilgrims WHERE id = ?', e.row.pilgrim_id),
     db.all<{ id: string; kind: DocumentKind; status: string }>("SELECT id, kind, status FROM documents WHERE pilgrim_id = ? AND kind IN ('passport', 'photo', 'visa') ORDER BY CASE kind WHEN 'passport' THEN 0 WHEN 'photo' THEN 1 ELSE 2 END", e.row.pilgrim_id),
     e.app ? attemptsOf(db, e.app.id) : Promise.resolve([]),
+    getVisaDetails(db, e.row.pilgrim_id),
   ])
+  const vdMissing = missingVisaDetails(vd)
   const STATUS: Record<string, string> = { uploaded: 'للمراجعة', accepted: 'مقبول', unclear: 'غير واضح' }
   return (
     <aside className="visa-drawer" id="visa-open" aria-label={`تفاصيل ${e.row.name_ar}`}>
@@ -282,6 +285,8 @@ async function Drawer({ e, msg, close, back, perms, meId, connector }: { e: Entr
         {e.app?.reference && <><dt>المرجع</dt><dd dir="ltr">{e.app.reference}</dd></>}
         {e.app?.visa_no && <><dt>التأشيرة</dt><dd dir="ltr">{e.app.visa_no}</dd></>}
         {e.why && <><dt>الملاحظة</dt><dd>{e.why}</dd></>}
+        <dt>بيانات النموذج</dt>
+        <dd><Link href={`/admin/pilgrims/${e.row.pilgrim_id}#visa-details`}>{vdMissing.length ? `ناقص ${vdMissing.length}: ${vdMissing.slice(0, 3).map((f) => VISA_DETAIL_NAMES[f]).join('، ')}${vdMissing.length > 3 ? '…' : ''}` : 'مكتملة'}</Link></dd>
       </dl>
       {msg && <a className="visa-wa big" href={msg.href} target="_blank" rel="noreferrer"><WaIcon />{msg.label}<small>إلى {e.row.lead_name}</small></a>}
       <Actions e={e} back={back} perms={perms} meId={meId} connector={connector} />

@@ -78,12 +78,13 @@ export async function removeCompanion(db: Db, bucket: BucketLike, pilgrimId: str
     { sql: `DELETE FROM boarding WHERE pilgrim_id = ? AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `DELETE FROM documents WHERE pilgrim_id = ? AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `DELETE FROM originals WHERE pilgrim_id = ? AND returned_at IS NOT NULL AND ${open}`, params: [pilgrimId, p.booking_id] },
+    { sql: `DELETE FROM pilgrim_visa_details WHERE pilgrim_id = ? AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `DELETE FROM pilgrims WHERE id = ? AND is_lead = 0 AND ${open}`, params: [pilgrimId, p.booking_id] },
     { sql: `UPDATE bookings SET people_count = people_count - 1, seats = seats - ?, amount = CASE WHEN amount IS NULL THEN NULL ELSE amount - ? END
             WHERE id = ? AND status IN ${OPEN} AND NOT EXISTS (SELECT 1 FROM pilgrims WHERE id = ?)`,
       params: [p.takes_seat, price, p.booking_id, pilgrimId] },
   ])
-  if (results[4].changes !== 1) return { ok: false, error: 'not_open' }
+  if (results[5].changes !== 1) return { ok: false, error: 'not_open' }
   // The files stay in storage, so restoring the database to before this removal still finds them.
   // They are logged for the retention clean-up instead (docs/visa-centre/backup.md).
   if (keys.length) await db.batch(keys.map(({ r2_key }) => ({ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), staffId, 'pilgrim', pilgrimId, JSON.stringify({ key: r2_key })] })))
