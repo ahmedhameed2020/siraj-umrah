@@ -1,4 +1,5 @@
 import { featureState } from '@/lib/features'
+import { assignBatch } from '@/lib/visaReport'
 import { getDb } from '@/lib/env'
 import { permissionsOf, type Perm } from '@/lib/permissions'
 import { getStaff } from '@/lib/session'
@@ -9,7 +10,7 @@ import {
 
 const NEEDS: Record<string, Perm> = {
   prepare: 'visa.prepare', withdraw: 'visa.prepare', submitted: 'visa.submit', failed: 'visa.submit', uncertain: 'visa.submit',
-  'resolve-submitted': 'visa.submit', 'resolve-not': 'visa.submit', issued: 'visa.verify', rejected: 'visa.verify', bulk: 'visa.verify',
+  'resolve-submitted': 'visa.submit', 'resolve-not': 'visa.submit', issued: 'visa.verify', rejected: 'visa.verify', bulk: 'visa.verify', assign: 'visa.manage',
 }
 
 /** Every visa centre step, each checked against the staff member's visa rights. */
@@ -43,6 +44,10 @@ export async function POST(request: Request) {
     const r = await prepareApplications(db, text('tripId'), ids, staff, { batchName: text('batch') }, now)
     if (!r.ok) return to({ error: 'none' })
     return to({ done: 'queued', s: 'processing', ...(r.skipped.length ? { skipped: String(r.skipped.length) } : {}) })
+  }
+  if (op === 'assign') {
+    const r = await assignBatch(db, text('batchId'), text('staffId') || null, staff, now)
+    return r.ok ? to({ done: 'assigned' }) : to({ error: r.error })
   }
   if (op === 'bulk') {
     // Lines the page read from the portal's results: «id|issued|visaNo» or «id|rejected|category». Each goes
