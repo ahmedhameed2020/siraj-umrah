@@ -20,7 +20,10 @@ const COUNTRY: Record<string, { ar: string; en: string }> = {
 // A word that only makes sense with the one after it: عبد الحميد, ABDEL HAMID, AL ALI.
 const JOINS_NEXT = new Set(['عبد', 'ابو', 'أبو', 'ABD', 'ABDEL', 'ABDUL', 'ABDOU', 'ABU', 'ABOU', 'AL', 'EL'])
 
-export interface NameParts { first: string; middle: string; grandfather: string; last: string }
+export interface NameParts { first: string; middle: string; grandfather: string; last: string; overflow?: string }
+
+/** The portal takes at most 15 letters in each name box. */
+const NAME_BOX = 15
 
 export function splitName(full: string): NameParts {
   const words = full.trim().split(/\s+/).filter(Boolean).map((w) => w.toUpperCase())
@@ -30,7 +33,12 @@ export function splitName(full: string): NameParts {
   }
   if (!groups.length) return { first: '', middle: '', grandfather: '', last: '' }
   if (groups.length === 1) return { first: groups[0], middle: '', grandfather: '', last: groups[0] }
-  return { first: groups[0], middle: groups.length > 2 ? groups[1] : '', grandfather: groups.slice(2, -1).join(' '), last: groups[groups.length - 1] }
+  const middleGroups = groups.slice(2, -1)
+  const kept: string[] = []
+  for (const g of middleGroups) { if ([...kept, g].join(' ').length <= NAME_BOX) kept.push(g); else break }
+  const rest = middleGroups.slice(kept.length).join(' ')
+  const parts: NameParts = { first: groups[0], middle: groups.length > 2 ? groups[1] : '', grandfather: kept.join(' '), last: groups[groups.length - 1] }
+  return rest ? { ...parts, overflow: rest } : parts
 }
 
 const CODES = ['974', '966', '971', '965', '973', '968', '20', '249', '963', '962', '970', '961', '967', '964', '216', '212', '213', '218', '222', '252', '91', '92', '880', '94', '977', '63', '62', '98', '90', '93', '251', '291', '234', '254', '44', '1']
@@ -57,7 +65,8 @@ export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string
     residence_country: resident ? COUNTRY.QAT : country,
     nationality: country,
     name_en: splitName(p.name_en ?? ''),
-    name_ar: splitName(p.name_ar ?? ''),
+    // The Arabic boxes take Arabic letters only: a name written in Latin letters is left for staff.
+    name_ar: /[\u0600-\u06FF]/.test(p.name_ar ?? '') ? splitName(p.name_ar) : { first: '', middle: '', grandfather: '', last: '' },
     phone: splitPhone(p.phone),
     email: d?.email ?? '',
     gender: p.gender,
@@ -91,6 +100,8 @@ export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string
   if (p.passport_expiry && arrive && p.passport_expiry < addMonths(arrive, 6)) warnings.push('passport_6_months')
   if (p.birth_date && arrive && addMonths(p.birth_date, 18 * 12) > arrive) warnings.push('minor')
   if (resident && f.residence_expiry && arrive && f.residence_expiry < arrive) warnings.push('residence_expires')
+  if (!/[\u0600-\u06FF]/.test(p.name_ar ?? '')) warnings.push('no_arabic_name')
+  if (f.name_en.overflow || f.name_ar.overflow || [f.name_en.first, f.name_en.last, f.name_ar.first, f.name_ar.last].some((x) => x.length > NAME_BOX)) warnings.push('name_too_long')
   return { ...f, warnings, missing: required.filter(([, v]) => !v).map(([k]) => k) }
 }
 
