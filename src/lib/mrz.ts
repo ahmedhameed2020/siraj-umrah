@@ -23,6 +23,9 @@ const NATIONALITY_BY_ISO3: Record<string, string> = {
   ETH: 'إثيوبي', ERI: 'إريتري', NGA: 'نيجيري', KEN: 'كيني', GBR: 'بريطاني', USA: 'أمريكي',
 }
 
+/** The nationality as the platform writes it, for an ISO 3166 alpha-3 code. */
+export const nationalityOf = (iso3: string): string | undefined => NATIONALITY_BY_ISO3[iso3]
+
 /** The ISO 3166 alpha-3 code for a nationality as the platform writes it, ignoring diacritics. */
 export function iso3For(nationality: string): string | null {
   const bare = (x: string) => x.replace(/[\u064B-\u0652\u0670]/g, '').trim()
@@ -56,7 +59,7 @@ function date(yymmdd: string, century: (yy: number) => number): DateParts | unde
   return { y: String(century(yy) + yy), m: String(m), d: String(d) }
 }
 
-function readName(line1: string): string | undefined {
+export function readName(line1: string): string | undefined {
   // Cut at the filler; OCR often reads a long run of < as K or L.
   const raw = line1.slice(5).replace(/(<{3,}|[<KL]{5,}).*$/, '')
   const [surname, given = ''] = raw.split(/<<+/)

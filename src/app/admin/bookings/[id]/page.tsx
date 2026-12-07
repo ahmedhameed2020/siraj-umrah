@@ -13,6 +13,7 @@ import { VISA_NAMES, VISA_STATUSES, tripProgress } from '@/lib/pipeline'
 import { Steps } from '@/components/Steps'
 import { ageOn, passportOk } from '@/lib/rules'
 import { PROBLEM_NAMES, visaChecks, visaNeed } from '@/lib/visa'
+import VisaAutoRead from '@/components/VisaAutoRead'
 import type { DocumentKind } from '@/lib/documents'
 import { requireStaff } from '@/lib/session'
 import { ORIGINAL_NAMES, originalsReceipt, type OriginalKind } from '@/lib/papers'
@@ -237,7 +238,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                     )}
                   </span>
                   {doc.note && <small>{doc.note}</small>}
-                  {kind === 'visa' && <VisaMatch p={p} check={checks.find((c) => c.pilgrim_id === p.id)} bookingId={booking.id} depart={trip?.depart_date ?? ''} back={trip?.return_date ?? ''} canEdit={staff.role !== 'supervisor'} />}
+                  {kind === 'visa' && <VisaMatch p={p} docId={doc.id} check={checks.find((c) => c.pilgrim_id === p.id)} bookingId={booking.id} depart={trip?.depart_date ?? ''} back={trip?.return_date ?? ''} canEdit={staff.role !== 'supervisor'} />}
                 </div>
               )
             })}
@@ -470,9 +471,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 }
 
 /** Staff compare the visa image with the pilgrim's own details and record the result; dates and passport validity are checked by the system. */
-function VisaMatch({ p, check, bookingId, depart, back, canEdit }: {
+function VisaMatch({ p, docId, check, bookingId, depart, back, canEdit }: {
   p: { id: string; name_en: string; passport_no: string; passport_expiry: string; nationality: string; birth_date: string }
-  check?: Awaited<ReturnType<typeof visaChecks>>[number]; bookingId: string; depart: string; back: string; canEdit: boolean
+  docId: string; check?: Awaited<ReturnType<typeof visaChecks>>[number]; bookingId: string; depart: string; back: string; canEdit: boolean
 }) {
   const passportFine = depart ? passportOk(p.passport_expiry, depart) : true
   const points: [string, string, string, number | undefined][] = [
@@ -492,7 +493,8 @@ function VisaMatch({ p, check, bookingId, depart, back, canEdit }: {
       {canEdit ? (
         <form method="post" action="/admin/do/visa-check">
           <input type="hidden" name="bookingId" value={bookingId} /><input type="hidden" name="pilgrimId" value={p.id} />
-          <p className="reg-hint">افتح صورة التأشيرة، وعلِّم على كل بند يطابق بيانات المعتمر.</p>
+          <p className="reg-hint">اقرأ التأشيرة تلقائيًا أو افتح صورتها، وعلِّم على كل بند يطابق بيانات المعتمر.</p>
+          <VisaAutoRead docId={docId} pilgrim={{ name_en: p.name_en, passport_no: p.passport_no, nationality: p.nationality, birth_date: p.birth_date }} />
           <div className="vm-points">
             {points.map(([name, label, value, was]) => (
               <label key={name} className="adm-check"><input type="checkbox" name={name} defaultChecked={was === 1} /> <span>{label}</span> <b dir="ltr">{value}</b></label>

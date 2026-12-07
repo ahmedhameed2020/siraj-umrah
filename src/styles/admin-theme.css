@@ -279,3 +279,12 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 @media (prefers-reduced-motion: reduce) { .visa-thread i { transition: none; } .visa-drawer { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) { .adm .kpi .meter i { transition: none; } }
+
+/* Visa auto-read inside «مطابقة التأشيرة» */
+.adm .vm-read { display: grid; gap: 8px; justify-items: start; margin: 4px 0 10px; }
+.adm .vm-read .back:disabled { opacity: .7; cursor: progress; }
+.adm .vm-read-note { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; border: 1px solid #BFD8C6; background: #EEF5EF; color: #14402F; }
+.adm .vm-read-note.bad { border-color: #F1D59A; background: #FFF7E6; color: #7A4A06; }
+.adm .vm-read-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13.5px; }
+.adm .vm-read-list li.ok span { color: #1D5440; } .adm .vm-read-list li.bad { color: #9B1C1C; font-weight: 600; } .adm .vm-read-list li.none { color: #6b7770; }
+.adm .vm-read-list bdi { overflow-wrap: anywhere; }
