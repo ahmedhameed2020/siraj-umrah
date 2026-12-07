@@ -408,6 +408,7 @@ export async function deleteBooking(db: Db, bookingId: string, staffId: string):
   await db.batch([
     { sql: `DELETE FROM boarding WHERE pilgrim_id IN (${mine})`, params: [bookingId] },
     { sql: `DELETE FROM visa_checks WHERE pilgrim_id IN (${mine})`, params: [bookingId] },
+    { sql: `DELETE FROM pilgrim_visa_details WHERE pilgrim_id IN (${mine})`, params: [bookingId] },
     { sql: 'DELETE FROM notifications WHERE booking_id = ?', params: [bookingId] },
     { sql: 'DELETE FROM pilgrims WHERE booking_id = ?', params: [bookingId] },
     { sql: 'DELETE FROM bookings WHERE id = ?', params: [bookingId] },

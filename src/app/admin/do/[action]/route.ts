@@ -1,4 +1,5 @@
 import { setFeature } from '@/lib/features'
+import { saveVisaDetails } from '@/lib/visaDetails'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
@@ -321,6 +322,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (result.error === 'not_found') return new Response('Not found', { status: 404 })
     const why = result.error === 'invalid' ? Object.keys(result.fields).join(',') : result.error
     return to(`/admin/pilgrims/${encodeURIComponent(pilgrimId)}?error=${encodeURIComponent(why)}`)
+  }
+  if (action === 'visa-details') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const pilgrimId = text('pilgrimId')
+    const keys = ['marital_status', 'occupation', 'religion', 'birth_place', 'passport_issue_date', 'passport_type', 'residence_expiry', 'city', 'address', 'postcode', 'po_box', 'email'] as const
+    const result = await saveVisaDetails(db, pilgrimId, Object.fromEntries(keys.map((k) => [k, text(k)])), staff.id, qatarDate(new Date()))
+    if (result.ok) return to(`/admin/pilgrims/${encodeURIComponent(pilgrimId)}?done=visa-details#visa-details`)
+    if (result.fields[0] === 'pilgrim') return new Response('Not found', { status: 404 })
+    return to(`/admin/pilgrims/${encodeURIComponent(pilgrimId)}?vd_error=${encodeURIComponent(result.fields.join(','))}#visa-details`)
   }
   if (action === 'code') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
