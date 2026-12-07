@@ -130,6 +130,25 @@
       return h && visible(h) && words.some((w) => norm(h.textContent).includes(norm(w)))
     })
   }
+  // The portal takes PNG, JPEG or PDF up to 5 MB: other images, or large ones, become a JPEG of at most 2000 px.
+  async function fitImage(blob) {
+    if (blob.type.includes('pdf')) return blob
+    const ok = /image\/(png|jpeg)/.test(blob.type) && blob.size <= 4.5 * 1024 * 1024
+    if (ok) return blob
+    try {
+      const img = await createImageBitmap(blob)
+      const scale = Math.min(1, 2000 / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      img.close()
+      for (const q of [0.9, 0.8, 0.7, 0.6]) {
+        const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', q))
+        if (out && out.size <= 4.5 * 1024 * 1024) return out
+      }
+    } catch { /* keep the original */ }
+    return blob
+  }
   async function fillFile(kind, docId, name) {
     const input = fileInputFor(kind)
     if (!input) return null
@@ -137,10 +156,11 @@
     if (input.files?.length) return 'same'
     const got = await send({ type: 'file', id: docId })
     if (got.error) return 'failed'
-    const bytes = Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0))
-    const ext = got.type.includes('pdf') ? 'pdf' : got.type.includes('png') ? 'png' : 'jpeg'
+    let blob = new Blob([Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0))], { type: got.type })
+    blob = await fitImage(blob)
+    const ext = blob.type.includes('pdf') ? 'pdf' : blob.type.includes('png') ? 'png' : 'jpeg'
     const dt = new DataTransfer()
-    dt.items.add(new File([bytes], `${name}.${ext}`, { type: got.type }))
+    dt.items.add(new File([blob], `${name}.${ext}`, { type: blob.type }))
     input.files = dt.files
     fire(input, 'change'); fire(input, 'input')
     return 'filled'
@@ -194,6 +214,31 @@
     return r
   }
 
+  // ---------- syncing with the portal's own lists ----------
+  async function portalList(path) {
+    const items = []
+    for (let page = 0; page < 10; page++) {
+      const sep = path.includes('?') ? '&' : '?'
+      const res = await fetch(`/api/Mofa/v1/api/Profile/${path}${sep}startIndex=${page * 50}&pageSize=50`, { credentials: 'include' })
+      if (!res.ok) throw new Error(`portal_${res.status}`)
+      const body = await res.json()
+      items.push(...(body.items ?? []))
+      if (!body.hasNextPage) break
+    }
+    return items
+  }
+  async function fetchVisaFile(url) {
+    try {
+      const res = await fetch(url, { credentials: 'include' })
+      const type = res.headers.get('content-type') ?? ''
+      if (!res.ok || !/pdf|image/.test(type)) return null
+      const bytes = new Uint8Array(await res.arrayBuffer())
+      let bin = ''
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+      return { type, data: btoa(bin) }
+    } catch { return null }
+  }
+
   // ---------- the panel ----------
   const host = document.createElement('div')
   host.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483646'
@@ -215,6 +260,8 @@
     li small{color:#6b7770;display:block;font-size:12px}
     .go{all:unset;cursor:pointer;text-align:center;padding:10px;border-radius:10px;background:#6E1433;color:#fff;font-weight:600}
     .go[disabled]{opacity:.5;cursor:default}
+    .sync{background:#14402F}
+    .chk{display:block;padding:6px 8px;border-radius:8px;cursor:pointer}.chk:hover{background:#EEF3EF}.chk small{display:block;color:#6b7770;font-size:12px}
     .note{margin:0;padding:8px 10px;border-radius:9px;font-size:13px;background:#EEF5EF;border:1px solid #BFD8C6}
     .note.warn{background:#FFF7E6;border-color:#F1D59A;color:#7A4A06}
     .note.bad{background:#FDECEC;border-color:#f3c0c0;color:#9B1C1C}
@@ -237,10 +284,12 @@
   root.querySelector('.hide').onclick = () => { card.hidden = true; mini.hidden = false }
   mini.onclick = () => { card.hidden = false; mini.hidden = true }
 
+  const WARN = { passport_6_months: 'الجواز ينتهي قبل مرور 6 أشهر على تاريخ الوصول: البوابة سترفضه.', minor: 'المعتمر أقل من 18 سنة: يلزم وليّ أمر في الطلب.', residence_expires: 'الإقامة تنتهي قبل السفر.' }
+  const ACTION = { submitted: 'قُدِّم', issued: 'صدرت التأشيرة', rejected: 'رُفض', unpaid: 'لم يُدفع في البوابة بعد' }
   const NAMES = { name_en: 'الاسم بالإنجليزية', nationality: 'الجنسية', phone: 'الجوال', email: 'البريد الإلكتروني', occupation: 'المهنة', passport_no: 'رقم الجواز', birth_place: 'مكان الميلاد', residence_id: 'رقم الإقامة', city: 'المدينة', postcode: 'الرمز البريدي', po_box: 'صندوق البريد', saudi_address: 'فندق مكة للرحلة', photo: 'الصورة الشخصية', passport_file: 'صورة الجواز', residence_file: 'صورة الإقامة' }
   const ERRORS = { signed_out: 'سجّل دخولك في لوحة سراج الحرمين على sirajumrah.com في نفس المتصفح، ثم اضغط «تحديث».', forbidden: 'حسابك في سراج الحرمين لا يملك صلاحية تقديم التأشيرات.', visa_centre_off: 'مركز التأشيرات متوقف في سراج الحرمين.' }
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-  const state = { trips: [], trip: sessionStorage.getItem('siraj.trip') || '', pilgrims: [], pick: sessionStorage.getItem('siraj.pilgrim') || '', form: null, filter: '', booking: '', found: null }
+  const state = { trips: [], trip: sessionStorage.getItem('siraj.trip') || '', pilgrims: [], pick: sessionStorage.getItem('siraj.pilgrim') || '', form: null, filter: '', booking: '', found: null, sync: null }
 
   function error(e) { body.innerHTML = `<p class="note bad">${esc(ERRORS[e] ?? 'تعذّر الاتصال بسراج الحرمين.')}</p><button class="go retry">تحديث</button>`; body.querySelector('.retry').onclick = start }
 
@@ -277,12 +326,61 @@
     state.form = r.form; render()
   }
 
+  async function sync() {
+    state.sync = 'loading'; render()
+    try {
+      const [applications, visas] = await Promise.all([portalList('GetApplications?passportNumber=&applicationNumber=&PassportNo='), portalList('GetVisas')])
+      const r = await send({ type: 'post', body: { op: 'plan', applications, visas } })
+      if (r.error) return error(r.error)
+      state.sync = { proposals: r.proposals, done: null, portal: { applications: applications.length, visas: visas.length } }
+    } catch (e) { state.sync = { failed: String(e?.message ?? e) } }
+    render()
+  }
+  async function applyChosen(chosen) {
+    state.sync.busy = true; render()
+    const r = await send({ type: 'post', body: { op: 'apply', items: chosen.map(({ pilgrim_id, action, reference, visa_no }) => ({ pilgrim_id, action, reference, visa_no })) } })
+    if (r.error) return error(r.error)
+    const done = r.results
+    for (const p of chosen) {
+      const ok = done.find((d) => d.pilgrim_id === p.pilgrim_id && d.action === p.action)?.ok
+      if (ok && p.action === 'issued' && p.print_url) {
+        const f = await fetchVisaFile(p.print_url)
+        p.file = f ? !(await send({ type: 'upload', pilgrimId: p.pilgrim_id, mime: f.type, data: f.data })).error : false
+      }
+    }
+    // After the pilgrim on screen was recorded as submitted, the next one in the list is ready to fill.
+    if (chosen.some((p) => p.action === 'submitted' && p.pilgrim_id === state.pick && done.find((d) => d.pilgrim_id === p.pilgrim_id)?.ok)) {
+      const list = Array.isArray(state.found) && state.found.length ? state.found : state.pilgrims
+      const i = list.findIndex((p) => p.pilgrim_id === state.pick)
+      const next = list.slice(i + 1).find((p) => p.status !== 'submitted' && p.status !== 'issued')
+      state.sync.next = next?.name_ar ?? null
+      if (next) choose(next.pilgrim_id)
+    }
+    state.sync = { ...state.sync, busy: false, done: chosen.map((p) => ({ ...p, ok: !!done.find((d) => d.pilgrim_id === p.pilgrim_id && d.action === p.action)?.ok })) }
+    render()
+  }
+  function syncView() {
+    const s = state.sync
+    if (!s) return ''
+    if (s === 'loading') return '<p class="note">جارٍ قراءة طلباتك وتأشيراتك في البوابة…</p>'
+    if (s.failed) return `<p class="note bad">تعذّرت قراءة طلباتك في البوابة. تأكد أنك مسجّل الدخول فيها.</p>`
+    if (s.done) return `<ul class="rep">${s.done.map((p) => `<li class="${p.ok ? 'filled' : 'failed'}">${esc(p.name_ar)}: ${esc(ACTION[p.action])}${p.ok ? '' : ' (لم يُسجَّل، راجعه في مركز التأشيرات)'}${p.file === true ? '، وأُرفق ملف التأشيرة' : p.file === false ? '، ارفع ملف التأشيرة بنفسك' : ''}</li>`).join('')}</ul>${s.next ? `<p class="note">التالي: ${esc(s.next)}. افتح طلبًا جديدًا في البوابة واملأه.</p>` : ''}`
+    if (!s.proposals.length) return `<p class="note">لا جديد: قرأت ${s.portal.applications} طلبًا و${s.portal.visas} تأشيرة في البوابة، وكلها مسجّلة في سراج الحرمين أو لا تخص معتمريها.</p>`
+    return `<form class="sy"><p class="note">وجدت في البوابة ما لم يُسجَّل بعد. اختر ما تعتمده:</p>
+      <ul class="list">${s.proposals.map((p, i) => `<li><label class="chk"><input type="checkbox" data-i="${i}" ${p.action === 'unpaid' ? 'disabled' : 'checked'}> ${esc(p.name_ar)}<small>حجز ${esc(p.number)}: ${esc(ACTION[p.action])}${p.reference ? `، طلب ${esc(p.reference)}` : ''}${p.visa_no ? `، تأشيرة ${esc(p.visa_no)}` : ''}</small></label></li>`).join('')}</ul>
+      <button class="go" ${s.busy ? 'disabled' : ''}>${s.busy ? 'جارٍ التسجيل…' : 'سجّل المحدد في سراج الحرمين'}</button></form>`
+  }
+
   function render(report) {
     const f = state.form
     const list = state.pilgrims.filter((p) => !state.filter || norm(`${p.name_ar} ${p.name_en} ${p.number}`).includes(norm(state.filter)))
     const row = (p) => `<li><button aria-pressed="${p.pilgrim_id === state.pick}" data-id="${esc(p.pilgrim_id)}">${esc(p.name_ar)}<small>حجز ${esc(p.number)}${p.status === 'failed' ? '، تعذّر سابقًا' : p.status === 'none' ? '، غير مجهّز في المركز' : ''}</small></button></li>`
+    const onApply = onForm()
     body.innerHTML = `
-      <form class="bk"><label>رقم الحجز<input class="num" dir="ltr" placeholder="مثال: SH-0000-000" value="${esc(state.booking)}"></label></form>
+      <button class="go sync" type="button" ${state.sync === 'loading' ? 'disabled' : ''}>مزامنة مع البوابة</button>
+      ${syncView()}
+      ${/visa-app-completion/.test(location.pathname) ? '<p class="note">تم التقديم؟ اضغط «مزامنة مع البوابة» لتسجيل رقم الطلب في سراج الحرمين.</p>' : ''}
+      ${onApply ? `<form class="bk"><label>رقم الحجز<input class="num" dir="ltr" placeholder="مثال: SH-0000-000" value="${esc(state.booking)}"></label></form>
       ${state.found === 'loading' ? '<p class="note">جارٍ البحث…</p>' : Array.isArray(state.found) ? `<ul class="list">${state.found.map(row).join('') || '<li class="note warn">لا يوجد حجز بهذا الرقم يشمل التأشيرة.</li>'}</ul>` : ''}
       ${state.trips.length ? `<label>أو من المجهّزين في مركز التأشيرات<select class="trip">${state.trips.map((t) => `<option value="${esc(t.id)}" ${t.id === state.trip ? 'selected' : ''}>${esc(t.name)} (${t.waiting})</option>`).join('')}</select></label>
       <input class="find" type="search" placeholder="ابحث بالاسم" value="${esc(state.filter)}">
@@ -290,10 +388,15 @@
       ${f ? `
         ${f.resident ? '' : '<p class="note warn">المعتمر زائر بدون إقامة: اختر في البوابة الخيار الذي ينطبق عليه، والإضافة تملأ بلد إقامته من جنسيته.</p>'}
         ${f.missing.length ? `<p class="note warn">ناقص في سراج الحرمين: ${f.missing.map((k) => NAMES[k] ?? k).join('، ')}. <a href="https://sirajumrah.com/admin/pilgrims/${esc(f.pilgrim_id)}#visa-details" target="_blank" rel="noopener">أكمله</a></p>` : ''}
+        ${(f.warnings ?? []).map((w) => `<p class="note bad">${esc(WARN[w] ?? w)}</p>`).join('')}
         <button class="go fill">املأ هذه الخطوة لـ ${esc(f.label)}</button>
         <p class="note">راجع الخانات، ثم اضغط «التالي» بنفسك واملأ الخطوة التالية. التقديم والتأمين والدفع عليك.</p>` : state.pick ? '<p class="note">جارٍ جلب البيانات…</p>' : '<p class="note">اكتب رقم الحجز أو اختر المعتمر.</p>'}
-      ${report ? `<ul class="rep">${report.length ? report.map((x) => `<li class="${x.status}">${esc(x.label)}${x.status === 'empty' ? ': لا بيانات' : x.status === 'failed' ? ': املأها بنفسك' : ''}</li>`).join('') : '<li class="note warn">لا خانات معروفة ظاهرة في هذه الخطوة.</li>'}</ul>` : ''}`
-    body.querySelector('.bk').onsubmit = (e) => { e.preventDefault(); byBooking(body.querySelector('.num').value) }
+      ${report ? `<ul class="rep">${report.length ? report.map((x) => `<li class="${x.status}">${esc(x.label)}${x.status === 'empty' ? ': لا بيانات' : x.status === 'failed' ? ': املأها بنفسك' : ''}</li>`).join('') : '<li class="note warn">لا خانات معروفة ظاهرة في هذه الخطوة.</li>'}</ul>` : ''}` : ''}`
+    body.querySelector('.sync').onclick = sync
+    const sy = body.querySelector('.sy')
+    if (sy) sy.onsubmit = (e) => { e.preventDefault(); const chosen = [...sy.querySelectorAll('input:checked')].map((c) => state.sync.proposals[+c.dataset.i]); if (chosen.length) applyChosen(chosen) }
+    const bk = body.querySelector('.bk')
+    if (bk) bk.onsubmit = (e) => { e.preventDefault(); byBooking(body.querySelector('.num').value) }
     const tripSel = body.querySelector('.trip')
     if (tripSel) tripSel.onchange = (e) => { state.trip = e.target.value; state.pick = ''; state.form = null; loadPilgrims() }
     const find = body.querySelector('.find')
@@ -309,10 +412,17 @@
   // The portal is a single-page app: show the panel only on an application form.
   const onForm = () => /^\/visa\/[^/]+\/apply/.test(location.pathname)
   let shown = false
-  function sync() {
-    if (onForm() && !shown) { document.documentElement.appendChild(host); shown = true; start() }
-    else if (!onForm() && shown) { host.remove(); shown = false }
+  // Shown on every portal page: open on an application form, folded elsewhere (for syncing from «الطلبات»).
+  let lastPath = ''
+  function place() {
+    if (!shown) { document.documentElement.appendChild(host); shown = true; start() }
+    if (location.pathname !== lastPath) {
+      lastPath = location.pathname
+      const open = onForm() || /visa-app-completion/.test(location.pathname)
+      card.hidden = !open; mini.hidden = open
+      if (state.trips) render()
+    }
   }
-  sync()
-  setInterval(sync, 1000)
+  place()
+  setInterval(place, 1000)
 })()

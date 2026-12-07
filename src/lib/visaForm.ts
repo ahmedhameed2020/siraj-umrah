@@ -84,7 +84,14 @@ export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string
     ['passport_no', f.passport_no], ['birth_place', f.birth_place], ['residence_id', f.residence_id], ['city', f.city], ['postcode', f.postcode],
     ['po_box', f.po_box], ['saudi_address', f.saudi_address], ['photo', f.files.photo], ['passport_file', f.files.passport], ['residence_file', f.files.residence],
   ] as [string, unknown][]).filter(([k]) => resident || (k !== 'residence_id' && k !== 'residence_file'))
-  return { ...f, missing: required.filter(([, v]) => !v).map(([k]) => k) }
+  // Checks before filling: what would get the application refused.
+  const addMonths = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10) }
+  const warnings: string[] = []
+  const arrive = trip.depart_date
+  if (p.passport_expiry && arrive && p.passport_expiry < addMonths(arrive, 6)) warnings.push('passport_6_months')
+  if (p.birth_date && arrive && addMonths(p.birth_date, 18 * 12) > arrive) warnings.push('minor')
+  if (resident && f.residence_expiry && arrive && f.residence_expiry < arrive) warnings.push('residence_expires')
+  return { ...f, warnings, missing: required.filter(([, v]) => !v).map(([k]) => k) }
 }
 
 
