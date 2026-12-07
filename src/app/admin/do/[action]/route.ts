@@ -37,7 +37,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (origin && new URL(origin).host !== new URL(request.url).host) return new Response('Forbidden', { status: 403 })
 
   const { action } = await params
-  const form = await request.formData()
+  const form = await request.formData().catch(() => new FormData())
   const text = (name: string) => String(form.get(name) ?? '')
   const db = await getDb()
 

@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (!staff || staff.must_change) return Response.json({ ok: false }, { status: 401 })
   const isForm = (request.headers.get('content-type') ?? '').includes('form')
   let body: Record<string, unknown>
-  try { if (isForm) { const f = await request.formData(); body = { kind: f.get('kind'), label: f.get('label'), other: f.get('other'), minutes: f.get('minutes') } } else body = await request.json() } catch { return Response.json({ ok: false }, { status: 400 }) }
+  try { if (isForm) { const f = await request.formData().catch(() => new FormData()); body = { kind: f.get('kind'), label: f.get('label'), other: f.get('other'), minutes: f.get('minutes') } } else body = await request.json() } catch { return Response.json({ ok: false }, { status: 400 }) }
   if (body.kind === 'baseline') {
     // The office's own estimate of minutes per passport done by hand: the owner sets it.
     const minutes = Number(body.minutes)

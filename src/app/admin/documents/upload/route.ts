@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const staff = await getStaff(db)
   if (!staff || staff.must_change || staff.role === 'supervisor') return Response.json({ ok: false, error: 'not_found' }, { status: 403 })
   let form: FormData
-  try { form = await request.formData() } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
+  try { form = await request.formData().catch(() => new FormData()) } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
   const file = form.get('file')
   if (!(file instanceof Blob)) return Response.json({ ok: false, error: 'bad_file' }, { status: 415 })
   if (file.size > MAX_DOCUMENT_BYTES) return Response.json({ ok: false, error: 'too_large' }, { status: 413 })

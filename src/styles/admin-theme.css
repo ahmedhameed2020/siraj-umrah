@@ -91,6 +91,25 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm .adm-ok { background: var(--ds-ok-bg); border: 1px solid var(--ds-ok-line); color: var(--ds-green); border-radius: 12px; }
 .adm mark { background: var(--ds-warn-bg); color: var(--ds-warn-ink); }
 
+/* ---------- Headings and summaries: green carries structure everywhere ---------- */
+.adm-main :is(h2, h3, legend) { color: var(--ds-green); }
+.adm-main .danger :is(h2, h3, legend), .adm-main :is(h2, h3).danger { color: var(--ds-danger); }
+.adm .adm-seg a[aria-current] { color: var(--ds-green); }
+.adm .adm-summary { border: 1px solid var(--ds-line); box-shadow: none; border-radius: 18px; }
+.adm .adm-summary .meter { background: var(--ds-gold-100); }
+.adm .adm-summary .meter i { background: var(--ds-gold); }
+.adm .adm-summary .seats b { color: var(--ds-green); }
+.adm .adm-summary dl.three:has(> div:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+  .adm .adm-summary dl.three:has(> div:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+  .adm .adm-summary dl.three:has(> div:nth-child(4)) > div:nth-child(3) { border-inline-start: 0; }
+}
+/* the visa line on a booking: wraps instead of running out of the card */
+.adm .visa-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ds-line); }
+.adm .visa-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3C4A43; flex: 1 1 150px; min-width: 0; }
+.adm .visa-row :is(select, input) { width: 100%; box-sizing: border-box; min-height: 42px; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--ds-field); border-radius: 10px; background: #FAFBF9; color: var(--ds-green); }
+.adm .visa-row button { flex: 0 0 auto; }
+
 /* ---------- Visa centre: the route, the list, the side panel ---------- */
 .visa-centre.adm-main { max-width: 1240px; }
 .visa-head { align-items: flex-end; flex-wrap: wrap; }

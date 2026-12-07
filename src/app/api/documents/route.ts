@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const declared = Number(request.headers.get('content-length') ?? 0)
   if (declared > MAX_DOCUMENT_BYTES + 64_000) return Response.json({ ok: false, error: 'too_large' }, { status: 413 })
   let form: FormData
-  try { form = await request.formData() } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
+  try { form = await request.formData().catch(() => new FormData()) } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
   const file = form.get('file')
   if (!(file instanceof Blob)) return Response.json({ ok: false, error: 'bad_file' }, { status: 415 })
   if (file.size > MAX_DOCUMENT_BYTES) return Response.json({ ok: false, error: 'too_large' }, { status: 413 })

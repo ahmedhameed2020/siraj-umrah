@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const staff = await getStaff(db)
   if (!staff || staff.must_change || staff.role !== 'admin') return Response.json({ ok: false, error: 'invalid' }, { status: 403 })
   let form: FormData
-  try { form = await request.formData() } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
+  try { form = await request.formData().catch(() => new FormData()) } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
   const kind = String(form.get('kind') ?? '') as SealKind
   const bucket = (await getEnv()).DOCS
   if (form.get('remove')) {

@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const isForm = (request.headers.get('content-type') ?? '').includes('form')
   let appId = '', op = '', back = '/admin/visa'
   try {
-    if (isForm) { const f = await request.formData(); appId = String(f.get('appId') ?? ''); op = String(f.get('op') ?? ''); const b = String(f.get('back') ?? ''); if (b.startsWith('/admin/visa')) back = b }
+    if (isForm) { const f = await request.formData().catch(() => new FormData()); appId = String(f.get('appId') ?? ''); op = String(f.get('op') ?? ''); const b = String(f.get('back') ?? ''); if (b.startsWith('/admin/visa')) back = b }
     else { const j = await request.json(); appId = String(j.appId ?? ''); op = String(j.op ?? '') }
   } catch { return Response.json({ ok: false, error: 'invalid' }, { status: 400 }) }
   const now = new Date()
