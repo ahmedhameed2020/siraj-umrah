@@ -91,20 +91,135 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm .adm-ok { background: var(--ds-ok-bg); border: 1px solid var(--ds-ok-line); color: var(--ds-green); border-radius: 12px; }
 .adm mark { background: var(--ds-warn-bg); color: var(--ds-warn-ink); }
 
-/* ---------- Visa centre: stages read as one route on a gold thread ---------- */
-.adm .visa-tabs { position: relative; padding-top: 22px; }
-.adm .visa-tabs::before { content: ''; position: absolute; top: 8px; inset-inline: 4%; height: 2px; background: var(--ds-gold-100); }
-.adm .visa-tabs::after { content: ''; position: absolute; top: 4px; inset-inline-start: 4%; width: 10px; height: 10px; border-radius: 50%; background: var(--ds-gold); box-shadow: 0 0 0 3px var(--ds-ground); }
-.adm .visa-tabs .vt { border: 1px solid var(--ds-line); border-radius: 14px; }
-.adm .visa-tabs .vt b { font-family: var(--font-heading); color: var(--ds-green); }
-.adm .visa-tabs .vt[aria-current] { background: var(--ds-green); border-color: var(--ds-green); }
-.adm .visa-tabs .vt-uncertain { background: var(--ds-warn-bg); border-color: var(--ds-warn-line); }
-.adm .visa-tabs .vt-uncertain b, .adm .visa-tabs .vt-uncertain span { color: var(--ds-warn-ink); }
-.adm .visa-tabs .vt-rejected b { color: var(--ds-danger); }
-.adm .visa-tabs .vt[aria-current] b, .adm .visa-tabs .vt[aria-current] span { color: #fff; }
-.adm .visa-list > li { border-color: var(--ds-line); border-radius: 14px; }
-.adm .visa-pick input { accent-color: var(--ds-green); }
-.adm .visa-bar { border-radius: 14px; box-shadow: 0 18px 40px rgba(20, 64, 47, .16); }
-@media (max-width: 720px) { .adm .visa-tabs::before, .adm .visa-tabs::after { display: none; } .adm .visa-tabs { padding-top: 0; } }
+/* ---------- Visa centre: the route, the list, the side panel ---------- */
+.visa-centre.adm-main { max-width: 1240px; }
+.visa-head { align-items: flex-end; flex-wrap: wrap; }
+.visa-head .adm-top-acts { align-items: center; }
+.visa-more { position: relative; }
+.visa-more > summary { list-style: none; width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.visa-more > summary::-webkit-details-marker { display: none; }
+.visa-more > summary svg { display: block; width: 18px; height: 18px; flex: none; }
+.visa-more > div { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 20; min-width: 210px; background: #fff; border: 1px solid var(--ds-line); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px rgba(20, 64, 47, .16); display: flex; flex-direction: column; }
+.visa-more > div a, .visa-more > div button { display: block; width: 100%; text-align: start; font: inherit; font-size: 15px; padding: 10px 12px; border: 0; background: none; border-radius: 8px; color: var(--ds-green); text-decoration: none; cursor: pointer; }
+.visa-more > div a:hover, .visa-more > div button:hover { background: var(--ds-green-50); }
+.visa-more form { margin: 0; }
+
+.visa-route { background: #fff; border: 1px solid var(--ds-line); border-radius: 18px; padding: 18px 22px 16px; margin: 4px 0 14px; position: relative; }
+.visa-route-head p { margin: 0 0 14px; font-family: var(--font-heading); font-size: 21px; color: var(--ds-green); }
+.visa-route-head b { color: var(--ds-gold); font-weight: 700; }
+.visa-thread { position: absolute; inset-inline: 5%; top: 78px; height: 2px; background: var(--ds-gold-100); }
+.visa-thread i { display: block; height: 100%; background: var(--ds-gold); transition: width .7s cubic-bezier(.2, .7, .2, 1); }
+.visa-groups { position: relative; display: flex; gap: 10px; }
+.visa-group { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.visa-station { width: 14px; height: 14px; border-radius: 50%; background: var(--ds-gold-100); box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--ds-gold-500); }
+.visa-station.on { background: var(--ds-gold); }
+.visa-group small { font-size: 13px; color: #55605A; font-weight: 600; }
+.adm .visa-group .visa-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; }
+.adm .visa-group .visa-tabs::before, .adm .visa-group .visa-tabs::after { display: none; }
+.adm .visa-group .vt { flex-direction: row; align-items: baseline; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 12px; }
+.adm .visa-group .vt b { font-size: 19px; }
+.adm .visa-group .vt span { font-size: 13px; }
+.adm .visa-group .vt.zero:not([aria-current]) { opacity: .72; }
+.adm .visa-group .vt[aria-current] { background: var(--ds-green); border-color: var(--ds-green); }
+.adm .visa-group .vt[aria-current] :is(b, span) { color: #fff; }
+.adm .visa-group .vt-rejected:not(.zero):not([aria-current]) b, .adm .visa-group .vt-missing:not(.zero):not([aria-current]) b { color: var(--ds-danger); }
+.adm .visa-group .vt b { color: var(--ds-green); }
+
+.visa-alert { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 16px; border-radius: 12px; background: var(--ds-warn-bg); border: 1px solid var(--ds-warn-line); color: var(--ds-warn-ink); font-size: 15px; }
+.visa-alert span { flex: 1 1 260px; }
+.visa-alert a { background: var(--ds-warn-ink); color: #fff; text-decoration: none; font-weight: 600; border-radius: 8px; padding: 8px 14px; min-height: 40px; display: inline-flex; align-items: center; }
+
+.visa-work { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.visa-panel { flex: 999 1 560px; min-width: 0; background: #fff; border: 1px solid var(--ds-line); border-radius: 18px; overflow: hidden; }
+.visa-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #EEF1EC; }
+.visa-panel-head h2 { margin: 0; flex: 1 1 140px; font-family: var(--font-heading); font-size: 20px; color: var(--ds-green); }
+.visa-panel-head h2 small { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: #55605A; }
+.visa-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.visa-filter input { font: inherit; font-size: 15px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--ds-field); border-radius: 10px; background: #FAFBF9; width: 240px; max-width: 100%; }
+.visa-filter label { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #3C4A43; }
+.visa-filter select { font: inherit; font-size: 14px; min-height: 42px; padding: 6px 10px; border: 1px solid var(--ds-field); border-radius: 10px; background: #fff; }
+.visa-none { margin: 0; padding: 36px 16px; text-align: center; color: #55605A; }
+.adm .visa-panel .visa-list { gap: 0; }
+.adm .visa-panel .visa-list > li { border: 0; border-radius: 0; border-top: 1px solid #EEF1EC; padding: 12px 16px; align-items: center; }
+.adm .visa-panel .visa-list > li:first-child { border-top: 0; }
+.adm .visa-panel .visa-list > li[hidden] { display: none; }
+.visa-rows > li { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; }
+.visa-rows > li.open { background: #FBF8EE; }
+.visa-rows > li.warn { background: #FFFBF1; }
+.visa-name { text-decoration: none; color: inherit; min-width: 0; }
+.visa-name b { color: var(--ds-green); }
+.visa-name:hover b { text-decoration: underline; }
+.visa-age { border-radius: 999px; padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+.visa-age.ok { background: var(--ds-green-50); color: var(--ds-green-700); }
+.visa-age.wait { background: var(--ds-warn-bg); color: var(--ds-warn-ink); }
+.visa-age.late { background: var(--ds-danger-bg); color: var(--ds-danger); }
+.adm .visa-person .visa-note { color: var(--ds-warn-ink); }
+.adm .visa-panel .visa-bar { position: sticky; bottom: 0; margin: 0; border-radius: 0; border: 0; border-top: 1px solid var(--ds-line); box-shadow: 0 -10px 24px rgba(20, 64, 47, .06); }
+
+.visa-drawer { flex: 1 1 320px; max-width: 400px; background: #fff; border: 1px solid var(--ds-line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px; animation: visa-slide .28s cubic-bezier(.2, .7, .2, 1); scroll-margin-top: 70px; }
+@keyframes visa-slide { from { transform: translateX(-18px); opacity: 0; } }
+.visa-drawer-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.visa-drawer-head h2 { margin: 0; font-family: var(--font-heading); font-size: 24px; color: var(--ds-green); }
+.visa-drawer-head p { margin: 2px 0 0; font-size: 13px; color: #55605A; }
+.visa-close { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--ds-line); border-radius: 10px; color: #3C4A43; }
+.visa-docs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.visa-docs a { display: flex; flex-direction: column; border: 1px solid var(--ds-line); border-radius: 10px; overflow: hidden; text-decoration: none; color: #3C4A43; background: #F6F7F3; }
+.visa-docs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #EEF1EC; }
+.visa-docs span { padding: 6px 8px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; }
+.visa-docs small { font-weight: 400; color: #55605A; }
+.visa-docs small.accepted { color: var(--ds-green-700); } .visa-docs small.unclear { color: var(--ds-danger); }
+.visa-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.visa-facts dt { color: #55605A; } .visa-facts dd { margin: 0; text-align: start; font-variant-numeric: tabular-nums; }
+.visa-decide { border: 1px solid var(--ds-line); border-radius: 14px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.visa-decide.warn { border-color: var(--ds-warn-line); background: #FFFBF1; }
+.visa-decide legend { padding: 0 6px; font-weight: 600; color: var(--ds-green); }
+.visa-decide details { border-radius: 10px; }
+.visa-decide summary { list-style: none; cursor: pointer; padding: 9px 12px; border-radius: 10px; background: #F1F3EF; color: #55605A; font-weight: 600; min-height: 40px; }
+.visa-decide summary::-webkit-details-marker { display: none; }
+.visa-decide details[open] > summary { background: var(--ds-green); color: #fff; }
+.visa-decide form { display: flex; flex-direction: column; gap: 10px; padding: 10px 2px 4px; }
+.visa-decide .f input, .visa-decide .f select { width: 100%; }
+.visa-withdraw { margin: 0; }
+.visa-log h3 { margin: 0 0 8px; font-size: 15px; color: var(--ds-green); }
+.visa-log ol { list-style: none; margin: 0; padding: 0 14px 0 0; border-inline-start: 2px solid var(--ds-gold-100); display: flex; flex-direction: column; gap: 8px; }
+.visa-log li { font-size: 13px; line-height: 1.6; display: flex; flex-direction: column; }
+.visa-log small { color: #55605A; }
+
+.visa-empty { background: #fff; border: 1px solid var(--ds-line); border-radius: 18px; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.visa-empty h2 { margin: 0; font-family: var(--font-heading); font-size: 26px; color: var(--ds-green); }
+.visa-empty p { margin: 0; max-width: 520px; color: #3C4A43; }
+
+.bulk-form { display: flex; flex-direction: column; gap: 12px; }
+.bulk-form textarea { font-variant-numeric: tabular-nums; text-align: left; }
+.bulk-lines { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-line); border-radius: 14px; overflow: hidden; }
+.bulk-lines li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto minmax(0, 1.3fr); gap: 10px; align-items: center; padding: 9px 14px; border-top: 1px solid #F0F2EE; font-size: 14px; }
+.bulk-lines li:first-child { border-top: 0; }
+.bulk-lines i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; background: var(--ds-warn-ink); font-size: 12px; }
+.bulk-lines .issued i { background: var(--ds-green-700); }
+.bulk-lines .rejected i { background: var(--ds-danger); }
+.bulk-lines b { color: var(--ds-green); }
+.bulk-lines span { color: #55605A; font-variant-numeric: tabular-nums; }
+.bulk-lines em { font-style: normal; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bulk-lines .issued em { color: var(--ds-green-700); } .bulk-lines .rejected em { color: var(--ds-danger); }
+.bulk-lines :is(.unmatched, .unreadable, .duplicate) { background: #FFF9EC; } .bulk-lines :is(.unmatched, .unreadable, .duplicate) em { color: var(--ds-warn-ink); }
+.bulk-lines select { font: inherit; font-size: 13px; min-height: 36px; border: 1px solid var(--ds-field); border-radius: 8px; padding: 2px 6px; }
+
+@media (max-width: 899px) {
+  .visa-work.with-open { flex-direction: column-reverse; }
+  .visa-drawer { position: static; max-width: none; width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 720px) {
+  .visa-thread { display: none; }
+  .visa-groups { flex-direction: column; align-items: stretch; gap: 12px; }
+  .visa-group { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .visa-group .visa-station { display: none; }
+  .visa-group small { flex-basis: 100%; }
+  .adm .visa-group .visa-tabs { justify-content: flex-start; }
+  .visa-rows > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .visa-rows > li > .back { grid-column: 1 / -1; justify-self: start; }
+  .bulk-lines li { grid-template-columns: 26px minmax(0, 1fr); } .bulk-lines li > :is(span, em) { grid-column: 2; }
+  .visa-filter input { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .visa-thread i { transition: none; } .visa-drawer { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) { .adm .kpi .meter i { transition: none; } }

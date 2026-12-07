@@ -1,6 +1,8 @@
 import { featureState } from '@/lib/features'
 import Link from 'next/link'
 import { ConnectorStart } from '@/components/ConnectorStart'
+import { VisaFilter } from '@/components/VisaFilter'
+import { KIND_NAMES, type DocumentKind } from '@/lib/documents'
 import { getDb } from '@/lib/env'
 import { dateRange, dayMonth } from '@/lib/format'
 import { permissionsOf } from '@/lib/permissions'
@@ -8,23 +10,39 @@ import { tripProgress } from '@/lib/pipeline'
 import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { qatarDate } from '@/lib/trips'
-import { APP_STATUS_NAMES, ERROR_NAMES, REJECT_NAMES, applicationsForTrip, sweepStale } from '@/lib/visaApps'
+import { APP_STATUS_NAMES, ERROR_NAMES, REJECT_NAMES, applicationsForTrip, attemptsOf, sweepStale } from '@/lib/visaApps'
 import { SECTIONS, SECTION_NAMES, visaCentre, type Entry, type Section } from '@/lib/visaCentre'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'مركز التأشيرات' }
 
 const DONE: Record<string, string> = {
-  queued: 'أُضيفوا إلى طابور العمل.', submitted: 'سُجّل التقديم.', failed: 'سُجّل أن التقديم تعذّر. يمكن المحاولة مرة أخرى.', uncertain: 'سُجّلت النتيجة «غير مؤكد». لن يُعاد إرسالها حتى يحسمها أحد.',
-  resolved: 'حُسمت النتيجة.', renewed: 'مُدّد وقت التقديم عشر دقائق.', released: 'حُرّر الطلب وعاد إلى الطابور.', issued: 'سُجّلت التأشيرة صادرة. طابق صورتها من صفحة الحجز.', rejected: 'سُجّل الرفض.', withdrawn: 'سُحب الطلب من الطابور.',
+  queued: 'أُضيفوا إلى طابور العمل.', submitted: 'سُجّل التقديم.', failed: 'سُجّل أن التقديم تعذّر، والسبب ظاهر على بطاقته. يمكن المحاولة مرة أخرى.', uncertain: 'سُجّلت النتيجة «غير مؤكد». لن يُعاد إرسالها حتى يحسمها أحد.',
+  resolved: 'حُسمت النتيجة.', renewed: 'مُدّد وقت التقديم عشر دقائق.', released: 'حُرّر الطلب وعاد إلى الطابور.', issued: 'سُجّلت التأشيرة صادرة، وانتقلت إلى «بانتظار المطابقة».', rejected: 'سُجّل الرفض.', withdrawn: 'سُحب الطلب من الطابور.',
+  bulk: 'سُجّلت الردود.',
 }
 const ERRORS: Record<string, string> = {
   none: 'اختر معتمرًا واحدًا على الأقل.', state: 'تغيّرت حالة الطلب قبل حفظك. راجع الصفحة.', locked: 'شخص آخر يقدّم هذا الطلب الآن.',
   invalid: 'راجع البيانات: رقم التأشيرة حروف وأرقام فقط.', forbidden: 'ليست لديك صلاحية هذه الخطوة.', not_found: 'الطلب غير موجود.', uncertain: 'نتيجة هذا الطلب غير مؤكدة. احسمها أولًا.',
 }
-const SKIP: Record<string, string> = { not_ready: 'غير جاهز', open: 'له طلب مفتوح', no_visa: 'بدون تأشيرة', not_found: 'غير موجود' }
+/** The stages, grouped the way the office works through them, on one route. */
+const GROUPS: { name: string; sections: Section[] }[] = [
+  { name: 'قبل التقديم', sections: ['missing', 'ready'] },
+  { name: 'عند البوابة', sections: ['processing', 'submitted'] },
+  { name: 'بعد الرد', sections: ['matching', 'issued', 'rejected'] },
+]
+const ACTION: Partial<Record<Section, string>> = { processing: 'سجّل التقديم', submitted: 'سجّل الرد', matching: 'طابق الصورة', issued: 'التفاصيل', rejected: 'التفاصيل', missing: 'التفاصيل' }
+const DAY = 86_400_000
 
-export default async function VisaCentrePage({ searchParams }: { searchParams: Promise<{ trip?: string; bus?: string; s?: string; done?: string; error?: string; skipped?: string }> }) {
+/** How long an application has waited in its stage, with the shade that says whether that is too long. */
+function age(e: Entry, now: number): { label: string; tone: 'ok' | 'wait' | 'late' } | null {
+  if (!e.app) return null
+  const days = Math.max(0, Math.floor((now - Date.parse(e.app.updated_at)) / DAY))
+  const label = days === 0 ? 'اليوم' : days === 1 ? 'يوم' : days === 2 ? 'يومان' : `${days} أيام`
+  return days >= 5 ? { label: `${label}، متأخر`, tone: 'late' } : { label, tone: days >= 3 ? 'wait' : 'ok' }
+}
+
+export default async function VisaCentrePage({ searchParams }: { searchParams: Promise<{ trip?: string; bus?: string; s?: string; open?: string; done?: string; error?: string; skipped?: string; n?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const perms = await permissionsOf(db, staff)
@@ -38,30 +56,55 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
   const q = await searchParams
   const [trip, trips] = await Promise.all([pickTrip(db, qatarDate(new Date()), q.trip), listTrips(db)])
   if (!trip) return <main className="adm-main"><header className="adm-top"><div><h1 className="h">مركز التأشيرات</h1></div></header><p className="adm-empty">لا توجد رحلات بعد.</p></main>
-  await sweepStale(db, new Date())
+  const now = new Date()
+  await sweepStale(db, now)
   const [rows, apps] = await Promise.all([tripProgress(db, trip.id), applicationsForTrip(db, trip.id)])
   const bus = q.bus && /^\d{1,2}$/.test(q.bus) ? Number(q.bus) : null
   const { sections, buses } = visaCentre(rows, apps, bus)
-  const section: Section = SECTIONS.includes(q.s as Section) ? (q.s as Section) : 'ready'
-  const link = (o: { s?: string; bus?: number | null }) => `/admin/visa?${new URLSearchParams({ trip: trip.id, ...(o.bus ?? bus) != null ? { bus: String(o.bus ?? bus) } : {}, s: o.s ?? section })}`
+  const total = SECTIONS.reduce((n, s) => n + sections[s].length, 0)
+  const firstWithPeople = SECTIONS.find((s) => sections[s].length > 0) ?? 'ready'
+  const section: Section = SECTIONS.includes(q.s as Section) ? (q.s as Section) : firstWithPeople
+  const link = (o: { s?: string; bus?: number | null; open?: string | null }) => {
+    const p = new URLSearchParams({ trip: trip.id, ...(o.bus ?? bus) != null ? { bus: String(o.bus ?? bus) } : {}, s: o.s ?? section })
+    if (o.open) p.set('open', o.open)
+    return `/admin/visa?${p}`
+  }
   const back = link({})
-  const list = sections[section]
-  const connector = flags.connector
+  const uncertainCount = sections.processing.filter((e) => e.app?.status === 'uncertain').length
+  const stamp = now.getTime()
+  // Within a stage: anything unclear first, then whoever has waited longest.
+  const list = [...sections[section]].sort((a, b) =>
+    Number(b.app?.status === 'uncertain') - Number(a.app?.status === 'uncertain') || (a.app?.updated_at ?? '').localeCompare(b.app?.updated_at ?? ''))
+  const issued = sections.issued.length + sections.matching.length
+  const gone = sections.submitted.length + issued + sections.rejected.length
+  const progress = total ? Math.round((gone / total) * 100) : 0
+  const batches = [...new Set(list.map((e) => e.app?.batch_name).filter((b): b is string => !!b))]
+  const verify = perms.has('visa.verify')
+  const bulkReady = verify && sections.submitted.some((e) => e.app?.reference)
+  const open = q.open ? Object.values(sections).flat().find((e) => e.row.pilgrim_id === q.open) ?? null : null
 
   return (
     <main className="adm-main visa-centre">
-      <header className="adm-top"><div><h1 className="h">مركز التأشيرات</h1><p>{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</p></div>
+      <header className="adm-top visa-head">
+        <div><h1 className="h">مركز التأشيرات</h1><p>{trip.name}، {dateRange(trip.depart_date, trip.return_date)}</p></div>
         <div className="adm-top-acts">
-          {(staff.role === 'admin' || staff.role === 'booking') && <Link className="back" href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
-          <Link className="back" href="/admin/pilot">ملاحظات التجربة</Link>
-          {staff.role === 'admin' && <form method="post" action="/admin/do/feature-visa"><input type="hidden" name="on" value="0" /><button className="back">إيقاف المركز مؤقتًا</button></form>}
-        </div></header>
-      {q.done && DONE[q.done] && <p className="adm-ok" role="status">{DONE[q.done]}{q.skipped ? ` لم يُضف ${q.skipped}.` : ''}</p>}
+          {(staff.role === 'admin' || staff.role === 'booking') && <Link className={bulkReady ? 'back' : 'btn'} href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
+          {bulkReady && <Link className="btn" href={`/admin/visa/bulk?trip=${trip.id}`}>سجّل الردود دفعة واحدة</Link>}
+          <details className="visa-more">
+            <summary className="back" aria-label="خيارات المركز"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></summary>
+            <div>
+              <Link href="/admin/pilot">ملاحظات التجربة</Link>
+              {staff.role === 'admin' && <form method="post" action="/admin/do/feature-visa"><input type="hidden" name="on" value="0" /><button type="submit">إيقاف المركز مؤقتًا</button></form>}
+            </div>
+          </details>
+        </div>
+      </header>
+      {q.done && DONE[q.done] && <p className="adm-ok" role="status">{q.done === 'bulk' && q.n ? `سُجّل ${q.n} من الردود.` : DONE[q.done]}{q.skipped ? ` لم يُسجَّل ${q.skipped}.` : ''}</p>}
       {q.error && ERRORS[q.error] && <p className="reg-warn" role="alert">{ERRORS[q.error]}</p>}
 
       {trips.length > 1 && (
         <nav className="adm-trips" aria-label="الرحلة">
-          {[...trips].sort((a, b) => Number(b.id === trip.id) - Number(a.id === trip.id)).map((t) => <Link key={t.id} href={`/admin/visa?trip=${t.id}`} className="chip" aria-current={t.id === trip.id ? 'true' : undefined}>{t.name} · {dayMonth(t.depart_date)}</Link>)}
+          {[...trips].sort((a, b) => Number(b.id === trip.id) - Number(a.id === trip.id)).map((t) => <Link key={t.id} href={`/admin/visa?trip=${t.id}`} className="chip" aria-current={t.id === trip.id ? 'true' : undefined}>{t.name}، {dayMonth(t.depart_date)}</Link>)}
         </nav>
       )}
       {buses.length > 0 && (
@@ -71,45 +114,95 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
         </nav>
       )}
 
-      <nav className="visa-tabs" aria-label="القسم">
-        {SECTIONS.map((s) => (
-          <Link key={s} href={link({ s })} replace scroll={false} aria-current={s === section ? 'page' : undefined} className={`vt vt-${s}`}>
-            <b>{sections[s].length}</b><span>{SECTION_NAMES[s]}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {list.length === 0 && <p className="adm-empty">لا أحد في «{SECTION_NAMES[section]}».</p>}
-
-      {section === 'ready' && list.length > 0 && (
-        <form method="post" action="/admin/visa/do" className="visa-queue">
-          <input type="hidden" name="op" value="prepare" /><input type="hidden" name="tripId" value={trip.id} /><input type="hidden" name="back" value={back} />
-          <ul className="visa-list">
-            {list.map((e) => (
-              <li key={e.row.pilgrim_id}>
-                <label className="visa-pick"><input type="checkbox" name="pilgrim" value={e.row.pilgrim_id} defaultChecked disabled={!perms.has('visa.prepare')} />
-                  <Person e={e} /></label>
-              </li>
-            ))}
-          </ul>
-          {perms.has('visa.prepare') && (
-            <div className="visa-bar">
-              <label className="f">اسم الدفعة <small>اختياري، مثل: دفعة الأحد صباحًا</small><input name="batch" type="text" maxLength={80} /></label>
-              <button className="btn" type="submit">أضف المحددين إلى طابور العمل</button>
+      {total === 0 ? (
+        <section className="visa-empty">
+          <svg width="220" height="34" viewBox="0 0 260 40" aria-hidden="true"><path d="M10 20 C 70 4, 120 36, 180 18 S 240 14, 250 20" fill="none" stroke="#E2CF9A" strokeWidth="2" strokeDasharray="4 6" /><circle cx="250" cy="20" r="7" fill="#fff" stroke="#A8842C" strokeWidth="2" /><circle cx="130" cy="20" r="6" fill="#fff" stroke="#E2CF9A" strokeWidth="2" /><circle cx="10" cy="20" r="6" fill="#fff" stroke="#E2CF9A" strokeWidth="2" /></svg>
+          <h2>لا أحد في هذه الرحلة طلب التأشيرة بعد</h2>
+          <p>كل الحجوزات الحالية في الرحلة بدون تأشيرة. أي حجز يشمل التأشيرة يظهر هنا تلقائيًا، ويبدأ من «ناقص» حتى تكتمل مستنداته.</p>
+          {(staff.role === 'admin' || staff.role === 'booking') && <Link className="btn" href={`/admin/passports?trip=${trip.id}`}>اقرأ جوازات دفعة واحدة</Link>}
+        </section>
+      ) : (
+        <>
+          <section className="visa-route" aria-label="مسار الطلبات">
+            <div className="visa-route-head">
+              <p>صدرت <b>{issued}</b> من {total} تأشيرات</p>
             </div>
-          )}
-        </form>
-      )}
+            <div className="visa-thread" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
+            <div className="visa-groups">
+              {GROUPS.map((g) => (
+                <div key={g.name} className="visa-group" style={{ flexGrow: g.sections.length }}>
+                  <span className={`visa-station${g.sections.some((s) => sections[s].length) ? ' on' : ''}`} aria-hidden="true" />
+                  <small>{g.name}</small>
+                  <nav className="visa-tabs" aria-label={g.name}>
+                    {g.sections.map((s) => (
+                      <Link key={s} href={link({ s })} replace scroll={false} aria-current={s === section ? 'page' : undefined} className={`vt vt-${s}${sections[s].length ? '' : ' zero'}`}>
+                        <b>{sections[s].length}</b><span>{SECTION_NAMES[s]}</span>
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+              ))}
+            </div>
+          </section>
 
-      {section !== 'ready' && list.length > 0 && (
-        <ul className="visa-list">
-          {list.map((e) => (
-            <li key={e.row.pilgrim_id}>
-              <Person e={e} />
-              <Actions e={e} section={section} back={back} perms={perms} meId={staff.id} connector={connector} />
-            </li>
-          ))}
-        </ul>
+          {uncertainCount > 0 && (
+            <p className="visa-alert" role="status">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
+              <span>{uncertainCount === 1 ? 'طلب واحد تقديمه غير مؤكد' : `${uncertainCount} طلبات تقديمها غير مؤكد`}. ابحث عنه في البوابة قبل إعادة التقديم حتى لا يتكرر.</span>
+              <Link href={link({ s: 'processing' })}>راجعه الآن</Link>
+            </p>
+          )}
+
+          <div className={`visa-work${open ? ' with-open' : ''}`}>
+            <section className="visa-panel" aria-label={SECTION_NAMES[section]}>
+              <div className="visa-panel-head">
+                <h2>{SECTION_NAMES[section]} <small>{list.length} معتمرين</small></h2>
+                {list.length > 3 && <VisaFilter batches={batches} />}
+              </div>
+              {list.length === 0 && <p className="visa-none">لا أحد في «{SECTION_NAMES[section]}» الآن.</p>}
+
+              {section === 'ready' && list.length > 0 && (
+                <form method="post" action="/admin/visa/do" className="visa-queue">
+                  <input type="hidden" name="op" value="prepare" /><input type="hidden" name="tripId" value={trip.id} /><input type="hidden" name="back" value={back} />
+                  <ul className="visa-list" id="visa-rows">
+                    {list.map((e) => (
+                      <li key={e.row.pilgrim_id} data-row data-q={`${e.row.name_ar} ${e.row.number}`} data-batch="">
+                        <label className="visa-pick"><input type="checkbox" name="pilgrim" value={e.row.pilgrim_id} defaultChecked disabled={!perms.has('visa.prepare')} aria-label={`حدد ${e.row.name_ar}`} />
+                          <Person e={e} /></label>
+                      </li>
+                    ))}
+                  </ul>
+                  {perms.has('visa.prepare') && (
+                    <div className="visa-bar">
+                      <label className="f">اسم الدفعة <small>اختياري، مثل: دفعة الأحد صباحًا</small><input name="batch" type="text" maxLength={80} /></label>
+                      <button className="btn" type="submit">أضف المحددين إلى طابور العمل</button>
+                    </div>
+                  )}
+                </form>
+              )}
+
+              {section !== 'ready' && list.length > 0 && (
+                <ul className="visa-list visa-rows" id="visa-rows">
+                  {list.map((e) => {
+                    const ag = age(e, stamp)
+                    const isOpen = open?.row.pilgrim_id === e.row.pilgrim_id
+                    return (
+                      <li key={e.row.pilgrim_id} data-row data-q={`${e.row.name_ar} ${e.row.number} ${e.app?.reference ?? ''}`} data-batch={e.app?.batch_name ?? ''} className={`${isOpen ? 'open' : ''}${e.app?.status === 'uncertain' ? ' warn' : ''}`}>
+                        <Link className="visa-name" href={`${link({ open: e.row.pilgrim_id })}#visa-open`} scroll={false}><Person e={e} /></Link>
+                        {ag && <span className={`visa-age ${ag.tone}`}>{ag.label}</span>}
+                        {section === 'matching'
+                          ? <Link className="back sm" href={`/admin/bookings/${e.row.booking_id}?tab=docs`}>طابق الصورة</Link>
+                          : <Link className="back sm" href={`${link({ open: e.row.pilgrim_id })}#visa-open`} scroll={false}>{e.app?.status === 'uncertain' ? 'احسم الحالة' : ACTION[section] ?? 'التفاصيل'}</Link>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+
+            {open && <Drawer e={open} close={link({})} back={`${link({ open: open.row.pilgrim_id })}`} perms={perms} meId={staff.id} connector={flags.connector} />}
+          </div>
+        </>
       )}
     </main>
   )
@@ -117,23 +210,76 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
 
 function Person({ e }: { e: Entry }) {
   const a = e.app
+  const lastError = a && (a.status === 'failed' || a.status === 'queued') && a.error_category && a.error_category in ERROR_NAMES
   return (
     <span className="visa-person">
       <b>{e.row.name_ar}</b>
       <small>
-        <Link href={`/admin/bookings/${e.row.booking_id}?tab=docs`}>{e.row.number}</Link>
-        {e.row.bus_no != null && ` · حافلة ${e.row.bus_no}`}
-        {a && ` · ${APP_STATUS_NAMES[a.status]}`}
-        {a?.batch_name && ` · ${a.batch_name}`}
-        {a?.reference && <> · مرجع <span dir="ltr">{a.reference}</span></>}
-        {a?.visa_no && <> · تأشيرة <span dir="ltr">{a.visa_no}</span></>}
-        {a?.status === 'submitting' && a.lock_name && ` · يقدّمه ${a.lock_name}`}
-        {a?.status === 'failed' && a.error_category && ` · ${ERROR_NAMES[a.error_category as keyof typeof ERROR_NAMES] ?? ''}`}
-        {a?.status === 'rejected' && a.error_category && ` · ${REJECT_NAMES[a.error_category as keyof typeof REJECT_NAMES] ?? ''}`}
-        {e.why && ` · ${e.why}`}
+        {e.row.number}
+        {e.row.bus_no != null && `، حافلة ${e.row.bus_no}`}
+        {a && `، ${APP_STATUS_NAMES[a.status]}`}
+        {a?.batch_name && `، ${a.batch_name}`}
+        {a?.reference && <>، مرجع <span dir="ltr">{a.reference}</span></>}
+        {a?.visa_no && <>، تأشيرة <span dir="ltr">{a.visa_no}</span></>}
+        {a?.status === 'submitting' && a.lock_name && `، يقدّمه ${a.lock_name}`}
+        {a?.status === 'rejected' && a.error_category && `، ${REJECT_NAMES[a.error_category as keyof typeof REJECT_NAMES] ?? ''}`}
+        {e.why && `، ${e.why}`}
       </small>
-      {a?.error_note && <small className="visa-note">{a.error_note}</small>}
+      {lastError && <small className="visa-note">تعذّر التقديم: {ERROR_NAMES[a.error_category as keyof typeof ERROR_NAMES]}{a.error_note ? `، ${a.error_note}` : ''}</small>}
+      {a?.status !== 'failed' && a?.status !== 'queued' && a?.error_note && <small className="visa-note">{a.error_note}</small>}
     </span>
+  )
+}
+
+const EVENTS: Record<string, string> = {
+  queued: 'أُضيف إلى طابور العمل', claimed: 'بدأ تقديمه', renewed: 'مُدّد وقت التقديم', released: 'حُرّر وعاد إلى الطابور', submitted: 'قُدِّم في البوابة',
+  uncertain: 'سُجّل «غير مؤكد»', failed: 'تعذّر التقديم', resolved_submitted: 'حُسم: وصل الطلب', resolved_not_submitted: 'حُسم: لم يصل', issued: 'صدرت التأشيرة',
+  rejected: 'رُفضت', withdrawn: 'سُحب من الطابور', expired: 'انتهى وقت التقديم', late_result: 'وصلت نتيجة متأخرة',
+}
+const when = (iso: string) => new Date(iso).toLocaleString('ar-QA-u-nu-latn', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Qatar' })
+
+async function Drawer({ e, close, back, perms, meId, connector }: { e: Entry; close: string; back: string; perms: Set<string>; meId: string; connector: boolean }) {
+  const db = await getDb()
+  const [p, docs, log] = await Promise.all([
+    db.first<{ name_en: string; passport_no: string; passport_expiry: string; nationality: string }>('SELECT name_en, passport_no, passport_expiry, nationality FROM pilgrims WHERE id = ?', e.row.pilgrim_id),
+    db.all<{ id: string; kind: DocumentKind; status: string }>("SELECT id, kind, status FROM documents WHERE pilgrim_id = ? AND kind IN ('passport', 'photo', 'visa') ORDER BY CASE kind WHEN 'passport' THEN 0 WHEN 'photo' THEN 1 ELSE 2 END", e.row.pilgrim_id),
+    e.app ? attemptsOf(db, e.app.id) : Promise.resolve([]),
+  ])
+  const STATUS: Record<string, string> = { uploaded: 'للمراجعة', accepted: 'مقبول', unclear: 'غير واضح' }
+  return (
+    <aside className="visa-drawer" id="visa-open" aria-label={`تفاصيل ${e.row.name_ar}`}>
+      <div className="visa-drawer-head">
+        <div><h2>{e.row.name_ar}</h2><p>{p?.name_en}، <Link href={`/admin/bookings/${e.row.booking_id}`}>حجز {e.row.number}</Link></p></div>
+        <Link className="visa-close" href={close} scroll={false} aria-label="أغلق التفاصيل"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></Link>
+      </div>
+      {docs.length > 0 && (
+        <div className="visa-docs">
+          {docs.map((d) => (
+            <a key={d.id} href={`/admin/documents/${d.id}`} target="_blank" rel="noopener">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/admin/documents/${d.id}`} alt={KIND_NAMES[d.kind]} loading="lazy" />
+              <span>{KIND_NAMES[d.kind].replace('صورة ', '')}<small className={d.status}>{STATUS[d.status] ?? d.status}</small></span>
+            </a>
+          ))}
+        </div>
+      )}
+      <dl className="visa-facts">
+        <dt>الجواز</dt><dd dir="ltr">{p?.passport_no || 'ناقص'}{p?.passport_expiry ? `، ${p.passport_expiry}` : ''}</dd>
+        <dt>الجنسية</dt><dd>{p?.nationality || 'ناقصة'}</dd>
+        {e.app?.reference && <><dt>المرجع</dt><dd dir="ltr">{e.app.reference}</dd></>}
+        {e.app?.visa_no && <><dt>التأشيرة</dt><dd dir="ltr">{e.app.visa_no}</dd></>}
+        {e.why && <><dt>الملاحظة</dt><dd>{e.why}</dd></>}
+      </dl>
+      <Actions e={e} back={back} perms={perms} meId={meId} connector={connector} />
+      {log.length > 0 && (
+        <div className="visa-log">
+          <h3>ما حدث</h3>
+          <ol>
+            {[...log].reverse().map((t, i) => <li key={i}><span>{EVENTS[t.event] ?? t.event}</span><small>{when(t.created_at)}{t.staff_name ? `، ${t.staff_name}` : t.source === 'connector' ? '، الموصل' : ''}</small></li>)}
+          </ol>
+        </div>
+      )}
+    </aside>
   )
 }
 
@@ -141,15 +287,15 @@ function Hidden({ op, id, back }: { op: string; id: string; back: string }) {
   return <><input type="hidden" name="op" value={op} /><input type="hidden" name="appId" value={id} /><input type="hidden" name="back" value={back} /></>
 }
 
-function Actions({ e, section, back, perms, meId, connector }: { e: Entry; section: Section; back: string; perms: Set<string>; meId: string; connector: boolean }) {
+function Actions({ e, back, perms, meId, connector }: { e: Entry; back: string; perms: Set<string>; meId: string; connector: boolean }) {
   const a = e.app
-  if (section === 'matching') return <Link className="back sm" href={`/admin/bookings/${e.row.booking_id}?tab=docs`}>طابق الصورة</Link>
+  if (e.row.visa === 'issued') return <Link className="back" href={`/admin/bookings/${e.row.booking_id}?tab=docs`}>طابق صورة التأشيرة</Link>
   if (!a) return null
   const submit = perms.has('visa.submit'), verify = perms.has('visa.verify'), prepare = perms.has('visa.prepare')
   if ((a.status === 'queued' || a.status === 'failed' || (a.status === 'submitting' && a.lock_by === meId)) && submit) {
     return (
-      <details className="visa-act">
-        <summary className="back sm">سجّل نتيجة التقديم</summary>
+      <fieldset className="visa-decide">
+        <legend>نتيجة التقديم</legend>
         {connector && a.status !== 'submitting' && <ConnectorStart appId={a.id} />}
         {a.status === 'submitting' && (
           <div className="visa-lock">
@@ -158,62 +304,77 @@ function Actions({ e, section, back, perms, meId, connector }: { e: Entry; secti
             <form method="post" action="/admin/visa/lock"><input type="hidden" name="op" value="release" /><input type="hidden" name="appId" value={a.id} /><input type="hidden" name="back" value={back} /><button className="back sm" type="submit">لم أرسل شيئًا، حرّره</button></form>
           </div>
         )}
-        <form method="post" action="/admin/visa/do">
-          <Hidden op="submitted" id={a.id} back={back} />
-          <label className="f">رقم الطلب في البوابة <small>إن ظهر</small><input name="reference" type="text" dir="ltr" maxLength={60} /></label>
-          <button className="btn" type="submit">قُدِّم الطلب</button>
-        </form>
-        <form method="post" action="/admin/visa/do">
-          <Hidden op="failed" id={a.id} back={back} />
-          <label className="f">تعذّر التقديم قبل الإرسال
-            <select name="category" defaultValue="data">{Object.entries(ERROR_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <input name="note" type="text" maxLength={300} placeholder="ملاحظة قصيرة، بلا أرقام جوازات" aria-label="ملاحظة" />
-          <button className="back" type="submit">تعذّر</button>
-        </form>
-        <form method="post" action="/admin/visa/do">
-          <Hidden op="uncertain" id={a.id} back={back} />
-          <button className="back" type="submit">لا أعرف إن وصل الطلب</button>
-        </form>
+        <details name="visa-choice" open>
+          <summary>تم التقديم</summary>
+          <form method="post" action="/admin/visa/do">
+            <Hidden op="submitted" id={a.id} back={back} />
+            <label className="f">رقم الطلب في البوابة <small>إن ظهر</small><input name="reference" type="text" dir="ltr" maxLength={60} /></label>
+            <button className="btn" type="submit">سجّل التقديم</button>
+          </form>
+        </details>
+        <details name="visa-choice">
+          <summary>تعذّر قبل الإرسال</summary>
+          <form method="post" action="/admin/visa/do">
+            <Hidden op="failed" id={a.id} back={back} />
+            <label className="f">السبب<select name="category" defaultValue="data">{Object.entries(ERROR_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="f">ملاحظة <small>قصيرة، بلا أرقام جوازات</small><input name="note" type="text" maxLength={300} /></label>
+            <button className="back" type="submit">سجّل التعذّر</button>
+          </form>
+        </details>
+        <details name="visa-choice">
+          <summary>لا أعرف إن وصل</summary>
+          <form method="post" action="/admin/visa/do">
+            <Hidden op="uncertain" id={a.id} back={back} />
+            <p className="reg-hint">يُعلَّم «غير مؤكد» ولا يُرسل مرة أخرى حتى يتأكد أحد من البوابة.</p>
+            <button className="back" type="submit">سجّل «غير مؤكد»</button>
+          </form>
+        </details>
         {prepare && a.status !== 'submitting' && (
-          <form method="post" action="/admin/visa/do"><Hidden op="withdraw" id={a.id} back={back} /><button className="back danger sm" type="submit">اسحبه من الطابور</button></form>
+          <form method="post" action="/admin/visa/do" className="visa-withdraw"><Hidden op="withdraw" id={a.id} back={back} /><button className="adm-link danger" type="submit">اسحبه من الطابور</button></form>
         )}
-      </details>
+      </fieldset>
     )
   }
   if ((a.status === 'queued' || a.status === 'failed') && prepare) {
     // Someone who prepares but does not submit can still take a mistaken entry out of the queue.
-    return <form method="post" action="/admin/visa/do" className="visa-act"><Hidden op="withdraw" id={a.id} back={back} /><button className="back danger sm" type="submit">اسحبه من الطابور</button></form>
+    return <form method="post" action="/admin/visa/do" className="visa-withdraw"><Hidden op="withdraw" id={a.id} back={back} /><button className="adm-link danger" type="submit">اسحبه من الطابور</button></form>
   }
   if (a.status === 'uncertain' && submit) {
     return (
-      <details className="visa-act" open>
-        <summary className="back sm">احسم النتيجة</summary>
+      <fieldset className="visa-decide warn">
+        <legend>احسم النتيجة</legend>
         <p className="reg-hint">افتح البوابة وتأكد بنفسك قبل الحسم. لن يُرسل الطلب مرة أخرى إلا إذا اخترت «لم يصل».</p>
         <form method="post" action="/admin/visa/do">
           <Hidden op="resolve-submitted" id={a.id} back={back} />
-          <input name="reference" type="text" dir="ltr" maxLength={60} placeholder="رقم الطلب إن وجد" aria-label="رقم الطلب" />
+          <label className="f">رقم الطلب <small>إن وجد</small><input name="reference" type="text" dir="ltr" maxLength={60} /></label>
           <button className="btn" type="submit">وصل الطلب</button>
         </form>
         <form method="post" action="/admin/visa/do"><Hidden op="resolve-not" id={a.id} back={back} /><button className="back" type="submit">لم يصل، أعده إلى الطابور</button></form>
-      </details>
+      </fieldset>
     )
   }
   if (a.status === 'submitted' && verify) {
     return (
-      <details className="visa-act">
-        <summary className="back sm">سجّل الرد</summary>
-        <form method="post" action="/admin/visa/do">
-          <Hidden op="issued" id={a.id} back={back} />
-          <label className="f">رقم التأشيرة<input name="visaNo" type="text" dir="ltr" maxLength={30} required /></label>
-          <button className="btn" type="submit">صدرت التأشيرة</button>
-        </form>
-        <form method="post" action="/admin/visa/do">
-          <Hidden op="rejected" id={a.id} back={back} />
-          <label className="f">سبب الرفض<select name="category" defaultValue="documents">{Object.entries(REJECT_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <input name="note" type="text" maxLength={300} placeholder="ملاحظة قصيرة" aria-label="ملاحظة" />
-          <button className="back danger" type="submit">رُفضت</button>
-        </form>
-      </details>
+      <fieldset className="visa-decide">
+        <legend>رد البوابة</legend>
+        <details name="visa-choice" open>
+          <summary>صدرت</summary>
+          <form method="post" action="/admin/visa/do">
+            <Hidden op="issued" id={a.id} back={back} />
+            <label className="f">رقم التأشيرة<input name="visaNo" type="text" dir="ltr" maxLength={30} required /></label>
+            <button className="btn" type="submit">سجّل التأشيرة صادرة</button>
+          </form>
+        </details>
+        <details name="visa-choice">
+          <summary>رُفضت</summary>
+          <form method="post" action="/admin/visa/do">
+            <Hidden op="rejected" id={a.id} back={back} />
+            <label className="f">سبب الرفض<select name="category" defaultValue="documents">{Object.entries(REJECT_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="f">ملاحظة<input name="note" type="text" maxLength={300} /></label>
+            <button className="back danger" type="submit">سجّل الرفض</button>
+          </form>
+        </details>
+      </fieldset>
     )
   }
   return null

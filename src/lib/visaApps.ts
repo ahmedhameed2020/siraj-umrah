@@ -191,6 +191,24 @@ export async function recordSubmission(
   return won ? { ok: true } : { ok: false, error: 'locked' }
 }
 
+/**
+ * «تعذّر التقديم» entered by hand from the list: the application is held first, as the connector would hold it,
+ * so a failure is only recorded by whoever is working on it and never over someone else's claim.
+ */
+export async function failByHand(
+  db: Db, id: string, input: { category: ErrorCategory; note?: string }, staff: StaffMember, now: Date,
+): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'locked' | 'state' | 'invalid' | 'uncertain' }> {
+  if (!(input.category in ERROR_NAMES)) return { ok: false, error: 'invalid' }
+  const app = await load(db, id)
+  if (!app) return { ok: false, error: 'not_found' }
+  if (!(app.status === 'submitting' && app.lock_by === staff.id)) {
+    const claim = await claimApplication(db, id, staff, now)
+    if (!claim.ok) return claim
+  }
+  const r = await recordSubmission(db, id, { outcome: 'failed', category: input.category, note: input.note }, staff, 'manual', now)
+  return r.ok ? { ok: true } : r
+}
+
 /** The holder keeps the claim while still working. A claim that already ran out is unclear and cannot be revived. */
 export async function renewClaim(db: Db, id: string, staff: StaffMember, now: Date, leaseMinutes = LEASE_MINUTES): Promise<{ ok: true; lockUntil: string } | { ok: false; error: 'not_found' | 'locked' | 'uncertain' | 'state' }> {
   await sweepStale(db, now)

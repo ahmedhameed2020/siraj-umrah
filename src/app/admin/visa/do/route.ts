@@ -3,13 +3,13 @@ import { getDb } from '@/lib/env'
 import { permissionsOf, type Perm } from '@/lib/permissions'
 import { getStaff } from '@/lib/session'
 import {
-  claimApplication, prepareApplications, recordDecision, recordSubmission, resolveUncertain, withdrawApplication,
+  claimApplication, failByHand, prepareApplications, recordDecision, recordSubmission, resolveUncertain, withdrawApplication,
   type ErrorCategory, type RejectCategory,
 } from '@/lib/visaApps'
 
 const NEEDS: Record<string, Perm> = {
   prepare: 'visa.prepare', withdraw: 'visa.prepare', submitted: 'visa.submit', failed: 'visa.submit', uncertain: 'visa.submit',
-  'resolve-submitted': 'visa.submit', 'resolve-not': 'visa.submit', issued: 'visa.verify', rejected: 'visa.verify',
+  'resolve-submitted': 'visa.submit', 'resolve-not': 'visa.submit', issued: 'visa.verify', rejected: 'visa.verify', bulk: 'visa.verify',
 }
 
 /** Every visa centre step, each checked against the staff member's visa rights. */
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const back = backRaw.startsWith('/admin/visa') ? backRaw : '/admin/visa'
   const to = (params: Record<string, string>) => {
     const u = new URL(back, request.url)
-    for (const k of ['done', 'error', 'skipped']) u.searchParams.delete(k)
+    for (const k of ['done', 'error', 'skipped', 'n', 'open']) u.searchParams.delete(k)
     for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v)
     return new Response(null, { status: 303, headers: { Location: u.toString() } })
   }
@@ -44,9 +44,23 @@ export async function POST(request: Request) {
     if (!r.ok) return to({ error: 'none' })
     return to({ done: 'queued', s: 'processing', ...(r.skipped.length ? { skipped: String(r.skipped.length) } : {}) })
   }
+  if (op === 'bulk') {
+    // Lines the page read from the portal's results: «id|issued|visaNo» or «id|rejected|category». Each goes
+    // through the same check as one entered by hand; a line that no longer fits is counted, never forced.
+    let done = 0, skipped = 0
+    for (const line of form.getAll('line').map(String).slice(0, 500)) {
+      const [appId, result, value] = line.split('|')
+      const r = result === 'issued' ? await recordDecision(db, appId, { result: 'issued', visa_no: value ?? '' }, staff, 'manual', now)
+        : result === 'rejected' ? await recordDecision(db, appId, { result: 'rejected', category: (value || 'other') as RejectCategory, note: 'من قائمة البوابة' }, staff, 'manual', now)
+        : { ok: false as const }
+      if (r.ok) done++; else skipped++
+    }
+    if (!done && !skipped) return to({ error: 'none' })
+    return to({ done: 'bulk', n: String(done), ...(skipped ? { skipped: String(skipped) } : {}), s: 'submitted' })
+  }
   const result =
     op === 'submitted' ? await submitByHand(id, text('reference'))
-    : op === 'failed' ? await recordSubmission(db, id, { outcome: 'failed', category: text('category') as ErrorCategory, note: text('note') }, staff, 'manual', now)
+    : op === 'failed' ? await failByHand(db, id, { category: text('category') as ErrorCategory, note: text('note') }, staff, now)
     : op === 'uncertain' ? await uncertainByHand(id, text('note'))
     : op === 'resolve-submitted' ? await resolveUncertain(db, id, { decision: 'submitted', reference: text('reference') }, staff, now)
     : op === 'resolve-not' ? await resolveUncertain(db, id, { decision: 'not_submitted' }, staff, now)
