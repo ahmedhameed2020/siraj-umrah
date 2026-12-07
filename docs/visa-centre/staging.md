@@ -10,7 +10,7 @@
 | Connector key | own | its own, generated in its own D1 |
 | Build | `npx opennextjs-cloudflare build` | `NEXT_PUBLIC_APP_ENV=staging npx opennextjs-cloudflare build` |
 | Deploy | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy -- --env staging` |
-| Branch | `main` | `visa-centre` |
+| Branch | `main` | `main` (منذ 7 ديسمبر 2026: Staging يتبني من نفس فرع الإنتاج، والأمران يبدآن بـ `test "$WORKERS_CI_BRANCH" = "main"`) |
 
 On staging every page shows a band («بيئة اختبار · بيانات اصطناعية فقط»), search engines are told not to index,
 and every link that would reach a real person or site (WhatsApp, calls, e-mail, maps, other sites) is stopped.
@@ -41,7 +41,7 @@ Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enab
    - **احذف** Workers KV Storage وWorkers R2 Storage (النشر بروابط D1 وR2 لا يحتاج صلاحية عليها).
 4. Zone Resources: Include › Specific zone › **sirajumrah.com** فقط (بدل كل المواقع).
 5. TTL: حتى بعد 60 يومًا. Continue ← Update token.
-6. Worker **siraj-umrah-staging** ← Settings ← Builds: فرع البناء `visa-centre`، وPreview builds مطفأة. ثم Retry build للتأكد أن الرمز المضيّق يكفي.
+6. Worker **siraj-umrah-staging** ← Settings ← Builds: فرع البناء `main`، وPreview builds مطفأة. ثم Retry build للتأكد أن الرمز المضيّق يكفي.
 7. **إلزامي** بعد أول نشر: غيّر Workers Scripts من «كل الحساب» إلى Worker واحد `siraj-umrah-staging`.
    بدون ذلك يستطيع الرمز نظريًا نشر كود على Worker الإنتاج `siraj-umrah`.
 8. **إلزامي** بعد أن يعمل الدومين staging.sirajumrah.com: احذف Zone › Workers Routes من الرمز، ثم Retry build.
