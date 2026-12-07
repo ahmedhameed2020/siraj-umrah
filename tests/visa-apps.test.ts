@@ -4,7 +4,7 @@ import { createBooking } from '@/lib/registration'
 import { createFirstAdmin, type StaffMember } from '@/lib/staff'
 import {
   applicationsForTrip, attemptsOf, claimApplication, prepareApplications, recordDecision, recordSubmission, releaseClaim, renewClaim,
-  resolveUncertain, sweepStale, withdrawApplication,
+  failByHand, resolveUncertain, sweepStale, withdrawApplication,
 } from '@/lib/visaApps'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, person, registration } from './helpers/fixtures'
@@ -207,5 +207,23 @@ describe('holding an application while working on it', () => {
     const events = await attemptsOf(db, id)
     expect(events.at(-1)).toMatchObject({ event: 'late_result' })
     expect(JSON.parse(events.at(-1)!.detail)).toEqual({ outcome: 'submitted', reference: 'LATE-1' })
+  })
+})
+
+describe('marking a failure by hand', () => {
+  test('a queued application can be marked «تعذّر» by hand, keeping the reason, and stays workable', async () => {
+    const id = await queued()
+    const r = await failByHand(db, id, { category: 'document', note: 'الصورة غير واضحة' }, admin, at(1))
+    expect(r).toEqual({ ok: true })
+    const app = await db.first<{ status: string; error_category: string; error_note: string; lock_by: string | null }>('SELECT status, error_category, error_note, lock_by FROM visa_applications WHERE id = ?', id)
+    expect(app).toEqual({ status: 'failed', error_category: 'document', error_note: 'الصورة غير واضحة', lock_by: null })
+    expect(await failByHand(db, id, { category: 'portal' }, admin, at(2))).toEqual({ ok: true })
+    expect(await statusOf(id)).toBe('failed')
+    expect(await recordSubmission(db, id, { outcome: 'submitted', reference: 'R-9' }, admin, 'manual', at(3))).toEqual({ ok: true })
+  })
+  test('cannot mark a failure while someone else holds the application', async () => {
+    const id = await queued()
+    await claimApplication(db, id, other, at(1))
+    expect(await failByHand(db, id, { category: 'data' }, admin, at(2))).toEqual({ ok: false, error: 'locked' })
   })
 })
