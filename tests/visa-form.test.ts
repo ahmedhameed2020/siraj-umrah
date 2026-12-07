@@ -143,3 +143,19 @@ describe('the dashboard and returning pilgrims', async () => {
     expect((await extensionForm(db, r2.pilgrims[0].id))?.previous_visa_no).toBe('6099911122')
   })
 })
+
+describe('the portal’s name boxes', () => {
+  test('no box gets more than 15 letters: a long grandfather part keeps what fits and the rest is flagged', async () => {
+    const { splitName } = await import('@/lib/visaForm')
+    expect(splitName('Mohamed Sayed Abdelmoneim Mahm Mohamed')).toEqual({ first: 'MOHAMED', middle: 'SAYED', grandfather: 'ABDELMONEIM', last: 'MOHAMED', overflow: 'MAHM' })
+    expect(splitName('Mohamed Samir Ali')).not.toHaveProperty('overflow')
+  })
+  test('an Arabic name written in Latin letters is not typed into the Arabic boxes', () => {
+    const p = { id: 'p', name_ar: 'MOHAMED ALI', name_en: 'Mohamed Ali', nationality: 'مصري', gender: 'male', birth_date: '1980-01-01', passport_no: 'X1', passport_expiry: '2030-01-01', phone: '+97433001122', qid: '1' }
+    const f = visaFormData(p, null, { depart_date: '2027-01-10', makkah_hotel: 'H' }, [])
+    expect(f.name_ar).toEqual({ first: '', middle: '', grandfather: '', last: '' })
+    expect(f.warnings).toContain('no_arabic_name')
+    const long = visaFormData({ ...p, name_ar: 'محمد علي', name_en: 'Mohamed Sayed Abdelmoneim Mahm Mohamed' }, null, { depart_date: '2027-01-10', makkah_hotel: 'H' }, [])
+    expect(long.warnings).toContain('name_too_long')
+  })
+})

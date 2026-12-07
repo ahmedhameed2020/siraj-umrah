@@ -316,7 +316,7 @@
   root.querySelector('.hide').onclick = () => { card.hidden = true; mini.hidden = false }
   mini.onclick = () => { card.hidden = false; mini.hidden = true }
 
-  const WARN = { passport_6_months: 'الجواز ينتهي قبل مرور 6 أشهر على تاريخ الوصول: البوابة سترفضه.', minor: 'المعتمر أقل من 18 سنة: يلزم وليّ أمر في الطلب.', residence_expires: 'الإقامة تنتهي قبل السفر.' }
+  const WARN = { passport_6_months: 'الجواز ينتهي قبل مرور 6 أشهر على تاريخ الوصول: البوابة سترفضه.', minor: 'المعتمر أقل من 18 سنة: يلزم وليّ أمر في الطلب.', residence_expires: 'الإقامة تنتهي قبل السفر.', no_arabic_name: 'الاسم العربي مكتوب بحروف إنجليزية في سراج الحرمين، فلن تُملأ خانات الاسم العربي. صحّحه أو اكتبه بنفسك.', name_too_long: 'جزء من الاسم أطول من 15 حرفًا (حد البوابة لكل خانة) أو زاد عن الخانات الأربع: راجع خانات الاسم واكتب الباقي بنفسك.' }
   const ACTION = { submitted: 'قُدِّم', issued: 'صدرت التأشيرة', rejected: 'رُفض', unpaid: 'لم يُدفع في البوابة بعد' }
   const NAMES = { name_en: 'الاسم بالإنجليزية', nationality: 'الجنسية', phone: 'الجوال', email: 'البريد الإلكتروني', occupation: 'المهنة', passport_no: 'رقم الجواز', birth_place: 'مكان الميلاد', residence_id: 'رقم الإقامة', city: 'المدينة', postcode: 'الرمز البريدي', po_box: 'صندوق البريد', saudi_address: 'فندق مكة للرحلة', photo: 'الصورة الشخصية', passport_file: 'صورة الجواز', residence_file: 'صورة الإقامة' }
   const ERRORS = { signed_out: 'سجّل دخولك في لوحة سراج الحرمين على sirajumrah.com في نفس المتصفح، ثم اضغط «تحديث».', forbidden: 'حسابك في سراج الحرمين لا يملك صلاحية تقديم التأشيرات.', visa_centre_off: 'مركز التأشيرات متوقف في سراج الحرمين.' }
