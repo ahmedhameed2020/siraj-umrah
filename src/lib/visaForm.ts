@@ -45,14 +45,16 @@ export function splitPhone(phone: string | null): { code: string; number: string
 type Pilgrim = { id: string; name_ar: string; name_en: string; nationality: string; gender: string; birth_date: string; passport_no: string; passport_expiry: string; phone: string | null; qid: string | null }
 type Details = Partial<Record<'marital_status' | 'occupation' | 'religion' | 'birth_place' | 'passport_issue_date' | 'passport_type' | 'residence_expiry' | 'city' | 'address' | 'postcode' | 'po_box' | 'email', string | null>> | null
 
-export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string; makkah_hotel: string | null }, docs: { id: string; kind: string }[]) {
+/** A resident of Qatar applies as a GCC resident; a visitor lives in their own country and has no residence to show. */
+export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string; makkah_hotel: string | null }, docs: { id: string; kind: string }[], resident = true) {
   const country = COUNTRY[iso3For(p.nationality) ?? ''] ?? null
   const file = (kind: string) => docs.find((x) => x.kind === kind)?.id ?? null
   const f = {
     pilgrim_id: p.id,
     label: p.name_ar,
     arrival_date: trip.depart_date,
-    residence_country: COUNTRY.QAT,
+    resident,
+    residence_country: resident ? COUNTRY.QAT : country,
     nationality: country,
     name_en: splitName(p.name_en ?? ''),
     name_ar: splitName(p.name_ar ?? ''),
@@ -77,11 +79,11 @@ export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string
     saudi_address: trip.makkah_hotel ? `${trip.makkah_hotel}، مكة المكرمة` : '',
     files: { photo: file('photo'), passport: file('passport'), residence: file('residence') },
   }
-  const required: [string, unknown][] = [
+  const required = ([
     ['name_en', f.name_en.first], ['nationality', f.nationality], ['phone', f.phone.number], ['email', f.email], ['occupation', f.occupation],
     ['passport_no', f.passport_no], ['birth_place', f.birth_place], ['residence_id', f.residence_id], ['city', f.city], ['postcode', f.postcode],
     ['po_box', f.po_box], ['saudi_address', f.saudi_address], ['photo', f.files.photo], ['passport_file', f.files.passport], ['residence_file', f.files.residence],
-  ]
+  ] as [string, unknown][]).filter(([k]) => resident || (k !== 'residence_id' && k !== 'residence_file'))
   return { ...f, missing: required.filter(([, v]) => !v).map(([k]) => k) }
 }
 
@@ -102,9 +104,19 @@ export async function extensionPilgrims(db: Db, tripId: string) {
      WHERE a.trip_id = ? AND a.status IN ${TO_FILL} ORDER BY b.number, p.is_lead DESC, p.name_ar`, tripId)
 }
 
+/** Any pilgrim on a booking that includes the visa, by booking number, prepared in the visa centre or not. */
+export async function extensionBooking(db: Db, number: string) {
+  return db.all<{ pilgrim_id: string; name_ar: string; name_en: string; number: string; status: string }>(
+    `SELECT p.id AS pilgrim_id, p.name_ar, p.name_en, b.number, COALESCE(a.status, 'none') AS status FROM bookings b
+     JOIN pilgrims p ON p.booking_id = b.id
+     LEFT JOIN visa_applications a ON a.pilgrim_id = p.id AND a.status NOT IN ('rejected', 'withdrawn')
+     WHERE b.number = ? AND b.service IN ('trip_visa', 'visa_only') AND b.status NOT IN ('cancelled', 'expired')
+     ORDER BY p.is_lead DESC, p.name_ar`, number.trim().toUpperCase())
+}
+
 export async function extensionForm(db: Db, pilgrimId: string) {
-  const p = await db.first<Pilgrim & { trip_id: string; depart_date: string }>(
-    `SELECT p.id, p.name_ar, p.name_en, p.nationality, p.gender, p.birth_date, p.passport_no, p.passport_expiry, p.phone, p.qid, b.trip_id, t.depart_date
+  const p = await db.first<Pilgrim & { trip_id: string; depart_date: string; resident: number }>(
+    `SELECT p.id, p.resident, p.name_ar, p.name_en, p.nationality, p.gender, p.birth_date, p.passport_no, p.passport_expiry, p.phone, p.qid, b.trip_id, t.depart_date
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN trips t ON t.id = b.trip_id WHERE p.id = ?`, pilgrimId)
   if (!p) return null
   const [d, hotel, docs] = await Promise.all([
@@ -112,5 +124,5 @@ export async function extensionForm(db: Db, pilgrimId: string) {
     db.first<{ name: string }>(`SELECT name FROM hotels WHERE trip_id = ? AND city = 'makkah' ORDER BY rowid LIMIT 1`, p.trip_id),
     db.all<{ id: string; kind: string }>(`SELECT id, kind FROM documents WHERE pilgrim_id = ? AND kind IN ('photo', 'passport', 'residence') AND status != 'unclear' ORDER BY created_at DESC`, pilgrimId),
   ])
-  return visaFormData(p, d, { depart_date: p.depart_date, makkah_hotel: hotel?.name ?? null }, docs)
+  return visaFormData(p, d, { depart_date: p.depart_date, makkah_hotel: hotel?.name ?? null }, docs, p.resident === 1)
 }
