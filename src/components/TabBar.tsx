@@ -14,7 +14,7 @@ const TABS = [
 /** Bottom navigation, shown only when the site runs as an installed app. */
 export function TabBar() {
   const path = usePathname()
-  if (path.startsWith('/admin') || path.startsWith('/guide/umrah')) return null
+  if (path.startsWith('/admin') || path.startsWith('/guide/umrah') || path.startsWith('/guide/duas')) return null
   return (
     <nav className="tabbar" aria-label="التنقل">
       {TABS.map((t) => {

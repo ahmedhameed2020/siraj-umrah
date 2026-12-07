@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { COUNTED, INITIAL, LAPS, STAGES, reduce, saiLeg, type CompanionState } from '@/lib/companion'
+import { COUNTED, INITIAL, LAPS, STAGES, milestones, reduce, resumeOf, saiLeg, tripPhase, type CompanionState } from '@/lib/companion'
 
 const at = (stage: (typeof STAGES)[number], extra: Partial<CompanionState> = {}): CompanionState => ({ ...INITIAL, stage: STAGES.indexOf(stage), ...extra })
 
@@ -59,4 +59,37 @@ describe('Umrah companion', () => {
 
 test('load takes a saved state from storage and repairs it', () => {
   expect(reduce(INITIAL, { type: 'load', state: { stage: 3, tawaf: 4.6, sai: NaN } as CompanionState })).toEqual({ stage: 3, tawaf: 4, sai: 0 })
+})
+
+describe('progress shown on the guide home', () => {
+  test('nothing started: the first milestone is current, and the card invites to start', () => {
+    expect(milestones(INITIAL).map((m) => m.state)).toEqual(['now', 'next', 'next', 'next'])
+    expect(resumeOf(INITIAL)).toEqual({ kind: 'start' })
+  })
+
+  test('mid-tawaf: ihram done, tawaf current, and the card says how many laps are done', () => {
+    const s = at('tawaf', { tawaf: 2 })
+    expect(milestones(s).map((m) => m.state)).toEqual(['done', 'now', 'next', 'next'])
+    expect(resumeOf(s)).toEqual({ kind: 'resume', stage: 'tawaf', laps: 2 })
+  })
+
+  test('after sa\'i the last milestone is current; when done, all are done', () => {
+    expect(milestones(at('halq', { tawaf: 7, sai: 7 })).map((m) => m.state)).toEqual(['done', 'done', 'done', 'now'])
+    expect(milestones(at('done', { tawaf: 7, sai: 7 })).every((m) => m.state === 'done')).toBe(true)
+    expect(resumeOf(at('done'))).toEqual({ kind: 'done' })
+  })
+})
+
+describe('trip phase for the portal card', () => {
+  test('before, during and after the trip, by Qatar date', () => {
+    expect(tripPhase('2026-12-18', '2026-12-25', '2026-12-14')).toEqual({ phase: 'before', days: 4 })
+    expect(tripPhase('2026-12-18', '2026-12-25', '2026-12-17')).toEqual({ phase: 'before', days: 1 })
+    expect(tripPhase('2026-12-18', '2026-12-25', '2026-12-18')).toEqual({ phase: 'during', days: 0 })
+    expect(tripPhase('2026-12-18', '2026-12-25', '2026-12-25')).toEqual({ phase: 'during', days: 0 })
+    expect(tripPhase('2026-12-18', '2026-12-25', '2026-12-26')).toEqual({ phase: 'after', days: 0 })
+  })
+
+  test('a missing return date counts the trip as one day', () => {
+    expect(tripPhase('2026-12-18', '', '2026-12-19')).toEqual({ phase: 'after', days: 0 })
+  })
 })

@@ -180,22 +180,14 @@ export default async function HomePage() {
             <JourneyProgress />
           </section>
 
-          <section className="h-sec" aria-labelledby="guide-h">
-            <h2 id="guide-h">دليل المعتمر</h2>
-            <ul className="h-more">
-              <li>
-                <Link href="/guide/umrah">
-                  <span><b>رفيق العمرة</b><small>يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر في موضعه</small></span>
-                  <em>ابدأ</em>
-                </Link>
-              </li>
-              <li>
-                <Link href="/guide">
-                  <span><b>خطوات العمرة والأدعية الواردة</b><small>وقائمة التجهيز، وتطبيق نسك، وأرقام الطوارئ</small></span>
-                  <em>افتح الدليل</em>
-                </Link>
-              </li>
-            </ul>
+          <section className="h-guide" aria-labelledby="guide-h">
+            <ol className="h-guide-thread" aria-hidden="true"><li /><li /><li /><li /></ol>
+            <h2 id="guide-h">رفيق العمرة في جيبك</h2>
+            <p>يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر الوارد في موضعه، ومعه دليل كامل: الخطوات، والأذكار بمصادرها، وقائمة التجهيز. مجانًا لكل معتمر.</p>
+            <div className="h-guide-go">
+              <Link className="h-guide-main" href="/guide/umrah">جرّب رفيق العمرة</Link>
+              <Link className="h-guide-more" href="/guide">اقرأ الدليل</Link>
+            </div>
           </section>
 
           <section className="h-sec" aria-labelledby="svc-h">

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { GuideChecklist } from '@/components/GuideChecklist'
+import { GuideHub } from '@/components/GuideHub'
 import { SiteFooter } from '@/components/SiteFooter'
 import { getDb } from '@/lib/env'
 import { APPS, CHECKLIST, DUAS, FORBIDDEN, MISTAKES, NUMBERS, quranExcerpt, STEPS } from '@/lib/guide'
@@ -47,8 +48,9 @@ export default async function GuidePage() {
       <div className="g-head">
         <h1>دليل المعتمر</h1>
         <p>ما تحتاجه من التجهيز حتى التحلل: الخطوات بترتيبها، والأذكار الواردة بمصادرها، والتطبيقات والأرقام. احفظ هذه الصفحة في جوالك.</p>
-        <Link className="g-start" href="/guide/umrah"><b>رفيق العمرة</b><span>يعدّ أشواطك ويذكّرك بالذكر في موضعه، خطوة بخطوة</span></Link>
       </div>
+
+      <GuideHub checklistTotal={CHECKLIST.reduce((n, g) => n + g.items.length, 0)} />
 
       <nav className="g-nav" aria-label="أقسام الدليل">
         {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
@@ -74,7 +76,7 @@ export default async function GuidePage() {
 
         <section id="duas" className="h-sec">
           <h2>أدعية وأذكار واردة</h2>
-          <p className="h-note">اقتصرنا على ما ثبت بنصه في الصحيحين أو أحدهما، وما سوى ذلك فادعُ فيه بما شئت وبلغتك.</p>
+          <p className="h-note">اقتصرنا على ما ثبت بنصه في الصحيحين أو أحدهما، وما سوى ذلك فادعُ فيه بما شئت وبلغتك. <Link href="/guide/duas">افتحها بخط كبير</Link></p>
           <div className="g-duas">
             {DUAS.map((d) => (
               <article key={d.key} className="g-dua">
