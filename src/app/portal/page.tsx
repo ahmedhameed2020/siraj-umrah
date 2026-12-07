@@ -129,6 +129,7 @@ export default async function PortalPage() {
           </details>
         )}
 
+        <Link className="back wide" href="/guide">دليل المعتمر: الخطوات والأدعية وقائمة التجهيز</Link>
         <a className="back wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن الحجز رقم ${portal.number}`)}`}>اسأل المكتب على واتساب</a>
         <PortalLogout />
       </main>

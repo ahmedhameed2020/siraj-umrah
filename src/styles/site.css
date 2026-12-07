@@ -181,7 +181,7 @@ html.app .brand span { color: #fff; font-size: 19px; }
 html.app .site-footer { padding-bottom: 8px; }
 html.app .install { display: none; }
 html.app .tabbar {
-  display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
+  display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
   background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
   border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
 }
