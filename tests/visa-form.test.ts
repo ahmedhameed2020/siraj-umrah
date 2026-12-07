@@ -111,3 +111,35 @@ describe('checks before filling', () => {
     expect(f.warnings).toEqual([])
   })
 })
+
+describe('the dashboard and returning pilgrims', async () => {
+  const { createDb } = await import('@/lib/db')
+  const { createBooking } = await import('@/lib/registration')
+  const { createFirstAdmin } = await import('@/lib/staff')
+  const { applyVisaStatus } = await import('@/lib/visaApps')
+  const { extensionForm, extensionSummary } = await import('@/lib/visaForm')
+  const { migratedD1 } = await import('./helpers/d1')
+  const { TRIP_ID, registration } = await import('./helpers/fixtures')
+  const NOW = new Date('2026-12-07T08:00:00Z')
+
+  test('counts each trip’s visa pilgrims by where they stand, and offers a past visa number for the same passport', async () => {
+    const db = createDb(await migratedD1())
+    const a = await createFirstAdmin(db, { name: 'المدير', email: 'owner@example.com', password: 'a-long-passphrase' })
+    if (!a.ok) throw new Error('admin')
+    const admin = { id: a.id, name: 'المدير', role: 'admin' as const, must_change: 0 }
+    const r = await createBooking(db, registration(), NOW)
+    if (!r.ok) throw new Error('booking')
+    const pid = r.pilgrims[0].id
+    const s1 = await extensionSummary(db)
+    expect(s1.find((t) => t.id === TRIP_ID)).toMatchObject({ total: 1, none: 1, submitted: 0, issued: 0 })
+    expect((await extensionForm(db, pid))?.previous_visa_no).toBeNull()
+    await applyVisaStatus(db, [pid], 'applied', admin, {}, NOW)
+    await applyVisaStatus(db, [pid], 'issued', admin, { visaNo: '6099911122' }, NOW)
+    expect((await extensionSummary(db)).find((t) => t.id === TRIP_ID)).toMatchObject({ total: 1, none: 0, issued: 1 })
+    // The same passport on a later booking: the portal can bring back their details from that visa.
+    await db.run(`UPDATE bookings SET status = 'cancelled' WHERE id = ?`, r.bookingId)
+    const r2 = await createBooking(db, registration(), NOW)
+    if (!r2.ok) throw new Error('booking 2')
+    expect((await extensionForm(db, r2.pilgrims[0].id))?.previous_visa_no).toBe('6099911122')
+  })
+})

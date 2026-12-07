@@ -4,7 +4,7 @@ import { featureState } from '@/lib/features'
 import { can } from '@/lib/permissions'
 import { getStaff } from '@/lib/session'
 import { applySync, planSync } from '@/lib/visaSync'
-import { extensionBooking, extensionForm, extensionPilgrims, extensionTrips } from '@/lib/visaForm'
+import { extensionSummary, extensionBooking, extensionForm, extensionPilgrims, extensionTrips } from '@/lib/visaForm'
 
 /**
  * Read-only data for the «سراج الحرمين» Chrome extension, which fills the Saudi e-visa form on ksavisa.sa.
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
     const form = await extensionForm(db, pilgrim)
     return form ? json({ staff: staff.name, form }) : json({ error: 'not_found' }, 404)
   }
+  if (url.searchParams.get('summary')) return json({ staff: staff.name, trips: await extensionSummary(db) })
   const booking = url.searchParams.get('booking')
   if (booking) return json({ staff: staff.name, pilgrims: await extensionBooking(db, booking) })
   const trip = url.searchParams.get('trip')
