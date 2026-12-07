@@ -214,6 +214,38 @@
     return r
   }
 
+  // ---------- «تجربة أسرع»: a returning pilgrim's earlier visa brings back their details ----------
+  function fasterDialog() {
+    const inputs = [...document.querySelectorAll('input')].filter(visible)
+    const byLabel = (words) => inputs.find((i) => words.some((w) => norm(labelOf(i)).startsWith(norm(w))))
+    const visa = byLabel(['رقم التأشيرة', 'Visa Number'])
+    const doc = byLabel(['رقم جواز السفر أو الهوية', 'National Id/Passport Number', 'National Id'])
+    return visa && doc ? { visa, doc } : null
+  }
+  function fillFaster(f) {
+    const d = fasterDialog()
+    if (!d || !f.previous_visa_no) return false
+    typeText(d.visa, f.previous_visa_no); typeText(d.doc, f.passport_no)
+    return true
+  }
+
+  // ---------- the portal's own complaints after filling ----------
+  function portalErrors() {
+    const seen = new Set()
+    const out = []
+    for (const el of document.querySelectorAll('[aria-invalid="true"]')) {
+      if (!visible(el) && !visible(el.closest('ng-select') ?? el)) continue
+      const box = el.closest('ng-select') ?? el
+      const label = labelOf(box) || box.getAttribute('aria-label') || box.id
+      const errId = (box.getAttribute('aria-describedby') ?? '').trim().split(/\s+/).find((x) => x.endsWith('-error'))
+      const text = (errId && document.getElementById(errId)?.textContent.trim()) || box.parentElement?.parentElement?.querySelector('.invalid-feedback, .text-danger')?.textContent.trim() || ''
+      if (!label || seen.has(label)) continue
+      seen.add(label)
+      out.push({ label, text })
+    }
+    return out
+  }
+
   // ---------- syncing with the portal's own lists ----------
   async function portalList(path) {
     const items = []
@@ -319,7 +351,7 @@
     state.found = r.pilgrims; render()
   }
   async function choose(id) {
-    state.pick = id; sessionStorage.setItem('siraj.pilgrim', id); state.form = null; render()
+    state.pick = id; sessionStorage.setItem('siraj.pilgrim', id); state.form = null; state.errs = null; render()
     const r = await send({ type: 'api', query: `?pilgrim=${encodeURIComponent(id)}` })
     if (r.error === 'not_found') { state.pick = ''; sessionStorage.removeItem('siraj.pilgrim'); return render() }
     if (r.error) return error(r.error)
@@ -388,8 +420,11 @@
       ${f ? `
         ${f.resident ? '' : '<p class="note warn">المعتمر زائر بدون إقامة: اختر في البوابة الخيار الذي ينطبق عليه، والإضافة تملأ بلد إقامته من جنسيته.</p>'}
         ${f.missing.length ? `<p class="note warn">ناقص في سراج الحرمين: ${f.missing.map((k) => NAMES[k] ?? k).join('، ')}. <a href="https://sirajumrah.com/admin/pilgrims/${esc(f.pilgrim_id)}#visa-details" target="_blank" rel="noopener">أكمله</a></p>` : ''}
+        ${f.previous_visa_no ? `<p class="note">له تأشيرة سابقة ${esc(f.previous_visa_no)}: في نافذة «تجربة أسرع» اضغط الزر ثم «استرجع بياناتي».</p><button class="go faster" type="button">املأ «تجربة أسرع»</button>` : ''}
         ${(f.warnings ?? []).map((w) => `<p class="note bad">${esc(WARN[w] ?? w)}</p>`).join('')}
         <button class="go fill">املأ هذه الخطوة لـ ${esc(f.label)}</button>
+        <button class="go errs" type="button" style="background:#fff;color:#14402F;border:1px solid #D5DDD6">اقرأ أخطاء البوابة</button>
+        ${state.errs ? (state.errs.length ? `<ul class="rep">${state.errs.map((e) => `<li class="failed">${esc(e.label)}${e.text ? `: ${esc(e.text)}` : ''}</li>`).join('')}</ul><p class="note warn">صحّح بياناته في سراج الحرمين ثم املأ الخطوة مرة أخرى: <a href="https://sirajumrah.com/admin/pilgrims/${esc(f.pilgrim_id)}" target="_blank" rel="noopener">بيانات المعتمر</a></p>` : '<p class="note">لا أخطاء ظاهرة في البوابة الآن.</p>') : ''}
         <p class="note">راجع الخانات، ثم اضغط «التالي» بنفسك واملأ الخطوة التالية. التقديم والتأمين والدفع عليك.</p>` : state.pick ? '<p class="note">جارٍ جلب البيانات…</p>' : '<p class="note">اكتب رقم الحجز أو اختر المعتمر.</p>'}
       ${report ? `<ul class="rep">${report.length ? report.map((x) => `<li class="${x.status}">${esc(x.label)}${x.status === 'empty' ? ': لا بيانات' : x.status === 'failed' ? ': املأها بنفسك' : ''}</li>`).join('') : '<li class="note warn">لا خانات معروفة ظاهرة في هذه الخطوة.</li>'}</ul>` : ''}` : ''}`
     body.querySelector('.sync').onclick = sync
@@ -402,10 +437,14 @@
     const find = body.querySelector('.find')
     if (find) find.oninput = (e) => { state.filter = e.target.value; render(); const n = body.querySelector('.find'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
     body.querySelectorAll('.list button').forEach((b) => { b.onclick = () => choose(b.dataset.id) })
+    const fb = body.querySelector('.faster')
+    if (fb) fb.onclick = () => { fb.textContent = fillFaster(state.form) ? 'تمّ: اضغط «استرجع بياناتي» في النافذة' : 'افتح نافذة «تجربة أسرع» أولًا (تظهر عند فتح الطلب)' }
+    const eb = body.querySelector('.errs')
+    if (eb) eb.onclick = () => { state.errs = portalErrors(); render() }
     const go = body.querySelector('.fill')
     if (go) go.onclick = async () => {
       go.disabled = true; go.textContent = 'جارٍ التعبئة…'
-      try { render(await fillVisibleStep(state.form)) } catch (e) { render([{ label: `حدث خطأ: ${e?.message ?? e}`, status: 'failed' }]) }
+      try { const rep = await fillVisibleStep(state.form); await sleep(400); state.errs = portalErrors(); render(rep) } catch (e) { render([{ label: `حدث خطأ: ${e?.message ?? e}`, status: 'failed' }]) }
     }
   }
 

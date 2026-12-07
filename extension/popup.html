@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سراج الحرمين</title>
+<style>
+  *{box-sizing:border-box;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+  body{margin:0;width:340px;background:#F6F7F3;color:#14402F;font-size:14px}
+  header{padding:12px 14px;background:#14402F;color:#fff;border-bottom:3px solid #C9B37A;display:flex;justify-content:space-between;align-items:center}
+  header b{font-size:15px} header small{color:#E2CF9A}
+  main{padding:12px;display:grid;gap:10px}
+  .trip{background:#fff;border:1px solid #E3E8E3;border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+  .trip h2{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+  .trip h2 span{color:#6b7770;font-weight:400;font-size:12px}
+  .bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#ECE5CF}
+  .bar i{display:block;height:100%}
+  .issued{background:#1D5440}.submitted{background:#C9B37A}.queued{background:#9aa89f}.failed{background:#9B1C1C}.none{background:#ECE5CF}
+  dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;font-size:12px}
+  dl div{display:flex;align-items:center;gap:5px} dl b{font-weight:600}
+  dt{width:8px;height:8px;border-radius:2px;flex:none}
+  dd{margin:0;color:#3d4a42}
+  .links{display:flex;gap:8px;flex-wrap:wrap}
+  a{color:#6E1433;font-size:13px}
+  .note{margin:0;padding:8px 10px;border-radius:9px;background:#EEF5EF;border:1px solid #BFD8C6;font-size:13px}
+  .bad{background:#FDECEC;border-color:#f3c0c0;color:#9B1C1C}
+  footer{padding:0 12px 12px;display:flex;gap:8px}
+  footer a{flex:1;text-align:center;padding:9px;border-radius:10px;text-decoration:none;font-weight:600}
+  .primary{background:#6E1433;color:#fff}.secondary{border:1px solid #D5DDD6;background:#fff;color:#14402F}
+</style>
+</head>
+<body>
+<header><b>سراج الحرمين</b><small id="who"></small></header>
+<main id="main"><p class="note">جارٍ التحميل…</p></main>
+<footer>
+  <a class="primary" href="https://ksavisa.sa/explore-visa-options" target="_blank" rel="noopener">افتح بوابة التأشيرة</a>
+  <a class="secondary" href="https://sirajumrah.com/admin/visa" target="_blank" rel="noopener">مركز التأشيرات</a>
+</footer>
+<script src="popup.js"></script>
+</body>
+</html>

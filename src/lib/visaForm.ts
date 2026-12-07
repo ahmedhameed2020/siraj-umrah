@@ -131,5 +131,25 @@ export async function extensionForm(db: Db, pilgrimId: string) {
     db.first<{ name: string }>(`SELECT name FROM hotels WHERE trip_id = ? AND city = 'makkah' ORDER BY rowid LIMIT 1`, p.trip_id),
     db.all<{ id: string; kind: string }>(`SELECT id, kind FROM documents WHERE pilgrim_id = ? AND kind IN ('photo', 'passport', 'residence') AND status != 'unclear' ORDER BY created_at DESC`, pilgrimId),
   ])
-  return visaFormData(p, d, { depart_date: p.depart_date, makkah_hotel: hotel?.name ?? null }, docs, p.resident === 1)
+  // A visa issued before on the same passport lets the portal's «تجربة أسرع» bring back their details.
+  const past = await db.first<{ visa_no: string }>(
+    `SELECT a.visa_no FROM visa_applications a JOIN pilgrims q ON q.id = a.pilgrim_id
+     WHERE a.visa_no IS NOT NULL AND UPPER(REPLACE(q.passport_no, ' ', '')) = UPPER(REPLACE(?, ' ', '')) ORDER BY a.issued_at DESC LIMIT 1`, p.passport_no)
+  return { ...visaFormData(p, d, { depart_date: p.depart_date, makkah_hotel: hotel?.name ?? null }, docs, p.resident === 1), previous_visa_no: past?.visa_no ?? null }
+}
+
+/** For the extension's dashboard: each open trip's visa pilgrims, counted by where their application stands. */
+export async function extensionSummary(db: Db) {
+  return db.all<{ id: string; name: string; depart_date: string; total: number; none: number; queued: number; failed: number; submitted: number; issued: number; rejected: number }>(
+    `SELECT t.id, t.name, t.depart_date, COUNT(p.id) AS total,
+       SUM(CASE WHEN a.id IS NULL THEN 1 ELSE 0 END) AS none,
+       SUM(CASE WHEN a.status IN ('queued', 'submitting', 'uncertain') THEN 1 ELSE 0 END) AS queued,
+       SUM(CASE WHEN a.status = 'failed' THEN 1 ELSE 0 END) AS failed,
+       SUM(CASE WHEN a.status = 'submitted' THEN 1 ELSE 0 END) AS submitted,
+       SUM(CASE WHEN a.status = 'issued' THEN 1 ELSE 0 END) AS issued,
+       SUM(CASE WHEN a.status = 'rejected' THEN 1 ELSE 0 END) AS rejected
+     FROM trips t JOIN bookings b ON b.trip_id = t.id JOIN pilgrims p ON p.booking_id = b.id
+     LEFT JOIN visa_applications a ON a.pilgrim_id = p.id AND a.trip_id = t.id AND a.status != 'withdrawn'
+     WHERE b.service IN ('trip_visa', 'visa_only') AND b.status NOT IN ('cancelled', 'expired') AND t.depart_date >= date('now', '-7 day')
+     GROUP BY t.id ORDER BY t.depart_date`)
 }
