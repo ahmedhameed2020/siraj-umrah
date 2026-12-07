@@ -79,11 +79,11 @@ export function visaFormData(p: Pilgrim, d: Details, trip: { depart_date: string
     saudi_address: trip.makkah_hotel ? `${trip.makkah_hotel}، مكة المكرمة` : '',
     files: { photo: file('photo'), passport: file('passport'), residence: file('residence') },
   }
-  const required: [string, unknown][] = [
+  const required = ([
     ['name_en', f.name_en.first], ['nationality', f.nationality], ['phone', f.phone.number], ['email', f.email], ['occupation', f.occupation],
     ['passport_no', f.passport_no], ['birth_place', f.birth_place], ['residence_id', f.residence_id], ['city', f.city], ['postcode', f.postcode],
     ['po_box', f.po_box], ['saudi_address', f.saudi_address], ['photo', f.files.photo], ['passport_file', f.files.passport], ['residence_file', f.files.residence],
-  ].filter(([k]) => resident || (k !== 'residence_id' && k !== 'residence_file'))
+  ] as [string, unknown][]).filter(([k]) => resident || (k !== 'residence_id' && k !== 'residence_file'))
   return { ...f, missing: required.filter(([, v]) => !v).map(([k]) => k) }
 }
 
