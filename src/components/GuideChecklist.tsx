@@ -28,7 +28,7 @@ export function GuideChecklist({ groups }: { groups: ChecklistGroup[] }) {
 
   return (
     <div className="g-check">
-      <p className="g-count" aria-live="polite">{ticked === total ? 'اكتملت القائمة، رحلة موفّقة بإذن الله' : `جهّزت ${ticked.toLocaleString('ar-EG')} من ${total.toLocaleString('ar-EG')}`}</p>
+      <p className="g-count" aria-live="polite">{ticked === total ? 'اكتملت القائمة، رحلة موفّقة بإذن الله' : `جهّزت ${ticked} من ${total}`}</p>
       {groups.map((g) => (
         <fieldset key={g.title}>
           <legend>{g.title}</legend>

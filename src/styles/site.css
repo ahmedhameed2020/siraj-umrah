@@ -2305,6 +2305,18 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .staging-band { position: sticky; top: 0; z-index: 1000; background: repeating-linear-gradient(-45deg, #8a5a00, #8a5a00 12px, #9c6800 12px, #9c6800 24px); color: #fff; text-align: center; font-size: 13px; font-weight: 700; padding: 4px 8px; }
 .staging-toast { position: fixed; bottom: 96px; inset-inline: 16px; z-index: 1001; background: #1E2622; color: #fff; border-radius: 12px; padding: 10px 14px; text-align: center; font-size: 14px; }
 
+/* Portal: the guide card, by where the trip stands */
+.p-guide { margin-top: 14px; border-radius: 22px; overflow: hidden; background: #fff; border: 1px solid #E3E8E3; }
+.p-guide small { display: block; padding: 14px 16px 0; font-size: 13px; font-weight: 600; color: #7A5A12; }
+.p-guide h2 { margin: 4px 16px 0; font-family: var(--font-heading); font-size: 21px; color: #14402F; line-height: 1.4; }
+.p-guide p { margin: 8px 16px 0; font-size: 15px; line-height: 1.8; color: #3C4A43; }
+.p-guide-go { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 14px 16px 16px; border-radius: 16px; border: 1.5px solid #1D5440; color: #1D5440; font-weight: 700; font-size: 16px; text-decoration: none; }
+.p-guide-go:hover { background: #EEF3EF; }
+.p-guide.during { background: #14402F; border-color: #14402F; }
+.p-guide.during small { color: #E2CF9A; }
+.p-guide.during h2 { color: #fff; }
+.p-guide.during p { color: rgba(255, 255, 255, .85); }
+.p-guide.during .p-guide-go { background: #E2CF9A; border-color: #E2CF9A; color: #14402F; }
 /* Portal: turn on trip reminders */
 .p-push { margin-top: 14px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid #E3E8E3; }
 .p-push p { margin: 0; font-size: 15px; line-height: 1.8; color: #3C4A43; }

@@ -40,3 +40,45 @@ export function reduce(s: CompanionState, a: Action): CompanionState {
 export function saiLeg(n: number) {
   return n % 2 === 1 ? { from: 'الصفا', to: 'المروة' } : { from: 'المروة', to: 'الصفا' }
 }
+
+export const STORAGE_KEY = 'siraj-umrah-companion'
+
+/** The four milestones on the guide home's gold thread. A milestone is done once the stage after it is reached. */
+const MILESTONES: { label: string; doneAt: Stage }[] = [
+  { label: 'الإحرام', doneAt: 'tawaf' },
+  { label: 'الطواف', doneAt: 'rakatain' },
+  { label: 'السعي', doneAt: 'halq' },
+  { label: 'التحلل', doneAt: 'done' },
+]
+
+export function milestones(s: CompanionState) {
+  let current = false
+  return MILESTONES.map((m) => {
+    if (s.stage >= STAGES.indexOf(m.doneAt)) return { label: m.label, state: 'done' as const }
+    if (!current) { current = true; return { label: m.label, state: 'now' as const } }
+    return { label: m.label, state: 'next' as const }
+  })
+}
+
+export type Resume = { kind: 'start' } | { kind: 'done' } | { kind: 'resume'; stage: Stage; laps: number }
+
+/** What the guide home's main card offers: start, pick up where you stopped, or done. */
+export function resumeOf(s: CompanionState): Resume {
+  const stage = STAGES[s.stage]
+  if (stage === 'start') return { kind: 'start' }
+  if (stage === 'done') return { kind: 'done' }
+  return { kind: 'resume', stage, laps: stage === 'tawaf' ? s.tawaf : stage === 'sai' ? s.sai : 0 }
+}
+
+const DAY = 86_400_000
+const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
+
+/** Where a booking's trip stands on a Qatar date (YYYY-MM-DD): days left before it, during it, or after it. */
+export function tripPhase(depart: string, ret: string, today: string): { phase: 'before' | 'during' | 'after'; days: number } {
+  const t = dayOf(today)
+  const d = dayOf(depart)
+  const r = ret ? dayOf(ret) : d
+  if (t < d) return { phase: 'before', days: Math.round((d - t) / DAY) }
+  if (t <= r) return { phase: 'during', days: 0 }
+  return { phase: 'after', days: 0 }
+}
