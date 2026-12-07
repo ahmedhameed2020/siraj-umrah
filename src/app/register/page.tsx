@@ -1,6 +1,6 @@
 import { ComingSoon } from '@/components/ComingSoon'
 import { RegisterForm } from '@/components/register/RegisterForm'
-import { SiteHeader } from '@/components/SiteHeader'
+import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { capacity, type Service } from '@/lib/rules'
@@ -25,8 +25,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const guard = await issueFormToken(await signingKey(db), new Date())
   const wanted = SERVICES.find((s) => s === params.service)
   return (
-    <>
-      <SiteHeader mini phone={settings.phone} />
+    <div className="home acc acc-reg">
+      <header className="h-top">
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <Link className="h-pill" href="/login">حجزي</Link>
+      </header>
       <RegisterForm
         trip={{ id: trip.id, departDate: trip.depart_date, dates: dateRange(trip.depart_date, trip.return_date), holdHours: trip.hold_hours }}
         key={trip.id}
@@ -37,6 +40,6 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         guard={guard}
         pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}
       />
-    </>
+    </div>
   )
 }

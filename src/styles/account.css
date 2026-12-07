@@ -29,3 +29,40 @@
 .acc a:focus-visible, .acc button:focus-visible, .acc input:focus-visible { outline: 3px solid var(--gold7); outline-offset: 2px; }
 @media (min-width: 900px) { .acc-head { padding-inline: max(20px, calc((100vw - 520px) / 2)); } }
 @media (prefers-reduced-motion: reduce) { .acc-go, .acc-field input { transition: none; } }
+
+/* Registration: same flow and fields, dressed in the home skin. Green marks what is chosen; maroon stays the one "next" button. */
+.acc-reg .reg { max-width: 560px; }
+.acc-reg .reg h1 { font-family: var(--font-heading); color: var(--g900); font-size: 28px; }
+.acc-reg .reg-kicker { color: var(--gold7); font-weight: 600; font-size: 14px; }
+.acc-reg .reg-progress { height: 4px; background: var(--gold1); }
+.acc-reg .reg-progress span { background: var(--gold7); }
+.acc-reg .reg-people span { border-color: var(--line); }
+.acc-reg .reg-people span.on { background: var(--g900); border-color: var(--g900); }
+.acc-reg .reg-people span.past { color: var(--g700); }
+.acc-reg .opt { border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.acc-reg .opt:hover:not(:disabled) { border-color: var(--gold5); }
+.acc-reg .opt::after { border-color: var(--field); }
+.acc-reg .opt[aria-pressed="true"] { border-color: var(--g700); box-shadow: inset 0 0 0 1px var(--g700); background: var(--g50); }
+.acc-reg .opt[aria-pressed="true"]::after { border: 6px solid var(--g700); }
+.acc-reg .opt-row strong { color: var(--g900); }
+.acc-reg .opt-price { color: var(--g700); }
+.acc-reg .count, .acc-reg .summary { border: 1px solid var(--line); border-radius: 18px; }
+.acc-reg .stepper button { border-color: var(--field); color: var(--g700); background: #fff; }
+.acc-reg .stepper output { color: var(--g900); }
+.acc-reg .f input, .acc-reg .f select { min-height: 52px; border: 1.5px solid var(--field); border-radius: 14px; background: #FAFBF9; color: var(--g900); }
+.acc-reg .f input:focus, .acc-reg .f select:focus { outline: none; border-color: var(--g700); background: #fff; box-shadow: 0 0 0 3px rgba(29, 84, 64, .12); }
+.acc-reg .f { color: var(--g900); font-weight: 600; }
+.acc-reg .seg { border: 1.5px solid var(--field); border-radius: 14px; }
+.acc-reg .seg button[aria-pressed="true"], .acc-reg .chip[aria-pressed="true"] { background: var(--g700); border-color: var(--g700); }
+.acc-reg .chip { border-color: var(--field); }
+.acc-reg .check input { accent-color: var(--g700); }
+.acc-reg .summary .total strong { color: var(--g900); }
+.acc-reg .reg-actions { background: rgba(246, 247, 243, .95); border-top: 1px solid var(--line); }
+.acc-reg .reg-actions .btn { border-radius: 16px; min-height: 56px; box-shadow: 0 8px 18px rgba(110, 20, 51, .22); }
+.acc-reg .reg-actions .back { border-radius: 16px; border-color: var(--field); color: var(--g900); }
+.acc-reg .reg-total strong { color: var(--g900); }
+.acc-reg .done-tick { background: var(--g50); color: var(--g700); }
+.acc-reg .done-number { color: var(--g900); }
+.acc-reg .reg-resume { border: 1px solid var(--line); border-radius: 14px; }
+.acc-reg .f [aria-invalid="true"] { border-color: #B3261E; background: #FFF8F7; }
+.acc-reg .f [aria-invalid="true"]:focus { border-color: #B3261E; box-shadow: 0 0 0 3px rgba(179, 38, 30, .14); }
