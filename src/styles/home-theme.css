@@ -31,10 +31,6 @@
 .home .h-from { margin-bottom: 10px; }
 .home .h-from b { font-family: var(--font-heading); font-size: 34px; color: var(--g900); line-height: 1; }
 .home .h-from span { color: var(--g700); font-weight: 500; }
-.home .h-meter { position: relative; margin: 0 0 14px; }
-.home .h-meter::before { content: ''; display: block; height: 6px; border-radius: 99px; background: var(--gold1); }
-.home .h-meter i { position: absolute; inset-block-start: 0; inset-inline-start: 0; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--gold5), var(--gold7)); }
-.home .h-meter small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
 .home .h-btn { border-radius: 14px; box-shadow: 0 8px 18px rgba(110, 20, 51, .24); }
 .home .h-btn:hover { background: var(--maroon-dark); color: #fff; }
 .home .h-wa { border-radius: 14px; background: var(--g50); color: var(--g700); border: 1px solid #BFD8C6; box-shadow: none; }
@@ -89,7 +85,6 @@
   .home .h-card { margin-top: -84px; }
   .home .h-rest { padding-top: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .home .h-meter i { transition: none; } }
 
 /* The journey as you scroll: a gold route, stations that light up, and a bus that rides down with you */
 .home .h-clock { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--gold2); opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .25s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
