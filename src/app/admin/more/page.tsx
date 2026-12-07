@@ -19,6 +19,7 @@ export default async function MorePage() {
       <header className="adm-top"><div><h1 className="h">المزيد</h1><p>{staff.name} · {ROLE_NAMES[staff.role]}</p></div></header>
       <ul className="adm-rows">
         {visa && <li><Link href="/admin/visa"><span>مركز التأشيرات<small>الجاهزون للتقديم، الطابور، المقدَّم والصادر</small></span></Link></li>}
+        <li><Link href="/admin/push"><span>تنبيهات المعتمرين<small>ليلة السفر، وقبل الميقات، أو رسالة تكتبها، إلى جوالاتهم مباشرة</small></span></Link></li>
         <li><Link href="/admin/boarding"><span>تحضير الركاب<small>يوم السفر: امسح بطاقات المعتمرين عند الصعود</small></span></Link></li>
         <li><Link href="/admin/search"><span>بحث في كل الرحلات<small>بالاسم أو الجوال أو الجواز أو رقم الحجز</small></span></Link></li>
         <li><Link href="/admin/ads"><span>إعلانات الرحلات<small>صور ونصوص جاهزة للنشر على واتساب والصفحات</small></span></Link></li>
