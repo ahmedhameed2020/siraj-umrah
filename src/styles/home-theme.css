@@ -90,3 +90,42 @@
   .home .h-rest { padding-top: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .home .h-meter i { transition: none; } }
+
+/* The journey as you scroll: a gold route, stations that light up, and a bus that rides down with you */
+.home .h-clock { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--gold2); opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .25s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
+.home .h-clock[data-on] { opacity: 1; transform: none; }
+.home .h-clock::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold5); margin-inline-end: 7px; vertical-align: middle; }
+.home .h-scrollhint { margin: -2px 2px 14px; font-size: 13px; color: var(--muted); }
+.home .h-journey { --p: 0; list-style: none; margin: 0; padding: 0 0 0 0; padding-inline-start: 36px; position: relative; }
+.home .h-journey::before {
+  content: ''; position: absolute; inset-inline-start: 12px; top: 10px; bottom: 10px; width: 2px;
+  background:
+    linear-gradient(var(--gold7), var(--gold7)) top / 2px calc(var(--p) * 100%) no-repeat,
+    repeating-linear-gradient(180deg, var(--gold5) 0 6px, transparent 6px 12px);
+}
+.home .h-journey::after {
+  content: ''; position: absolute; inset-inline-start: -1px; top: calc(10px + var(--p) * (100% - 48px)); width: 28px; height: 28px; border-radius: 50%;
+  background: var(--g900) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2CF9A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 11h16M8 18v2M16 18v2'/%3E%3C/svg%3E") center / 16px no-repeat;
+  box-shadow: 0 0 0 4px var(--ground), 0 6px 14px rgba(20, 64, 47, .3);
+}
+.home .h-journey > li { position: relative; padding-bottom: 34px; }
+.home .h-journey > li:last-child { padding-bottom: 6px; }
+.home .h-journey > li::before {
+  content: ''; position: absolute; inset-inline-start: -30px; top: 8px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--gold5); transition: background .25s ease, border-color .25s ease;
+}
+.home .h-journey > li[data-here]::before { background: var(--gold5); border-color: var(--gold7); }
+.home .h-when { display: block; font-size: 12.5px; font-weight: 600; color: var(--gold7); letter-spacing: .01em; }
+.home .h-journey h3 { margin: 2px 0 8px; font: 700 24px/1.35 var(--font-heading); color: var(--g900); }
+.home .h-journey p { margin: 0 0 8px; font-size: 15px; line-height: 1.75; color: var(--text-soft); }
+.home .h-journey .h-sup, .home .h-journey .h-strip { margin-bottom: 10px; }
+.home .h-journey .h-strip { margin-inline: 0 -14px; padding-inline: 0 14px; }
+.home .h-mind { padding: 8px 12px; border-radius: 12px; background: #FFF7E6; border: 1px solid #F1D59A; color: #7A4A06 !important; font-size: 14px !important; }
+.home .h-mind b { color: #7A4A06; }
+@media (min-width: 900px) {
+  .home .h-journey h3 { font-size: 30px; }
+  .home .h-journey > li { padding-bottom: 56px; }
+  .home .h-journey .h-strip { margin: 0 0 10px; padding: 0 0 4px; }
+}
+@media (max-width: 560px) { .home .h-clock { display: none; } }
+@media (prefers-reduced-motion: reduce) { .home .h-clock, .home .h-journey > li::before { transition: none; } .home .h-journey::after { display: none; } }
