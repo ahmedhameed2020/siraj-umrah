@@ -4,12 +4,13 @@ import { ConnectorStart } from '@/components/ConnectorStart'
 import { VisaFilter } from '@/components/VisaFilter'
 import { KIND_NAMES, type DocumentKind } from '@/lib/documents'
 import { getDb } from '@/lib/env'
-import { dateRange, dayMonth } from '@/lib/format'
+import { dateRange, dayLabel, dayMonth } from '@/lib/format'
+import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
 import { permissionsOf } from '@/lib/permissions'
 import { tripProgress } from '@/lib/pipeline'
 import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
-import { qatarDate } from '@/lib/trips'
+import { getSettings, qatarDate } from '@/lib/trips'
 import { APP_STATUS_NAMES, ERROR_NAMES, REJECT_NAMES, applicationsForTrip, attemptsOf, sweepStale } from '@/lib/visaApps'
 import { SECTIONS, SECTION_NAMES, visaCentre, type Entry, type Section } from '@/lib/visaCentre'
 
@@ -81,6 +82,17 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
   const batches = [...new Set(list.map((e) => e.app?.batch_name).filter((b): b is string => !!b))]
   const verify = perms.has('visa.verify')
   const bulkReady = verify && sections.submitted.some((e) => e.app?.reference)
+  const [templates, settings] = await Promise.all([getTemplates(db), getSettings(db)])
+  const tpl = (k: string) => templates.find((t) => t.key === k)?.body
+  /** The WhatsApp message this pilgrim's family should get at this stage, ready to send from the office phone. */
+  const message = (e: Entry): { label: string; href: string } | null => {
+    if (!e.row.lead_phone) return null
+    const key = e.row.visa === 'issued' ? 'visa_issued' : e.row.docs === 'unclear' ? 'doc_unclear' : e.row.docs === 'missing' ? 'docs_missing' : null
+    const body = key && tpl(key)
+    if (!body) return null
+    const text = renderTemplate(body, { 'الاسم': e.row.lead_name, 'رقم_الحجز': e.row.number, 'الرحلة': trip.name, 'تاريخ_السفر': dayLabel(trip.depart_date), 'رقم_المكتب': settings.phone ?? '', 'مكان_التجمع': settings.meeting_point ?? '' })
+    return { label: key === 'visa_issued' ? 'بشّره على واتساب' : 'اطلب المستند على واتساب', href: whatsappLink(e.row.lead_phone, text) }
+  }
   const open = q.open ? Object.values(sections).flat().find((e) => e.row.pilgrim_id === q.open) ?? null : null
 
   return (
@@ -89,6 +101,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
         <div><h1 className="h">مركز التأشيرات</h1><p>{trip.name}، {dateRange(trip.depart_date, trip.return_date)}</p></div>
         <div className="adm-top-acts">
           {(staff.role === 'admin' || staff.role === 'booking') && <Link className={bulkReady || total === 0 ? 'back' : 'btn'} href={`/admin/passports?trip=${trip.id}`}>قراءة جوازات دفعة واحدة</Link>}
+          <Link className="back" href={`/admin/visa/report?trip=${trip.id}`}>الدفعات والأرقام</Link>
           {bulkReady && <Link className="btn" href={`/admin/visa/bulk?trip=${trip.id}`}>سجّل الردود دفعة واحدة</Link>}
           <details className="visa-more">
             <summary className="back" aria-label="خيارات المركز"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></summary>
@@ -189,7 +202,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
                     return (
                       <li key={e.row.pilgrim_id} data-row data-q={`${e.row.name_ar} ${e.row.number} ${e.app?.reference ?? ''}`} data-batch={e.app?.batch_name ?? ''} className={`${isOpen ? 'open' : ''}${e.app?.status === 'uncertain' ? ' warn' : ''}`}>
                         <Link className="visa-name" href={`${link({ open: e.row.pilgrim_id })}#visa-open`} scroll={false}><Person e={e} /></Link>
-                        {ag && <span className={`visa-age ${ag.tone}`}>{ag.label}</span>}
+                        {ag ? <span className={`visa-age ${ag.tone}`}>{ag.label}</span> : (() => { const m = message(e); return m ? <a className="visa-wa" href={m.href} target="_blank" rel="noreferrer" aria-label={`${m.label}: ${e.row.lead_name}`}><WaIcon />{m.label}</a> : <span /> })()}
                         {section === 'matching'
                           ? <Link className="back sm" href={`/admin/bookings/${e.row.booking_id}?tab=docs`}>طابق الصورة</Link>
                           : <Link className="back sm" href={`${link({ open: e.row.pilgrim_id })}#visa-open`} scroll={false}>{e.app?.status === 'uncertain' ? 'احسم الحالة' : ACTION[section] ?? 'التفاصيل'}</Link>}
@@ -200,7 +213,7 @@ export default async function VisaCentrePage({ searchParams }: { searchParams: P
               )}
             </section>
 
-            {open && <Drawer e={open} close={link({})} back={`${link({ open: open.row.pilgrim_id })}`} perms={perms} meId={staff.id} connector={flags.connector} />}
+            {open && <Drawer e={open} msg={message(open)} close={link({})} back={`${link({ open: open.row.pilgrim_id })}`} perms={perms} meId={staff.id} connector={flags.connector} />}
           </div>
         </>
       )}
@@ -238,7 +251,7 @@ const EVENTS: Record<string, string> = {
 }
 const when = (iso: string) => new Date(iso).toLocaleString('ar-QA-u-nu-latn', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Qatar' })
 
-async function Drawer({ e, close, back, perms, meId, connector }: { e: Entry; close: string; back: string; perms: Set<string>; meId: string; connector: boolean }) {
+async function Drawer({ e, msg, close, back, perms, meId, connector }: { e: Entry; msg: { label: string; href: string } | null; close: string; back: string; perms: Set<string>; meId: string; connector: boolean }) {
   const db = await getDb()
   const [p, docs, log] = await Promise.all([
     db.first<{ name_en: string; passport_no: string; passport_expiry: string; nationality: string }>('SELECT name_en, passport_no, passport_expiry, nationality FROM pilgrims WHERE id = ?', e.row.pilgrim_id),
@@ -270,6 +283,7 @@ async function Drawer({ e, close, back, perms, meId, connector }: { e: Entry; cl
         {e.app?.visa_no && <><dt>التأشيرة</dt><dd dir="ltr">{e.app.visa_no}</dd></>}
         {e.why && <><dt>الملاحظة</dt><dd>{e.why}</dd></>}
       </dl>
+      {msg && <a className="visa-wa big" href={msg.href} target="_blank" rel="noreferrer"><WaIcon />{msg.label}<small>إلى {e.row.lead_name}</small></a>}
       <Actions e={e} back={back} perms={perms} meId={meId} connector={connector} />
       {log.length > 0 && (
         <div className="visa-log">
@@ -378,4 +392,8 @@ function Actions({ e, back, perms, meId, connector }: { e: Entry; back: string; 
     )
   }
   return null
+}
+
+function WaIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4a.5.5 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3Z" /></svg>
 }
