@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { CopyButton } from '@/components/CopyButton'
 import { SiteFooter } from '@/components/SiteFooter'
-import { SiteHeader } from '@/components/SiteHeader'
+import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { groupIban } from '@/lib/format'
 import { getSettings } from '@/lib/trips'
@@ -13,11 +13,16 @@ export default async function PayPage() {
   const s = await getSettings(await getDb())
   const wa = `https://wa.me/${(s.phone ?? '').replace(/\D/g, '')}`
   return (
-    <>
-      <SiteHeader />
-      <main className="page-narrow rise">
-        <h1 className="h">طريقة سداد الرسوم</h1>
+    <div className="home acc acc-page">
+      <header className="h-top">
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <Link className="h-pill" href="/login">حجزي</Link>
+      </header>
+      <div className="acc-head">
+        <h1>طريقة سداد الرسوم</h1>
         <p>حوّل المبلغ بإحدى الطريقتين، ثم أرسل لنا صورة التحويل على واتساب.</p>
+      </div>
+      <main className="page-narrow bare">
 
         <section className="pay-card">
           <h2 className="h">١ · خدمة «فورًا» برقم السجل التجاري</h2>
@@ -49,6 +54,6 @@ export default async function PayPage() {
         <p className="note">اسم الحساب «{s.company_name_ar}» هو الشركة المالكة لحملة سراج الحرمين للعمرة.</p>
       </main>
       <SiteFooter settings={s} />
-    </>
+    </div>
   )
 }

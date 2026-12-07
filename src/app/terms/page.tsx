@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { SiteFooter } from '@/components/SiteFooter'
-import { SiteHeader } from '@/components/SiteHeader'
+import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { getSettings } from '@/lib/trips'
 
@@ -11,10 +11,16 @@ export default async function TermsPage() {
   const settings = await getSettings(await getDb())
   const phone = settings.phone ?? ''
   return (
-    <>
-      <SiteHeader />
+    <div className="home acc acc-page">
+      <header className="h-top">
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <Link className="h-pill" href="/login">حجزي</Link>
+      </header>
+      <div className="acc-head">
+        <h1>الشروط وسياسة الإلغاء</h1>
+        <p>ما يلزمنا ويلزمك في الحجز والدفع والإلغاء والسفر.</p>
+      </div>
       <main className="page-narrow">
-        <h1 className="h">الشروط وسياسة الإلغاء</h1>
         <p className="draft-note">مسودة للمراجعة: البنود بين الأقواس تحددها إدارة الحملة قبل النشر.</p>
 
         <h2 className="h">الحجز والدفع</h2>
@@ -59,6 +65,6 @@ export default async function TermsPage() {
         </p>
       </main>
       <SiteFooter settings={settings} />
-    </>
+    </div>
   )
 }
