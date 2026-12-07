@@ -58,3 +58,40 @@ export function WhatsApp({ href, hidden = false }: { href: string; hidden?: bool
     </a>
   )
 }
+
+/**
+ * The journey as you scroll, after the trakova.app landing page: a bus rides down the gold route beside
+ * the stops, and the label in the header follows the stop on screen. Times are general («الفجر»,
+ * «اليوم الثاني») because the real schedule changes from trip to trip.
+ */
+export function JourneyProgress() {
+  useEffect(() => {
+    const route = document.querySelector<HTMLElement>('.h-journey')
+    const clock = document.getElementById('h-clock')
+    if (!route) return
+    const stops = Array.from(route.querySelectorAll<HTMLElement>('[data-stop]'))
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const r = route.getBoundingClientRect()
+      const mid = window.innerHeight * 0.55
+      const p = Math.min(1, Math.max(0, (mid - r.top) / r.height))
+      if (!still) route.style.setProperty('--p', p.toFixed(4))
+      let current = stops[0]
+      for (const s of stops) if (s.getBoundingClientRect().top < mid) current = s
+      stops.forEach((s) => s.toggleAttribute('data-here', s === current && r.top < mid))
+      if (clock) {
+        const label = r.top < mid && r.bottom > 0 ? current?.dataset.stop ?? '' : ''
+        if (clock.textContent !== label) clock.textContent = label
+        clock.toggleAttribute('data-on', !!label)
+      }
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
+  }, [])
+  return null
+}

@@ -1,0 +1,131 @@
+/*
+ * The public home page in the design system of the admin panel: deep green and a gold thread,
+ * hairline cards on a soft ground, El Messiri for headings, one maroon action per screen («احجز مقعدك»).
+ * Scoped to .home; site.css keeps the layout, this file only restyles it.
+ */
+.home {
+  --g900: #14402F; --g700: #1D5440; --g50: #EEF3EF;
+  --gold7: #A8842C; --gold5: #C9B37A; --gold2: #E2CF9A; --gold1: #ECE5CF;
+  --ground: #F6F7F3; --line: #E3E8E3; --field: #D5DDD6;
+  background: var(--ground);
+}
+
+/* Header: green band, gold thread underneath */
+.home .h-top { background: rgba(20, 64, 47, .9); border-bottom: 2px solid var(--gold5); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+.home .h-brand { color: #fff; font-family: var(--font-heading); font-weight: 700; }
+.home .h-brand img { background: #fff; padding: 2px; border-radius: 9px; }
+.home .h-pill { color: var(--gold2); border-color: rgba(226, 207, 154, .55); }
+.home .h-pill:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.home .h-pill:active { background: rgba(255, 255, 255, .14); }
+.home .h-hero { margin-top: -58px; background: var(--g900); }
+.home .h-hero::after { background: linear-gradient(180deg, rgba(20, 64, 47, .45) 0%, rgba(20, 64, 47, 0) 28%, rgba(20, 64, 47, 0) 46%, rgba(14, 44, 32, .9) 100%); }
+.home .h-hero-text h1 { font-weight: 700; letter-spacing: 0; }
+.home .h-tags { color: var(--gold2); }
+.home .h-tags span + span::before { content: ''; display: inline-block; width: 18px; height: 1.5px; background: var(--gold5); vertical-align: middle; margin: 0 10px; opacity: 1; }
+
+/* The trip card: white, hairline, gold thread on top */
+.home .h-card { border-radius: 18px; border: 1px solid var(--line); border-top: 3px solid var(--gold5); box-shadow: 0 18px 40px rgba(20, 64, 47, .14), 0 1px 2px rgba(20, 64, 47, .06); }
+.home .h-card h2 { color: var(--g900); font-size: 17px; }
+.home .h-left { color: #7A4A06; background: #FFF7E6; border: 1px solid #F1D59A; }
+.home .h-date { font-family: var(--font-heading); color: var(--g700); font-size: 22px; }
+.home .h-from { margin-bottom: 10px; }
+.home .h-from b { font-family: var(--font-heading); font-size: 34px; color: var(--g900); line-height: 1; }
+.home .h-from span { color: var(--g700); font-weight: 500; }
+.home .h-meter { position: relative; margin: 0 0 14px; }
+.home .h-meter::before { content: ''; display: block; height: 6px; border-radius: 99px; background: var(--gold1); }
+.home .h-meter i { position: absolute; inset-block-start: 0; inset-inline-start: 0; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--gold5), var(--gold7)); }
+.home .h-meter small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.home .h-btn { border-radius: 14px; box-shadow: 0 8px 18px rgba(110, 20, 51, .24); }
+.home .h-btn:hover { background: var(--maroon-dark); color: #fff; }
+.home .h-wa { border-radius: 14px; background: var(--g50); color: var(--g700); border: 1px solid #BFD8C6; box-shadow: none; }
+.home .h-wa:hover { background: #E2ECE5; }
+.home .h-ghost { border-radius: 14px; border-color: var(--field); }
+
+/* What is included: one hairline box, four cells */
+.home .h-feat { gap: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.home .h-feat li { border-radius: 0; background: none; color: var(--g900); font-weight: 500; min-height: 52px; }
+.home .h-feat li:nth-child(odd) { border-inline-end: 1px solid var(--line); }
+.home .h-feat li:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.home .h-feat svg { color: var(--gold7); }
+.home .h-trust { border-radius: 16px; background: var(--g50); border: 1px solid #BFD8C6; }
+.home .h-trust-icon { color: var(--g700); }
+.home .h-trust b { color: var(--g900); }
+
+/* Section headings: green, with a short gold thread underneath */
+.home .h-sec h2 { color: var(--g900); font-weight: 700; }
+.home .h-sec h2::after { content: ''; display: block; width: 36px; height: 2px; margin-top: 6px; border-radius: 2px; background: var(--gold5); }
+.home .h-note { color: var(--text-soft); }
+.home .h-note a, .home .h-trust a { color: var(--maroon); }
+
+.home .h-more a { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.home .h-more a:hover { border-color: var(--gold5); }
+.home .h-more em { color: var(--g700); font-family: var(--font-heading); font-size: 16px; }
+
+.home .h-strip img { border-radius: 14px; border: 1px solid var(--line); }
+.home .h-sup { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+.home .h-sup img { border-radius: 12px; }
+.home .h-sup b { color: var(--g900); }
+
+/* The route: a gold thread with green stations */
+.home .h-steps::before { height: 2px; background: var(--gold5); }
+.home .h-steps i { color: var(--g900); border: 2px solid var(--gold5); background: #fff; font-family: var(--font-heading); }
+.home .h-steps li:first-child i { background: var(--g900); border-color: var(--g900); color: #fff; }
+.home .h-steps b { color: var(--g900); }
+
+/* Choices: hairline cards; the full package is marked in green, not with a second maroon */
+.home .h-svc a { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.home .h-svc a:hover { border-color: var(--gold5); }
+.home .h-svc a.main { background: var(--g50); border: 1.5px solid var(--g700); }
+.home .h-svc b { color: var(--g900); }
+.home .h-svc em { color: var(--g900); font-family: var(--font-heading); font-size: 18px; }
+
+.home .h-sticky { background: rgba(255, 255, 255, .92); border-top: 2px solid var(--gold5); }
+.home .site-footer { border-top: 3px solid var(--gold5); }
+.home a:focus-visible, .home [tabindex]:focus-visible { outline: 3px solid var(--gold7); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  .home .h-top { height: 62px; padding-inline: max(24px, calc((100vw - 1080px) / 2)); }
+  .home .h-hero { margin-top: -64px; }
+  .home .h-card { margin-top: -84px; }
+  .home .h-rest { padding-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .home .h-meter i { transition: none; } }
+
+/* The journey as you scroll: a gold route, stations that light up, and a bus that rides down with you */
+.home .h-clock { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--gold2); opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .25s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
+.home .h-clock[data-on] { opacity: 1; transform: none; }
+.home .h-clock::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold5); margin-inline-end: 7px; vertical-align: middle; }
+.home .h-scrollhint { margin: -2px 2px 14px; font-size: 13px; color: var(--muted); }
+.home .h-journey { --p: 0; list-style: none; margin: 0; padding: 0 0 0 0; padding-inline-start: 36px; position: relative; }
+.home .h-journey::before {
+  content: ''; position: absolute; inset-inline-start: 12px; top: 10px; bottom: 10px; width: 2px;
+  background:
+    linear-gradient(var(--gold7), var(--gold7)) top / 2px calc(var(--p) * 100%) no-repeat,
+    repeating-linear-gradient(180deg, var(--gold5) 0 6px, transparent 6px 12px);
+}
+.home .h-journey::after {
+  content: ''; position: absolute; inset-inline-start: -1px; top: calc(10px + var(--p) * (100% - 48px)); width: 28px; height: 28px; border-radius: 50%;
+  background: var(--g900) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2CF9A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 11h16M8 18v2M16 18v2'/%3E%3C/svg%3E") center / 16px no-repeat;
+  box-shadow: 0 0 0 4px var(--ground), 0 6px 14px rgba(20, 64, 47, .3);
+}
+.home .h-journey > li { position: relative; padding-bottom: 34px; }
+.home .h-journey > li:last-child { padding-bottom: 6px; }
+.home .h-journey > li::before {
+  content: ''; position: absolute; inset-inline-start: -30px; top: 8px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--gold5); transition: background .25s ease, border-color .25s ease;
+}
+.home .h-journey > li[data-here]::before { background: var(--gold5); border-color: var(--gold7); }
+.home .h-when { display: block; font-size: 12.5px; font-weight: 600; color: var(--gold7); letter-spacing: .01em; }
+.home .h-journey h3 { margin: 2px 0 8px; font: 700 24px/1.35 var(--font-heading); color: var(--g900); }
+.home .h-journey p { margin: 0 0 8px; font-size: 15px; line-height: 1.75; color: var(--text-soft); }
+.home .h-journey .h-sup, .home .h-journey .h-strip { margin-bottom: 10px; }
+.home .h-journey .h-strip { margin-inline: 0 -14px; padding-inline: 0 14px; }
+.home .h-mind { padding: 8px 12px; border-radius: 12px; background: #FFF7E6; border: 1px solid #F1D59A; color: #7A4A06 !important; font-size: 14px !important; }
+.home .h-mind b { color: #7A4A06; }
+@media (min-width: 900px) {
+  .home .h-journey h3 { font-size: 30px; }
+  .home .h-journey > li { padding-bottom: 56px; }
+  .home .h-journey .h-strip { margin: 0 0 10px; padding: 0 0 4px; }
+}
+@media (max-width: 560px) { .home .h-clock { display: none; } }
+@media (prefers-reduced-motion: reduce) { .home .h-clock, .home .h-journey > li::before { transition: none; } .home .h-journey::after { display: none; } }

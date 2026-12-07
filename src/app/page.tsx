@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { HeroVideo, StickyBook, WhatsApp } from '@/components/HomeClient'
+import { HeroVideo, JourneyProgress, StickyBook, WhatsApp } from '@/components/HomeClient'
 import { SiteFooter } from '@/components/SiteFooter'
 import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
@@ -15,7 +15,7 @@ const real = (v?: string) => !!v && !v.includes('[')
 async function tripInfo(db: Db, trip: TripRow) {
   const [prices, taken] = await Promise.all([getPriceTable(db, trip.id), seatsTaken(db, trip.id)])
   const base = prices.rooms[0] ?? trip
-  return { trip, noVisa: base.price_no_visa, withVisa: base.price_with_visa, left: capacity(trip) - taken }
+  return { trip, noVisa: base.price_no_visa, withVisa: base.price_with_visa, left: capacity(trip) - taken, seats: capacity(trip) }
 }
 type Info = Awaited<ReturnType<typeof tripInfo>>
 
@@ -31,8 +31,9 @@ const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
 )
 
 function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
-  const { trip, noVisa, withVisa, left } = info
+  const { trip, noVisa, withVisa, left, seats } = info
   const full = left <= 0
+  const taken = seats > 0 ? Math.min(100, Math.round(((seats - Math.max(left, 0)) / seats) * 100)) : 0
   return (
     <div className="h-card" id="book">
       <div className="h-card-top">
@@ -43,6 +44,9 @@ function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
       <p className="h-date">{dateRange(trip.depart_date, trip.return_date)}</p>
       <p className="h-sub">{daysWord(tripDays(trip.depart_date, trip.return_date) + 1)} · {trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'}</p>
       <p className="h-from"><small>يبدأ من</small><b>{money(Math.min(noVisa, withVisa))}</b><span>ريال للفرد</span></p>
+      {!full && seats > 0 && taken >= 10 && (
+        <div className="h-meter" role="img" aria-label={`حُجز ${taken}٪ من المقاعد`}><i style={{ width: `${taken}%` }} /><small>حُجز {taken}٪ من المقاعد</small></div>
+      )}
       <div className="h-actions">
         {full ? <a className="h-btn" href={tel}>اتصل بنا</a> : <Link className="h-btn" href={`/register?trip=${trip.id}`}>احجز مقعدك</Link>}
         <WhatsApp href={wa} />
@@ -69,6 +73,7 @@ export default async function HomePage() {
     <div className="home">
       <header className="h-top">
         <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <span id="h-clock" className="h-clock" aria-hidden="true" />
         <Link className="h-pill" href="/login">حجزي</Link>
       </header>
 
@@ -127,33 +132,56 @@ export default async function HomePage() {
         </div>
 
         <div className="h-rest">
-          <section className="h-sec" aria-labelledby="hotel-h">
-            <h2 id="hotel-h">الفندق</h2>
-            <div className="h-strip" tabIndex={0} aria-label="صور الفندق، اسحب لترى المزيد">
-              <img src="/media/home/hotel_room1.webp" alt="غرفة في الفندق" loading="lazy" width={640} height={360} />
-              <img src="/media/home/hotel_lobby.webp" alt="بهو الفندق" loading="lazy" width={640} height={360} />
-              <img src="/media/home/hotel_room2.webp" alt="غرفة أخرى في الفندق" loading="lazy" width={640} height={360} />
-              <img className="tall" src="/media/home/hotel_ext.webp" alt="واجهة الفندق" loading="lazy" width={360} height={640} />
-            </div>
-            <p className="h-note">نسكن في فنادق مثل الأرض المتميزة والرابح، في غرف رباعية أو خماسية. نبلّغك بالفندق قبل السفر، ونسكّن العائلة معًا قدر الإمكان.</p>
-          </section>
-
-          <section className="h-sec" aria-labelledby="sup-h">
-            <h2 id="sup-h">معك من الدوحة حتى العودة</h2>
-            <div className="h-sup">
-              <img src="/media/home/supervisor.webp" alt="مشرف الحملة يرشد المعتمرين إلى الفندق في مكة" loading="lazy" width={800} height={1000} />
-              <div><b>مشرف من الحملة في كل حافلة</b><p>يرتّب السكن والتنقل في مكة والمدينة، ويتابع معك تفاصيل الرحلة من الدوحة حتى العودة.</p></div>
-            </div>
-          </section>
-
-          <section className="h-sec" aria-labelledby="steps-h">
-            <h2 id="steps-h">رحلتك خطوة بخطوة</h2>
-            <ol className="h-steps">
-              <li><i>١</i><b>الدوحة</b><small>التجمع في مقر الحملة</small></li>
-              <li><i>٢</i><b>مكة</b><small>العمرة والسكن قرب الحرم</small></li>
-              {(!next || next.trip.visits_madinah) ? <li><i>٣</i><b>المدينة</b><small>المسجد النبوي وقباء</small></li> : null}
-              <li><i>{(!next || next.trip.visits_madinah) ? '٤' : '٣'}</i><b>العودة</b><small>بالحافلة نفسها إلى الدوحة</small></li>
+          <section className="h-sec h-journey-sec" aria-labelledby="journey-h">
+            <h2 id="journey-h">رحلتك معنا، محطة محطة</h2>
+            <p className="h-scrollhint" aria-hidden="true">انزل بالصفحة… الحافلة تتحرك معك</p>
+            <ol className="h-journey">
+              <li data-stop="اليوم الأول · الفجر · الدوحة">
+                <small className="h-when">اليوم الأول · الفجر · الدوحة</small>
+                <h3>«فين نتجمّع؟»</h3>
+                <p>في مقر الحملة بالدوحة. نبلّغك بالموعد قبل السفر، والحافلة مكيّفة ومقعدك محجوز باسمك.</p>
+                <p className="h-mind"><b>خلّي بالك:</b> جوازك وإقامتك في شنطة اليد، مش في الشنطة الكبيرة.</p>
+              </li>
+              <li data-stop="اليوم الأول · على الطريق">
+                <small className="h-when">اليوم الأول · على الطريق</small>
+                <h3>«مين معايا في الطريق؟»</h3>
+                <div className="h-sup">
+                  <img src="/media/home/supervisor.webp" alt="مشرف الحملة يرشد المعتمرين إلى الفندق في مكة" loading="lazy" width={800} height={1000} />
+                  <div><b>مشرف من الحملة في كل حافلة</b><p>يرتّب السكن والتنقل في مكة والمدينة، ويتابع معك تفاصيل الرحلة من الدوحة حتى العودة.</p></div>
+                </div>
+                <p className="h-mind"><b>خلّي بالك:</b> الطريق بالحافلة طويل؛ ماء ووجبة خفيفة ومخدة صغيرة تفرق كثيرًا.</p>
+              </li>
+              <li data-stop="اليوم الأول · المنفذ الحدودي">
+                <small className="h-when">اليوم الأول · المنفذ الحدودي</small>
+                <h3>«والتأشيرة؟»</h3>
+                <p>في الرحلة الشاملة نستخرجها لك ونتابعها حتى تصدر، وتصلك صورتها قبل السفر.</p>
+                <p className="h-mind"><b>خلّي بالك:</b> لازم يكون الجواز صالحًا 6 أشهر على الأقل بعد تاريخ الوصول.</p>
+              </li>
+              <li data-stop="مكة المكرمة · العمرة والسكن">
+                <small className="h-when">مكة المكرمة</small>
+                <h3>«الفندق بعيد عن الحرم؟»</h3>
+                <div className="h-strip" tabIndex={0} aria-label="صور الفندق، اسحب لترى المزيد">
+                  <img src="/media/home/hotel_room1.webp" alt="غرفة في الفندق" loading="lazy" width={640} height={360} />
+                  <img src="/media/home/hotel_lobby.webp" alt="بهو الفندق" loading="lazy" width={640} height={360} />
+                  <img src="/media/home/hotel_room2.webp" alt="غرفة أخرى في الفندق" loading="lazy" width={640} height={360} />
+                  <img className="tall" src="/media/home/hotel_ext.webp" alt="واجهة الفندق" loading="lazy" width={360} height={640} />
+                </div>
+                <p>نسكن في فنادق مثل الأرض المتميزة والرابح، في غرف رباعية أو خماسية. نبلّغك بالفندق قبل السفر، ونسكّن العائلة معًا قدر الإمكان.</p>
+              </li>
+              {(!next || next.trip.visits_madinah) ? (
+                <li data-stop="المدينة المنورة">
+                  <small className="h-when">المدينة المنورة</small>
+                  <h3>«ونزور المدينة؟»</h3>
+                  <p>نعم، الحافلة تأخذكم إلى المدينة المنورة للصلاة في المسجد النبوي وزيارة قباء.</p>
+                </li>
+              ) : null}
+              <li data-stop="العودة إلى الدوحة">
+                <small className="h-when">آخر يوم · العودة</small>
+                <h3>«وكيف نرجع؟»</h3>
+                <p>بالحافلة نفسها ومع المشرف نفسه، حتى مقر الحملة في الدوحة.</p>
+              </li>
             </ol>
+            <JourneyProgress />
           </section>
 
           <section className="h-sec" aria-labelledby="svc-h">
