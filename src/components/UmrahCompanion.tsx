@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { INITIAL, LAPS, STAGES, reduce, saiLeg, type CompanionState } from '@/lib/companion'
+import { INITIAL, LAPS, STAGES, STORAGE_KEY, reduce, saiLeg, type CompanionState } from '@/lib/companion'
 import type { COMPANION, Dua, Quran } from '@/lib/guide'
 
-const KEY = 'siraj-umrah-companion'
-const AR = (n: number) => n.toLocaleString('ar-EG')
+const KEY = STORAGE_KEY
+const AR = (n: number) => String(n)
 const ORDINAL = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع']
 
 type Props = { text: typeof COMPANION; duas: Record<string, Dua>; quran: Record<string, Quran> }
@@ -33,6 +33,26 @@ function Ring({ done }: { done: number }) {
         })}
       </svg>
       <div>{done === 0 ? <b className="c-zero">ابدأ</b> : <b>{AR(done)}</b>}<span>{done === 0 ? `${AR(LAPS)} أشواط` : `من ${AR(LAPS)}`}</span></div>
+    </div>
+  )
+}
+
+function Chips({ done }: { done: number }) {
+  return (
+    <ol className="c-chips" aria-hidden="true">
+      {Array.from({ length: LAPS }, (_, i) => <li key={i} className={i < done ? 'on' : i === done ? 'now' : undefined}>{i + 1}</li>)}
+    </ol>
+  )
+}
+
+/** Safa on one end, Marwa on the other, the green-lit stretch between, and an arrow for this lap's way. */
+function SaiTrack({ lap }: { lap: number }) {
+  const toMarwa = lap % 2 === 1
+  return (
+    <div className={`c-track${toMarwa ? '' : ' c-rev'}`} role="img" aria-label={toMarwa ? 'من الصفا إلى المروة' : 'من المروة إلى الصفا'}>
+      <span className="end">الصفا</span>
+      <span className="line"><i className="green" /><i className="arrow" /></span>
+      <span className="end">المروة</span>
     </div>
   )
 }
@@ -85,7 +105,7 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
   const leg = saiLeg(s.sai + 1)
 
   let body: React.ReactNode
-  let action: React.ReactNode = <button type="button" className="c-go" onClick={next}>{(t[stage] as { action: string }).action}</button>
+  let action: React.ReactNode | null = <button type="button" className="c-go" onClick={next}>{(t[stage] as { action: string }).action}</button>
 
   switch (stage) {
     case 'start':
@@ -106,42 +126,45 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
       body = <><Say d={duas[t.talbiyah.say]} /><ul className="c-notes">{t.talbiyah.notes.map((n) => <li key={n}>{n}</li>)}</ul><Say d={duas[t.talbiyah.say2]} /></>
       break
     case 'tawaf':
+    case 'sai': {
+      const isTawaf = stage === 'tawaf'
       body = (
         <>
-          <Ring done={s.tawaf} key={`r${pulse}`} />
-          <p className="c-lap" aria-live="polite">{finished ? 'أتممت سبعة أشواط' : `الشوط ${ORDINAL[s.tawaf]}`}</p>
+          <Ring done={counted} key={`r${pulse}`} />
+          <Chips done={counted} />
+          <p className="c-lap" aria-live="polite">
+            {finished
+              ? (isTawaf ? 'أتممت سبعة أشواط' : 'أتممت سبعة أشواط، وانتهيت عند المروة')
+              : isTawaf ? `الشوط ${ORDINAL[counted]}` : <>الشوط {ORDINAL[counted]}: من <b>{leg.from}</b> إلى <b>{leg.to}</b></>}
+          </p>
+          {!isTawaf && !finished && <SaiTrack lap={counted + 1} />}
           {!finished && (
+            <button type="button" className="c-tap" onClick={lap}>
+              <b>{isTawaf ? `${t.tawaf.lap} ${ORDINAL[counted]}` : `${t.sai.lap} ${leg.to}`}</b>
+              <span>{isTawaf ? 'اضغط في أي مكان هنا عند الحجر الأسود' : `اضغط هنا حين تصل إلى ${leg.to}`}</span>
+            </button>
+          )}
+          {counted > 0 && !finished && <button type="button" className="c-undo" onClick={() => { dispatch({ type: 'undo' }); buzz(15) }}>تراجع عن آخر شوط</button>}
+          {!finished && isTawaf && (
             <>
               <div className="c-cue"><b>عند الحجر الأسود</b><p>{t.tawaf.atStone}</p></div>
-              {s.tawaf < 3 && <div className="c-cue soft"><p>{t.tawaf.menFirst}</p></div>}
+              {counted < 3 && <div className="c-cue soft"><p>{t.tawaf.menFirst}</p></div>}
               <div className="c-cue"><b>{t.tawaf.betweenCorners}</b><Ayah q={quran.rabbana} /></div>
               <p className="c-small">{t.tawaf.free} {t.tawaf.idtiba}</p>
             </>
           )}
-        </>
-      )
-      action = finished
-        ? <button type="button" className="c-go" onClick={next}>{t.tawaf.action}</button>
-        : <button type="button" className="c-go c-count" onClick={lap}>{t.tawaf.lap} {ORDINAL[s.tawaf]}</button>
-      break
-    case 'sai':
-      body = (
-        <>
-          <Ring done={s.sai} key={`r${pulse}`} />
-          <p className="c-lap" aria-live="polite">{finished ? 'أتممت سبعة أشواط، وانتهيت عند المروة' : <>الشوط {ORDINAL[s.sai]}: من <b>{leg.from}</b> إلى <b>{leg.to}</b></>}</p>
-          {!finished && (
+          {!finished && !isTawaf && (
             <>
-              {s.sai === 0 && <div className="c-cue"><b>قبل أن تبدأ</b><p>{t.sai.first}</p><Ayah q={quran[t.sai.quran]} /><Say d={duas['safa-start']} /></div>}
+              {counted === 0 && <div className="c-cue"><b>قبل أن تبدأ</b><p>{t.sai.first}</p><Ayah q={quran[t.sai.quran]} /><Say d={duas['safa-start']} /></div>}
               <div className="c-cue"><b>على {leg.from}</b><p>{t.sai.onHill}</p><Say d={duas[t.sai.say]} /></div>
               <p className="c-small">{t.sai.green}</p>
             </>
           )}
         </>
       )
-      action = finished
-        ? <button type="button" className="c-go" onClick={next}>{t.sai.action}</button>
-        : <button type="button" className="c-go c-count" onClick={lap}>{t.sai.lap} {leg.to}</button>
+      action = finished ? <button type="button" className="c-go" onClick={next}>{isTawaf ? t.tawaf.action : t.sai.action}</button> : null
       break
+    }
     case 'done':
       body = (
         <>
@@ -159,7 +182,7 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
   const title = (t[stage] as { title: string }).title
 
   return (
-    <div className="home companion" ref={top}>
+    <div className={`home companion${(stage === 'tawaf' || stage === 'sai') ? ' night' : ''}`} ref={top}>
       <header className="c-top">
         {s.stage > 0 && stage !== 'done'
           ? <button type="button" className="c-back" onClick={() => dispatch({ type: 'back' })} aria-label="الخطوة السابقة">→</button>
@@ -175,12 +198,7 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
         {body}
       </main>
 
-      <footer className="c-bar">
-        {action}
-        {(stage === 'tawaf' || stage === 'sai') && counted > 0 && (
-          <button type="button" className="c-undo" onClick={() => { dispatch({ type: 'undo' }); buzz(15) }}>تراجع عن آخر شوط</button>
-        )}
-      </footer>
+      {action && <footer className="c-bar">{action}</footer>}
     </div>
   )
 }

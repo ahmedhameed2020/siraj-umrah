@@ -14,6 +14,7 @@ import { askForReview, getPortal, nextStep, type NextStepInput } from '@/lib/por
 import { getPilgrimBooking } from '@/lib/session'
 import { getSettings, qatarDate } from '@/lib/trips'
 import { getWallet } from '@/lib/wallet'
+import { tripPhase } from '@/lib/companion'
 import { ORIGINAL_NAMES } from '@/lib/papers'
 
 export const metadata = { title: 'حجزي' }
@@ -55,6 +56,7 @@ export default async function PortalPage() {
     'SELECT o.kind, p.name_ar FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ? AND o.returned_at IS NULL ORDER BY p.is_lead DESC, o.received_at', portal.id)
   const hasOriginals = held.length > 0 || !!(await db.first('SELECT 1 AS one FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ?', portal.id))
   const review = askForReview({ status: portal.status, returnDate: portal.trip.return_date, today: qatarDate(new Date()), reviewUrl: settings.review_url ?? '' })
+  const phase = tripPhase(portal.trip.depart_date, portal.trip.return_date ?? '', qatarDate(new Date()))
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
   return (
@@ -96,6 +98,17 @@ export default async function PortalPage() {
           </section>
         ) : <p className="p-closed">{state.text}</p>}
 
+        {live && phase.phase !== 'after' && (
+          <section className={`p-guide ${phase.phase}`}>
+            <small>{phase.phase === 'during' ? 'أنت في رحلة العمرة' : phase.days === 1 ? 'الرحلة غدًا' : `باقي ${phase.days} أيام على الرحلة`}</small>
+            <h2>{phase.phase === 'during' ? 'رفيق العمرة معك خطوة بخطوة' : 'جهّز حقيبتك وراجع خطوات العمرة'}</h2>
+            <p>{phase.phase === 'during'
+              ? 'يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر في موضعه، ويكمل معك لو أغلقت الجوال.'
+              : 'في الدليل قائمة تجهيز تحفظ ما جهّزته، والأذكار الواردة بخط كبير، وأهم التطبيقات.'}</p>
+            <Link className="p-guide-go" href={phase.phase === 'during' ? '/guide/umrah' : '/guide'}>{phase.phase === 'during' ? 'افتح رفيق العمرة' : 'افتح دليل المعتمر'}</Link>
+          </section>
+        )}
+
         <div className="p-sum">
           <p><b>{portal.trip.name}</b> · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>
           <p className="soft">{serviceLabel(portal.service)}{portal.service !== 'visa_only' ? ` · ${portal.room_type ? roomLabel(portal.room_type) : 'الغرفة يحددها المكتب'}` : ''} · {portal.pilgrims.length > 1 ? `${portal.pilgrims.length} أفراد` : 'فرد واحد'}</p>
@@ -129,7 +142,6 @@ export default async function PortalPage() {
           </details>
         )}
 
-        <Link className="back wide" href="/guide">دليل المعتمر: الخطوات والأدعية وقائمة التجهيز</Link>
         <a className="back wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن الحجز رقم ${portal.number}`)}`}>اسأل المكتب على واتساب</a>
         <PortalLogout />
       </main>

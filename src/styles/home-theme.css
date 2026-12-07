@@ -124,3 +124,17 @@
 }
 @media (max-width: 560px) { .home .h-clock { display: none; } }
 @media (prefers-reduced-motion: reduce) { .home .h-clock, .home .h-journey > li::before { transition: none; } .home .h-journey::after { display: none; } }
+
+/* The guide banner: a dark card that sells the companion to visitors */
+.home .h-guide { margin-top: 28px; padding: 20px 18px; border-radius: 22px; background: var(--g900); color: #fff; border-bottom: 3px solid var(--gold5); }
+.home .h-guide-thread { list-style: none; display: flex; align-items: center; margin: 0 0 14px; padding: 0; gap: 0; }
+.home .h-guide-thread li { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--gold5); box-sizing: border-box; flex: none; }
+.home .h-guide-thread li:first-child, .home .h-guide-thread li:nth-child(2) { background: var(--gold5); }
+.home .h-guide-thread li + li { margin-inline-start: 34px; position: relative; }
+.home .h-guide-thread li + li::before { content: ''; position: absolute; inset-inline-start: 100%; top: 3px; width: 34px; height: 2px; background: var(--gold5); opacity: .6; }
+.home .h-guide h2 { margin: 0; font-family: var(--font-heading); font-size: 24px; color: #fff; }
+.home .h-guide p { margin: 8px 0 16px; line-height: 1.85; color: rgba(255, 255, 255, .86); }
+.home .h-guide-go { display: flex; gap: 10px; flex-wrap: wrap; }
+.home .h-guide-main { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 20px; border-radius: 14px; background: var(--gold2); color: var(--g900); font-weight: 700; text-decoration: none; }
+.home .h-guide-main:hover { background: #fff; }
+.home .h-guide-more { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(226, 207, 154, .55); color: var(--gold2); text-decoration: none; font-weight: 600; }
