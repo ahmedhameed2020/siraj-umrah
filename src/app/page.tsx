@@ -180,6 +180,18 @@ export default async function HomePage() {
             <JourneyProgress />
           </section>
 
+          <section className="h-sec" aria-labelledby="guide-h">
+            <h2 id="guide-h">دليل المعتمر</h2>
+            <ul className="h-more">
+              <li>
+                <Link href="/guide">
+                  <span><b>خطوات العمرة والأدعية الواردة</b><small>وقائمة التجهيز، وتطبيق نسك، وأرقام الطوارئ</small></span>
+                  <em>افتح الدليل</em>
+                </Link>
+              </li>
+            </ul>
+          </section>
+
           <section className="h-sec" aria-labelledby="svc-h">
             <h2 id="svc-h">اختر ما يناسبك</h2>
             <div className="h-svc">
