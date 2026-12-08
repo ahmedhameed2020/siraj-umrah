@@ -105,12 +105,24 @@ describe('money is the owner’s', () => {
   test('the export for staff carries no amounts', async () => {
     const { exportRows } = await import('@/lib/admin')
     await createBooking(db, registration(), NOW)
-    const [staffRow] = await exportRows(db, TRIP_ID, false)
+    const [staffRow] = await exportRows(db, TRIP_ID, 'booking')
     expect(Object.keys(staffRow)).not.toEqual(expect.arrayContaining(['المدفوع']))
     expect(staffRow).not.toHaveProperty('سعر الفرد')
     expect(staffRow).not.toHaveProperty('إجمالي الحجز')
     const [ownerRow] = await exportRows(db, TRIP_ID)
     expect(ownerRow).toHaveProperty('المدفوع')
+  })
+
+  test('a supervisor gets names, phones, bus and seat, but no identity numbers, birth dates or money', async () => {
+    const { exportRows } = await import('@/lib/admin')
+    await createBooking(db, registration(), NOW)
+    const [row] = await exportRows(db, TRIP_ID, 'supervisor')
+    for (const k of ['رقم البطاقة', 'رقم الجواز', 'انتهاء الجواز', 'تنبيه الجواز', 'تاريخ الميلاد', 'المدفوع', 'سعر الفرد'])
+      expect(row).not.toHaveProperty(k)
+    for (const k of ['رقم الحجز', 'الاسم بالعربية', 'الجوال', 'الطوارئ', 'يحتاج مساعدة', 'الحافلة', 'المقعد'])
+      expect(row).toHaveProperty(k)
+    const [booking] = await exportRows(db, TRIP_ID, 'booking')
+    expect(booking).toHaveProperty('رقم الجواز')
   })
 
   test('the board says whether a booking paid nothing, part or all without amounts', async () => {
