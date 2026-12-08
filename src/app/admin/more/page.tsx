@@ -24,6 +24,7 @@ export default async function MorePage() {
         <li><Link href="/admin/search"><span>بحث في كل الرحلات<small>بالاسم أو الجوال أو الجواز أو رقم الحجز</small></span></Link></li>
         <li><Link href="/admin/ads"><span>إعلانات الرحلات<small>صور ونصوص جاهزة للنشر على واتساب والصفحات</small></span></Link></li>
         <li><Link href="/admin/notifications"><span>الإشعارات<small>حجوزات ومستندات جديدة</small></span>{unread > 0 && <b className="badge">{unread}</b>}</Link></li>
+        {admin && <li><Link href="/admin/numbers"><span>الأرقام<small>المقاعد والحجوزات والمحصَّل والمتبقي لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/messages"><span>رسائل واتساب الجاهزة<small>عدّل صياغة الرسائل التي يرسلها الموظفون</small></span></Link></li>}
         {admin && <li><Link href="/admin/office"><span>التوقيع والختم<small>يُطبعان على سندات القبض والأوراق</small></span></Link></li>}
         {admin && <li><Link href="/admin/staff"><span>الموظفون<small>الحسابات والصلاحيات</small></span></Link></li>}
