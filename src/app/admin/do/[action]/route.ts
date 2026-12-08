@@ -1,7 +1,7 @@
 import { setFeature } from '@/lib/features'
 import { saveVisaDetails } from '@/lib/visaDetails'
 import { PUSH_TEMPLATES, pushRecipients, sendToTrip } from '@/lib/push'
-import { notifyBusChange, resetSchedule, saveSchedule } from '@/lib/tripDay'
+import { notifyBusChange, resetSchedule, setScheduleVisible, saveSchedule } from '@/lib/tripDay'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
@@ -326,10 +326,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const why = result.error === 'invalid' ? Object.keys(result.fields).join(',') : result.error
     return to(`/admin/pilgrims/${encodeURIComponent(pilgrimId)}?error=${encodeURIComponent(why)}`)
   }
-  if (action === 'schedule-save' || action === 'schedule-reset') {
+  if (action === 'schedule-save' || action === 'schedule-reset' || action === 'schedule-visible') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const tripId = text('tripId')
+    if (!(await db.first('SELECT 1 AS one FROM trips WHERE id = ?', tripId))) return to('/admin/trips')
     const back = `/admin/trips/${encodeURIComponent(tripId)}/schedule`
+    if (action === 'schedule-visible') {
+      const on = text('on') === '1'
+      await setScheduleVisible(db, tripId, on, staff.id)
+      return to(`${back}?done=${on ? 'shown' : 'hidden'}`)
+    }
     if (action === 'schedule-reset') { await resetSchedule(db, tripId); return to(`${back}?done=reset`) }
     const days = form.getAll('day'), times = form.getAll('time'), titles = form.getAll('title'), notes = form.getAll('note')
     const items = titles.map((t, i) => ({ day: Number(days[i]), time: toAsciiDigits(String(times[i] ?? '')), title: String(t), note: String(notes[i] ?? '') }))

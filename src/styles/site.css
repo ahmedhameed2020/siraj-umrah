@@ -2344,3 +2344,7 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .sched-head { display: grid; grid-template-columns: 180px 110px minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
   .sched-row { grid-template-columns: 180px 110px minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; }
 }
+
+/* Show/hide the optional trip plan */
+.sched-vis { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line, #E3E8E3); border-radius: 12px; background: #fff; }
+.sched-vis p { margin: 0; max-width: 60ch; line-height: 1.7; }

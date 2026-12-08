@@ -60,6 +60,14 @@ export async function resetSchedule(db: Db, tripId: string) {
 
 export type DayOf = { phase: 'before'; days: number } | { phase: 'during'; day: number; of: number } | { phase: 'after' }
 
+/** Shows or hides the day-by-day plan in «حجزي» for one trip. Off by default. */
+export async function setScheduleVisible(db: Db, tripId: string, on: boolean, staffId: string): Promise<void> {
+  await db.batch([
+    { sql: 'UPDATE trips SET show_schedule = ? WHERE id = ?', params: [on ? 1 : 0, tripId] },
+    { sql: "INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'schedule_visible', 'trip', ?, ?)", params: [crypto.randomUUID(), staffId, tripId, JSON.stringify({ on })] },
+  ])
+}
+
 export function dayOf(t: TripDates, today: string): DayOf {
   const d = dayNo(today) - dayNo(t.depart_date)
   const n = tripLength(t)
@@ -74,15 +82,17 @@ export type TripDayView = {
   day: DayOf
   departDate: string
   riders: Rider[]
+  /** Staff turned the day-by-day plan on for this trip. */
+  plan: boolean
   today: ScheduleItem[]
   tomorrow: ScheduleItem[]
 }
 
 /** What «رحلتي» shows for one booking at a moment: nothing early, the bus from 2 days before through day 1, the plan during. */
 export async function tripDayView(db: Db, bookingId: string, now: Date): Promise<TripDayView> {
-  const trip = await db.first<TripDates & { id: string }>(
-    'SELECT t.id, t.depart_date, t.return_date, t.visits_madinah FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?', bookingId)
-  const empty: TripDayView = { mode: 'none', day: { phase: 'after' }, departDate: '', riders: [], today: [], tomorrow: [] }
+  const trip = await db.first<TripDates & { id: string; show_schedule: number }>(
+    'SELECT t.id, t.depart_date, t.return_date, t.visits_madinah, t.show_schedule FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?', bookingId)
+  const empty: TripDayView = { mode: 'none', day: { phase: 'after' }, departDate: '', riders: [], plan: false, today: [], tomorrow: [] }
   if (!trip) return empty
   const day = dayOf(trip, qatarDate(now))
   const riders = (await db.all<{ name_ar: string; bus_no: number | null; seat_no: number | null; depart_time: string | null; supervisor_name: string | null; supervisor_phone: string | null; updated_at: string | null; go: number; back: number }>(
@@ -97,13 +107,14 @@ export async function tripDayView(db: Db, bookingId: string, now: Date): Promise
   }))
   const soon = (day.phase === 'before' && day.days <= 2) || (day.phase === 'during' && day.day === 1)
   const mode = soon ? 'soon' : day.phase === 'during' ? 'during' : day.phase === 'after' ? 'after' : 'none'
+  const plan = !!trip.show_schedule
   let today: ScheduleItem[] = [], tomorrow: ScheduleItem[] = []
-  if (day.phase === 'during') {
+  if (plan && day.phase === 'during') {
     const { items } = await tripSchedule(db, trip.id)
     today = items.filter((i) => i.day === day.day)
     tomorrow = items.filter((i) => i.day === day.day + 1)
   }
-  return { mode, day, departDate: trip.depart_date, riders, today, tomorrow }
+  return { mode, day, departDate: trip.depart_date, riders, plan, today, tomorrow }
 }
 
 type SubRow = { id: string; endpoint: string; p256dh: string; auth: string; bus_no: number | null; seat_no: number | null; depart_time: string | null }

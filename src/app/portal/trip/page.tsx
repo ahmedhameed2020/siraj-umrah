@@ -14,9 +14,9 @@ export default async function TripPlanPage() {
   const db = await getDb()
   const bookingId = await getPilgrimBooking(db)
   if (!bookingId) redirect('/login')
-  const trip = await db.first<{ id: string; name: string; depart_date: string; return_date: string; visits_madinah: number }>(
-    'SELECT t.id, t.name, t.depart_date, t.return_date, t.visits_madinah FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?', bookingId)
-  if (!trip) redirect('/portal')
+  const trip = await db.first<{ id: string; name: string; depart_date: string; return_date: string; visits_madinah: number; show_schedule: number }>(
+    'SELECT t.id, t.name, t.depart_date, t.return_date, t.visits_madinah, t.show_schedule FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?', bookingId)
+  if (!trip || !trip.show_schedule) redirect('/portal')
   const { items } = await tripSchedule(db, trip.id)
   const now = dayOf(trip, qatarDate(new Date()))
   const today = now.phase === 'during' ? now.day : 0

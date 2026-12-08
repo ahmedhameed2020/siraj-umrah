@@ -5,7 +5,7 @@ import { saveSubscription } from '@/lib/push'
 import { saveBusInfo } from '@/lib/buses'
 import { createFirstAdmin } from '@/lib/staff'
 import {
-  dayOf, defaultSchedule, nightBeforeDue, notifyBusChange, resetSchedule, saveSchedule, sendNightBefore, tripDayView, tripSchedule,
+  dayOf, defaultSchedule, nightBeforeDue, notifyBusChange, resetSchedule, saveSchedule, sendNightBefore, setScheduleVisible, tripDayView, tripSchedule,
 } from '@/lib/tripDay'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, registration } from './helpers/fixtures'
@@ -96,7 +96,25 @@ describe('the portal view', () => {
     expect((await tripDayView(db, bookingId, new Date('2026-12-10T09:00:00Z'))).mode).toBe('none')
   })
 
+  test('the plan stays hidden until staff turn it on for the trip', async () => {
+    const v = await tripDayView(db, bookingId, new Date('2026-12-19T06:00:00Z'))
+    expect(v.mode).toBe('during')
+    expect(v.plan).toBe(false)
+    expect(v.today).toEqual([])
+    expect(v.tomorrow).toEqual([])
+  })
+
+  test('turning the plan on and off is logged', async () => {
+    await setScheduleVisible(db, TRIP_ID, true, staffId)
+    expect((await tripDayView(db, bookingId, new Date('2026-12-19T06:00:00Z'))).plan).toBe(true)
+    await setScheduleVisible(db, TRIP_ID, false, staffId)
+    expect((await tripDayView(db, bookingId, new Date('2026-12-19T06:00:00Z'))).plan).toBe(false)
+    const n = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'schedule_visible' AND entity_id = ?", TRIP_ID)
+    expect(n!.n).toBe(2)
+  })
+
   test('during the trip: today and tomorrow from the schedule', async () => {
+    await setScheduleVisible(db, TRIP_ID, true, staffId)
     const v = await tripDayView(db, bookingId, new Date('2026-12-19T06:00:00Z'))
     expect(v.mode).toBe('during')
     expect(v.day).toEqual({ phase: 'during', day: 2, of: 11 })
