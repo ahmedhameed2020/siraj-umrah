@@ -102,3 +102,9 @@
 .acc-page .page-narrow.bare .pay-card { background: #fff; }
 .acc-page .page-narrow.bare .pay-card.after { background: var(--g50); }
 .acc-page .page-narrow.bare .note { padding: 0 4px; }
+
+/* Not found / error: one card of ways out */
+.acc-links { gap: 10px; }
+.acc-links a:not(.acc-go) { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 16px; border: 1.5px solid var(--field); color: var(--g900); font-weight: 600; text-decoration: none; }
+.acc-links a:not(.acc-go):hover { background: var(--g50); }
+.acc-links a.acc-go { display: flex; align-items: center; justify-content: center; text-decoration: none; }
