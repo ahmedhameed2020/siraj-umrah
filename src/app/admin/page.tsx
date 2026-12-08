@@ -74,6 +74,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     { icon: 'card', label: 'البطاقات', href: `/admin/cards${tripQ}` },
     { icon: 'print', label: 'كشف PDF', href: `/admin/print${tripQ}` },
     { icon: 'download', label: 'ملف Excel', href: `/admin/export${tripQ}` },
+    { icon: 'pay', label: 'الأرقام', href: '/admin/numbers', admin: true },
     { icon: 'plus', label: 'رحلة جديدة', href: '/admin/trips/new', admin: true },
   ]
   const seatShare = Math.min(100, Math.round((stats.seats / Math.max(1, seats)) * 100))
