@@ -1,0 +1,6 @@
+# SDE — what is built
+
+- [DISCOVERED] Public site redesigned (home with journey scroll, register, login, portal, pay), guide `/guide` with hub, duas reader `/guide/duas`, Umrah companion `/guide/umrah` (lap counters, night mode, sa'i track).
+- [DISCOVERED] Staff panel: bookings pipeline, pilgrims, documents, trips, buses/rooms, boarding, receipts/refunds, visa centre (batches, auto-read, sync), messages/reminders, push sending `/admin/push`, staff management.
+- [DISCOVERED] Chrome extension v1.3.1 for ksavisa.sa (fill visible step, sync with portal, never submits).
+- [DISCOVERED] Web push reminders (night before, miqat, custom) per trip.
