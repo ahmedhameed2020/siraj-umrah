@@ -335,7 +335,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
             <FieldError text={errors.payMethod} />
             <label className="check">
               <input type="checkbox" checked={draft.acceptedTerms} aria-invalid={!!errors.acceptedTerms} onChange={(e) => { set({ acceptedTerms: e.target.checked }); clearError('acceptedTerms') }} />
-              <span>قرأت <Link href="/terms" target="_blank">شروط الحملة وسياسة الإلغاء</Link> وأوافق عليها.</span>
+              <span>أقرّ بصحة بياناتي، وأعلم أن شروط الإلغاء والاسترداد يبلّغني بها مكتب الحملة وتُكتب في عقد الرحلة.</span>
             </label>
             <FieldError text={errors.acceptedTerms} />
             {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">متابعة حجزي</Link>}{problem.reload && <button type="button" className="linkish" onClick={() => location.reload()}>تحديث الصفحة</button>}</p>}

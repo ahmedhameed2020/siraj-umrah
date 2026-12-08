@@ -100,7 +100,7 @@ export function registrationErrors(input: RegistrationInput, people: PersonInput
   if (!SERVICES.includes(input.service)) fields.service = 'اختر الخدمة'
   if (input.roomType != null && !ROOM_TYPES.includes(input.roomType)) fields.roomType = 'نوع الغرفة غير صحيح'
   if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'اختر طريقة الدفع'
-  if (input.acceptedTerms !== true) fields.acceptedTerms = 'يجب الموافقة على الشروط'
+  if (input.acceptedTerms !== true) fields.acceptedTerms = 'ضع علامة على الإقرار للمتابعة'
   if (people.length - 1 > MAX_COMPANIONS) fields.companions = `أقصى عدد للمرافقين ${MAX_COMPANIONS}. للمجموعات الأكبر اتصل بنا.`
   const prefix = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)
   people.forEach((p, i) => {
