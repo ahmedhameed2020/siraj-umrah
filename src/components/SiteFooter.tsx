@@ -76,7 +76,6 @@ export function SiteFooter({ settings }: { settings: Record<string, string> }) {
             <li><Link href="/register">سجّل الآن</Link></li>
             <li><Link href="/login">متابعة حجزي</Link></li>
             <li><Link href="/pay">طريقة الدفع</Link></li>
-            <li><Link href="/terms">الشروط وسياسة الإلغاء</Link></li>
           </ul>
         </nav>
       </div>

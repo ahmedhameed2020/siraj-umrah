@@ -1,13 +1,19 @@
 import type { Metadata } from 'next'
 import { SiteFooter } from '@/components/SiteFooter'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { getDb } from '@/lib/env'
 import { getSettings } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'الشروط وسياسة الإلغاء' }
 
+// Hidden until the campaign settles its cancellation and refund policy: the draft still has blanks, and the
+// signed contract has no such terms yet. Set to true once the text is final.
+const PUBLISHED = false
+
 export default async function TermsPage() {
+  if (!PUBLISHED) notFound()
   const settings = await getSettings(await getDb())
   const phone = settings.phone ?? ''
   return (
