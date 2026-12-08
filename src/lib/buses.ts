@@ -66,7 +66,7 @@ export async function busesView(db: Db, tripId: string): Promise<BusView[]> {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const phoneOk = (p: string) => { const d = p.replace(/[\s+\-()]/g, ''); return /^\d{8,15}$/.test(d) }
 
-export async function saveBusInfo(db: Db, tripId: string, no: number, input: BusInfoInput, staffId: string): Promise<{ ok: true } | Fail<'not_found'> | { ok: false; error: 'invalid'; fields: (keyof BusInfoInput)[] }> {
+export async function saveBusInfo(db: Db, tripId: string, no: number, input: BusInfoInput, staffId: string): Promise<{ ok: true; timeChanged: boolean } | Fail<'not_found'> | { ok: false; error: 'invalid'; fields: (keyof BusInfoInput)[] }> {
   const trip = await getTrip(db, tripId)
   if (!trip || !Number.isInteger(no) || no < 1 || no > trip.buses) return { ok: false, error: 'not_found' }
   const v = Object.fromEntries(FIELDS.map((f) => [f, String(input[f] ?? '').trim().replace(/\s+/g, ' ')])) as unknown as Omit<BusInfoInput, 'seats'>
@@ -86,13 +86,15 @@ export async function saveBusInfo(db: Db, tripId: string, no: number, input: Bus
     if (!Number.isInteger(seats) || seats < 1 || seats > 80 || seats < Number(used?.riders ?? 0) || seats < Number(used?.top ?? 0)) bad.push('seats')
   }
   if (bad.length) return { ok: false, error: 'invalid', fields: bad }
+  const before = await db.first<{ depart_time: string }>('SELECT depart_time FROM buses WHERE trip_id = ? AND no = ?', tripId, no)
   await db.batch([
-    { sql: `INSERT INTO buses (trip_id, no, ${FIELDS.join(', ')}, seats) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (trip_id, no) DO UPDATE SET ${FIELDS.map((f) => `${f} = excluded.${f}`).join(', ')}, seats = excluded.seats`,
-      params: [tripId, no, ...FIELDS.map((f) => v[f]), seats] },
+    { sql: `INSERT INTO buses (trip_id, no, ${FIELDS.join(', ')}, seats, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (trip_id, no) DO UPDATE SET ${FIELDS.map((f) => `${f} = excluded.${f}`).join(', ')}, seats = excluded.seats, updated_at = excluded.updated_at`,
+      params: [tripId, no, ...FIELDS.map((f) => v[f]), seats, new Date().toISOString()] },
     audit(staffId, 'bus.details', tripId, { bus: no, ...v, seats }),
   ])
-  return { ok: true }
+  // A leaving time set or moved is news for the riders (see tripDay.notifyBusChange); the first save with no time is not.
+  return { ok: true, timeChanged: !!v.depart_time && (before?.depart_time ?? '') !== v.depart_time && !!before }
 }
 
 export async function addBus(db: Db, tripId: string, staffId: string): Promise<{ ok: true; no: number } | Fail<'not_found' | 'full'>> {

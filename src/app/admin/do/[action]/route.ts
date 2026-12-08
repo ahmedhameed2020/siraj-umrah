@@ -1,6 +1,7 @@
 import { setFeature } from '@/lib/features'
 import { saveVisaDetails } from '@/lib/visaDetails'
 import { PUSH_TEMPLATES, pushRecipients, sendToTrip } from '@/lib/push'
+import { notifyBusChange, resetSchedule, saveSchedule } from '@/lib/tripDay'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
@@ -209,6 +210,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         supervisor_name: text('supervisor_name'), supervisor_phone: toAsciiDigits(text('supervisor_phone')), depart_time: toAsciiDigits(text('depart_time')),
         seats: text('seats').trim() === '' ? null : Number(toAsciiDigits(text('seats'))),
       }, staff.id)
+      if (result.ok && result.timeChanged) await notifyBusChange(db, tripId, busNo, new Date())
       return answer(result.ok ? 'done=bus-info' : result.error === 'invalid' ? `error=bus-${result.fields[0]}` : 'error=not_found')
     }
     if (action === 'bus-add') {
@@ -323,6 +325,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (result.error === 'not_found') return new Response('Not found', { status: 404 })
     const why = result.error === 'invalid' ? Object.keys(result.fields).join(',') : result.error
     return to(`/admin/pilgrims/${encodeURIComponent(pilgrimId)}?error=${encodeURIComponent(why)}`)
+  }
+  if (action === 'schedule-save' || action === 'schedule-reset') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const tripId = text('tripId')
+    const back = `/admin/trips/${encodeURIComponent(tripId)}/schedule`
+    if (action === 'schedule-reset') { await resetSchedule(db, tripId); return to(`${back}?done=reset`) }
+    const days = form.getAll('day'), times = form.getAll('time'), titles = form.getAll('title'), notes = form.getAll('note')
+    const items = titles.map((t, i) => ({ day: Number(days[i]), time: toAsciiDigits(String(times[i] ?? '')), title: String(t), note: String(notes[i] ?? '') }))
+      .filter((i) => i.title.trim())
+    const r = await saveSchedule(db, tripId, items, staff.id)
+    return to(r.ok ? `${back}?done=saved` : r.error === 'invalid' ? `${back}?error=line-${r.line + 1}` : '/admin/trips')
   }
   if (action === 'push-send') {
     const tripId = text('tripId')

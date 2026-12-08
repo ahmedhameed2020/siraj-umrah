@@ -108,3 +108,43 @@
 .acc-links a:not(.acc-go) { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 16px; border: 1.5px solid var(--field); color: var(--g900); font-weight: 600; text-decoration: none; }
 .acc-links a:not(.acc-go):hover { background: var(--g50); }
 .acc-links a.acc-go { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* «رحلتي»: travel day and during the trip */
+.trip-card { margin-top: 14px; border-radius: 22px; padding: 16px; background: #fff; border: 1px solid var(--line); }
+.trip-card.soon { background: var(--g900); border-color: var(--g900); color: #fff; }
+.trip-card > small { display: block; font-size: 13px; font-weight: 600; color: var(--gold7); }
+.trip-card.soon > small { color: var(--gold2); }
+.trip-card h2 { margin: 4px 0 0; font-family: var(--font-heading); font-size: 22px; line-height: 1.45; color: var(--g900); }
+.trip-card.soon h2 { color: #fff; }
+.trip-card h3 { margin: 14px 0 6px; font-size: 14px; color: var(--text-soft); }
+.t-count { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; background: rgba(226, 207, 154, .16); color: var(--gold2); font-weight: 600; font-size: 14px; }
+.t-facts { margin: 14px 0 0; display: grid; gap: 0; border-top: 1px solid rgba(255, 255, 255, .14); }
+.t-facts div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.t-facts dt { color: rgba(255, 255, 255, .7); font-size: 14px; }
+.t-facts dd { margin: 0; font-weight: 600; line-height: 1.7; }
+.t-facts dd a { margin-inline-start: 8px; color: var(--gold2); font-weight: 600; }
+.t-on { display: block; margin-top: 4px; font-style: normal; font-size: 13.5px; font-weight: 600; color: #8FE0B0; }
+.trip-card.during .t-on { color: var(--g700); }
+.t-updated { margin: 10px 0 0; font-size: 13px; color: rgba(255, 255, 255, .72); }
+.t-actions { display: grid; gap: 8px; margin-top: 14px; }
+.t-go { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 16px; background: var(--gold2); color: var(--g900); font-weight: 700; text-decoration: none; }
+.trip-card.during .t-go { background: var(--g900); color: #fff; }
+.t-more { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; border: 1px solid rgba(226, 207, 154, .5); color: var(--gold2); font-weight: 600; text-decoration: none; }
+.trip-card.during .t-more { border-color: var(--field); color: var(--g900); }
+.t-items { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.t-items li, .plan ul li { display: flex; gap: 10px; align-items: flex-start; }
+.t-items time, .plan time { flex: none; min-width: 52px; padding: 3px 8px; border-radius: 8px; background: var(--g50); color: var(--g700); font-weight: 700; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.t-items span, .plan ul span { display: grid; gap: 2px; line-height: 1.6; }
+.t-items b, .plan b { color: var(--g900); }
+.t-items small, .plan ul small { color: var(--text-soft); font-size: 13.5px; }
+.t-free { margin: 10px 0 0; color: var(--text-soft); }
+
+/* /portal/trip */
+.plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.plan > li { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; }
+.plan > li.today { border: 2px solid var(--gold7); box-shadow: 0 10px 24px rgba(20, 64, 47, .10); }
+.plan > li.past > * { opacity: .6; }
+.plan h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; font-family: var(--font-heading); font-size: 18px; color: var(--g900); }
+.plan h2 small { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--gold7); }
+.plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plan > li > p { margin: 0; color: var(--text-soft); }

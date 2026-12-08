@@ -2335,3 +2335,12 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .adm-radio span { display: flex; flex-direction: column; gap: 2px; }
 .adm-radio small { color: var(--muted); font-size: 13.5px; line-height: 1.7; }
 .adm-person .adm-list li { background: #FAFBF9; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.7; }
+
+/* Staff: trip schedule editor */
+.sched-head { display: none; }
+.sched-row { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--border); }
+.sched-row select, .sched-row input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: #fff; font: inherit; }
+@media (min-width: 900px) {
+  .sched-head { display: grid; grid-template-columns: 180px 110px minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .sched-row { grid-template-columns: 180px 110px minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; }
+}
