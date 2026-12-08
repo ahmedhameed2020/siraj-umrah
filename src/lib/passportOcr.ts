@@ -83,7 +83,8 @@ export async function createReader(onProgress?: (pct: number) => void): Promise<
 export async function* pdfPages(file: File): AsyncGenerator<{ page: number; canvas: HTMLCanvasElement }> {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs'
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const pdf = await task.promise
   try {
     for (let n = 1; n <= Math.min(pdf.numPages, 200); n++) {
       const page = await pdf.getPage(n)
@@ -96,6 +97,6 @@ export async function* pdfPages(file: File): AsyncGenerator<{ page: number; canv
       page.cleanup()
     }
   } finally {
-    await pdf.destroy()
+    await task.destroy()
   }
 }

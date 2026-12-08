@@ -13,7 +13,8 @@ type Pilgrim = { name_en: string; passport_no: string; nationality: string; birt
 async function pdfText(data: ArrayBuffer): Promise<{ text: string; pages: HTMLCanvasElement[] }> {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs'
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise
+  const task = pdfjs.getDocument({ data: new Uint8Array(data) })
+  const pdf = await task.promise
   try {
     let text = ''
     const pages: HTMLCanvasElement[] = []
@@ -31,7 +32,7 @@ async function pdfText(data: ArrayBuffer): Promise<{ text: string; pages: HTMLCa
     }
     return { text, pages }
   } finally {
-    await pdf.destroy()
+    await task.destroy()
   }
 }
 
