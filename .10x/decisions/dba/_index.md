@@ -1,0 +1,6 @@
+# DBA
+
+- [DISCOVERED] D1 `siraj` (f647e64b-c793-4f47-92ce-9930517d532b), 27 migrations (latest `0027_push.sql`).
+- [DISCOVERED] Migrations are NOT applied by the deploy pipeline; apply with `npm run db:remote` (or verify `d1_migrations`) after a merge that adds one.
+- [DISCOVERED] Core tables: trips, bookings, pilgrims, documents, payments/receipts, staff, settings, visa applications/details, buses/rooms, push_subscriptions, push_log.
+- [DISCOVERED] Tests never use real pilgrim data (synthetic fixtures only).

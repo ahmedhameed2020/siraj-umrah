@@ -1,0 +1,7 @@
+# Architect
+
+- [DISCOVERED] Monolith Next.js app (App Router) served by one Worker. Server components read D1 directly through `src/lib/*` modules; mutations go through POST route handlers (`/admin/do/[action]`, `/portal/do/*`, `/api/*`) with form posts and redirects.
+- [DISCOVERED] Areas: public site (`/`, `/register`, `/login`, `/pay`, `/guide*`), pilgrim portal (`/portal`), staff panel (`/admin/*`), verification (`/v`, `/seal`), APIs (`/api/register`, `/api/push`, `/admin/api/*` incl. `visa-form` for the extension).
+- [DISCOVERED] Files (passports, residence, photos, visas, receipts) in R2; document images are staff-only; finance is admin-only.
+- [DISCOVERED] Client-only state for the guide/companion lives in localStorage (no account needed).
+- [DISCOVERED] Extension (`extension/`) talks to `/admin/api/visa-form` with staff session + `X-Siraj-Extension` header.
