@@ -11,7 +11,7 @@ export const metadata = { title: 'جدول الرحلة' }
 
 const EXTRA_ROWS = 3
 
-/** The day-by-day plan pilgrims see in «حجزي». Generated from the dates until saved here. */
+/** The optional day-by-day plan: hidden from pilgrims until staff turn it on. Generated from the dates until saved here. */
 export default async function SchedulePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string }> }) {
   const db = await getDb()
   await requireStaff(db, ['admin', 'booking'])
@@ -32,10 +32,21 @@ export default async function SchedulePage({ params, searchParams }: { params: P
       <Link className="adm-link adm-back" href={`/admin/trips/${trip.id}`}>→ {trip.name}</Link>
       <header className="adm-top"><div>
         <h1 className="h">جدول الرحلة</h1>
-        <p>{edited ? 'هذا الجدول كتبه فريق الحملة، وهو ما يراه المعتمرون في «حجزي».' : 'هذا جدول تلقائي من تواريخ الرحلة. عدّله واحفظه ليصبح جدول هذه الرحلة.'}</p>
+        <p>{edited ? 'هذا الجدول كتبه فريق الحملة لهذه الرحلة.' : 'هذا جدول تلقائي من تواريخ الرحلة. عدّله واحفظه ليصبح جدول هذه الرحلة.'} اختياري.</p>
       </div></header>
 
-      {q.done === 'saved' && <p className="adm-ok" role="status">حُفظ الجدول، ويراه المعتمرون الآن.</p>}
+      <form method="post" action="/admin/do/schedule-visible" className="sched-vis">
+        <input type="hidden" name="tripId" value={trip.id} />
+        <input type="hidden" name="on" value={trip.show_schedule ? '0' : '1'} />
+        <p>{trip.show_schedule
+          ? <><strong>البرنامج ظاهر للمعتمرين</strong> في «حجزي» خلال الرحلة.</>
+          : <><strong>البرنامج مخفي عن المعتمرين.</strong> يرون في «حجزي» الحافلة وساعة التحرك ويوم الرحلة فقط، ويصلهم تذكير ليلة السفر. فعّله إذا كتبتم جدولًا لهذه الرحلة وستتابعونه.</>}</p>
+        <button className={trip.show_schedule ? 'back' : 'btn'} type="submit">{trip.show_schedule ? 'أخفِ البرنامج' : 'اعرض البرنامج للمعتمرين'}</button>
+      </form>
+
+      {q.done === 'shown' && <p className="adm-ok" role="status">صار البرنامج ظاهرًا للمعتمرين.</p>}
+      {q.done === 'hidden' && <p className="adm-ok" role="status">أُخفي البرنامج عن المعتمرين.</p>}
+      {q.done === 'saved' && <p className="adm-ok" role="status">{trip.show_schedule ? 'حُفظ الجدول، ويراه المعتمرون الآن.' : 'حُفظ الجدول. لن يراه المعتمرون حتى تعرضه.'}</p>}
       {q.done === 'reset' && <p className="adm-ok" role="status">عاد الجدول التلقائي.</p>}
       {line && <p className="reg-warn" role="alert">البند {line} غير صحيح: اختر يومًا ضمن الرحلة، واكتب الوقت مثل 05:30، والعنوان حتى 80 حرفًا.</p>}
 

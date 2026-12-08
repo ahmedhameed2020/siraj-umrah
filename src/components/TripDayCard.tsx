@@ -15,13 +15,13 @@ function Items({ items }: { items: ScheduleItem[] }) {
   )
 }
 
-/** «رحلتي» in the portal: the bus from two days before through departure day, then the plan for today and tomorrow. */
+/** «رحلتي» in the portal: the bus from two days before through departure day, then the trip's day (and today's plan when staff turned it on). */
 export function TripDayCard({ view, meeting, mapUrl }: { view: TripDayView; meeting?: string; mapUrl?: string }) {
+  const lead = view.riders.find((r) => r.bus) ?? view.riders[0]
+  const tel = lead?.supervisorPhone.replace(/[^\d+]/g, '')
   if (view.mode === 'soon') {
-    const lead = view.riders.find((r) => r.bus) ?? view.riders[0]
     const time = lead?.time
     const at = time ? `${view.departDate}T${time}:00+03:00` : null
-    const tel = lead?.supervisorPhone.replace(/[^\d+]/g, '')
     const day = view.day.phase === 'before' ? (view.day.days === 1 ? 'غدًا' : 'بعد غد') : 'اليوم'
     return (
       <section className="trip-card soon" aria-labelledby="trip-h">
@@ -40,7 +40,7 @@ export function TripDayCard({ view, meeting, mapUrl }: { view: TripDayView; meet
         {updated(lead?.updatedAt ?? null) && <p className="t-updated">آخر تحديث لبيانات الحافلة: {updated(lead!.updatedAt)}</p>}
         <div className="t-actions">
           {tel && <a className="t-go" href={`tel:${tel}`}>اتصل بالمشرف{lead?.supervisor ? ` ${lead.supervisor}` : ''}</a>}
-          <Link className="t-more" href="/portal/trip">برنامج الرحلة</Link>
+          {view.plan && <Link className="t-more" href="/portal/trip">برنامج الرحلة</Link>}
         </div>
       </section>
     )
@@ -50,13 +50,20 @@ export function TripDayCard({ view, meeting, mapUrl }: { view: TripDayView; meet
     return (
       <section className="trip-card during" aria-labelledby="trip-h">
         <small>اليوم {view.day.day} من {view.day.of}</small>
-        <h2 id="trip-h">برنامج اليوم</h2>
-        {view.today.length ? <Items items={view.today} /> : <p className="t-free">لا شيء مجدول اليوم. الوقت لك في الحرم.</p>}
-        {view.tomorrow.length > 0 && <><h3>غدًا</h3><Items items={view.tomorrow} /></>}
+        {view.plan ? <>
+          <h2 id="trip-h">برنامج اليوم</h2>
+          {view.today.length ? <Items items={view.today} /> : <p className="t-free">لا شيء مجدول اليوم. الوقت لك في الحرم.</p>}
+          {view.tomorrow.length > 0 && <><h3>غدًا</h3><Items items={view.tomorrow} /></>}
+        </> : <>
+          <h2 id="trip-h">تقبّل الله منك</h2>
+          <p className="t-free">مشرف الحافلة معك طوال الرحلة، واتصل به لأي سؤال.</p>
+        </>}
         {back && view.riders.some((r) => r.boardedBack) && <p className="t-on">سجّل المشرف صعودك في رحلة العودة ✓</p>}
         <div className="t-actions">
           <Link className="t-go" href="/guide/umrah">افتح رفيق العمرة</Link>
-          <Link className="t-more" href="/portal/trip">البرنامج كاملًا</Link>
+          {view.plan
+            ? <Link className="t-more" href="/portal/trip">البرنامج كاملًا</Link>
+            : tel && <a className="t-more" href={`tel:${tel}`}>اتصل بالمشرف</a>}
         </div>
       </section>
     )
