@@ -8,7 +8,7 @@ import type { Db } from '@/lib/db'
 
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } }
 export type Vapid = { publicKey: string; privateKey: string }
-type Fetcher = (url: string, init: RequestInit) => Promise<Response>
+export type Fetcher = (url: string, init: RequestInit) => Promise<Response>
 
 const SUBJECT = 'https://sirajumrah.com'
 const LIVE = "('pending', 'review', 'paid')"
@@ -74,19 +74,30 @@ export async function sendToTrip(
   const data = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url })
   let sent = 0, failed = 0, gone = 0
   for (const s of subs) {
-    try {
-      const payload = await buildPushPayload(
-        { data, options: { ttl: 12 * 60 * 60, urgency: 'high' } },
-        { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
-        { subject: SUBJECT, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
-      )
-      const res = await fetcher(s.endpoint, payload as RequestInit)
-      if (res.status === 404 || res.status === 410) { gone++; await db.run('DELETE FROM push_subscriptions WHERE id = ?', s.id) }
-      else if (res.ok) sent++
-      else failed++
-    } catch { failed++ }
+    const r = await pushOne(db, vapid, s, data, fetcher)
+    if (r === 'sent') sent++; else if (r === 'gone') gone++; else failed++
   }
-  await db.run('INSERT INTO push_log (id, trip_id, kind, title, body, sent, failed, staff_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    crypto.randomUUID(), msg.tripId, msg.kind, msg.title, msg.body, sent, failed, staff.id, now.toISOString())
+  await logPush(db, msg.tripId, msg.kind, msg.title, msg.body, sent, failed, staff.id, now)
   return { sent, failed, gone }
+}
+
+type Sub = { id: string; endpoint: string; p256dh: string; auth: string }
+
+/** Encrypt and send one message to one subscription; a subscription the push service says is gone is deleted. */
+export async function pushOne(db: Db, vapid: Vapid, s: Sub, data: string, fetcher: Fetcher = (u, i) => fetch(u, i)): Promise<'sent' | 'gone' | 'failed'> {
+  try {
+    const payload = await buildPushPayload(
+      { data, options: { ttl: 12 * 60 * 60, urgency: 'high' } },
+      { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
+      { subject: SUBJECT, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
+    )
+    const res = await fetcher(s.endpoint, payload as RequestInit)
+    if (res.status === 404 || res.status === 410) { await db.run('DELETE FROM push_subscriptions WHERE id = ?', s.id); return 'gone' }
+    return res.ok ? 'sent' : 'failed'
+  } catch { return 'failed' }
+}
+
+export async function logPush(db: Db, tripId: string, kind: string, title: string, body: string, sent: number, failed: number, staffId: string, now: Date) {
+  await db.run('INSERT INTO push_log (id, trip_id, kind, title, body, sent, failed, staff_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    crypto.randomUUID(), tripId, kind, title, body, sent, failed, staffId, now.toISOString())
 }

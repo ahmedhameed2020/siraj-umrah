@@ -41,7 +41,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   return (
     <main className="adm-main">
       <Link className="adm-link adm-back" href="/admin/trips">→ كل الرحلات</Link>
-      <header className="adm-top"><div><h1 className="h">{trip ? trip.name : 'رحلة جديدة'}</h1>{trip && <p>{taken} مقعدًا محجوزًا حتى الآن</p>}</div>{trip && <Link className="back" href={`/admin/bookings?trip=${trip.id}`}>المسجلون في هذه الرحلة</Link>}</header>
+      <header className="adm-top"><div><h1 className="h">{trip ? trip.name : 'رحلة جديدة'}</h1>{trip && <p>{taken} مقعدًا محجوزًا حتى الآن</p>}</div>{trip && <div className="adm-row"><Link className="back" href={`/admin/trips/${trip.id}/schedule`}>جدول الرحلة</Link><Link className="back" href={`/admin/bookings?trip=${trip.id}`}>المسجلون في هذه الرحلة</Link></div>}</header>
       {q.done && DONE[q.done] && <p className="adm-ok" role="status">{DONE[q.done]}</p>}
       {errors.length > 0 && <div className="reg-warn" role="alert">{errors.map((e) => <p key={e} style={{ margin: 0 }}>{FIELD_ERRORS[e]}</p>)}</div>}
 
