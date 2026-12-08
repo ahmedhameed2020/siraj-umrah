@@ -1,11 +1,6 @@
 # Status
 
-**Phase:** Discovery Complete; pre-launch review done (2026-12-08) — see reviews/2026-12-08-prelaunch-review.md
+**Feature in progress:** trip-day («يوم السفر») — Planning Complete (2026-12-08). Spec `.10x/specs/2026-12-08-trip-day-design.md`, ADR-001.
 
-## Open
-- PR #23 — hide terms page until the cancellation policy is settled (awaiting merge).
-- Owner input: cancellation/refund policy; hotel distance wording (contract: 2000 m); Madinah visit vs contract; sheikh review of `src/lib/guide.ts`; real push test on a phone.
-- Owner ops: build token, offsite backup, extension sync test.
-
-## Next
-Pick the next feature and start Phase 0 (brainstorming) for it.
+## Open (owner)
+Cancellation policy; hotel distance wording vs contract; Madinah vs contract; offsite backup; real push test; supervisor export and push scope decisions.
