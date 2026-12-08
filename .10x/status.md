@@ -1,6 +1,6 @@
 # Status
 
-**Phase:** Discovery Complete (2026-12-08)
+**Phase:** Discovery Complete; pre-launch review done (2026-12-08) — see reviews/2026-12-08-prelaunch-review.md
 
 ## Open
 - PR #23 — hide terms page until the cancellation policy is settled (awaiting merge).
