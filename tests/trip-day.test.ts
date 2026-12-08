@@ -5,7 +5,7 @@ import { saveSubscription } from '@/lib/push'
 import { saveBusInfo } from '@/lib/buses'
 import { createFirstAdmin } from '@/lib/staff'
 import {
-  dayOf, defaultSchedule, nightBeforeDue, notifyBusChange, resetSchedule, saveSchedule, sendNightBefore, setScheduleVisible, tripDayView, tripSchedule,
+  dayOf, defaultSchedule, nightBeforeDue, notifyBusChange, resetSchedule, saveSchedule, sendNightBefore, sendReviewAsk, setScheduleVisible, tripDayView, tripSchedule,
 } from '@/lib/tripDay'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, registration } from './helpers/fixtures'
@@ -163,5 +163,29 @@ describe('notices', () => {
     expect(first).toEqual([{ tripId: TRIP_ID, sent: 1, failed: 0, gone: 0 }])
     expect(await sendNightBefore(db, new Date('2026-12-17T17:30:00Z'), okFetch(calls))).toEqual([])
     expect(calls).toHaveLength(1)
+  })
+
+  test('the day after return, at 20:00 Qatar, the review ask goes once per trip, only when a review link is set', async () => {
+    await saveSubscription(db, await fakeSub('https://push.example.com/r1'), bookingId, NOW)
+    const calls: string[] = []
+    const evening = new Date('2026-12-29T17:05:00Z')
+    await db.run("UPDATE settings SET value = '' WHERE key = 'review_url'")
+    expect(await sendReviewAsk(db, evening, okFetch(calls))).toEqual([])
+    await db.run("INSERT INTO settings (key, value) VALUES ('review_url', 'https://g.page/r/example/review') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    expect(await sendReviewAsk(db, new Date('2026-12-28T17:05:00Z'), okFetch(calls))).toEqual([])
+    expect(await sendReviewAsk(db, new Date('2026-12-29T09:00:00Z'), okFetch(calls))).toEqual([])
+    expect(await sendReviewAsk(db, evening, okFetch(calls))).toEqual([{ tripId: TRIP_ID, sent: 1, failed: 0, gone: 0 }])
+    expect(await sendReviewAsk(db, new Date('2026-12-29T17:40:00Z'), okFetch(calls))).toEqual([])
+    expect(calls).toHaveLength(1)
+  })
+
+  test('cancelled bookings are not asked for a review', async () => {
+    await saveSubscription(db, await fakeSub('https://push.example.com/r2'), bookingId, NOW)
+    await db.run("INSERT INTO settings (key, value) VALUES ('review_url', 'https://g.page/r/example/review') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    await db.run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", bookingId)
+    const calls: string[] = []
+    const out = await sendReviewAsk(db, new Date('2026-12-29T17:05:00Z'), okFetch(calls))
+    expect(calls).toHaveLength(0)
+    expect(out.every((r) => r.sent === 0)).toBe(true)
   })
 })

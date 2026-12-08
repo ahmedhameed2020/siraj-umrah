@@ -162,6 +162,31 @@ export async function sendNightBefore(db: Db, now: Date, fetcher?: Fetcher) {
   return out
 }
 
+/**
+ * The evening after a trip returns, each subscriber gets one ask to review the campaign, once per trip.
+ * Only when the owner has set a review link; the notice opens «حجزي», where the review card waits.
+ */
+export async function sendReviewAsk(db: Db, now: Date, fetcher?: Fetcher) {
+  if (!nightBeforeDue(now)) return []
+  const link = await db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'review_url'")
+  if (!link?.value) return []
+  const yesterday = qatarDate(new Date(now.getTime() - DAY))
+  const trips = await db.all<{ id: string }>(
+    `SELECT id FROM trips WHERE return_date = ? AND NOT EXISTS (SELECT 1 FROM push_log l WHERE l.trip_id = trips.id AND l.kind = 'auto_review')`, yesterday)
+  const out: { tripId: string; sent: number; failed: number; gone: number }[] = []
+  for (const t of trips) {
+    const subs = await db.all<SubRow>(
+      `SELECT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time
+       FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
+       WHERE b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
+    const title = 'حمدًا لله على السلامة'
+    const body = 'تقبّل الله عمرتك. شاركنا رأيك في الرحلة، فهو يعيننا ويعين غيرك على الاختيار.'
+    const data = JSON.stringify({ title, body, url: '/portal' })
+    out.push({ tripId: t.id, ...(await sendEach(db, t.id, 'auto_review', title, body, subs.map((s) => ({ s, data })), 'system', now, fetcher)) })
+  }
+  return out
+}
+
 async function sendEach(db: Db, tripId: string, kind: string, title: string, body: string, messages: { s: SubRow; data: string }[], staffId: string, now: Date, fetcher?: Fetcher) {
   const vapid = await getVapid(db)
   let sent = 0, failed = 0, gone = 0

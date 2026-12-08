@@ -88,7 +88,7 @@ export default async function PortalPage() {
           <section className="p-next review">
             <small>{portal.service === 'visa_only' ? 'تقبّل الله منك' : 'حمدًا لله على السلامة'}</small>
             <h1>شاركنا رأيك في رحلتك</h1>
-            <p>رأيك يهمنا ويساعدنا نخدمك أحسن، ويساعد غيرك يختار عن معرفة.</p>
+            <p>رأيك يهمنا، ويعيننا على خدمتك على نحو أفضل، ويعين غيرك على الاختيار عن معرفة.</p>
             <a className="btn" href={settings.review_url} target="_blank" rel="noopener noreferrer">اكتب رأيك على خرائط جوجل</a>
             {settings.whatsapp_channel && <a className="p-channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer">تابع قناتنا لمواعيد الرحلات القادمة</a>}
           </section>
