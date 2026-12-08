@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
-import { PUSH_TEMPLATES, getVapid, pushRecipients, saveSubscription, sendToTrip, type PushSub } from '@/lib/push'
+import { PUSH_TEMPLATES, canSendPush, getVapid, pushRecipients, saveSubscription, sendToTrip, type PushSub } from '@/lib/push'
 import { migratedD1 } from './helpers/d1'
 import { registration } from './helpers/fixtures'
 
@@ -87,5 +87,21 @@ describe('sending to a trip', () => {
     expect(PUSH_TEMPLATES.night_before.url).toBe('/guide#ready')
     expect(PUSH_TEMPLATES.miqat.url).toBe('/guide/umrah')
     for (const t of Object.values(PUSH_TEMPLATES)) expect(t.body.length).toBeLessThan(180)
+  })
+})
+
+describe('who may send what', () => {
+  const trip = { depart_date: '2026-12-18', return_date: '2026-12-28' }
+  test('the owner and booking staff send any message to any trip', () => {
+    expect(canSendPush('admin', 'custom', trip, '2026-12-01')).toBe(true)
+    expect(canSendPush('booking', 'custom', trip, '2026-12-01')).toBe(true)
+  })
+  test('a supervisor sends only the ready-made reminders, and only around the trip', () => {
+    expect(canSendPush('supervisor', 'custom', trip, '2026-12-19')).toBe(false)
+    expect(canSendPush('supervisor', 'miqat', trip, '2026-12-01')).toBe(false)
+    expect(canSendPush('supervisor', 'miqat', trip, '2026-12-16')).toBe(true)
+    expect(canSendPush('supervisor', 'night_before', trip, '2026-12-17')).toBe(true)
+    expect(canSendPush('supervisor', 'miqat', trip, '2026-12-28')).toBe(true)
+    expect(canSendPush('supervisor', 'miqat', trip, '2026-12-29')).toBe(false)
   })
 })

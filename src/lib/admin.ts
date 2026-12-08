@@ -1,3 +1,4 @@
+import type { Role } from './auth'
 import { SEAT_TOTAL } from './trips'
 import { genderLabel } from '@/lib/format'
 import { hashSecret, newAccessCode } from './auth'
@@ -25,7 +26,7 @@ export interface PilgrimRow {
   id: string; is_lead: number; relation: string | null; name_ar: string; name_en: string; nationality: string; gender: 'male' | 'female'
   birth_date: string; qid: string | null; resident: number; passport_no: string; passport_expiry: string; passport_warning: number
   phone: string | null; has_whatsapp: number; emergency_name: string | null; emergency_phone: string | null
-  needs_assistance: number; price: number | null; takes_seat: number; visa_status: 'none' | 'applied' | 'issued' | 'rejected'
+  needs_assistance: number; price: number | null; takes_seat: number; bus_no?: number | null; seat_no?: number | null; visa_status: 'none' | 'applied' | 'issued' | 'rejected'
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: 'not_found' | 'not_open' | 'no_amount' | 'invalid' }
@@ -230,22 +231,31 @@ export const serviceLabel = (s: Service) => SERVICE_AR[s]
 export const roomLabel = (r: RoomType | null) => (r ? ROOM_AR[r] : '')
 
 /** One row per pilgrim for the trip's spreadsheet, cancelled and expired bookings left out. */
-export async function exportRows(db: Db, tripId: string, withMoney = true): Promise<Record<string, string | number>[]> {
+/**
+ * The trip roster as rows. The owner's copy carries money; booking staff get identity details for visa
+ * work but no money; a supervisor gets what is needed on the road: names, phones, bus and seat.
+ */
+export async function exportRows(db: Db, tripId: string, role: Role = 'admin'): Promise<Record<string, string | number>[]> {
   const rows = await db.all<PilgrimRow & { number: string; service: Service; room_type: RoomType | null; status: BookingStatus; amount: number | null; pay_method: string; paid: number }>(
     `SELECT p.*, b.number, b.service, b.room_type, b.status, b.amount, b.pay_method, ${PAID} AS paid
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
      WHERE b.trip_id = ? AND b.status IN ${SEAT_HOLDING} ORDER BY b.number, p.is_lead DESC, p.created_at`,
     tripId,
   )
+  const identity = role !== 'supervisor'
   return rows.map((r) => ({
     'رقم الحجز': r.number, 'الخدمة': SERVICE_AR[r.service], 'الغرفة': roomLabel(r.room_type), 'حالة الحجز': STATUS_AR[r.status],
     'الصفة': r.is_lead ? 'صاحب الحجز' : r.relation ?? 'مرافق', 'الاسم بالعربية': r.name_ar, 'الاسم بالإنجليزية': r.name_en,
-    'الجنسية': r.nationality, 'الجنس': genderLabel(r.gender), 'تاريخ الميلاد': r.birth_date,
-    'الإقامة': r.resident ? 'مقيم' : 'زائر', 'رقم البطاقة': r.qid ?? '', 'رقم الجواز': r.passport_no, 'انتهاء الجواز': r.passport_expiry,
-    'تنبيه الجواز': r.passport_warning ? 'أقل من 6 أشهر' : '', 'الجوال': r.phone ?? '', 'الطوارئ': [r.emergency_name, r.emergency_phone].filter(Boolean).join(' '),
+    'الجنسية': r.nationality, 'الجنس': genderLabel(r.gender),
+    ...(identity ? {
+      'تاريخ الميلاد': r.birth_date, 'الإقامة': r.resident ? 'مقيم' : 'زائر', 'رقم البطاقة': r.qid ?? '', 'رقم الجواز': r.passport_no,
+      'انتهاء الجواز': r.passport_expiry, 'تنبيه الجواز': r.passport_warning ? 'أقل من 6 أشهر' : '',
+    } : {}),
+    'الجوال': r.phone ?? '', 'الطوارئ': [r.emergency_name, r.emergency_phone].filter(Boolean).join(' '),
     'يحتاج مساعدة': r.needs_assistance ? 'نعم' : '', 'مقعد': r.takes_seat ? 'نعم' : 'لا',
+    'الحافلة': r.bus_no ?? '', 'المقعد': r.seat_no ?? '',
     // Amounts only in the owner's copy.
-    ...(withMoney ? {
+    ...(role === 'admin' ? {
       'سعر الفرد': r.price ?? '', 'إجمالي الحجز': r.is_lead ? r.amount ?? '' : '', 'المدفوع': r.is_lead ? r.paid : '',
       'المتبقي': r.is_lead && r.amount != null ? Math.max(0, r.amount - r.paid) : '', 'طريقة الدفع': r.pay_method === 'cash' ? 'نقدًا' : 'فورًا',
     } : {}),

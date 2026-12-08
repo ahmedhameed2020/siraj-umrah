@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   if (!staff || staff.must_change) return new Response(null, { status: 303, headers: { Location: '/admin/login' } })
   const trip = await pickTrip(db, qatarDate(new Date()), new URL(request.url).searchParams.get('trip'))
   if (!trip) return new Response('لا توجد رحلة', { status: 404 })
-  return new Response(toCsv(await exportRows(db, trip.id, staff.role === 'admin')), {
+  return new Response(toCsv(await exportRows(db, trip.id, staff.role)), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="siraj-${trip.depart_date}.csv"`,

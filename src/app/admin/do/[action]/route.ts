@@ -1,6 +1,6 @@
 import { setFeature } from '@/lib/features'
 import { saveVisaDetails } from '@/lib/visaDetails'
-import { PUSH_TEMPLATES, pushRecipients, sendToTrip } from '@/lib/push'
+import { PUSH_TEMPLATES, canSendPush, pushRecipients, sendToTrip } from '@/lib/push'
 import { notifyBusChange, resetSchedule, setScheduleVisible, saveSchedule } from '@/lib/tripDay'
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
@@ -345,8 +345,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   if (action === 'push-send') {
     const tripId = text('tripId')
-    if (!tripId || !(await db.first('SELECT 1 AS one FROM trips WHERE id = ?', tripId))) return to('/admin/push?error=trip')
+    const pushTrip = tripId ? await db.first<{ depart_date: string; return_date: string }>('SELECT depart_date, return_date FROM trips WHERE id = ?', tripId) : null
+    if (!pushTrip) return to('/admin/push?error=trip')
     const kind = text('kind') as keyof typeof PUSH_TEMPLATES
+    if (!canSendPush(staff.role, kind in PUSH_TEMPLATES ? kind : 'night_before', pushTrip, qatarDate(new Date()))) return to('/admin/push?error=scope')
     const tpl = PUSH_TEMPLATES[kind] ?? PUSH_TEMPLATES.night_before
     const body = tpl.kind === 'custom' ? text('body').trim().slice(0, 170) : tpl.body
     if (!body) return to('/admin/push?error=empty')

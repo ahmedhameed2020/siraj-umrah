@@ -10,15 +10,16 @@ import { qatarDate } from '@/lib/trips'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'كشف المعتمرين' }
 
-const COLUMNS = ['رقم الحجز', 'الاسم بالعربية', 'الاسم بالإنجليزية', 'الجنسية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال', 'الغرفة', 'حالة الحجز']
+const COLUMNS = ['رقم الحجز', 'الاسم بالعربية', 'الاسم بالإنجليزية', 'الجنسية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال', 'الغرفة', 'الحافلة', 'حالة الحجز']
 
 export default async function PrintRoster({ searchParams }: { searchParams: Promise<{ trip?: string }> }) {
   const db = await getDb()
-  await requireStaff(db)
+  const staff = await requireStaff(db)
   const asked = (await searchParams).trip
   const trip = await pickTrip(db, qatarDate(new Date()), asked)
   if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة.</p></main>
-  const rows = await exportRows(db, trip.id)
+  const rows = await exportRows(db, trip.id, staff.role)
+  const columns = COLUMNS.filter((c) => !rows.length || c in rows[0])
   return (
     <main className="roster">
       <div className="roster-tools">
@@ -35,12 +36,12 @@ export default async function PrintRoster({ searchParams }: { searchParams: Prom
       </header>
       {rows.length === 0 ? <p className="adm-empty">لم يسجّل أحد بعد.</p> : (
         <table>
-          <thead><tr><th>م</th>{COLUMNS.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <thead><tr><th>م</th>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>
             {rows.map((r, i) => (
               <tr key={i}>
                 <td>{i + 1}</td>
-                {COLUMNS.map((c) => <td key={c} dir={['رقم الحجز', 'الاسم بالإنجليزية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال'].includes(c) ? 'ltr' : undefined}>{r[c]}{c === 'الجنسية' && r['الإقامة'] === 'زائر' ? ' (زائر)' : ''}</td>)}
+                {columns.map((c) => <td key={c} dir={['رقم الحجز', 'الاسم بالإنجليزية', 'رقم الجواز', 'انتهاء الجواز', 'الجوال'].includes(c) ? 'ltr' : undefined}>{r[c]}{c === 'الجنسية' && r['الإقامة'] === 'زائر' ? ' (زائر)' : ''}</td>)}
               </tr>
             ))}
           </tbody>

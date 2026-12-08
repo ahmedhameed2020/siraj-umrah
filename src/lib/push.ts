@@ -1,3 +1,4 @@
+import type { Role } from './auth'
 import { buildPushPayload } from '@block65/webcrypto-web-push'
 import type { Db } from '@/lib/db'
 
@@ -63,6 +64,18 @@ export const PUSH_TEMPLATES = {
   miqat: { kind: 'miqat', title: 'اقتربنا من الميقات', body: 'استعدّ للإحرام: البس الإحرام، وانوِ العمرة عند الميقات وقل «لبيك عمرة». رفيق العمرة معك خطوة بخطوة.', url: '/guide/umrah' },
   custom: { kind: 'custom', title: 'حملة سراج الحرمين', body: '', url: '/portal' },
 } as const
+
+const DAY_MS = 86_400_000
+/**
+ * The owner and booking staff send anything to any trip. A supervisor sends only the ready-made reminders,
+ * from two days before departure until the return day: no free text, and no messages to trips far off.
+ */
+export function canSendPush(role: Role, kind: string, trip: { depart_date: string; return_date: string }, today: string): boolean {
+  if (role !== 'supervisor') return true
+  if (kind !== 'night_before' && kind !== 'miqat') return false
+  const t = Date.parse(`${today}T00:00:00Z`)
+  return t >= Date.parse(`${trip.depart_date}T00:00:00Z`) - 2 * DAY_MS && t <= Date.parse(`${trip.return_date}T00:00:00Z`)
+}
 
 export type PushMessageInput = { tripId: string; kind: string; title: string; body: string; url: string }
 
