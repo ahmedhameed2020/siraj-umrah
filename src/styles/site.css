@@ -2502,3 +2502,16 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .h-quotes blockquote { margin: 0; font-size: 16px; line-height: 1.85; }
 .h-quotes blockquote::before { content: '”'; color: #C9A24D; font-size: 28px; line-height: 0; margin-inline-end: 4px; vertical-align: -10px; }
 .h-quotes small { color: #E2CF9A; font-size: 13px; margin-top: auto; }
+
+/* Staff side navigation: three workspaces */
+.adm-side-tabs { display: grid; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(20, 64, 47, .06); }
+.adm-side-tabs button { border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 4px; border-radius: 9px; color: var(--muted); cursor: pointer; transition: background .18s ease, color .18s ease; }
+.adm-side-tabs button:hover { color: var(--text); }
+.adm-side-tabs button[aria-selected='true'] { background: var(--maroon); color: #fff; }
+.adm-side #adm-space { gap: 2px; }
+.adm-side #adm-space a { padding-block: 9px; }
+.adm-side-bell { position: relative; }
+.adm-side-bell b { position: absolute; top: 2px; inset-inline-end: 0; min-width: 17px; height: 17px; line-height: 17px; padding: 0 4px; border-radius: 999px; font-size: 10.5px; font-weight: 700; text-align: center; background: var(--maroon); color: #fff; }
+.adm-side-foot { flex-wrap: wrap; }
+.adm-side-me { flex-basis: 100%; display: flex; gap: 4px; margin: 2px 0 0; }
+.adm-side-foot .adm-side-me a { width: auto; height: auto; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; font-size: 12.5px; text-decoration: none; border-radius: 9px; background: rgba(20, 64, 47, .05); }

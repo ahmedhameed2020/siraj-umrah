@@ -35,45 +35,42 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
   }, [])
 
   const today: Item = { href: '/admin', label: 'اليوم', icon: 'today', match: (p) => p === '/admin' || p.startsWith('/admin/today') }
-  const alerts: Item = { href: '/admin/notifications', label: 'الإشعارات', icon: 'bell', badge: unread, match: (p) => p.startsWith('/admin/notifications') }
-  // Grouped by the work, not by who may see it. A group with nothing in it for this role is not shown.
-  const groups: { key: string; title: string; fold?: boolean; items: Item[] }[] = [
-    { key: 'pilgrims', title: 'المعتمرون', items: [
+  const alertsOn = path.startsWith('/admin/notifications')
+  // Three workspaces, each a short list. A workspace with nothing in it for this role is not offered.
+  type Space = { key: string; title: string; items: Item[] }
+  const all: Space[] = [
+    { key: 'ops', title: 'التشغيل', items: [
+      today,
       { href: '/admin/bookings', label: 'المسجلون', icon: 'people', match: (p, v) => (p.startsWith('/admin/bookings') && v !== 'pipeline') || p.startsWith('/admin/pilgrims') || p.startsWith('/admin/receipts') || p.startsWith('/admin/search') || p.startsWith('/admin/remind') },
       { href: '/admin/bookings?view=pipeline', label: 'مسار المعتمرين', icon: 'route', match: (p, v) => p === '/admin/bookings' && v === 'pipeline' },
       ...(visa ? [{ href: '/admin/visa', label: 'مركز التأشيرات', icon: 'passport', match: (p: string) => p.startsWith('/admin/visa') || p.startsWith('/admin/passports') } as Item] : []),
-    ] },
-    { key: 'trip', title: 'الرحلة', items: [
-      ...(admin ? [{ href: '/admin/trips', label: 'الرحلات', icon: 'trips', match: (p: string) => p.startsWith('/admin/trips') } as Item] : []),
       { href: '/admin/rooms', label: 'التسكين والحافلات', icon: 'bed', match: (p) => p.startsWith('/admin/rooms') },
       { href: '/admin/boarding', label: 'تحضير الركاب', icon: 'scan', match: (p) => p.startsWith('/admin/boarding') },
       { href: '/admin/push', label: 'تنبيهات المعتمرين', icon: 'mobile', match: (p) => p.startsWith('/admin/push') },
     ] },
-    { key: 'growth', title: 'التسويق', items: [
-      ...(crm ? [{ href: '/admin/customers', label: 'العملاء', icon: 'phone', match: (p: string) => p.startsWith('/admin/customers') } as Item] : []),
+    { key: 'growth', title: 'التسويق', items: crm ? [
+      { href: '/admin/customers', label: 'العملاء', icon: 'phone', match: (p: string) => p.startsWith('/admin/customers') },
       { href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') },
       ...(admin ? [{ href: '/admin/discounts', label: 'الخصومات', icon: 'tag', match: (p: string) => p.startsWith('/admin/discounts') } as Item] : []),
-      ...(crm ? [
-        { href: '/admin/referrals', label: 'ادعُ أهلك', icon: 'heart', match: (p: string) => p.startsWith('/admin/referrals') } as Item,
-        { href: '/admin/quotes', label: 'كلام المعتمرين', icon: 'quote', match: (p: string) => p.startsWith('/admin/quotes') } as Item,
-      ] : []),
-    ] },
-    { key: 'settings', title: 'الإعدادات', fold: true, items: admin ? [
+      { href: '/admin/referrals', label: 'ادعُ أهلك', icon: 'heart', match: (p: string) => p.startsWith('/admin/referrals') },
+      { href: '/admin/quotes', label: 'كلام المعتمرين', icon: 'quote', match: (p: string) => p.startsWith('/admin/quotes') },
+    ] : [] },
+    { key: 'admin', title: 'الإدارة', items: admin ? [
+      { href: '/admin/trips', label: 'الرحلات', icon: 'trips', match: (p: string) => p.startsWith('/admin/trips') },
+      { href: '/admin/numbers', label: 'الأرقام', icon: 'pay', match: (p: string) => p.startsWith('/admin/numbers') },
       { href: '/admin/staff', label: 'الموظفون', icon: 'team', match: (p: string) => p.startsWith('/admin/staff') },
       { href: '/admin/messages', label: 'رسائل واتساب', icon: 'chat', match: (p: string) => p.startsWith('/admin/messages') },
     ] : [] },
   ]
+  const spaces = all.filter((w) => w.items.length)
+  // Supervisors (and staff without marketing) see the ads page in the operations list instead.
+  if (!crm) spaces[0].items.push({ href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') })
 
-  // Folded groups stay as the person left them; a group opens by itself when its page is the current one.
-  const [folded, setFolded] = useState<Record<string, boolean>>({})
-  useEffect(() => {
-    try { setFolded(JSON.parse(localStorage.getItem('adm-side-folded') ?? '{}')) } catch { /* private mode */ }
-  }, [])
-  const toggleGroup = (key: string) => setFolded((f) => {
-    const next = { ...f, [key]: !(f[key] ?? true) }
-    try { localStorage.setItem('adm-side-folded', JSON.stringify(next)) } catch { /* private mode */ }
-    return next
-  })
+  // The workspace follows the page; a tab press shows another list without leaving the page.
+  const here = spaces.find((w) => w.items.some((i) => i.match(path, view)))?.key ?? spaces[0].key
+  const [space, setSpace] = useState(here)
+  useEffect(() => { setSpace(here) }, [here])
+  const shown = spaces.find((w) => w.key === space) ?? spaces[0]
 
   // «/» jumps to the search box from anywhere that is not already a text field.
   useEffect(() => {
@@ -114,29 +111,23 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
           <AdmIcon name="search" size={18} />
           <input type="search" name="q" placeholder="بحث في كل الرحلات" aria-label="بحث في كل الرحلات" enterKeyHint="search" />
         </form>
-        <nav>
-          <div className="adm-side-quick">{link(today)}{link(alerts)}</div>
-          {groups.filter((g) => g.items.length).map((g) => {
-            const current = g.items.some((i) => i.match(path, view))
-            const closed = !!g.fold && (folded[g.key] ?? true) && !current // settings start folded
-            return (
-              <div key={g.key} className="adm-side-group">
-                {g.fold ? (
-                  <button type="button" className="adm-side-title fold" aria-expanded={!closed} aria-controls={`adm-g-${g.key}`} onClick={() => toggleGroup(g.key)}>
-                    <span>{g.title}</span><AdmIcon name="chevron" size={16} className={closed ? 'shut' : undefined} />
-                  </button>
-                ) : <small className="adm-side-title">{g.title}</small>}
-                <div id={`adm-g-${g.key}`} hidden={closed}>{g.items.map(link)}</div>
-              </div>
-            )
-          })}
-        </nav>
+        {spaces.length > 1 && (
+          <div className="adm-side-tabs" role="tablist" aria-label="مساحة العمل" style={{ gridTemplateColumns: `repeat(${spaces.length}, 1fr)` }}>
+            {spaces.map((w) => (
+              <button key={w.key} type="button" role="tab" aria-selected={w.key === shown.key} aria-controls="adm-space" onClick={() => setSpace(w.key)}>{w.title}</button>
+            ))}
+          </div>
+        )}
+        <nav id="adm-space" aria-label={shown.title}>{shown.items.map(link)}</nav>
         <div className="adm-side-foot">
           <span className="avatar" aria-hidden="true">{name.trim().charAt(0)}</span>
           <div><b>{name}</b><small>{roleName}</small></div>
-          {admin && <Link href="/admin/office" className={officeOn ? 'on' : undefined} aria-current={officeOn ? 'page' : undefined} aria-label="التوقيع والختم" title="التوقيع والختم"><AdmIcon name="edit" size={19} /></Link>}
-          <Link href="/admin/password" aria-label="تغيير كلمة المرور" title="تغيير كلمة المرور"><AdmIcon name="key" size={19} /></Link>
+          <Link href="/admin/notifications" className={`adm-side-bell${alertsOn ? ' on' : ''}`} aria-current={alertsOn ? 'page' : undefined} aria-label={unread ? `الإشعارات: ${unread} جديدة` : 'الإشعارات'} title="الإشعارات"><AdmIcon name="bell" size={19} />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}</Link>
           <form method="post" action="/admin/do/logout"><button type="submit" aria-label="تسجيل الخروج" title="تسجيل الخروج"><AdmIcon name="logout" size={19} /></button></form>
+          <p className="adm-side-me">
+            {admin && <Link href="/admin/office" className={officeOn ? 'on' : undefined} aria-current={officeOn ? 'page' : undefined}><AdmIcon name="edit" size={15} />التوقيع والختم</Link>}
+            <Link href="/admin/password"><AdmIcon name="key" size={15} />كلمة المرور</Link>
+          </p>
         </div>
       </aside>
     </>

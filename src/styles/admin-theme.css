@@ -485,3 +485,11 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .quote-meta { margin: 0; font-size: 13px; color: #6B7A72; }
 .quote-actions { display: flex; gap: 8px; margin-top: 10px; }
 .quote-actions form { margin: 0; }
+.adm-side-tabs { background: rgba(255, 255, 255, .07); }
+.adm-side-tabs button { color: #B8C7BD; }
+.adm-side-tabs button:hover { color: #fff; }
+.adm-side-tabs button[aria-selected='true'] { background: var(--ds-gold-500); color: var(--ds-green); }
+.adm-side-bell b { background: var(--ds-gold-500); color: var(--ds-green); }
+.adm-side-foot .adm-side-bell.on { background: rgba(255, 255, 255, .12); color: var(--ds-gold-200); }
+.adm-side-foot .adm-side-me a { background: rgba(255, 255, 255, .06); }
+.adm-side-foot .adm-side-me a.on { background: rgba(255, 255, 255, .14); color: var(--ds-gold-200); }
