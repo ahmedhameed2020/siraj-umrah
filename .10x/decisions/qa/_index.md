@@ -3,3 +3,4 @@
 - [DISCOVERED] Vitest suite: 534 tests (Dec 2026), real migrated D1 per test, synthetic data. UI checked with Playwright screenshots against a local `wrangler dev`.
 - [DISCOVERED] Not yet verified end to end: a real push notification reaching a phone; extension sync against a real ksavisa application.
 - staff-pages (2026-12-09): see staff-pages.md
+- customers (2026-12-09): see customers.md

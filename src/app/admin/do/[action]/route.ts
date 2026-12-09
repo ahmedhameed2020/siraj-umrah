@@ -24,6 +24,7 @@ import { getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
+import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
 /** Where a form asks to return: only a path inside the staff panel, never another site. */
@@ -108,6 +109,34 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (!result.ok && (result.error === 'not_found' || result.error === 'self')) return to(`/admin/staff?error=${result.error}`)
     const page = `/admin/staff/${encodeURIComponent(id)}`
     return to(result.ok ? `${page}?done=${action.slice(6)}` : `${page}?error=${result.error}`)
+  }
+  if (action.startsWith('crm-')) {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const today = qatarDate(new Date())
+    if (action === 'crm-update') {
+      const id = text('contactId')
+      const r = await updateCustomer(db, id, { name: text('name'), note: text('note'), doNotContact: text('dnc') === '1' }, staff.id)
+      return to(`/admin/customers/${encodeURIComponent(id)}?${r.ok ? 'done=saved' : 'error=not_found'}`)
+    }
+    if (action === 'crm-add') {
+      const r = await addCustomer(db, { phone: text('phone'), name: text('name'), note: text('note') }, staff.id)
+      return to(r.ok ? `/admin/customers/${r.id}?done=added` : '/admin/customers/new?error=phone')
+    }
+    if (action === 'crm-campaign') {
+      const r = await createCampaign(db, { name: text('name'), segment: text('segment'), message: text('message'), tripId: text('tripId') }, staff.id)
+      return to(r.ok ? `/admin/customers/send/${r.id}` : `/admin/customers/send/new?s=${encodeURIComponent(text('segment'))}&error=${r.error}`)
+    }
+    if (action === 'crm-send') {
+      const campaign = text('campaignId')
+      const r = await recordSend(db, campaign, text('contactId'), text('kind') === 'skipped' ? 'skipped' : 'sent', staff.id, today)
+      return to(`/admin/customers/send/${encodeURIComponent(campaign)}${r.ok || r.error === 'done' ? '' : `?error=${r.error}`}`)
+    }
+    if (action === 'crm-cap') {
+      if (staff.role !== 'admin') return to('/admin')
+      const ok = await setDailyCap(db, Number(text('cap')))
+      return to(`${localPath(text('back'), '/admin/customers/campaigns')}${ok ? '' : '?error=cap'}`)
+    }
+    return new Response('Not found', { status: 404 })
   }
   if (action === 'message-save' || action === 'message-reset') {
     if (staff.role !== 'admin') return to('/admin')

@@ -4,3 +4,4 @@
 - [DISCOVERED] Local: `npx opennextjs-cloudflare build` then `npx wrangler dev --persist-to <dir>`; migrations with `wrangler d1 migrations apply siraj --local`.
 - [DISCOVERED] Open owner items: replace the old build token; run the offsite D1 backup (`docs/visa-centre/backup.md`); optionally delete the old Access app.
 - staff-pages (2026-12-09): see staff-pages.md
+- customers (2026-12-09): see customers.md

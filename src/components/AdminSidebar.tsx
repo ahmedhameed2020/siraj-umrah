@@ -11,7 +11,7 @@ interface Item { href: string; label: string; icon: IconName; badge?: number; ma
  * The staff panel's side navigation: always open on a wide screen, a drawer from the right on a phone.
  * The phone's menu button (in the title bar) opens it with an `adm:menu` event.
  */
-export function AdminSidebar({ name, roleName, admin, unread, visa }: { name: string; roleName: string; admin: boolean; unread: number; visa: boolean }) {
+export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false }: { name: string; roleName: string; admin: boolean; unread: number; visa: boolean; crm?: boolean }) {
   const path = usePathname()
   const view = useSearchParams().get('view')
   const [open, setOpen] = useState(false)
@@ -44,6 +44,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa }: { name: st
   ]
   const manage: Item[] = [
     ...(admin ? [{ href: '/admin/trips', label: 'الرحلات', icon: 'trips', match: (p: string) => p.startsWith('/admin/trips') } as Item] : []),
+    ...(crm ? [{ href: '/admin/customers', label: 'العملاء', icon: 'phone', match: (p: string) => p.startsWith('/admin/customers') } as Item] : []),
     { href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') },
     { href: '/admin/push', label: 'تنبيهات المعتمرين', icon: 'bell', match: (p) => p.startsWith('/admin/push') },
     { href: '/admin/notifications', label: 'الإشعارات', icon: 'bell', badge: unread, match: (p) => p.startsWith('/admin/notifications') },
