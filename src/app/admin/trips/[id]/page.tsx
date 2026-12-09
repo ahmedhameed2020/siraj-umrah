@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getDb } from '@/lib/env'
-import { ROOM_NAMES, money } from '@/lib/format'
-import { ROOM_TYPES, type RoomType } from '@/lib/rules'
+import { ROOM_NAMES, dateRange, money } from '@/lib/format'
+import { Affix, Chips, Field, Notice, PageHead, Row, Section, Segmented, Switch } from '@/components/form/Form'
+import { DateField, SaveBar } from '@/components/form/FormClient'
+import { ROOM_TYPES, capacity, type RoomType } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
 import { listChildBands } from '@/lib/tripAdmin'
 import { getPriceTable, getTrip, seatsTaken } from '@/lib/trips'
@@ -38,106 +40,103 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const errors = (q.error ?? '').split(',').filter((e) => FIELD_ERRORS[e])
   const bad = (name: string) => (errors.includes(name) ? true : undefined)
 
+  const err = (name: string) => (errors.includes(name) ? FIELD_ERRORS[name] : undefined)
+  const pill = !trip ? undefined : trip.status === 'open' ? { text: 'مفتوحة للتسجيل' } : trip.status === 'full' ? { text: 'مكتملة', tone: 'warn' as const } : trip.status === 'draft' ? { text: 'مسودة', tone: 'off' as const } : { text: 'مغلقة', tone: 'off' as const }
+
   return (
     <main className="adm-main">
-      <Link className="adm-link adm-back" href="/admin/trips">→ كل الرحلات</Link>
-      <header className="adm-top"><div><h1 className="h">{trip ? trip.name : 'رحلة جديدة'}</h1>{trip && <p>{taken} مقعدًا محجوزًا حتى الآن</p>}</div>{trip && <div className="adm-row"><Link className="back" href={`/admin/trips/${trip.id}/schedule`}>جدول الرحلة</Link><Link className="back" href={`/admin/bookings?trip=${trip.id}`}>المسجلون في هذه الرحلة</Link></div>}</header>
-      {q.done && DONE[q.done] && <p className="adm-ok" role="status">{DONE[q.done]}</p>}
-      {q.error === 'group' && <p className="reg-warn" role="alert">خصم المجموعة: العدد من 2 إلى 60، والخصم لكل فرد من 1 إلى 10000 ريال.</p>}
-      {errors.length > 0 && <div className="reg-warn" role="alert">{errors.map((e) => <p key={e} style={{ margin: 0 }}>{FIELD_ERRORS[e]}</p>)}</div>}
+      <PageHead back={{ href: '/admin/trips', label: 'الرحلات' }} title={trip ? trip.name : 'رحلة جديدة'} pill={pill}
+        sub={trip ? `${dateRange(trip.depart_date, trip.return_date)} · ${taken} مقعدًا محجوزًا من ${capacity(trip)}` : 'تظهر في الموقع حين تكون مفتوحة للتسجيل.'}
+        actions={trip && <><Link href={`/admin/trips/${trip.id}/schedule`}>جدول الرحلة</Link><Link href={`/admin/bookings?trip=${trip.id}`}>المسجلون</Link></>} />
+      {q.done && DONE[q.done] && <Notice tone="ok">{DONE[q.done]}</Notice>}
+      {q.error === 'group' && <Notice tone="bad">خصم المجموعة: العدد من 2 إلى 60، والخصم لكل فرد من 1 إلى 10000 ريال.</Notice>}
+      {errors.length > 0 && <Notice tone="bad">{errors.map((e) => <p key={e}>{FIELD_ERRORS[e]}</p>)}</Notice>}
 
-      <form method="post" action="/admin/do/trip-save" className="adm-form">
+      <form method="post" action="/admin/do/trip-save" className="fx-form">
         <input type="hidden" name="tripId" value={trip?.id ?? ''} />
-        <label className="f">اسم الرحلة <small>كما يظهر للناس، مثل: عمرة إجازة نصف العام</small>
-          <input name="name" type="text" defaultValue={v('name', trip?.name)} aria-invalid={bad('name')} required />
-        </label>
-        <div className="adm-grid">
-          <label className="f">يوم السفر<input name="depart_date" type="date" defaultValue={v('depart_date', trip?.depart_date)} aria-invalid={bad('depart_date')} required /></label>
-          <label className="f">يوم العودة<input name="return_date" type="date" defaultValue={v('return_date', trip?.return_date)} aria-invalid={bad('return_date')} required /></label>
-          <label className="f">آخر موعد للتسجيل<input name="register_until" type="date" defaultValue={v('register_until', trip?.register_until)} aria-invalid={bad('register_until')} required /></label>
-        </div>
-        <label className="f">الفندق في مكة<input name="hotel" type="text" defaultValue={v('hotel', trip?.hotel)} aria-invalid={bad('hotel')} required /></label>
-        <label className="adm-check"><input type="checkbox" name="visits_madinah" value="1" defaultChecked={typed ? q.visits_madinah === '1' : trip ? trip.visits_madinah === 1 : true} /> الرحلة تشمل زيارة المدينة المنورة</label>
+        <Section title="الأساسيات" hint="ما يراه الناس في صفحة الرحلة وفي الإعلانات.">
+          <Field label="اسم الرحلة" hint="كما يظهر للناس، مثل: عمرة إجازة نصف العام" error={err('name')}>
+            <input name="name" type="text" defaultValue={v('name', trip?.name)} aria-invalid={bad('name')} required />
+          </Field>
+          <Row>
+            <Field as="div" label="يوم السفر" error={err('depart_date')}><DateField name="depart_date" defaultValue={v('depart_date', trip?.depart_date)} invalid={bad('depart_date')} required /></Field>
+            <Field as="div" label="يوم العودة" error={err('return_date')}><DateField name="return_date" defaultValue={v('return_date', trip?.return_date)} invalid={bad('return_date')} required /></Field>
+            <Field as="div" label="آخر موعد للتسجيل" error={err('register_until')}><DateField name="register_until" defaultValue={v('register_until', trip?.register_until)} invalid={bad('register_until')} required /></Field>
+          </Row>
+          <Field label="الفندق في مكة" error={err('hotel')}><input name="hotel" type="text" defaultValue={v('hotel', trip?.hotel)} aria-invalid={bad('hotel')} required /></Field>
+          <Switch name="visits_madinah" label="تشمل زيارة المدينة المنورة" hint="تظهر في البرنامج وخريطة الرحلة في الإعلانات." defaultChecked={typed ? q.visits_madinah === '1' : trip ? trip.visits_madinah === 1 : true} />
+        </Section>
 
-        <h2>السعر للفرد <small>شامل النقل والسكن، أيًّا كانت الغرفة</small></h2>
-        <div className="adm-grid">
-          <label className="f">بدون تأشيرة (ريال)<input name="price_no_visa" type="text" inputMode="numeric" dir="ltr" defaultValue={v('price_no_visa', trip?.price_no_visa)} aria-invalid={bad('price_no_visa')} required /></label>
-          <label className="f">مع التأشيرة (ريال)<input name="price_with_visa" type="text" inputMode="numeric" dir="ltr" defaultValue={v('price_with_visa', trip?.price_with_visa)} aria-invalid={bad('price_with_visa')} required /></label>
-        </div>
-        {trip && <p className="reg-hint">تغيير السعر يسري على الحجوزات الجديدة فقط. الحجوزات السابقة تبقى بمبلغها، ويمكن تعديل كل حجز من صفحته.</p>}
+        <Section title="السعر والسكن" hint="السعر للفرد، شامل النقل والسكن، أيًّا كانت الغرفة.">
+          <Row>
+            <Field label="بدون تأشيرة" size="m" error={err('price_no_visa')}><Affix unit="ر.ق" name="price_no_visa" defaultValue={v('price_no_visa', trip?.price_no_visa)} aria-invalid={bad('price_no_visa')} required /></Field>
+            <Field label="مع التأشيرة" size="m" error={err('price_with_visa')}><Affix unit="ر.ق" name="price_with_visa" defaultValue={v('price_with_visa', trip?.price_with_visa)} aria-invalid={bad('price_with_visa')} required /></Field>
+          </Row>
+          {trip && <p className="fx-note">تغيير السعر يسري على الحجوزات الجديدة فقط. الحجوزات السابقة تبقى بمبلغها، ويُعدَّل كل حجز من صفحته.</p>}
+          <Chips label="الغرف المتاحة" error={err('rooms')} items={ROOM_TYPES.map((r) => ({ name: `room_${r}`, label: ROOM_NAMES[r], defaultChecked: rooms.includes(r) }))} />
+        </Section>
 
-        <fieldset className="adm-set" aria-invalid={bad('rooms')}>
-          <legend>التسكين المتاح في هذه الرحلة</legend>
-          {ROOM_TYPES.map((r) => <label key={r} className="adm-check"><input type="checkbox" name={`room_${r}`} value="1" defaultChecked={rooms.includes(r)} /> {ROOM_NAMES[r]}</label>)}
-        </fieldset>
+        <Section title="المقاعد" hint="السعة = الباصات × مقاعد الباص. تُعدَّل كل حافلة وحدها من «التسكين والحافلات».">
+          <Row>
+            <Field label="عدد الباصات" size="s" error={err('buses')}><Affix unit="باص" name="buses" defaultValue={v('buses', trip?.buses, '1')} aria-invalid={bad('buses')} required /></Field>
+            <Field label="مقاعد الباص الواحد" size="s" error={err('seats_per_bus') || err('capacity')}><Affix unit="مقعدًا" name="seats_per_bus" defaultValue={v('seats_per_bus', trip?.seats_per_bus, '49')} aria-invalid={bad('seats_per_bus') || bad('capacity')} required /></Field>
+          </Row>
+        </Section>
 
-        <h2>المقاعد</h2>
-        <div className="adm-grid">
-          <label className="f">عدد الباصات<input name="buses" type="text" inputMode="numeric" dir="ltr" defaultValue={v('buses', trip?.buses, '1')} aria-invalid={bad('buses')} required /></label>
-          <label className="f">مقاعد الباص الواحد <small>المعتاد، ويُغيَّر لكل حافلة من «الحافلات»</small><input name="seats_per_bus" type="text" inputMode="numeric" dir="ltr" defaultValue={v('seats_per_bus', trip?.seats_per_bus, '49')} aria-invalid={bad('seats_per_bus')} required /></label>
-        </div>
-
-        <label className="f">مهلة الدفع <small>كم يبقى المقعد محجوزًا قبل الدفع</small>
-          <select name="hold_hours" defaultValue={v('hold_hours', trip ? trip.hold_hours : 48)}>
-            <option value="">بدون مهلة (الدفع لاحقًا، بعد التأشيرة مثلًا)</option>
-            <option value="24">24 ساعة</option><option value="48">48 ساعة</option><option value="72">3 أيام</option><option value="168">أسبوع</option>
-          </select>
-        </label>
-        <label className="f">متى يدفع المعتمر؟ <small>يحدّد ترتيب المراحل في «مسار المعتمرين»</small>
-          <select name="pay_timing" defaultValue={v('pay_timing', trip?.pay_timing, 'after')}>
-            <option value="after">بعد صدور التأشيرة</option>
-            <option value="deposit">عربون قبل التأشيرة والباقي بعدها</option>
-            <option value="before">المبلغ كاملًا قبل تقديم التأشيرة</option>
-          </select>
-        </label>
-        <label className="f">حالة الرحلة
-          <select name="status" defaultValue={status}>
-            <option value="draft">مسودة · لا تظهر في الموقع</option>
-            <option value="open">مفتوحة للتسجيل</option>
-            <option value="closed">مغلقة · لا تسجيل جديد</option>
-          </select>
-        </label>
-        <button className="btn" type="submit">{trip ? 'حفظ الرحلة' : 'إضافة الرحلة'}</button>
+        <Section title="الدفع والنشر" hint="متى يدفع المعتمر، وكم يبقى مقعده محجوزًا قبل الدفع، وهل تظهر الرحلة في الموقع.">
+          <Segmented name="hold_hours" label="مهلة الدفع" defaultValue={v('hold_hours', trip ? trip.hold_hours : 48)}
+            options={[{ value: '24', label: 'يوم' }, { value: '48', label: 'يومان' }, { value: '72', label: '3 أيام' }, { value: '168', label: 'أسبوع' }, { value: '', label: 'بلا مهلة' }]} />
+          <Segmented name="pay_timing" label="متى يدفع المعتمر؟" defaultValue={v('pay_timing', trip?.pay_timing, 'after')}
+            options={[{ value: 'after', label: 'بعد التأشيرة' }, { value: 'deposit', label: 'عربون ثم الباقي', hint: 'عربون قبل التأشيرة والباقي بعدها' }, { value: 'before', label: 'كاملًا قبلها', hint: 'المبلغ كاملًا قبل تقديم التأشيرة' }]} />
+          <Segmented name="status" label="حالة الرحلة" defaultValue={status}
+            options={[{ value: 'draft', label: 'مسودة', hint: 'لا تظهر في الموقع' }, { value: 'open', label: 'مفتوحة للتسجيل' }, { value: 'closed', label: 'مغلقة', hint: 'لا تسجيل جديد' }]} />
+        </Section>
+        <SaveBar label={trip ? 'حفظ الرحلة' : 'إضافة الرحلة'} alwaysOn={!trip} />
       </form>
 
       {trip && (
-        <section className="adm-form" style={{ marginTop: 18 }} id="bands">
-          <h2>أسعار الأطفال <small>اختياري</small></h2>
-          <p className="reg-hint">الطفل الأصغر من العمر المحدَّد يوم السفر يدفع سعر فئته بدل السعر الكامل. إن لم تُضف فئات فالجميع بالسعر الكامل.</p>
-          {bands.map((b) => (
-            <form key={b.id} method="post" action="/admin/do/trip-band-remove" className="adm-band">
-              <input type="hidden" name="tripId" value={trip.id} /><input type="hidden" name="bandId" value={b.id} />
-              <span><b>{b.label}</b> · أصغر من {b.under_age === 1 ? 'سنة' : b.under_age === 2 ? 'سنتين' : `${b.under_age} ${b.under_age > 10 ? 'سنة' : 'سنوات'}`} · {money(b.price_no_visa)} / {money(b.price_with_visa)} ريال · {b.takes_seat ? 'له مقعد' : 'بدون مقعد'}</span>
-              <button className="back danger" type="submit">حذف</button>
+        <div className="fx-form" style={{ marginTop: 14 }}>
+          <Section id="bands" title="أسعار الأطفال" hint="اختياري. الطفل الأصغر من العمر المحدَّد يوم السفر يدفع سعر فئته. بلا فئات يدفع الجميع السعر الكامل.">
+            {bands.length > 0 && (
+              <div className="fx-list">
+                {bands.map((b) => (
+                  <form key={b.id} method="post" action="/admin/do/trip-band-remove" className="fx-list-item">
+                    <input type="hidden" name="tripId" value={trip.id} /><input type="hidden" name="bandId" value={b.id} />
+                    <span><b>{b.label}</b><small>أصغر من {b.under_age === 1 ? 'سنة' : b.under_age === 2 ? 'سنتين' : `${b.under_age} ${b.under_age > 10 ? 'سنة' : 'سنوات'}`} · {money(b.price_no_visa)} / {money(b.price_with_visa)} ر.ق · {b.takes_seat ? 'له مقعد' : 'بدون مقعد'}</small></span>
+                    <button className="fx-btn danger" type="submit">حذف</button>
+                  </form>
+                ))}
+              </div>
+            )}
+            <form method="post" action="/admin/do/trip-band" className="fx-sub">
+              <b>فئة جديدة</b>
+              <input type="hidden" name="tripId" value={trip.id} />
+              <Row>
+                <Field label="اسم الفئة"><input name="label" type="text" placeholder="رضيع، طفل…" required /></Field>
+                <Field label="أصغر من" size="s"><Affix unit="سنة" name="under_age" placeholder="2" required /></Field>
+              </Row>
+              <Row>
+                <Field label="بدون تأشيرة" size="m"><Affix unit="ر.ق" name="price_no_visa" required /></Field>
+                <Field label="مع التأشيرة" size="m"><Affix unit="ر.ق" name="price_with_visa" required /></Field>
+              </Row>
+              <Switch name="takes_seat" label="يأخذ مقعدًا في الباص" defaultChecked />
+              <div><button className="fx-btn" type="submit">إضافة الفئة</button></div>
             </form>
-          ))}
-          <form method="post" action="/admin/do/trip-band" className="adm-form" style={{ padding: 0 }}>
-            <input type="hidden" name="tripId" value={trip.id} />
-            <div className="adm-grid">
-              <label className="f">اسم الفئة<input name="label" type="text" placeholder="رضيع، طفل…" required /></label>
-              <label className="f">أصغر من (سنة)<input name="under_age" type="text" inputMode="numeric" dir="ltr" placeholder="2" required /></label>
-              <label className="f">بدون تأشيرة (ريال)<input name="price_no_visa" type="text" inputMode="numeric" dir="ltr" required /></label>
-              <label className="f">مع التأشيرة (ريال)<input name="price_with_visa" type="text" inputMode="numeric" dir="ltr" required /></label>
-            </div>
-            <label className="adm-check"><input type="checkbox" name="takes_seat" value="1" defaultChecked /> يأخذ مقعدًا في الباص</label>
-            <button className="back" type="submit">إضافة الفئة</button>
-          </form>
-        </section>
-      )}
+          </Section>
 
-      {trip && (
-        <form method="post" action="/admin/do/trip-group" className="adm-form" style={{ marginTop: 18 }} id="group">
-          <h2>خصم المجموعات <small>اختياري</small></h2>
-          <p className="reg-hint">يُطبَّق وحده عند الحجز: من عدد معيّن من الأفراد الذين يأخذون مقعدًا، يُخصم مبلغ ثابت عن كل فرد. لا يُجمع مع كوبون؛ يأخذ الحجز الأكبر منهما.</p>
-          <input type="hidden" name="tripId" value={trip.id} />
-          <input type="hidden" name="back" value={`/admin/trips/${trip.id}`} />
-          <label className="adm-check"><input type="checkbox" name="on" value="1" defaultChecked={!!trip.group_min} /> تفعيل خصم المجموعات لهذه الرحلة</label>
-          <div className="adm-grid">
-            <label className="f">من عدد (أفراد)<input name="min" type="text" inputMode="numeric" dir="ltr" defaultValue={trip.group_min ?? 3} /></label>
-            <label className="f">الخصم لكل فرد (ريال)<input name="off" type="text" inputMode="numeric" dir="ltr" defaultValue={trip.group_off ?? 50} /></label>
-          </div>
-          <button className="back" type="submit">حفظ خصم المجموعات</button>
-        </form>
+          <form method="post" action="/admin/do/trip-group" className="fx-form" id="group">
+            <input type="hidden" name="tripId" value={trip.id} />
+            <input type="hidden" name="back" value={`/admin/trips/${trip.id}`} />
+            <Section title="خصم المجموعات" hint="اختياري. يُطبَّق وحده عند الحجز، ولا يُجمع مع كوبون: يأخذ الحجز الأكبر منهما.">
+              <Switch name="on" label="تفعيل خصم المجموعات" hint="من عدد معيّن من الأفراد الذين يأخذون مقعدًا، يُخصم مبلغ ثابت عن كل فرد." defaultChecked={!!trip.group_min} />
+              <Row>
+                <Field label="من عدد" size="s"><Affix unit="أفراد" name="min" defaultValue={trip.group_min ?? 3} /></Field>
+                <Field label="الخصم لكل فرد" size="s"><Affix unit="ر.ق" name="off" defaultValue={trip.group_off ?? 50} /></Field>
+              </Row>
+            </Section>
+            <SaveBar label="حفظ خصم المجموعات" />
+          </form>
+        </div>
       )}
     </main>
   )

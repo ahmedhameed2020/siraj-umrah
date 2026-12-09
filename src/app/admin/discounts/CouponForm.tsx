@@ -1,4 +1,6 @@
 import type { Coupon } from '@/lib/discounts'
+import { Affix, Field, Row, Section, Switch } from '@/components/form/Form'
+import { DateField, SaveBar } from '@/components/form/FormClient'
 
 /** One form for a new coupon and for editing one. A coupon already used keeps its code and amount. */
 export function CouponForm({ c, used, trips, campaigns }: {
@@ -6,39 +8,46 @@ export function CouponForm({ c, used, trips, campaigns }: {
   trips: { id: string; label: string }[]; campaigns: { id: string; name: string }[]
 }) {
   return (
-    <form method="post" action="/admin/do/coupon-save" className="adm-form">
+    <form method="post" action="/admin/do/coupon-save" className="fx-form">
       {c && <input type="hidden" name="couponId" value={c.id} />}
-      <div className="adm-grid">
-        <label className="f">الكود <small>حروف إنجليزية وأرقام</small>
-          <input name="code" type="text" dir="ltr" required minLength={3} maxLength={24} autoCapitalize="characters" spellCheck={false} defaultValue={c?.code ?? ''} readOnly={used} placeholder="RAJAB100" />
-        </label>
-        <label className="f">الخصم (ريال) <small>على الحجز كله</small>
-          <input name="amount" type="text" inputMode="numeric" dir="ltr" required defaultValue={c?.amount ?? ''} readOnly={used} />
-        </label>
-      </div>
-      {used && <p className="staff-note">استُخدم الكوبون، فالكود والمبلغ ثابتان حتى تبقى السندات صحيحة. أنشئ كوبونًا جديدًا لقيمة أخرى.</p>}
-      <label className="f">الرحلة
-        <select name="tripId" defaultValue={c?.trip_id ?? ''}>
-          <option value="">كل الرحلات</option>
-          {trips.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-      </label>
-      <div className="adm-grid">
-        <label className="f">آخر يوم <small>اختياري</small><input name="validUntil" type="date" dir="ltr" defaultValue={c?.valid_until ?? ''} /></label>
-        <label className="f">أقصى عدد استخدام <small>اختياري</small><input name="maxUses" type="text" inputMode="numeric" dir="ltr" defaultValue={c?.max_uses ?? ''} placeholder="بلا حد" /></label>
-      </div>
-      {campaigns.length > 0 && (
-        <label className="f">الإعلان المرتبط <small>لتعرف كم حجزًا جاء منه</small>
-          <select name="campaignId" defaultValue={c?.campaign_id ?? ''}>
-            <option value="">بلا إعلان</option>
-            {campaigns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+      <Section title="الكود والخصم" hint="يكتبه المعتمر في استمارة الحجز، أو يأتي مع رابط الإعلان.">
+        <Row>
+          <Field label="الكود" hint={used ? 'ثابت بعد أول استخدام' : 'حروف إنجليزية وأرقام'} size="m">
+            <input name="code" type="text" dir="ltr" required minLength={3} maxLength={24} autoCapitalize="characters" spellCheck={false} defaultValue={c?.code ?? ''} readOnly={used} placeholder="RAJAB100" style={{ textTransform: 'uppercase', fontWeight: 600, letterSpacing: 1 }} />
+          </Field>
+          <Field label="الخصم على الحجز كله" size="m">
+            <Affix unit="ر.ق" name="amount" required defaultValue={c?.amount ?? ''} readOnly={used} />
+          </Field>
+        </Row>
+        {used && <p className="fx-note">استُخدم الكوبون، فالكود والمبلغ ثابتان حتى تبقى السندات صحيحة. أنشئ كوبونًا جديدًا لقيمة أخرى.</p>}
+      </Section>
+
+      <Section title="الحدود" hint="كلها اختيارية. كل رقم جوال يستخدمه مرة واحدة، ويعود متاحًا إذا أُلغي حجزه.">
+        <Field label="الرحلة">
+          <select name="tripId" defaultValue={c?.trip_id ?? ''}>
+            <option value="">كل الرحلات</option>
+            {trips.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
-        </label>
-      )}
-      <label className="f">ملاحظة <small>اختياري</small><input name="note" type="text" maxLength={200} defaultValue={c?.note ?? ''} /></label>
-      {c && <label className="adm-check"><input type="checkbox" name="active" value="1" defaultChecked={!!c.active} /> فعّال</label>}
-      <p className="staff-note">كل رقم جوال يستخدمه مرة واحدة. لا يُجمع مع خصم المجموعة؛ يأخذ الحجز الأكبر. يعود متاحًا إذا أُلغي حجزه.</p>
-      <div><button className="btn" type="submit">{c ? 'حفظ' : 'إنشاء الكوبون'}</button></div>
+        </Field>
+        <Row>
+          <Field as="div" label="آخر يوم" hint="فارغ: بلا نهاية"><DateField name="validUntil" defaultValue={c?.valid_until ?? ''} placeholder="بلا نهاية" /></Field>
+          <Field label="أقصى عدد استخدام" size="m"><Affix unit="مرة" name="maxUses" defaultValue={c?.max_uses ?? ''} placeholder="بلا حد" /></Field>
+        </Row>
+      </Section>
+
+      <Section title="المتابعة" hint="لا يُجمع مع خصم المجموعة؛ يأخذ الحجز الأكبر منهما.">
+        {campaigns.length > 0 && (
+          <Field label="الإعلان المرتبط" hint="لتعرف كم حجزًا جاء منه">
+            <select name="campaignId" defaultValue={c?.campaign_id ?? ''}>
+              <option value="">بلا إعلان</option>
+              {campaigns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+            </select>
+          </Field>
+        )}
+        <Field label="ملاحظة" hint="اختياري، للمكتب فقط"><input name="note" type="text" maxLength={200} defaultValue={c?.note ?? ''} /></Field>
+        {c && <Switch name="active" label="الكوبون فعّال" hint="أوقفه ليتوقف قبوله فورًا، دون أن يتغيّر شيء في الحجوزات السابقة." defaultChecked={!!c.active} />}
+      </Section>
+      <SaveBar label={c ? 'حفظ' : 'إنشاء الكوبون'} alwaysOn={!c} />
     </form>
   )
 }

@@ -5,3 +5,4 @@
 - [DISCOVERED] Pilgrim pages share the `.home` skin with `.acc-*` (account pages) and `.g-*`/`.c-*` (guide, companion).
 - [DISCOVERED] Git: never push to main; one PR per change; commits carry Claude co-author and session trailers. The red «Workers Builds» check on non-main branches is expected (preview step).
 - referrals (2026-12-09): see referrals.md
+- forms-kit (2026-12-09): see forms-kit.md
