@@ -11,9 +11,11 @@ const FORMATS: Record<Format, { label: string; hint: string }> = {
 }
 
 export interface Photo { key: string; src: string; thumb?: string; label: string }
-interface Props { input: AdInput; photos: Photo[]; trips: { id: string; label: string }[]; coupons: { id: string; code: string; amount: number }[]; canSend: boolean }
+interface Props { input: AdInput; photos: Photo[]; trips: { id: string; label: string }[]; coupons: { id: string; code: string; amount: number }[]; canSend: boolean
+  /** Pilgrims' published words, for «قالوا عنّا». */
+  quotes?: { id: string; text: string; name: string; month: string }[] }
 
-export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props) {
+export function AdStudio({ input: base, photos, trips, coupons, canSend, quotes = [] }: Props) {
   const [template, setTemplate] = useState<Template>(TEMPLATES[0].key)
   const [format, setFormat] = useState<Format>('story')
   const [lang, setLang] = useState<Lang>('ar')
@@ -29,7 +31,9 @@ export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props
   const [part, setPart] = useState(0)
   const canvas = useRef<HTMLCanvasElement>(null)
   const coupon = coupons.find((c) => c.id === couponId) ?? null
-  const input = useMemo(() => ({ ...base, coupon: coupon ? { code: coupon.code, amount: coupon.amount } : null }), [base, coupon])
+  const said = template === 'quote' ? quotes[part % Math.max(1, quotes.length)] ?? null : null
+  const input = useMemo(() => ({ ...base, coupon: coupon ? { code: coupon.code, amount: coupon.amount } : null, quote: said ? { text: said.text, name: said.name, month: said.month } : null }), [base, coupon, said])
+  const templates = TEMPLATES.filter((t) => t.key !== 'quote' || quotes.length > 0)
   const ideas = useMemo(() => suggestToday(base), [base])
   const pick = (t: Template, p = 0) => { setTemplate(t); setPart(p); setPhotoKey('') }
 
@@ -37,7 +41,7 @@ export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props
   const def = TEMPLATES.find((t) => t.key === template)!.photo
   const photo = all.find((p) => p.key === (photoKey || def)) ?? all[0]
   const facts = useMemo(() => adFacts({ ...input, showPrice }, lang), [input, showPrice, lang])
-  const ad = useMemo(() => captionFor(adAngles({ ...input, showPrice }), template), [input, showPrice, template])
+  const ad = useMemo(() => captionFor(adAngles({ ...input, showPrice }), template, input.quote), [input, showPrice, template])
 
   useEffect(() => {
     if (!canvas.current || !photo) return
@@ -49,7 +53,7 @@ export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props
     return () => { stale = true }
   }, [template, format, facts, photo, qr, part])
 
-  const fileName = `siraj-${input.trip.id}-${template}${template === 'quiz' || template === 'series' ? `-${part + 1}` : ''}-${format}${lang === 'en' ? '-en' : ''}.png`
+  const fileName = `siraj-${input.trip.id}-${template}${template === 'quiz' || template === 'series' || template === 'quote' ? `-${part + 1}` : ''}-${format}${lang === 'en' ? '-en' : ''}.png`
   const blob = () => new Promise<Blob>((resolve, reject) => canvas.current?.toBlob((b) => (b ? resolve(b) : reject(new Error('empty'))), 'image/png'))
   const text = ad[caption]
   const download = async () => {
@@ -90,7 +94,7 @@ export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props
       </section>
 
       <div className="ad-templates" role="radiogroup" aria-label="القالب">
-        {TEMPLATES.map((t) => (
+        {templates.map((t) => (
           <button key={t.key} type="button" role="radio" aria-checked={t.key === template} onClick={() => pick(t.key)}>
             <img src={`/media/ads/tpl-${t.key}.jpg`} alt="" />
             <span>{t.name}</span>
@@ -114,6 +118,16 @@ export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props
         </div>
 
         <div className="ad-controls">
+          {template === 'quote' && quotes.length > 0 && (
+            <>
+              <h3>الكلام <small>منشور بموافقة أصحابه</small></h3>
+              <div className="chips">
+                {quotes.map((q, i) => (
+                  <button key={q.id} type="button" className="chip" aria-pressed={part % quotes.length === i} onClick={() => setPart(i)}>{q.name}: {[...q.text].slice(0, 28).join('')}{[...q.text].length > 28 ? '…' : ''}</button>
+                ))}
+              </div>
+            </>
+          )}
           {(template === 'quiz' || template === 'series') && (
             <>
               <h3>{template === 'quiz' ? 'السؤال' : 'الجزء'}</h3>

@@ -7,6 +7,7 @@ import { requireStaff } from '@/lib/session'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { getSettings, qatarDate, seatsTaken } from '@/lib/trips'
 import { listCoupons } from '@/lib/discounts'
+import { publicQuotes } from '@/lib/quotes'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'إعلانات الرحلات' }
@@ -32,7 +33,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
   const today = qatarDate(new Date())
   const [trip, trips, settings] = await Promise.all([pickTrip(db, today, q.trip), listTrips(db), getSettings(db)])
   if (!trip) return <main className="adm-main"><header className="adm-top"><div><h1 className="h">إعلانات الرحلات</h1></div></header><p className="adm-empty">لا توجد رحلات بعد.</p></main>
-  const [taken, allCoupons] = await Promise.all([seatsTaken(db, trip.id), listCoupons(db)])
+  const [taken, allCoupons, quotes] = await Promise.all([seatsTaken(db, trip.id), listCoupons(db), publicQuotes(db, 12)])
   const coupons = allCoupons.filter((c) => c.active && (!c.valid_until || c.valid_until >= today) && (c.max_uses == null || c.uses < c.max_uses) && (!c.trip_id || c.trip_id === trip.id))
   const license = settings.license_no && !settings.license_no.includes('[') ? settings.license_no : undefined
   return (
@@ -54,6 +55,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
         }}
         coupons={coupons.map((c) => ({ id: c.id, code: c.code, amount: c.amount }))}
         canSend={staff.role !== 'supervisor'}
+        quotes={quotes.map((q) => ({ id: q.id, text: q.text, name: q.first_name, month: q.month }))}
         photos={PHOTOS}
         trips={trips.filter((t) => t.status !== 'draft' || t.id === trip.id).map((t) => ({ id: t.id, label: `${t.name} · ${dayMonth(t.depart_date)}` }))}
       />

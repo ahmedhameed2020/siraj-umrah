@@ -5,6 +5,7 @@ import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
 import { dateRange, daysWord, money, tripDays } from '@/lib/format'
 import { capacity } from '@/lib/rules'
+import { publicQuotes } from '@/lib/quotes'
 import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken, type TripRow } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
@@ -53,7 +54,7 @@ function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
 
 export default async function HomePage() {
   const db = await getDb()
-  const [trips, settings] = await Promise.all([listOpenTrips(db, qatarDate(new Date())), getSettings(db)])
+  const [trips, settings, quotes] = await Promise.all([listOpenTrips(db, qatarDate(new Date())), getSettings(db), publicQuotes(db, 3)])
   const infos = await Promise.all(trips.map((t) => tripInfo(db, t)))
   // The trip shown first is the earliest one that still has seats; the others follow in date order.
   const next = infos.find((i) => i.left > 0) ?? infos[0]
@@ -189,6 +190,21 @@ export default async function HomePage() {
               <Link className="h-guide-more" href="/guide">اقرأ الدليل</Link>
             </div>
           </section>
+
+          {quotes.length > 0 && (
+            <section className="h-sec" aria-labelledby="said-h">
+              <h2 id="said-h">من كلام المعتمرين</h2>
+              <ul className="h-quotes">
+                {quotes.map((q) => (
+                  <li key={q.id}>
+                    <span className="h-quote-stars" aria-label={`${q.rating} من 5`}>{'★'.repeat(q.rating)}</span>
+                    <blockquote>{q.text}</blockquote>
+                    <small>{q.first_name} · معتمر في رحلة {q.month}</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="h-sec" aria-labelledby="svc-h">
             <h2 id="svc-h">اختر ما يناسبك</h2>

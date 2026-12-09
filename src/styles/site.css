@@ -2470,3 +2470,35 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .adm-side-title.fold svg.shut { transform: rotate(90deg); }
 .adm-side nav a { padding-block: 7px; }
 .adm-side-foot a.on { background: rgba(20, 64, 47, .08); color: var(--text); }
+
+/* Portal: the pilgrim's own words after the trip */
+.p-quote { margin-top: 14px; padding: 16px; border-radius: 22px; background: #fff; border: 1px solid #E3E8E3; }
+.p-quote > small { display: block; font-size: 13px; font-weight: 600; color: #7A5A12; }
+.p-quote h2 { margin: 4px 0 10px; font-family: var(--font-heading); font-size: 21px; color: #14402F; line-height: 1.4; }
+.p-quote form { display: flex; flex-direction: column; gap: 12px; }
+.p-quote-rate { display: flex; gap: 6px; border: 0; margin: 0; padding: 0; }
+.p-quote-rate legend { font-size: 14px; font-weight: 600; color: #3C4A43; margin-bottom: 6px; padding: 0; }
+.p-quote-rate label { cursor: pointer; font-size: 34px; line-height: 1; color: #D9DED9; }
+.p-quote-rate label.on { color: #C9A24D; }
+.p-quote-rate input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.p-quote-rate input:focus-visible + span { outline: 2px solid #1D5440; outline-offset: 2px; border-radius: 4px; }
+.p-quote-text { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #3C4A43; }
+.p-quote-text textarea { font: inherit; font-weight: 400; font-size: 16px; line-height: 1.7; padding: 10px 12px; border-radius: 14px; border: 1px solid #CFD8D2; resize: vertical; }
+.p-quote-text small { align-self: flex-end; font-weight: 400; font-size: 12px; color: #6B7A72; }
+.p-quote-text small.low { color: #A33B2B; }
+.p-quote-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.7; color: #3C4A43; }
+.p-quote-consent input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: #1D5440; }
+.p-quote-stars { margin: 0; font-size: 22px; color: #C9A24D; letter-spacing: 2px; }
+.p-quote blockquote { margin: 8px 0 0; padding: 10px 14px; border-inline-start: 3px solid #C9A24D; background: #F6F9F6; border-radius: 0; font-size: 16px; line-height: 1.8; color: #14402F; }
+.p-quote-state { margin: 10px 0 0; font-size: 14px; color: #3C4A43; }
+.p-quote-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.p-quote-row form { margin: 0; }
+
+/* Home: pilgrims' own words (published with consent only) */
+.h-quotes { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.h-quotes li { flex: 0 0 min(84%, 340px); scroll-snap-align: start; background: #14402F; color: #fff; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.h-quotes li:only-child { flex-basis: 100%; }
+.h-quote-stars { color: #E2CF9A; letter-spacing: 2px; font-size: 15px; }
+.h-quotes blockquote { margin: 0; font-size: 16px; line-height: 1.85; }
+.h-quotes blockquote::before { content: '”'; color: #C9A24D; font-size: 28px; line-height: 0; margin-inline-end: 4px; vertical-align: -10px; }
+.h-quotes small { color: #E2CF9A; font-size: 13px; margin-top: auto; }

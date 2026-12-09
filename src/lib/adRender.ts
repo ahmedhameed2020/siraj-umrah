@@ -659,8 +659,33 @@ function series(s: Scene) {
   footer(s, h - (story ? 150 : 100))
 }
 
+/** 11 — Quote: a pilgrim's own words, exactly as written (the size shrinks to fit; the words are never cut). */
+function quote(s: Scene) {
+  const { c, w, h, f, ar, story } = s
+  backdrop(s, GREEN, 0.86, 0.94, 0.5, 0.4)
+  c.fillStyle = 'rgba(8,28,21,.55)'; c.fillRect(0, 0, w, h) // the words must read cleanly over any photo
+  const top = story ? 220 : 140
+  txt(s, ar ? 'قالوا عن رحلتنا' : 'What our pilgrims say', w / 2, top, { size: story ? 40 : 34, fam: HEAD, weight: 600, color: GOLD[0] })
+  const words = f.quote?.text ?? (ar ? 'رأيك بعد الرحلة يظهر هنا' : 'Your words after the trip appear here')
+  const room = h - top - (story ? 520 : 340)
+  let size = story ? 76 : 62
+  let lines: string[] = []
+  for (; size >= 30; size -= 4) {
+    lines = wrap(s, words, w - 200, { size, fam: ar ? AMIRI : SERIF, weight: 700 }, 99)
+    if (lines.length * size * 1.55 <= room) break
+  }
+  const block = lines.length * size * 1.55
+  const y0 = top + (story ? 140 : 90) + Math.max(0, (room - block) / 2)
+  txt(s, ar ? '”' : '“', w / 2, y0 + size * 0.35, { size: size * 2.4, fam: SERIF, weight: 700, color: GOLD[1] })
+  lines.forEach((l, i) => txt(s, l, w / 2, y0 + size * 1.45 + i * size * 1.55, { size, fam: ar ? AMIRI : SERIF, weight: 700, color: '#fff', shadow: ['rgba(0,0,0,.45)', 14] }))
+  const by = y0 + size * 1.45 + block + (story ? 40 : 24)
+  if (f.quote) txt(s, f.quote.by, w / 2, by, { size: story ? 36 : 30, fam: HEAD, weight: 600, color: GOLD[0], max: w - 160 })
+  txt(s, `${f.tripName} · ${f.dates}`, w / 2, by + (story ? 90 : 64), { size: story ? 34 : 28, fam: BODY, weight: 600, color: '#fff', max: w - 160 })
+  footer(s, h - (story ? 150 : 100))
+}
+
 /** Where each template has room for the coupon, as a share of the height. */
-const COUPON_AT: Record<Template, number> = { royal: 0.53, glass: 0.4, arch: 0.42, ticket: 0.43, dua: 0.58, countdown: 0.74, route: 0.845, quiz: 0.67, calendar: 0.8, series: 0.72 }
+const COUPON_AT: Record<Template, number> = { royal: 0.53, glass: 0.4, arch: 0.42, ticket: 0.43, dua: 0.58, countdown: 0.74, route: 0.845, quiz: 0.67, calendar: 0.8, series: 0.72, quote: 0.13 }
 
 /** The coupon as a torn-ticket tag, slightly tilted, on any template. */
 function couponTag(s: Scene, template: Template) {
@@ -680,7 +705,7 @@ function couponTag(s: Scene, template: Template) {
   c.restore()
 }
 
-const DRAW: Record<Template, (s: Scene) => void> = { royal, glass, arch, ticket, dua, countdown, route, quiz, calendar, series }
+const DRAW: Record<Template, (s: Scene) => void> = { royal, glass, arch, ticket, dua, countdown, route, quiz, calendar, series, quote }
 
 export async function renderAd(canvas: HTMLCanvasElement, o: { template: Template; format: Format; facts: AdFacts; photo: string; qr: boolean; part?: number }) {
   const { w, h } = SIZES[o.format]

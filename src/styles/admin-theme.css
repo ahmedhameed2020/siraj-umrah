@@ -470,3 +470,18 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm-side nav .adm-side-title { color: #9FB3A7; }
 .adm-side-title.fold:hover { color: #fff; background: rgba(255, 255, 255, .04); }
 .adm-side-foot a.on { background: rgba(255, 255, 255, .12); color: var(--ds-gold-200); }
+
+/* كلام المعتمرين */
+.quote-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.quote-list li { background: #fff; border: 1px solid #E3E8E3; border-radius: 16px; padding: 14px 16px; }
+.quote-list li.low { border-color: #F1D59A; background: #FFFBF2; }
+.quote-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
+.quote-head b { font-size: 16px; color: #14402F; }
+.quote-stars { color: #C9A24D; letter-spacing: 1px; }
+.quote-tag { margin-inline-start: auto; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #EEF1EE; color: #55605A; }
+.quote-tag.on { background: #E5F2EA; color: #1D7A4D; }
+.quote-tag.wait { background: #FFF4DB; color: #7A5A12; }
+.quote-list blockquote { margin: 8px 0; font-size: 15px; line-height: 1.8; color: #1F2B25; }
+.quote-meta { margin: 0; font-size: 13px; color: #6B7A72; }
+.quote-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quote-actions form { margin: 0; }
