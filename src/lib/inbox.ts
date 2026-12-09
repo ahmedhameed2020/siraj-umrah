@@ -16,6 +16,8 @@ export const TASK_KINDS: TaskKind[] = ['doc', 'hold', 'quote', 'passport']
 export interface Task {
   key: string; kind: TaskKind; bookingId: string; number: string; title: string; detail: string; at: string
   href: string; phone: string | null; assignee: { id: string; name: string } | null; note: string | null
+  /** Quotes only: the stars, so the page offers «انشر» only where publishing is allowed (4+). */
+  rating?: number
 }
 export interface FyiItem { id: string; kind: NotificationKind; booking_id: string; number: string; text: string; created_at: string; read: boolean }
 export interface FyiGroup { kind: NotificationKind; day: string; items: FyiItem[] }
@@ -95,7 +97,7 @@ async function tasksOf(db: Db, kind: TaskKind, now: Date, id?: string): Promise<
       const nowIso = now.toISOString()
       return rows.map((r) => ({
         key: `hold:${r.id}`, kind, bookingId: r.id, number: r.number,
-        title: r.hold_until <= nowIso ? 'انتهت مهلة الدفع' : 'مهلة الدفع تنتهي خلال يوم',
+        title: r.hold_until <= nowIso ? 'انتهت مهلة الدفع' : 'مهلة الدفع تقترب',
         detail: r.lead_name, at: r.hold_until, href: `/admin/bookings/${r.id}`, phone: r.phone,
       }))
     }
@@ -106,7 +108,7 @@ async function tasksOf(db: Db, kind: TaskKind, now: Date, id?: string): Promise<
          WHERE x.status = 'new' AND x.consent = 1${only}`, ...extra)
       return rows.map((r) => ({
         key: `quote:${r.id}`, kind, bookingId: r.booking_id, number: r.number, title: 'انطباع ينتظر النشر',
-        detail: `${r.first_name} · ★${r.rating}`, at: r.updated_at, href: '/admin/quotes', phone: null,
+        detail: `${r.first_name} · ★${r.rating}`, rating: r.rating, at: r.updated_at, href: '/admin/quotes', phone: null,
       }))
     }
     case 'passport': {

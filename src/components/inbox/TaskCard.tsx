@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { AdmIcon, type IconName } from '@/components/AdmIcon'
 import type { Task, TaskKind } from '@/lib/inbox'
-import { when } from './words'
+import { ago, when } from './words'
 
 export interface Colleague { id: string; name: string }
 
@@ -31,7 +31,7 @@ export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish
     <li className={`ibx-task t-${look.tone}${mine ? ' mine' : ''}`}>
       <span className="ibx-ico" aria-hidden="true"><AdmIcon name={look.icon} size={19} /></span>
       <div className="ibx-body">
-        <p className="ibx-title"><b>{task.title}</b><span className="ibx-time" title={look.label}>{when(task.at, now)}</span></p>
+        <p className="ibx-title"><b>{task.title}</b><span className="ibx-time" title={look.label}>{task.kind === 'hold' ? when(task.at, now) : ago(new Date(Math.min(Date.parse(task.at), now)).toISOString(), now)}</span></p>
         <p className="ibx-detail">{task.detail}{task.number && <> · <span dir="ltr">{task.number}</span></>}</p>
         {task.assignee && (
           <p className={`ibx-who${mine ? ' mine' : ''}`}>
@@ -42,7 +42,7 @@ export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish
         <div className="ibx-actions">
           {task.kind === 'hold' && whatsapp && <a className="ibx-btn primary" href={whatsapp} target="_blank" rel="noreferrer"><AdmIcon name="chat" size={16} />ذكّره واتساب</a>}
           {task.kind === 'hold' && !whatsapp && <span className="ibx-muted">لا جوال مسجَّل</span>}
-          {task.kind === 'quote' && canPublish && (
+          {task.kind === 'quote' && canPublish && (task.rating ?? 5) >= 4 && (
             <form method="post" action="/admin/do/quote-publish">
               <input type="hidden" name="id" value={quoteId} />
               <input type="hidden" name="back" value={back} />
