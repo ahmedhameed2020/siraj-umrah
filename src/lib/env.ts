@@ -24,3 +24,9 @@ export async function getEnv(): Promise<AppEnv> {
 export async function getDb(): Promise<Db> {
   return createDb((await getEnv()).DB)
 }
+
+/** Lets work (like sending push notices) finish after the response has gone out. */
+export async function afterResponse(work: Promise<unknown>): Promise<void> {
+  try { (await getCloudflareContext({ async: true })).ctx.waitUntil(work.catch((e) => console.error(e))) }
+  catch { await work.catch((e) => console.error(e)) }
+}

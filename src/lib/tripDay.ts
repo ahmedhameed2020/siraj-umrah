@@ -127,7 +127,7 @@ export async function notifyBusChange(db: Db, tripId: string, busNo: number, now
   const subs = await db.all<SubRow>(
     `SELECT DISTINCT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time FROM push_subscriptions s
      JOIN bookings b ON b.id = s.booking_id JOIN pilgrims p ON p.booking_id = b.id
-     WHERE b.trip_id = ? AND b.status IN ${LIVE} AND p.bus_no = ?`, tripId, busNo)
+     WHERE s.staff_id IS NULL AND b.trip_id = ? AND b.status IN ${LIVE} AND p.bus_no = ?`, tripId, busNo)
   const title = `تغيّر موعد تحرك الحافلة ${busNo}`
   const body = hhmm(bus?.depart_time ?? '') ? `الموعد الجديد للتحرك: ${bus!.depart_time}. التفاصيل في «حجزي».` : 'تغيّر موعد التحرك. التفاصيل في «حجزي».'
   return sendEach(db, tripId, 'bus_change', title, body, subs.map((s) => ({ s, data: JSON.stringify({ title, body, url: '/portal' }) })), 'system', now, fetcher)
@@ -150,7 +150,7 @@ export async function sendNightBefore(db: Db, now: Date, fetcher?: Fetcher) {
       `SELECT s.id, s.endpoint, s.p256dh, s.auth, MIN(p.bus_no) AS bus_no, MIN(p.seat_no) AS seat_no, MIN(bu.depart_time) AS depart_time
        FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id JOIN pilgrims p ON p.booking_id = b.id AND p.is_lead = 1
        LEFT JOIN buses bu ON bu.trip_id = b.trip_id AND bu.no = p.bus_no
-       WHERE b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
+       WHERE s.staff_id IS NULL AND b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
     const title = 'رحلتك غدًا بإذن الله'
     const messages = subs.map((s) => {
       const parts = [s.bus_no ? `الحافلة ${s.bus_no}` : '', hhmm(s.depart_time) ? `تتحرك ${s.depart_time}` : '', s.seat_no ? `مقعدك ${s.seat_no}` : ''].filter(Boolean)
@@ -178,7 +178,7 @@ export async function sendReviewAsk(db: Db, now: Date, fetcher?: Fetcher) {
     const subs = await db.all<SubRow>(
       `SELECT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time
        FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
-       WHERE b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
+       WHERE s.staff_id IS NULL AND b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
     const title = 'حمدًا لله على السلامة'
     const body = 'تقبّل الله عمرتك. شاركنا رأيك في الرحلة، فهو يعيننا ويعين غيرك على الاختيار.'
     const data = JSON.stringify({ title, body, url: '/portal' })

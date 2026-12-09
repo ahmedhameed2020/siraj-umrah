@@ -38,12 +38,20 @@ export async function getVapid(db: Db): Promise<Vapid> {
 
 const B64URL = /^[A-Za-z0-9_-]+$/
 
-export async function saveSubscription(db: Db, sub: PushSub, bookingId: string | null, now: Date): Promise<boolean> {
+/** The subscription's keys if it looks like one a browser made (an https endpoint and two short base64url keys), else null. */
+export function validSubscription(sub: PushSub): { endpoint: string; p256dh: string; auth: string } | null {
   let url: URL
-  try { url = new URL(sub?.endpoint) } catch { return false }
+  try { url = new URL(sub?.endpoint) } catch { return null }
   const { p256dh, auth } = sub.keys ?? ({} as PushSub['keys'])
-  if (url.protocol !== 'https:' || sub.endpoint.length > 1000) return false
-  if (!p256dh || !auth || !B64URL.test(p256dh) || !B64URL.test(auth) || p256dh.length > 200 || auth.length > 100) return false
+  if (url.protocol !== 'https:' || sub.endpoint.length > 1000) return null
+  if (!p256dh || !auth || !B64URL.test(p256dh) || !B64URL.test(auth) || p256dh.length > 200 || auth.length > 100) return null
+  return { endpoint: sub.endpoint, p256dh, auth }
+}
+
+export async function saveSubscription(db: Db, sub: PushSub, bookingId: string | null, now: Date): Promise<boolean> {
+  const ok = validSubscription(sub)
+  if (!ok) return false
+  const { p256dh, auth } = ok
   const at = now.toISOString()
   await db.run(
     `INSERT INTO push_subscriptions (id, endpoint, p256dh, auth, booking_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -56,7 +64,7 @@ export async function saveSubscription(db: Db, sub: PushSub, bookingId: string |
 export async function pushRecipients(db: Db, tripId: string) {
   return db.all<{ id: string; endpoint: string; p256dh: string; auth: string }>(
     `SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
-     WHERE b.trip_id = ? AND b.status IN ${LIVE} ORDER BY s.created_at`, tripId)
+     WHERE b.trip_id = ? AND b.status IN ${LIVE} AND s.staff_id IS NULL ORDER BY s.created_at`, tripId)
 }
 
 export const PUSH_TEMPLATES = {

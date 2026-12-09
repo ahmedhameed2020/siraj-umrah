@@ -21,13 +21,15 @@ import { ROOM_TYPES, type RoomType } from '@/lib/rules'
 import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
-import { getDb, getEnv } from '@/lib/env'
+import { afterResponse, getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
 import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, updateCoupon } from '@/lib/discounts'
 import { setReferralSettings } from '@/lib/referrals'
 import { moderateQuote } from '@/lib/quotes'
+import { assignTask, markAllRead, markRead, savePrefs } from '@/lib/inbox'
+import { noticeMark, pushAssigned, pushNewNotices } from '@/lib/staffPush'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
@@ -91,6 +93,41 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to(fromSettings ? '/admin/settings?s=account&done=password' : '/admin?done=password')
   }
   if (staff.must_change) return to('/admin/password')
+
+  // The notifications centre (ADR-007): back to the page the form came from, with what happened.
+  const backTo = (fallback: string, key: 'done' | 'error', value: string) => {
+    const url = new URL(localPath(text('back'), fallback), request.url)
+    url.searchParams.delete('done'); url.searchParams.delete('error'); url.searchParams.set(key, value)
+    return to(`${url.pathname}${url.search}`)
+  }
+  if (action === 'notify-prefs') {
+    // Anyone on staff chooses what reaches their own phone.
+    const on = (name: string) => form.has(name)
+    await savePrefs(db, staff.id, {
+      push: { new_booking: on('push_new_booking'), docs: on('push_docs'), cancelled: on('push_cancelled'), money: on('push_money'), assigned: on('push_assigned') },
+      digest: on('digest'),
+    })
+    return to('/admin/notifications/settings?done=saved')
+  }
+  if (action === 'task-assign' || action === 'notice-read' || action === 'notice-read-all') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const now = new Date()
+    if (action === 'notice-read') {
+      await markRead(db, staff.id, form.getAll('id').map(String), now)
+      return backTo('/admin/notifications?tab=fyi', 'done', 'read')
+    }
+    if (action === 'notice-read-all') {
+      await markAllRead(db, staff, now)
+      return backTo('/admin/notifications?tab=fyi', 'done', 'read-all')
+    }
+    const key = text('key'), assignee = text('to') || null
+    const r = await assignTask(db, key, assignee, staff, text('note'), now)
+    if (!r.ok) return backTo('/admin/notifications', 'error', r.error)
+    if (assignee && assignee !== staff.id) {
+      await afterResponse(pushAssigned(db, assignee, key, staff.name, now))
+    }
+    return backTo('/admin/notifications', 'done', !assignee ? 'unassigned' : assignee === staff.id ? 'mine' : 'assigned')
+  }
 
   if (action === 'feature-visa') {
     await setFeature(db, 'visa_centre_enabled', text('on') === '1', staff)
@@ -169,6 +206,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'quote-publish' || action === 'quote-hide') {
     if (staff.role !== 'admin') return to('/admin')
     const r = await moderateQuote(db, text('id'), action === 'quote-publish', staff.id, new Date())
+    // Published from the inbox: back there.
+    if (text('back')) return backTo('/admin/quotes', r.ok ? 'done' : 'error', r.ok ? (action === 'quote-publish' ? 'published' : 'hidden') : r.error)
     return to(`/admin/quotes?${r.ok ? `done=${action === 'quote-publish' ? 'published' : 'hidden'}` : `error=${r.error}`}`)
   }
   if (action === 'referral-settings') {
@@ -399,7 +438,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (what === 'remind' && staff.role === 'admin') return to(`/admin/remind?ids=${ids.join(',')}`)
     if (what === 'cancel') {
       if (staff.role !== 'admin') return to(back)
+      const mark = noticeMark()
       const { cancelled, skipped } = await cancelMany(db, ids, staff.id, text('note'))
+      if (cancelled) await afterResponse(pushNewNotices(db, ids, mark))
       return to(`${back}${join}done=cancelled&count=${cancelled}&left=${skipped}`)
     }
     if (what === 'bus') {
@@ -513,8 +554,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const reviewed = await reviewDocument(db, text('documentId'), action === 'doc-accepted' ? 'accepted' : 'unclear', staff.id, text('note'))
     return to(`/admin/bookings/${encodeURIComponent(bookingId)}?tab=docs&${reviewed.ok ? 'done=doc' : 'error=doc'}`)
   }
+  const mark = noticeMark()
   const result = await bookingAction(db, action, staff, bookingId, text)
   if (!result) return new Response('Not found', { status: 404 })
+  if (result.ok && ['paid', 'payment', 'cancelled'].includes(action)) await afterResponse(pushNewNotices(db, [bookingId], mark))
   // A payment taken from the list's quick view goes back to the list.
   const back = action === 'payment' && text('back') ? localPath(text('back'), '') : ''
   if (back) { const url = new URL(back, request.url); url.searchParams.set(result.ok ? 'done' : 'error', result.ok ? 'payment' : result.error); return to(`${url.pathname}${url.search}`) }

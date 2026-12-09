@@ -1,108 +1,158 @@
 import Link from 'next/link'
 import { AdmIcon } from '@/components/AdmIcon'
-import { PageHead } from '@/components/form/Form'
+import { Notice, PageHead, PageTabs } from '@/components/form/Form'
+import { NoticeGroups, ReadNotices } from '@/components/inbox/NoticeList'
+import { TaskCard, type Colleague } from '@/components/inbox/TaskCard'
+import { arCount, waPhone } from '@/components/inbox/words'
 import { getDb } from '@/lib/env'
-import { listNotifications, markNotificationsSeen, tripAlerts } from '@/lib/notifications'
+import { dayMonth, money } from '@/lib/format'
+import { TASK_ROLES, groupFyi, listFyi, listTasks, type TaskKind } from '@/lib/inbox'
+import { getTemplates, renderTemplate, whatsappLink } from '@/lib/messages'
 import { requireStaff } from '@/lib/session'
-import { pickTrip } from '@/lib/tripAdmin'
-import { qatarDate } from '@/lib/trips'
+import { getSettings } from '@/lib/trips'
+import type { Role } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'الإشعارات' }
 
-/** "منذ 5 دقائق" from an ISO timestamp. */
-function ago(iso: string, now: number): string {
-  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000))
-  // Arabic counting: one, two (dual), three to ten (plural), eleven and up (singular).
-  const count = (n: number, one: string, two: string, few: string) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${one}`
-  if (minutes < 1) return 'الآن'
-  if (minutes < 60) return `منذ ${count(minutes, 'دقيقة', 'دقيقتين', 'دقائق')}`
-  if (minutes < 60 * 24) return `منذ ${count(Math.round(minutes / 60), 'ساعة', 'ساعتين', 'ساعات')}`
-  return `منذ ${count(Math.round(minutes / 1440), 'يوم', 'يومين', 'أيام')}`
+type Tab = 'todo' | 'fyi' | 'done'
+
+const DONE: Record<string, string> = {
+  assigned: 'فُوِّضت المهمة.', mine: 'المهمة عندك الآن.', unassigned: 'أُلغي التفويض.',
+  read: 'عُلِّم كمقروء.', 'read-all': 'عُلِّمت كل الإشعارات كمقروءة.', published: 'نُشر الانطباع.',
+}
+const ERRORS: Record<string, string> = {
+  not_found: 'هذه المهمة لم تعد قائمة، ربما أنجزها أحد الزملاء.', bad_assignee: 'هذا الزميل غير متاح أو لا يملك صلاحية هذا النوع من المهام.', forbidden: 'هذه المهمة ليست من صلاحيتك.',
+  invalid: 'تعذّر الحفظ، تحقق من الاختيار.', not_open: 'هذا الإجراء ليس من صلاحيتك.',
+  no_consent: 'لم يوافق المعتمر على النشر.', low_rating: 'لا يُنشر رأي تقييمه منخفض.',
 }
 
-export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+interface HoldRow { id: string; number: string; amount: number | null; paid: number; lead_name: string; trip_name: string; depart_date: string }
+
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ tab?: string; who?: string; done?: string; error?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const now = new Date()
-  const fq = (await searchParams).f
-  const filter = fq === 'docs' || fq === 'bookings' ? fq : 'all'
-  const trip = await pickTrip(db, qatarDate(now))
-  const [seen, events, alerts] = await Promise.all([
-    db.first<{ at: string | null }>('SELECT notifications_seen_at AS at FROM staff WHERE id = ?', staff.id),
-    listNotifications(db),
-    trip ? tripAlerts(db, trip.id, now) : Promise.resolve({ expiring: [], passports: [] }),
-  ])
-  await markNotificationsSeen(db, staff.id, now)
-  const isNew = (createdAt: string) => createdAt > (seen?.at ?? '')
+  const q = await searchParams
+  const tab: Tab = q.tab === 'fyi' || q.tab === 'done' ? q.tab : 'todo'
+  const who = q.who === 'mine' ? 'mine' : 'all'
+  const supervisor = staff.role === 'supervisor'
 
-  // Group by Qatar day: today, yesterday, then the date.
-  const day = (iso: string) => new Date(Date.parse(iso) + 3 * 3600_000).toISOString().slice(0, 10)
-  const today = day(now.toISOString()), yesterday = day(new Date(now.getTime() - 86_400_000).toISOString())
-  const dayLabel = (d: string) => d === today ? 'اليوم' : d === yesterday ? 'أمس' : new Date(`${d}T12:00:00Z`).toLocaleDateString('ar-QA-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-  const show = filter === 'docs' ? events.filter((n) => n.kind === 'document.uploaded') : filter === 'bookings' ? events.filter((n) => n.kind !== 'document.uploaded') : events
-  const days: { day: string; items: typeof show }[] = []
-  for (const n of show) { const d = day(n.created_at); const g = days.find((x) => x.day === d); if (g) g.items.push(n); else days.push({ day: d, items: [n] }) }
-  const fresh = events.filter((n) => isNew(n.created_at)).length
-  const longDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('ar-QA-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-  const Ico = ({ kind }: { kind: string }) => (
-    <span className={`ntf-ico${kind === 'document.uploaded' ? ' doc' : ''}`} aria-hidden="true">
-      <AdmIcon name={kind === 'document.uploaded' ? 'docs' : kind === 'booking.expired' ? 'clock' : 'people'} size={19} />
-    </span>
-  )
+  // Reads are per notice now: opening the page marks nothing; «تمّ» does.
+  const [tasks, unread, read, colleagues] = await Promise.all([
+    listTasks(db, staff, now),
+    listFyi(db, staff, { read: false }),
+    listFyi(db, staff, { read: true, days: 14 }),
+    supervisor ? Promise.resolve([]) : db.all<Colleague & { role: Role }>('SELECT id, name, role FROM staff WHERE active = 1 ORDER BY name'),
+  ])
+  const mine = tasks.filter((t) => t.assignee?.id === staff.id)
+  const shown = who === 'mine' ? mine : tasks
+
+  // The payment reminder, filled in for each booking whose hold is running out.
+  const holdIds = tab === 'todo' ? shown.filter((t) => t.kind === 'hold' && t.phone).map((t) => t.bookingId) : []
+  const [holds, templates, settings] = holdIds.length ? await Promise.all([
+    db.all<HoldRow>(
+      `SELECT b.id, b.number, b.amount,
+              (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'confirmed') - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id) AS paid,
+              l.name_ar AS lead_name, t.name AS trip_name, t.depart_date
+       FROM bookings b JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1 JOIN trips t ON t.id = b.trip_id
+       WHERE b.id IN (${holdIds.map(() => '?').join(', ')})`, ...holdIds),
+    getTemplates(db), getSettings(db),
+  ]) : [[], [], {} as Record<string, string>]
+  const reminder = templates.find((t) => t.key === 'pay_reminder')?.body
+  const whatsappFor = (bookingId: string, phone: string | null): string | null => {
+    const h = holds.find((x) => x.id === bookingId)
+    const to = phone ? waPhone(phone) : null
+    if (!h || !to || !reminder) return null
+    const amount = h.amount ?? 0
+    return whatsappLink(to, renderTemplate(reminder, {
+      'الاسم': h.lead_name, 'رقم_الحجز': h.number, 'الرحلة': h.trip_name, 'تاريخ_السفر': dayMonth(h.depart_date),
+      'المبلغ': money(amount), 'المدفوع': money(h.paid), 'المتبقي': money(Math.max(0, amount - h.paid)),
+      'رقم_المكتب': settings.phone ?? '', 'مكان_التجمع': settings.meeting_point ?? '',
+    }))
+  }
+  const allowed = (kind: TaskKind) => colleagues.filter((c) => TASK_ROLES[kind].includes(c.role))
+
+  const here = `/admin/notifications?tab=${tab}${tab === 'todo' && who === 'mine' ? '&who=mine' : ''}`
+  const sub = supervisor ? 'إشعارات الحجوزات لموظفي الحجز والمدير.'
+    : tasks.length === 0 && unread.length === 0 ? 'لا شيء بانتظارك الآن.'
+    : [tasks.length && `${arCount(tasks.length, { one: 'مهمة واحدة', two: 'مهمتان', few: 'مهام', many: 'مهمة' })} بانتظار قرار`,
+       mine.length && `مُسند إليك: ${mine.length}`,
+       unread.length && `${arCount(unread.length, { one: 'إشعار للعلم', two: 'إشعاران للعلم', few: 'إشعارات للعلم', many: 'إشعارًا للعلم' })}`].filter(Boolean).join(' · ')
 
   return (
-    <main className="adm-main ntf-page">
-      <PageHead title="الإشعارات" sub={fresh ? `${fresh} جديدة منذ آخر زيارة` : 'لا جديد منذ آخر زيارة'} />
+    <main className="adm-main ntf-page ibx-page">
+      <PageHead title="الإشعارات" sub={sub}
+        actions={<Link href="/admin/notifications/settings"><AdmIcon name="bell" size={16} />ما يصلني</Link>} />
 
-      {(alerts.expiring.length > 0 || alerts.passports.length > 0) && (
+      {q.done && DONE[q.done] && <Notice tone="ok">{DONE[q.done]}</Notice>}
+      {q.error && <Notice tone="bad">{ERRORS[q.error] ?? 'تعذّر تنفيذ الطلب. حاول مرة أخرى.'}</Notice>}
+
+      {supervisor ? (
+        <div className="ibx-empty">
+          <span aria-hidden="true"><AdmIcon name="bell" size={26} /></span>
+          <b>لا إشعارات لدور مشرف الرحلة بعد</b>
+          <p>تصل إشعارات الحجوزات والمستندات إلى موظفي الحجز والمدير. ما يخص رحلتك تجده في «اليوم» و«الركاب».</p>
+        </div>
+      ) : (
         <>
-          <h2 className="ntf-day">يحتاج متابعة</h2>
-          <div className="ntf-follow">
-            {alerts.expiring.map((b) => {
-              const gone = b.hold_until < now.toISOString()
-              return (
-                <Link key={b.id} href={`/admin/bookings/${b.id}`} className={gone ? 'danger' : undefined}>
-                  <span className="ntf-ico" aria-hidden="true"><AdmIcon name="clock" size={19} /></span>
-                  <span><b>{gone ? 'انتهت مهلة الدفع' : 'مهلة الدفع تنتهي خلال يوم'}</b><small>{b.lead_name} · <span dir="ltr">{b.number}</span></small></span>
-                </Link>
-              )
-            })}
-            {alerts.passports.map((p, i) => (
-              <Link key={i} href={`/admin/bookings/${p.booking_id}`}>
-                <span className="ntf-ico" aria-hidden="true"><AdmIcon name="passport" size={19} /></span>
-                <span><b>جواز ينتهي قريبًا</b><small>{p.name_ar} · ينتهي {longDate(p.passport_expiry)} · <span dir="ltr">{p.number}</span></small></span>
-              </Link>
-            ))}
-          </div>
+          <PageTabs current={tab} tabs={[
+            { id: 'todo', label: 'يحتاج قرارك', href: '/admin/notifications', badge: String(tasks.length) },
+            { id: 'fyi', label: 'للعلم', href: '/admin/notifications?tab=fyi', badge: String(unread.length) },
+            { id: 'done', label: 'تمّ', href: '/admin/notifications?tab=done', badge: String(read.length) },
+          ]} />
+
+          {tab === 'todo' && (
+            <>
+              {tasks.length > 0 && (
+                <nav className="ibx-filter" aria-label="عرض المهام">
+                  <Link href="/admin/notifications" aria-current={who === 'all' ? 'page' : undefined}>الكل <small>{tasks.length}</small></Link>
+                  <Link href="/admin/notifications?tab=todo&who=mine" aria-current={who === 'mine' ? 'page' : undefined}>المُسندة إليّ <small>{mine.length}</small></Link>
+                </nav>
+              )}
+              {shown.length === 0 ? (
+                <div className="ibx-empty">
+                  <span aria-hidden="true"><AdmIcon name="check" size={26} /></span>
+                  {who === 'mine' && tasks.length > 0
+                    ? <><b>لا مهام مُسندة إليك</b><p>يمكنك أخذ مهمة من «الكل» بزر «أنا عليها».</p></>
+                    : <><b>لا شيء ينتظر قرارك</b><p>أحسنت! كل المستندات روجعت، ولا مهلة دفع توشك على الانتهاء. ستظهر هنا أي مهمة جديدة فور وصولها.</p></>}
+                </div>
+              ) : (
+                <ul className="ibx-tasks">
+                  {shown.map((t) => (
+                    <TaskCard key={t.key} task={t} me={staff.id} now={now.getTime()} back={here} colleagues={allowed(t.kind)}
+                      whatsapp={t.kind === 'hold' ? whatsappFor(t.bookingId, t.phone) : undefined} canPublish={staff.role === 'admin'} />
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+
+          {tab === 'fyi' && (
+            unread.length === 0 ? (
+              <div className="ibx-empty">
+                <span aria-hidden="true"><AdmIcon name="bell" size={26} /></span>
+                <b>اطّلعت على كل شيء</b>
+                <p>لا إشعارات جديدة. تظهر هنا الحجوزات الجديدة والمستندات المرفوعة وما يجري على الحجوزات.</p>
+              </div>
+            ) : (
+              <>
+                <form method="post" action="/admin/do/notice-read-all" className="ibx-bar">
+                  <input type="hidden" name="back" value={here} />
+                  <button type="submit" className="fx-btn ghost"><AdmIcon name="check" size={16} />تعليم الكل كمقروء</button>
+                </form>
+                <NoticeGroups groups={groupFyi(unread)} now={now} back={here} />
+              </>
+            )
+          )}
+
+          {tab === 'done' && (
+            read.length === 0
+              ? <div className="ibx-empty"><span aria-hidden="true"><AdmIcon name="clock" size={26} /></span><b>لا شيء هنا بعد</b><p>ما تعلّمه «تمّ» يبقى هنا أربعة عشر يومًا للرجوع إليه.</p></div>
+              : <><p className="ibx-hint">ما اطّلعت عليه في آخر أربعة عشر يومًا.</p><ReadNotices items={read} now={now} /></>
+          )}
         </>
       )}
-
-      {events.length > 0 && (
-        <nav className="fx-tabs" aria-label="نوع الإشعار">
-          <Link href="/admin/notifications" aria-current={filter === 'all' ? 'page' : undefined}>الكل<small>{events.length}</small></Link>
-          <Link href="/admin/notifications?f=bookings" aria-current={filter === 'bookings' ? 'page' : undefined}>الحجوزات<small>{events.filter((n) => n.kind !== 'document.uploaded').length}</small></Link>
-          <Link href="/admin/notifications?f=docs" aria-current={filter === 'docs' ? 'page' : undefined}>المستندات<small>{events.filter((n) => n.kind === 'document.uploaded').length}</small></Link>
-        </nav>
-      )}
-
-      {events.length === 0 ? <p className="adm-empty">لا توجد إشعارات بعد. تظهر هنا الحجوزات الجديدة والمستندات المرفوعة.</p> : days.map((g) => (
-        <section key={g.day}>
-          <h2 className="ntf-day">{dayLabel(g.day)}</h2>
-          <ul className="ntf-list">
-            {g.items.map((n) => (
-              <li key={n.id}>
-                <Link href={`/admin/bookings/${n.booking_id}${n.kind === 'document.uploaded' ? '?tab=docs' : ''}`} className={isNew(n.created_at) ? 'fresh' : undefined}>
-                  <Ico kind={n.kind} />
-                  <span className="ntf-text"><b>{n.kind === 'document.uploaded' ? `مستند جديد: ${n.text}` : n.text}</b><small dir="ltr" style={{ textAlign: 'right' }}>{n.number}</small></span>
-                  {isNew(n.created_at) && <span className="ntf-dot" aria-label="جديد" />}
-                  <span className="ntf-time">{ago(n.created_at, now.getTime())}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
     </main>
   )
 }
