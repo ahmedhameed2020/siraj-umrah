@@ -35,7 +35,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa }: { name: st
   }, [])
 
   const daily: Item[] = [
-    { href: '/admin', label: 'اليوم', icon: 'today', match: (p) => p === '/admin' },
+    { href: '/admin', label: 'اليوم', icon: 'today', match: (p) => p === '/admin' || p.startsWith('/admin/today') },
     { href: '/admin/bookings', label: 'المسجلون', icon: 'people', match: (p, v) => (p.startsWith('/admin/bookings') && v !== 'pipeline') || p.startsWith('/admin/pilgrims') || p.startsWith('/admin/receipts') || p.startsWith('/admin/search') || p.startsWith('/admin/remind') },
     { href: '/admin/bookings?view=pipeline', label: 'مسار المعتمرين', icon: 'route', match: (p, v) => p === '/admin/bookings' && v === 'pipeline' },
     ...(visa ? [{ href: '/admin/visa', label: 'مركز التأشيرات', icon: 'passport', match: (p: string) => p.startsWith('/admin/visa') || p.startsWith('/admin/passports') } as Item] : []),

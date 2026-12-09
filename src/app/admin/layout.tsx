@@ -30,7 +30,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (signedIn) await expireHolds(db, new Date())
   const unread = signedIn ? await unreadNotifications(db, staff.id) : 0
   const visaOn = signedIn ? (await featureState(db)).visaCentre : false
-  const tabs: AdminTab[] = signedIn
+  const tabs: AdminTab[] = signedIn && staff.role === 'supervisor'
+    ? [
+        { href: '/admin/today', label: 'اليوم', icon: 'today' },
+        { href: '/admin/boarding', label: 'الركاب', icon: 'people' },
+        { href: '/admin/rooms', label: 'التسكين', icon: 'bed' },
+        { href: '/admin/more', label: 'المزيد', icon: 'more', badge: unread },
+      ]
+    : signedIn
     ? [
         { href: '/admin', label: 'اليوم', icon: 'today' },
         { href: '/admin/bookings', label: 'المسجلون', icon: 'people' },
