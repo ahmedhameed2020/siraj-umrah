@@ -7,4 +7,5 @@
 - staff-pages (2026-12-09): see staff-pages.md
 - customers (2026-12-09): see customers.md
 - discounts (2026-12-09): see discounts.md
+- guide-offline (2026-12-09): see guide-offline.md
 - ad-studio-2 (2026-12-09): see ad-studio-2.md

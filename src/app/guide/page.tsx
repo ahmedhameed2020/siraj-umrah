@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { GuideChecklist } from '@/components/GuideChecklist'
 import { GuideHub } from '@/components/GuideHub'
+import { GuideTrip } from '@/components/GuideTrip'
+import { PrayerTimes } from '@/components/PrayerTimes'
 import { SiteFooter } from '@/components/SiteFooter'
 import { getDb } from '@/lib/env'
 import { APPS, CHECKLIST, DUAS, FORBIDDEN, MISTAKES, NUMBERS, quranExcerpt, STEPS } from '@/lib/guide'
@@ -47,10 +49,12 @@ export default async function GuidePage() {
 
       <div className="g-head">
         <h1>دليل المعتمر</h1>
-        <p>ما تحتاجه من التجهيز حتى التحلل: الخطوات بترتيبها، والأذكار الواردة بمصادرها، والتطبيقات والأرقام. احفظ هذه الصفحة في جوالك.</p>
+        <p>ما تحتاجه من التجهيز حتى التحلل: الخطوات بترتيبها، والأذكار الواردة بمصادرها، والتطبيقات والأرقام. يعمل الدليل ورفيق العمرة بلا إنترنت بعد أول فتح.</p>
       </div>
 
       <GuideHub checklistTotal={CHECKLIST.reduce((n, g) => n + g.items.length, 0)} />
+      <GuideTrip officePhone={s.phone ?? ''} />
+      <PrayerTimes />
 
       <nav className="g-nav" aria-label="أقسام الدليل">
         {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
