@@ -5,3 +5,4 @@
 - [DISCOVERED] Files (passports, residence, photos, visas, receipts) in R2; document images are staff-only; finance is admin-only.
 - [DISCOVERED] Client-only state for the guide/companion lives in localStorage (no account needed).
 - [DISCOVERED] Extension (`extension/`) talks to `/admin/api/visa-form` with staff session + `X-Siraj-Extension` header.
+- staff-pages: list/new/[id] split, ADR-002 (2026-12-09).

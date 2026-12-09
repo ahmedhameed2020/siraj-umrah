@@ -43,7 +43,7 @@ function isDate(value: string): boolean {
 }
 
 /** Digits only, with +974 added to a bare 8-digit Qatari number and 00 read as +. */
-function cleanPhone(value?: string): string | undefined {
+export function cleanPhone(value?: string): string | undefined {
   if (!value) return undefined
   const raw = normalizeDigits(value)
   const digits = raw.replace(/\D/g, '')

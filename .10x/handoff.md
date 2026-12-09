@@ -1,2 +1,2 @@
 # Handoff → DevOps
-trip-day PR open. After merge: `npm run db:remote` (migration 0028), confirm the cron trigger on the Worker, watch for an `auto_night_before` push_log row the evening before the next trip.
+staff-pages PR open. After merge: `npm run db:remote` (0030 staff.phone + last_login_at). Existing staff show «لم يُسجَّل له دخول بعد» until their next sign-in. Smoke: open /admin/staff, add a test colleague, check the one-time password box, disable it.

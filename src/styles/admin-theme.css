@@ -288,3 +288,82 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm .vm-read-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13.5px; }
 .adm .vm-read-list li.ok span { color: #1D5440; } .adm .vm-read-list li.bad { color: #9B1C1C; font-weight: 600; } .adm .vm-read-list li.none { color: #6b7770; }
 .adm .vm-read-list bdi { overflow-wrap: anywhere; }
+
+/* ---------- Staff accounts: list, colleague page, one-time password, confirm dialog ---------- */
+.staff-page .adm-top p { max-width: 62ch; }
+.staff-group { font: 600 13px/1.4 var(--font-body); color: #55605A; margin: 18px 0 6px; }
+.staff-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.staff-card { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--ds-line); border-radius: 14px; padding: 11px 14px; text-decoration: none; color: var(--text); }
+.staff-card:hover { border-color: var(--ds-line-strong); color: var(--text); }
+.staff-card:active { transform: scale(.985); transition: transform .12s ease; }
+.staff-card.is-danger { border-color: #F1C4C4; }
+.staff-card.is-warn { border-color: var(--ds-warn-line); }
+.staff-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--ds-green-50); color: var(--ds-green); display: grid; place-items: center; font-weight: 700; flex: none; }
+.staff-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.staff-card-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.staff-card small { color: #55605A; font-size: 13.5px; }
+.staff-chevron { color: var(--ds-line-strong); font-size: 22px; }
+.staff-flag { font-size: 12.5px; font-weight: 600; border-radius: 8px; padding: 2px 9px; background: #EEE; color: #555; white-space: nowrap; }
+.staff-flag.danger { background: var(--ds-danger-bg); color: var(--ds-danger); }
+.staff-flag.warn { background: var(--ds-warn-bg); color: var(--ds-warn-ink); }
+.staff-off { margin-top: 4px; }
+.staff-off summary { cursor: pointer; list-style: none; }
+.staff-off summary::after { content: ' ▾'; }
+.staff-off[open] summary::after { content: ' ▴'; }
+.staff-off .staff-card { opacity: .6; }
+.staff-me { margin: 22px 0 0; text-align: center; color: #55605A; font-size: 14px; }
+.staff-head { align-items: center; }
+
+.staff-sec h2 { font-size: 17px; color: var(--ds-green); margin: 0; }
+.staff-note { margin: 0; color: #55605A; font-size: 14px; font-weight: 400; }
+.staff-roles, .staff-perms { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.staff-roles legend, .staff-perms legend { font-weight: 500; font-size: 15px; margin-bottom: 6px; padding: 0; }
+.staff-perms legend small { font-weight: 400; color: #55605A; }
+.staff-role-option { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ds-field); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.staff-role-option:has(input:checked) { border-color: var(--ds-green); background: var(--ds-green-50); }
+.staff-role-option input { margin-top: 5px; accent-color: var(--ds-green); }
+.staff-role-option span { display: flex; flex-direction: column; }
+.staff-role-option small { color: #55605A; font-size: 13.5px; }
+.staff-perms .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.staff-perm { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ds-field); border-radius: 999px; padding: 5px 12px; font-size: 14px; background: #fff; cursor: pointer; }
+.staff-perm input { accent-color: var(--ds-green); }
+.staff-perm:has(input:checked) { background: var(--ds-gold-100); border-color: var(--ds-gold); color: #5A4410; }
+.staff-perm em { font-style: normal; font-size: 12.5px; }
+.staff-perm.locked { background: var(--ds-green-50); border-color: var(--ds-line-strong); color: var(--ds-green); cursor: default; }
+
+.staff-lock { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--ds-danger-bg); color: var(--ds-danger); border-radius: 12px; padding: 10px 12px; }
+.staff-reset summary { list-style: none; width: fit-content; cursor: pointer; }
+.staff-reset summary::-webkit-details-marker { display: none; }
+.staff-reset[open] summary { display: none; }
+.staff-reset form { display: flex; flex-direction: column; gap: 10px; }
+.staff-pass-field { display: flex; gap: 8px; flex-wrap: wrap; }
+.staff-pass-field input { flex: 1 1 200px; min-width: 0; font: inherit; font-family: ui-monospace, monospace; letter-spacing: .5px; padding: 10px 12px; border: 1.5px solid var(--ds-field); border-radius: 10px; background: #fff; min-height: 46px; }
+
+.staff-pass-once { background: var(--ds-ok-bg); border: 1px solid var(--ds-ok-line); border-radius: 16px; padding: 14px 16px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; color: var(--ds-green); }
+.staff-pass-once code { background: #fff; border: 1px solid var(--ds-ok-line); border-radius: 10px; padding: 10px; text-align: center; font-size: 19px; letter-spacing: 1px; color: var(--text); }
+.staff-pass-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm .staff-wa { background: #1E7A4C; }
+.adm .staff-wa:hover { background: #17633D; }
+.staff-pass-once small { color: #3C4A43; }
+
+.staff-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.staff-log li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ds-line); font-size: 14.5px; }
+.staff-log li:last-child { border-bottom: 0; }
+.staff-log small { color: #55605A; }
+.staff-log time { color: #55605A; font-size: 13px; white-space: nowrap; }
+.staff-danger { border-color: #F1C4C4 !important; }
+.staff-danger h2 { color: var(--ds-danger); }
+.staff-danger form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.adm .back.danger { color: var(--ds-danger); background: var(--ds-danger-bg); }
+.adm .btn.danger { background: var(--ds-danger); }
+
+.adm-confirm { border: 0; border-radius: 18px; padding: 18px 20px; max-width: min(92vw, 380px); direction: rtl; color: var(--text); }
+.adm-confirm::backdrop { background: rgba(30, 38, 34, .45); }
+.adm-confirm h2 { margin: 0 0 6px; font-size: 18px; color: var(--ds-green); }
+.adm-confirm h2.danger { color: var(--ds-danger); }
+.adm-confirm p { margin: 0 0 14px; color: #3C4A43; font-size: 15px; }
+.adm-confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .staff-log li { flex-direction: column; gap: 0; }
+  .staff-head { flex-wrap: wrap; }
+}

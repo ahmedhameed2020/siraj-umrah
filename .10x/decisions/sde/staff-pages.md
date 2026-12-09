@@ -1,0 +1,3 @@
+# staff-pages — sde
+Built (2026-12-09): `/admin/staff` (grouped list), `/admin/staff/new`, `/admin/staff/[id]`; `src/lib/staff.ts` + `getStaffMember`, `isLocked`, `updateStaffDetails`, `unlockStaff`, `staffActivity`, `saveAccess`; `listStaff` returns phone/last_login_at/locked_until; login stamps `last_login_at`. Components `StaffPassword` (PasswordField/PasswordReveal) and `ConfirmSubmit`. Actions: staff-details, staff-unlock, staff-access (role + extra visa rights in one save); staff-perms removed (staff-role kept, unused by UI). `cleanPhone` exported from validation. Styles in admin-theme.css (`.staff-*`, `.adm-confirm`).
+Deviations: role + rights saved together (`saveAccess`) instead of two forms. Debt: none known.
