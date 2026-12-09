@@ -1,0 +1,2 @@
+# QA — settings-center
+vitest 72 files / 670 tests; tsc clean. Preview: campaign, contact (bad phone → field error, nothing saved), identity (non-square PNG → not_square; square PNG → saved, sidebar head + manifest icons switch to /brand/logo?v=…), payment on mobile. Not verifiable here: scrollbar shake on a classic-scrollbar desktop (headless uses overlay scrollbars) and the installed app icon refresh on a phone.
