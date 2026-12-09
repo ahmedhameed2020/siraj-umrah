@@ -6,6 +6,7 @@ import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
 import { pickTrip } from '@/lib/tripAdmin'
+import { logoUrl } from '@/lib/settingsAdmin'
 import { getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +26,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   const [all, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped && picked.length < 2 ? bookingId : undefined }), getSettings(db)])
   const cards = picked.length > 1 ? all.filter((c) => picked.includes(c.booking_id)) : all
   const missing = cards.filter((c) => !c.photo_id).length
+  const logo = logoUrl(settings) ?? '/icons/icon-192.png'
 
   return (
     <main className="cards">
@@ -42,7 +44,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
         {cards.map((c) => (
           <article key={c.pilgrim_id} className="pcard">
             <header>
-              <img src="/icons/icon-192.png" alt="" />
+              <img src={logo} alt="" />
               <div><b>حملة سراج الحرمين</b><small>{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</small></div>
             </header>
             <div className={`pcard-photo${c.photo_id ? '' : ' empty'}`}>

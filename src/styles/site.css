@@ -916,9 +916,8 @@ html.adm-drawer body { overflow: hidden; }
 .adm-side nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .adm-side nav small { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 12px 12px 4px; letter-spacing: .02em; }
 .adm-side nav a { position: relative; display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 12px; text-decoration: none; color: var(--text-soft); font-size: 15px; font-weight: 500;
-  transition: background .18s ease, color .18s ease, transform .12s ease; }
+  transition: background .18s ease, color .18s ease; }
 .adm-side nav a:hover { background: rgba(20, 64, 47, .05); color: var(--text); }
-.adm-side nav a:active { transform: scale(.98); }
 .adm-side nav a.on { background: rgba(110, 20, 51, .09); color: var(--maroon); font-weight: 600; }
 .adm-side nav a.on::before { content: ''; position: absolute; inset-inline-start: -12px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--maroon); }
 .adm-side nav a span { flex: 1; }
@@ -991,6 +990,8 @@ details.task[open] > ul { animation: fade-in .2s ease both; }
 
 /* Wide screens: the side menu stays open and the dashboard spreads into columns */
 @media (min-width: 900px) {
+  /* The page never shifts sideways when a long page gains a scrollbar (the side menu used to «shake»). */
+  html:has(.adm.with-side) { scrollbar-gutter: stable; }
   .adm.with-side { padding-inline-start: 264px; }
   .adm-side { transform: none; width: 252px; box-shadow: none; transition: none; padding-top: 18px; }
   .adm-side-close, .adm-scrim { display: none; }
@@ -2512,6 +2513,5 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .adm-side #adm-space a { padding-block: 9px; }
 .adm-side-bell { position: relative; }
 .adm-side-bell b { position: absolute; top: 2px; inset-inline-end: 0; min-width: 17px; height: 17px; line-height: 17px; padding: 0 4px; border-radius: 999px; font-size: 10.5px; font-weight: 700; text-align: center; background: var(--maroon); color: #fff; }
-.adm-side-foot { flex-wrap: wrap; }
-.adm-side-me { flex-basis: 100%; display: flex; gap: 4px; margin: 2px 0 0; }
-.adm-side-foot .adm-side-me a { width: auto; height: auto; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; font-size: 12.5px; text-decoration: none; border-radius: 9px; background: rgba(20, 64, 47, .05); }
+/* Footer: who you are (opens your account settings), then bell, settings and sign-out in one row */
+.adm-side-foot a.adm-side-who { flex: 1; min-width: 0; width: auto; height: auto; display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 4px; text-decoration: none; color: inherit; }

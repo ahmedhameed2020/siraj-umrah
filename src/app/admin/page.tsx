@@ -13,6 +13,8 @@ import { todayTasks } from '@/lib/today'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { expireHolds } from '@/lib/expiry'
 import { getSettings, qatarDate } from '@/lib/trips'
+import { licenseWarning } from '@/lib/settingsAdmin'
+import { licenseText } from '@/components/settings/words'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'اليوم' }
@@ -30,16 +32,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const today = qatarDate(now)
   const [trip, trips] = await Promise.all([pickTrip(db, today, params.trip), listTrips(db)])
   const greeting = `أهلًا ${staff.name.split(' ')[0]}`
+  const settings = await getSettings(db)
+  // The owner is told ahead of time when the campaign's licence is about to run out (or has).
+  const licence = staff.role === 'admin' ? licenseWarning(settings, now) : null
+  const licenceBanner = licence && (
+    <p className={`reg-warn set-licence${licence.daysLeft < 0 ? ' over' : ''}`}>
+      {licenseText(licence.daysLeft)} — <Link href="/admin/settings?s=campaign">حدّث البيانات</Link>
+    </p>
+  )
 
   if (!trip) {
     return (
       <main className="adm-main">
         <header className="adm-top"><div><h1 className="h">اليوم</h1><p>{greeting}</p></div></header>
+        {licenceBanner}
         <p className="adm-empty">لا توجد رحلات بعد.{staff.role === 'admin' && <> ابدأ بإضافة رحلة من <Link href="/admin/trips/new">هنا</Link>.</>}</p>
       </main>
     )
   }
-  const [tasks, stats, templates, settings] = await Promise.all([todayTasks(db, trip.id, now), tripStats(db, trip.id), getTemplates(db), getSettings(db)])
+  const [tasks, stats, templates] = await Promise.all([todayTasks(db, trip.id, now), tripStats(db, trip.id), getTemplates(db)])
   const STAGES = stageOrder(trip.pay_timing)
   const tq = params.trip === trip.id ? `trip=${trip.id}&` : ''
   const seats = capacity(trip)
@@ -93,6 +104,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <span className="dash-countdown">{countdown}</span>
       </header>
       {params.done === 'password' && <p className="adm-ok" role="status">تم تغيير كلمة المرور.</p>}
+      {licenceBanner}
       {trips.length > 1 && (
         <nav className="adm-trips" aria-label="الرحلة">
           {[...trips].sort((a, b) => Number(b.id === trip.id) - Number(a.id === trip.id)).map((t) => <Link key={t.id} href={`/admin?trip=${t.id}`} className="chip" aria-current={t.id === trip.id ? 'true' : undefined}>{t.name} · {dayMonth(t.depart_date)}</Link>)}

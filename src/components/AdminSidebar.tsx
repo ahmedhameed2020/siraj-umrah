@@ -11,7 +11,7 @@ interface Item { href: string; label: string; icon: IconName; badge?: number; ma
  * The staff panel's side navigation: always open on a wide screen, a drawer from the right on a phone.
  * The phone's menu button (in the title bar) opens it with an `adm:menu` event.
  */
-export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false }: { name: string; roleName: string; admin: boolean; unread: number; visa: boolean; crm?: boolean }) {
+export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false, logo = '/icons/icon-192.png' }: { name: string; roleName: string; admin: boolean; unread: number; visa: boolean; crm?: boolean; logo?: string }) {
   const path = usePathname()
   const view = useSearchParams().get('view')
   const [open, setOpen] = useState(false)
@@ -36,6 +36,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
 
   const today: Item = { href: '/admin', label: 'اليوم', icon: 'today', match: (p) => p === '/admin' || p.startsWith('/admin/today') }
   const alertsOn = path.startsWith('/admin/notifications')
+  const settingsOn = path.startsWith('/admin/settings')
   // Three workspaces, each a short list. A workspace with nothing in it for this role is not offered.
   type Space = { key: string; title: string; items: Item[] }
   const all: Space[] = [
@@ -67,7 +68,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
   if (!crm) spaces[0].items.push({ href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') })
 
   // The workspace follows the page; a tab press shows another list without leaving the page.
-  const here = (path.startsWith('/admin/office') && spaces.some((w) => w.key === 'admin') ? 'admin' : undefined) ?? spaces.find((w) => w.items.some((i) => i.match(path, view)))?.key ?? spaces[0].key
+  const here = (settingsOn && spaces.some((w) => w.key === 'admin') ? 'admin' : undefined) ?? spaces.find((w) => w.items.some((i) => i.match(path, view)))?.key ?? spaces[0].key
   const [space, setSpace] = useState(here)
   useEffect(() => { setSpace(here) }, [here])
   const shown = spaces.find((w) => w.key === space) ?? spaces[0]
@@ -96,14 +97,13 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
       </Link>
     )
   }
-  const officeOn = path.startsWith('/admin/office')
 
   return (
     <>
       <div className="adm-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={`adm-side${open ? ' open' : ''}`} aria-label="أقسام اللوحة" inert={!wide && !open}>
         <div className="adm-side-head">
-          <img src="/icons/icon-192.png" alt="" width={38} height={38} />
+          <img src={logo} alt="" width={38} height={38} />
           <div><b>سراج الحرمين</b><small>لوحة الإدارة</small></div>
           <button type="button" className="adm-side-close" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><AdmIcon name="close" size={20} /></button>
         </div>
@@ -120,14 +120,13 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
         )}
         <nav id="adm-space" aria-label={shown.title}>{shown.items.map(link)}</nav>
         <div className="adm-side-foot">
-          <span className="avatar" aria-hidden="true">{name.trim().charAt(0)}</span>
-          <div><b>{name}</b><small>{roleName}</small></div>
+          <Link href="/admin/settings?s=account" className="adm-side-who" title="حسابي">
+            <span className="avatar" aria-hidden="true">{name.trim().charAt(0)}</span>
+            <div><b>{name}</b><small>{roleName}</small></div>
+          </Link>
           <Link href="/admin/notifications" className={`adm-side-bell${alertsOn ? ' on' : ''}`} aria-current={alertsOn ? 'page' : undefined} aria-label={unread ? `الإشعارات: ${unread} بانتظارك` : 'الإشعارات'} title="الإشعارات"><AdmIcon name="bell" size={19} />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}</Link>
+          <Link href="/admin/settings" className={settingsOn ? 'on' : undefined} aria-current={settingsOn ? 'page' : undefined} aria-label="الإعدادات" title="الإعدادات"><AdmIcon name="gear" size={19} /></Link>
           <form method="post" action="/admin/do/logout"><button type="submit" aria-label="تسجيل الخروج" title="تسجيل الخروج"><AdmIcon name="logout" size={19} /></button></form>
-          <p className="adm-side-me">
-            {admin && <Link href="/admin/office" className={officeOn ? 'on' : undefined} aria-current={officeOn ? 'page' : undefined}><AdmIcon name="edit" size={15} />التوقيع والختم</Link>}
-            <Link href="/admin/password"><AdmIcon name="key" size={15} />كلمة المرور</Link>
-          </p>
         </div>
       </aside>
     </>

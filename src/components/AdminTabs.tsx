@@ -26,7 +26,7 @@ export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
         const active =
           t.href === '/admin' ? path === '/admin'
           : t.href === '/admin/bookings' ? path.startsWith('/admin/bookings') || path.startsWith('/admin/pilgrims')
-          : t.href === '/admin/more' ? ['/admin/more', '/admin/notifications', '/admin/push', '/admin/messages', '/admin/staff', '/admin/password'].some((x) => path.startsWith(x))
+          : t.href === '/admin/more' ? ['/admin/more', '/admin/notifications', '/admin/push', '/admin/messages', '/admin/staff', '/admin/password', '/admin/settings'].some((x) => path.startsWith(x))
           : path.startsWith(t.href)
         return (
           <Link key={t.href} href={t.href} className={active ? 'on' : undefined} aria-current={active ? 'page' : undefined}>
