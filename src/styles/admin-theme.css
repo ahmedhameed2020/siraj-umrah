@@ -459,3 +459,9 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .disc-code { display: flex; gap: 8px; }
 .disc-code input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace; text-transform: uppercase; padding: 10px 12px; border: 1.5px solid var(--ds-field); border-radius: 10px; background: #fff; min-height: 44px; }
 .num-trip .num-off dd b { color: var(--ds-green); }
+
+/* ادعُ أهلك */
+.ref-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.ref-stats > div { background: #F3F5F2; border-radius: 12px; padding: 10px 8px; text-align: center; }
+.ref-stats small { display: block; font-size: 12px; color: #55605A; }
+.ref-stats b { display: block; font-size: 22px; color: #14402F; }

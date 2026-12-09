@@ -1,6 +1,7 @@
 import type { Db, SqlStatement } from './db'
 import { phoneKey } from './portal'
 import { qatarDate } from './trips'
+import { referralAllowed } from './referrals'
 
 /*
  * Discounts (CRM phase 2). Two kinds, never added together: a group discount the admin sets per trip
@@ -15,6 +16,7 @@ export const LIVE = `('pending', 'review', 'paid')`
 export interface Coupon {
   id: string; code: string; amount: number; trip_id: string | null; valid_until: string | null; max_uses: number | null
   campaign_id: string | null; active: number; note: string | null; created_at: string
+  kind: 'coupon' | 'referral'; referrer_key: string | null; referrer_name: string | null
 }
 
 export const normaliseCode = (code: string | null | undefined) => (code ?? '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9\-_]/g, '').slice(0, 24)
@@ -27,7 +29,7 @@ export function groupDiscount(trip: { group_min?: number | null; group_off?: num
 
 export type CouponCheck =
   | { ok: true; coupon: Coupon; amount: number }
-  | { ok: false; reason: 'unknown' | 'inactive' | 'expired' | 'trip' | 'used_up' | 'phone_used' | 'no_price' }
+  | { ok: false; reason: 'unknown' | 'inactive' | 'expired' | 'trip' | 'used_up' | 'phone_used' | 'no_price' | 'not_new' }
 
 /** Live uses of a coupon (bookings still holding or paid), and whether this phone already used it. */
 const USES = `(SELECT COUNT(*) FROM booking_adjustments a JOIN bookings b ON b.id = a.booking_id WHERE a.coupon_id = c.id AND b.status IN ${LIVE})`
@@ -49,6 +51,8 @@ export async function checkCoupon(db: Db, code: string, o: { tripId: string; pho
   if (o.total == null) return { ok: false, reason: 'no_price' }
   if (c.max_uses != null && c.uses >= c.max_uses) return { ok: false, reason: 'used_up' }
   if (c.phone_used) return { ok: false, reason: 'phone_used' }
+  // A referral code is for someone new to us, and never for the inviter.
+  if (c.kind === 'referral' && !(await referralAllowed(db, c.referrer_key ?? '', o.phone))) return { ok: false, reason: 'not_new' }
   return { ok: true, coupon: c, amount: Math.min(c.amount, o.total) }
 }
 
@@ -64,7 +68,7 @@ export function chooseDiscount(group: number, coupon: { amount: number; coupon: 
 }
 
 export const groupReason = (seats: number, off: number) => `خصم مجموعة: ${seats} × ${off}`
-export const couponReason = (code: string) => `كوبون ${code}`
+export const couponReason = (code: string, referral = false) => referral ? `دعوة ${code}` : `كوبون ${code}`
 
 /**
  * Statements that put the chosen discount on a booking being created or edited, run in the caller's batch
@@ -85,7 +89,7 @@ export function discountStatements(o: {
             SELECT ?, ?, ?, 'coupon', ?, ?, c.id, ? FROM coupons c
             WHERE c.id = ? AND c.active = 1 AND (c.valid_until IS NULL OR c.valid_until >= ?)
               AND (c.max_uses IS NULL OR ${USES} < c.max_uses) AND NOT ${PHONE_USED} AND ${exists}`,
-      params: [crypto.randomUUID(), o.bookingId, -o.chosen.amount, couponReason(c.code), o.staffId, phoneKey(o.phone) || null,
+      params: [crypto.randomUUID(), o.bookingId, -o.chosen.amount, couponReason(c.code, c.kind === 'referral'), o.staffId, phoneKey(o.phone) || null,
         c.id, o.today, phoneKey(o.phone) || '-', o.bookingId],
     })
   }
@@ -103,7 +107,7 @@ export function discountStatements(o: {
 }
 
 /** bookings.amount = original + adjustments. */
-const finalValue = (bookingId: string, original: number): SqlStatement => ({
+export const finalValue = (bookingId: string, original: number): SqlStatement => ({
   sql: `UPDATE bookings SET amount = ? + (SELECT COALESCE(SUM(amount), 0) FROM booking_adjustments WHERE booking_id = ?) WHERE id = ?`,
   params: [original, bookingId, bookingId],
 })
@@ -246,6 +250,7 @@ export function listCoupons(db: Db) {
     `SELECT c.*, ${USES} AS uses, t.name AS trip_name, k.name AS campaign_name,
             (SELECT COALESCE(-SUM(a.amount), 0) FROM booking_adjustments a JOIN bookings b ON b.id = a.booking_id WHERE a.coupon_id = c.id AND b.status IN ${LIVE}) AS total_off
        FROM coupons c LEFT JOIN trips t ON t.id = c.trip_id LEFT JOIN campaigns k ON k.id = c.campaign_id
+     WHERE c.kind = 'coupon'
       ORDER BY c.active DESC, c.created_at DESC`)
 }
 
@@ -262,10 +267,10 @@ export async function getCoupon(db: Db, id: string) {
 /** Per trip: how much went in group discounts and in each coupon, on bookings still live. For the numbers page. */
 export function discountTotals(db: Db) {
   return db.all<{ trip_id: string; kind: 'group' | 'coupon'; code: string | null; bookings: number; total: number }>(
-    `SELECT b.trip_id, a.kind, c.code, COUNT(DISTINCT a.booking_id) AS bookings, -SUM(a.amount) AS total
+    `SELECT b.trip_id, a.kind, CASE WHEN c.kind = 'referral' THEN 'ادعُ أهلك' ELSE c.code END AS code, COUNT(DISTINCT a.booking_id) AS bookings, -SUM(a.amount) AS total
        FROM booking_adjustments a JOIN bookings b ON b.id = a.booking_id LEFT JOIN coupons c ON c.id = a.coupon_id
       WHERE a.kind IN ('group', 'coupon') AND b.status IN ${LIVE}
-      GROUP BY b.trip_id, a.kind, c.code ORDER BY b.trip_id, a.kind, c.code`)
+      GROUP BY b.trip_id, a.kind, 3 ORDER BY b.trip_id, a.kind, 3`)
 }
 
 /** Bookings that came with a campaign's coupon: which trip ad brought bookings. */

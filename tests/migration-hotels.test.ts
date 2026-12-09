@@ -15,6 +15,10 @@ test('adding hotels keeps every room and everyone already placed in one', async 
   const db = createDb(d1)
   // Booking today reads bus sizes; on this older schema a stand-in table answers that, then goes before the later migrations.
   await d1.exec('CREATE TABLE buses (trip_id TEXT, no INTEGER, seats INTEGER)')
+  // Booking also looks for «ادعُ أهلك» credit: empty stand-ins answer that, and go with the buses one.
+  await d1.exec(`CREATE TABLE booking_adjustments (id TEXT, booking_id TEXT, amount INTEGER, kind TEXT, reason TEXT, coupon_id TEXT, phone_key TEXT);
+    CREATE TABLE coupons (id TEXT, kind TEXT, referrer_key TEXT);
+    CREATE TABLE referral_rewards (id TEXT, coupon_id TEXT, referrer_key TEXT, referred_booking_id TEXT, amount INTEGER, year TEXT)`)
   const r = await createBooking(db, registration({ lead: person({ passport_no: passportNo(1), qid: '28481800001' }) }), new Date('2026-12-01T10:00:00Z'))
   if (!r.ok) throw new Error('booking')
   await db.batch([
@@ -22,7 +26,7 @@ test('adding hotels keeps every room and everyone already placed in one', async 
     { sql: "UPDATE pilgrims SET room_id = 'r1' WHERE booking_id = ?", params: [r.bookingId] },
   ])
 
-  await d1.exec('DROP TABLE buses')
+  await d1.exec('DROP TABLE buses; DROP TABLE booking_adjustments; DROP TABLE coupons; DROP TABLE referral_rewards')
   for (const f of files.filter((f) => f >= '0016')) await d1.exec(readFileSync(`${DIR}/${f}`, 'utf8'))
 
   expect(await db.all('SELECT id, label, hotel_id FROM rooms')).toEqual([{ id: 'r1', label: '401', hotel_id: `hotel-${TRIP_ID}-makkah` }])

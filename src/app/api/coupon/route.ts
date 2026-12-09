@@ -26,5 +26,5 @@ export async function POST(request: Request) {
     await rateLimit(db, 'coupon', visitor, key, now, COUPON_LIMITS)
     return json({ ok: false })
   }
-  return json({ ok: true, code: r.coupon.code, amount: r.amount })
+  return json({ ok: true, code: r.coupon.code, amount: r.amount, from: r.coupon.kind === 'referral' ? r.coupon.referrer_name ?? '' : undefined })
 }

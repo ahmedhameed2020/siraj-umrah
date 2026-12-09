@@ -2427,3 +2427,29 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .ad-ideas b { color: var(--maroon); font-size: 15px; }
 .ad-ideas small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .ad-send { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; text-decoration: none; }
+
+/* Portal: «ادعُ أهلك» */
+.p-invite { margin-top: 14px; padding: 16px; border-radius: 22px; background: #fff; border: 1px solid #E3E8E3; }
+.p-invite small { display: block; font-size: 13px; font-weight: 600; color: #7A5A12; }
+.p-invite h2 { margin: 4px 0 0; font-family: var(--font-heading); font-size: 21px; color: #14402F; line-height: 1.4; }
+.p-invite p { margin: 8px 0 0; font-size: 15px; line-height: 1.8; color: #3C4A43; }
+.p-invite .p-invite-code { margin: 14px 0 0; padding: 10px; border: 1.5px dashed #BFD8C6; border-radius: 14px; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; letter-spacing: 2px; color: #14402F; background: #F6F9F6; user-select: all; }
+.p-invite-go { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 12px; border-radius: 16px; background: #1D5440; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; }
+.p-invite-go:hover { background: #14402F; }
+.p-invite .p-invite-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #E3E8E3; font-size: 14px; }
+.p-invite-stats b { color: #1D7A4D; }
+.p-invite .p-invite-note { margin-top: 4px; font-size: 13px; color: #6B7A72; }
+
+/* Invite link landing /i/CODE */
+.inv { max-width: 560px; margin: 0 auto; padding: 28px 18px 40px; text-align: center; }
+.inv-badge { display: inline-block; padding: 6px 14px; border-radius: 999px; background: #EEF3EF; color: #1D5440; font-size: 14px; font-weight: 600; }
+.inv h1 { margin: 14px 0 0; font-family: var(--font-heading); font-size: 30px; line-height: 1.4; color: #14402F; }
+.inv-lead { margin: 10px 0 0; font-size: 17px; line-height: 1.9; color: #3C4A43; }
+.inv-gift { margin: 22px auto 0; padding: 18px; border-radius: 22px; background: #14402F; color: #fff; }
+.inv-gift b { display: block; font-family: var(--font-heading); font-size: 34px; color: #E2CF9A; }
+.inv-gift span { font-size: 15px; opacity: .9; }
+.inv-trip { margin: 18px 0 0; padding: 14px 16px; border-radius: 18px; border: 1px solid #E3E8E3; background: #fff; text-align: start; }
+.inv-trip p { margin: 0; font-size: 15px; line-height: 1.8; color: #3C4A43; }
+.inv-trip p b { color: #14402F; }
+.inv .btn { display: flex; justify-content: center; margin-top: 18px; }
+.inv-fine { margin-top: 14px; font-size: 13px; line-height: 1.8; color: #6B7A72; }
