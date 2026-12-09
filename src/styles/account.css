@@ -211,9 +211,9 @@
 .lc-ask[lang="ur"] { font-family: 'Noto Nastaliq Urdu', var(--font-body); }
 .lc-phone { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: #111; color: #fff; display: grid; gap: 2px; text-align: center; }
 .lc-phone span { font-size: 16px; }
-.lc-phone b { font-size: 32px; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: #fff; }
+.lc-phone b { font-size: clamp(22px, 7.4vw, 32px); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; }
 .lc-phone.office { background: #fff; color: #111; border: 2px solid #111; }
-.lc-phone.office b { color: #111; font-size: 26px; }
+.lc-phone.office b { color: #111; font-size: clamp(19px, 6.2vw, 26px); }
 .lost-card dl { margin: 10px 0 0; display: grid; gap: 6px; }
 .lost-card dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; align-items: baseline; border-top: 1px solid #CCC; padding-top: 6px; }
 .lost-card dt { font-size: 14px; color: #333; }

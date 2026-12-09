@@ -20,3 +20,4 @@
 - boarding-notifications-ui (2026-12-09): see boarding-notifications-ui.md
 - notifications-center (2026-12-10): see notifications-center.md
 - settings-center (2026-12-10): see settings-center.md
+- lost-pilgrim (2026-12-10): see lost-pilgrim.md

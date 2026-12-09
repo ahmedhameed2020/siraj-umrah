@@ -11,10 +11,10 @@ type State = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ok'; accuracy: numbe
  */
 export function LostLocate() {
   const box = useRef<HTMLDivElement>(null)
-  const lat = useRef<HTMLInputElement>(null)
-  const lng = useRef<HTMLInputElement>(null)
-  const acc = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<State>({ kind: 'idle' })
+  // Held in state, not written into the fields by hand: React would put a hidden field back to its default on the next render.
+  const [pos, setPos] = useState({ lat: '', lng: '', acc: '' })
+  const latest = useRef(pos)
 
   useEffect(() => {
     const form = box.current?.closest('form')
@@ -23,7 +23,11 @@ export function LostLocate() {
     let waiting = false
     const done = () => {
       settled = true
-      if (waiting) form.submit()
+      if (!waiting) return
+      // Write the position straight into the form before sending: a submit right now cannot wait for React to re-render.
+      const set = (name: string, value: string) => { const f = form.querySelector<HTMLInputElement>(`input[name="${name}"]`); if (f) f.value = value }
+      set('lat', latest.current.lat); set('lng', latest.current.lng); set('accuracy', latest.current.acc)
+      form.submit()
     }
     if (!('geolocation' in navigator)) { setState({ kind: 'fail' }); done(); return }
     setState({ kind: 'busy' })
@@ -32,9 +36,9 @@ export function LostLocate() {
       (p) => {
         if (settled) return
         window.clearTimeout(timer)
-        if (lat.current) lat.current.value = p.coords.latitude.toFixed(6)
-        if (lng.current) lng.current.value = p.coords.longitude.toFixed(6)
-        if (acc.current) acc.current.value = String(Math.round(p.coords.accuracy))
+        const next = { lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6), acc: String(Math.round(p.coords.accuracy)) }
+        latest.current = next
+        setPos(next)
         setState({ kind: 'ok', accuracy: Math.round(p.coords.accuracy) })
         done()
       },
@@ -53,9 +57,9 @@ export function LostLocate() {
 
   return (
     <div ref={box} className="lost-locate">
-      <input ref={lat} type="hidden" name="lat" defaultValue="" />
-      <input ref={lng} type="hidden" name="lng" defaultValue="" />
-      <input ref={acc} type="hidden" name="accuracy" defaultValue="" />
+      <input type="hidden" name="lat" value={pos.lat} readOnly />
+      <input type="hidden" name="lng" value={pos.lng} readOnly />
+      <input type="hidden" name="accuracy" value={pos.acc} readOnly />
       <p className={`lost-loc ${state.kind}`} role="status" aria-live="polite">
         {state.kind === 'busy' ? 'جارٍ تحديد موقعك…'
           : state.kind === 'ok' ? `حُدِّد موقعك (الدقة ±${state.accuracy} م)`
