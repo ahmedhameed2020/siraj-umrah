@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Field, Section } from '@/components/form/Form'
 import { AdmIcon } from '@/components/AdmIcon'
 import { genderLabel, missingFields } from '@/lib/format'
 import { StaffDocUpload } from '@/components/StaffDocUpload'
@@ -60,7 +61,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const flash = await searchParams
   // Money is for the owner only: booking staff and supervisors never see amounts or payments.
   const fin = staff.role === 'admin'
-  const tab = flash.tab === 'docs' || (fin && flash.tab === 'pay') || flash.tab === 'log' ? flash.tab : 'info'
+  // Results of actions taken on the «الإجراءات» tab come back to it.
+  const MANAGE_DONE = ['coupon', 'regroup', 'room', 'unlocked', 'reopen', 'cancelled']
+  const tab = flash.tab === 'docs' || (fin && flash.tab === 'pay') || flash.tab === 'log' || flash.tab === 'manage' ? flash.tab
+    : (flash.done && MANAGE_DONE.includes(flash.done)) || (flash.error ?? '').startsWith('coupon-') || flash.error === 'not_sure' ? 'manage' : 'info'
   const activity = tab === 'log' ? (await bookingActivity(db, booking.id)).filter((e) => fin || !MONEY_LOG.includes(e.action)) : []
   const docs = await documentsFor(db, booking.id)
   const checks = await visaChecks(db, booking.id)
@@ -87,8 +91,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const refunds = fin && tab === 'pay' ? await db.all<{ id: string; amount: number; method: string; note: string | null; created_at: string; staff_name: string | null }>(
     'SELECT r.id, r.amount, r.method, r.note, r.created_at, s.name AS staff_name FROM refunds r LEFT JOIN staff s ON s.id = r.staff_id WHERE r.booking_id = ? ORDER BY r.created_at, r.rowid', booking.id) : []
   const refunded = fin ? (await db.first<{ n: number }>('SELECT COALESCE(SUM(amount), 0) AS n FROM refunds WHERE booking_id = ?', booking.id))?.n ?? 0 : 0
-  const discountRow = tab === 'info' ? await db.first<{ kind: 'group' | 'coupon'; amount: number; reason: string }>(`SELECT kind, amount, reason FROM booking_adjustments WHERE booking_id = ? AND kind IN ('group', 'coupon')`, booking.id) : null
-  const regroup = tab === 'info' && fin ? await groupReview(db, booking.id) : null
+  const discountRow = tab === 'manage' ? await db.first<{ kind: 'group' | 'coupon'; amount: number; reason: string }>(`SELECT kind, amount, reason FROM booking_adjustments WHERE booking_id = ? AND kind IN ('group', 'coupon')`, booking.id) : null
+  const regroup = tab === 'manage' && fin ? await groupReview(db, booking.id) : null
   const originals = tab === 'docs' || tab === 'info' ? (await originalsReceipt(db, booking.id))?.items ?? [] : []
   const held = originals.filter((o) => !o.returned_at)
   // Right after money changes hands, the paper for it is one tap away.
@@ -112,7 +116,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <header className="adm-top">
         <div>
           <h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{booking.number}</h1>
-          <p>{serviceLabel(booking.service)}{booking.service === 'visa_only' ? '' : booking.room_type ? ` · غرفة ${roomLabel(booking.room_type)}` : ' · الغرفة لم تُحدَّد'} · {booking.pay_method === 'cash' ? 'نقدًا' : 'فورًا'} · سُجّل {booking.created_at.slice(0, 10)}</p>
+          <p>{serviceLabel(booking.service)}{booking.service === 'visa_only' ? '' : booking.room_type ? ` · غرفة ${roomLabel(booking.room_type)}` : ' · الغرفة لم تُحدَّد'} · {booking.pay_method === 'cash' ? 'نقدًا' : 'فورًا'} · سُجّل {new Date(booking.created_at).toLocaleDateString('ar-QA-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Qatar' })}</p>
         </div>
         <span className={`tag ${booking.status}`}>{booking.status === 'pending' && paid > 0 ? 'دفع عربونًا' : statusLabel(booking.status)}</span>
       </header>
@@ -146,12 +150,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {refunded > 0 && <div><dt>المسترد</dt><dd>{money(refunded)}</dd></div>}
           <div><dt>المتبقي</dt><dd className={remaining ? 'due' : undefined}>{remaining != null ? money(remaining) : '—'}</dd></div>
         </dl>}
-        <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي <span dir="ltr">{booking.hold_until.slice(0, 16).replace('T', ' ')} UTC</span></> : null}</p>
+        <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي {new Date(booking.hold_until).toLocaleString('ar-QA-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}</> : null}</p>
       </section>
       <nav className="adm-seg" aria-label="أقسام الحجز">
         <Link href={`/admin/bookings/${booking.id}`} replace scroll={false} aria-current={tab === 'info' ? 'page' : undefined}>البيانات</Link>
         <Link href={`/admin/bookings/${booking.id}?tab=docs`} replace scroll={false} aria-current={tab === 'docs' ? 'page' : undefined}>المستندات{toReview + missingDocs > 0 && <b>{toReview + missingDocs}</b>}</Link>
         {fin && <Link href={`/admin/bookings/${booking.id}?tab=pay`} replace scroll={false} aria-current={tab === 'pay' ? 'page' : undefined}>الدفع</Link>}
+        {staff.role !== 'supervisor' && <Link href={`/admin/bookings/${booking.id}?tab=manage`} replace scroll={false} aria-current={tab === 'manage' ? 'page' : undefined}>الإجراءات</Link>}
         <Link href={`/admin/bookings/${booking.id}?tab=log`} replace scroll={false} aria-current={tab === 'log' ? 'page' : undefined}>السجل</Link>
       </nav>
 
@@ -307,8 +312,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         )}
         {tab === 'info' && wa && (
           <section className="adm-form bk-contact">
-            <h2>التواصل</h2>
-            <p className="adm-contact"><a className="back" href={wa}>واتساب صاحب الحجز</a> <a className="back" href={`tel:${booking.lead_phone}`} dir="ltr">{booking.lead_phone}</a></p>
+            <h2>التواصل <small dir="ltr">{booking.lead_phone}</small></h2>
+            <p className="bk-quick"><a className="fx-btn primary" href={wa}>واتساب</a><a className="fx-btn" href={`tel:${booking.lead_phone}`}>اتصال</a></p>
             {offered.length > 0 && (
               <details className="bk-wa">
                 <summary className="back">رسالة واتساب جاهزة</summary>
@@ -323,87 +328,97 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </section>
         )}
 
-      {tab === 'info' && live && rooms.length > 0 && (
-        <form method="post" action="/admin/do/room" className="adm-form">
-          <h2>الغرفة</h2>
-          <input type="hidden" name="bookingId" value={booking.id} />
-          <div className="chips">
-            {rooms.map((r) => (
-              <button key={r.room_type} className="chip" type="submit" name="room" value={r.room_type} aria-pressed={booking.room_type === r.room_type}>{roomLabel(r.room_type)}</button>
-            ))}
-          </div>
-          <p className="reg-hint">تحديد الغرفة لا يغيّر السعر.</p>
-        </form>
-      )}
-      {tab === 'info' && live && <p className="adm-contact"><Link className="back" href={`/admin/bookings/${booking.id}/companion`}>＋ إضافة مرافق</Link></p>}
-      {(booking.status === 'expired' || booking.status === 'cancelled') && staff.role !== 'supervisor' && (
-        <form method="post" action="/admin/do/reopen" className="adm-form">
-          <h2>{booking.status === 'expired' ? 'انتهت مهلة الدفع' : 'الحجز ملغي'}</h2>
-          <input type="hidden" name="bookingId" value={booking.id} />
-          <p className="reg-hint">إن دفع المعتمر متأخرًا أو تراجع عن الإلغاء، أعِد فتح الحجز بمهلة جديدة، ما دامت المقاعد متاحة.</p>
-          <button className="back" type="submit">إعادة فتح الحجز</button>
-        </form>
-      )}
-      {tab === 'info' && live && (
-        <details className="adm-form bk-delete">
-          <summary>إلغاء الحجز</summary>
-          <form method="post" action="/admin/do/cancelled">
-            <input type="hidden" name="bookingId" value={booking.id} />
-            <label className="f">سبب الإلغاء<input name="note" type="text" required /></label>
-            <button className="back danger" type="submit">إلغاء الحجز وتحرير المقاعد</button>
-          </form>
-        </details>
-      )}
-      {tab === 'info' && fin && payments.length === 0 && docs.length === 0 && (
-        <details className="adm-form bk-delete">
-          <summary>حذف الحجز نهائيًا</summary>
-          <form method="post" action="/admin/do/booking-delete">
-            <input type="hidden" name="bookingId" value={booking.id} />
-            <p className="reg-hint">للحجز المُدخل بالخطأ أو المكرر فقط. يُمسح الحجز ومن فيه ولا يمكن استرجاعه، ويبقى ذكره في سجل الرحلة. متاح لأن الحجز بلا دفعات ولا مستندات.</p>
-            <label className="check"><input type="checkbox" name="sure" required /><span>متأكد، احذف {booking.number} نهائيًا</span></label>
-            <button className="back danger" type="submit">حذف نهائي</button>
-          </form>
-        </details>
-      )}
-      {tab === 'info' && booking.service !== 'visa_only' && (
-        <p className="adm-contact">
-          <Link className="back" href={`/admin/rooms?trip=${booking.trip_id}`}>توزيع الغرف والحافلات</Link>
-          <Link className="back" href={`/admin/cards?booking=${booking.id}`}>بطاقات هذا الحجز</Link>
-        </p>
-      )}
-      {tab === 'info' && live && booking.amount != null && (
-        <section className="adm-form disc-box" aria-labelledby="disc-h">
-          <h2 id="disc-h">الخصم</h2>
-          {discountRow
-            ? <p className="staff-note">{discountRow.kind === 'group' ? 'خصم المجموعة' : discountRow.reason}{fin ? ` · ${money(-discountRow.amount)} ريال` : ''} مطبَّق على هذا الحجز.</p>
-            : <p className="staff-note">لا خصم على هذا الحجز.</p>}
-          {regroup && (
-            <form method="post" action="/admin/do/booking-regroup" className="disc-review">
-              <input type="hidden" name="bookingId" value={booking.id} />
-              <span>تغيّر عدد الأفراد: خصم المجموعة الآن {money(regroup.now)} ريال، ويستحق {money(regroup.should)} ريال.</span>
-              <button className="back" type="submit">أعد الحساب</button>
-            </form>
-          )}
-          {discountRow?.kind !== 'coupon' && (fin ? remaining == null || remaining > 0 : booking.status !== 'paid') && (
-            <form method="post" action="/admin/do/booking-coupon" className="disc-code">
-              <input type="hidden" name="bookingId" value={booking.id} />
-              <input name="code" type="text" dir="ltr" autoComplete="off" spellCheck={false} maxLength={24} placeholder="كود الخصم" aria-label="كود الخصم" required />
-              <button className="back" type="submit">تطبيق</button>
-            </form>
-          )}
-        </section>
-      )}
-      {tab === 'info' && staff.role !== 'supervisor' && (
-        <form method="post" action="/admin/do/code" className="adm-form">
-          <h2>دخول المعتمر</h2>
-          <input type="hidden" name="bookingId" value={booking.id} />
-          <p className="reg-hint">يدخل المعتمر إلى «متابعة حجزي» برقم بطاقته أو جوازه مع رقم جوال أي فرد في الحجز. إن غيّر رقمه، عدّل الرقم في بياناته. وإن أخطأ خمس مرات يُقفل الدخول ربع ساعة، ويمكنك فتحه الآن.</p>
-          <button className="back" type="submit">فتح الدخول الآن</button>
-        </form>
-      )}
-
       </aside>
       </div>
+
+      {tab === 'manage' && (
+        <div className="fx-form bk-manage">
+          {(booking.status === 'expired' || booking.status === 'cancelled') && (
+            <form method="post" action="/admin/do/reopen">
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <Section title={booking.status === 'expired' ? 'انتهت مهلة الدفع' : 'الحجز ملغي'} hint="إن دفع المعتمر متأخرًا أو تراجع عن الإلغاء، أعِد فتح الحجز بمهلة جديدة، ما دامت المقاعد متاحة.">
+                <div><button className="fx-btn primary" type="submit">إعادة فتح الحجز</button></div>
+              </Section>
+            </form>
+          )}
+
+          {live && (
+            <Section title="الغرفة والأفراد" hint="تحديد الغرفة لا يغيّر السعر. إضافة مرافق أو حذفه يعدّل الإجمالي.">
+              {rooms.length > 0 && (
+                <form method="post" action="/admin/do/room" className="fx-chips-wrap">
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                  <span className="fx-label">الغرفة</span>
+                  <div className="fx-seg">
+                    {rooms.map((r) => (
+                      <button key={r.room_type} className={`bk-seg${booking.room_type === r.room_type ? ' on' : ''}`} type="submit" name="room" value={r.room_type} aria-pressed={booking.room_type === r.room_type}>{roomLabel(r.room_type)}</button>
+                    ))}
+                  </div>
+                </form>
+              )}
+              <div className="bk-links">
+                <Link className="fx-btn" href={`/admin/bookings/${booking.id}/companion`}>＋ إضافة مرافق</Link>
+                {booking.service !== 'visa_only' && <Link className="fx-btn" href={`/admin/rooms?trip=${booking.trip_id}`}>توزيع الغرف والحافلات</Link>}
+                {booking.service !== 'visa_only' && <Link className="fx-btn" href={`/admin/cards?booking=${booking.id}`}>بطاقات هذا الحجز</Link>}
+              </div>
+            </Section>
+          )}
+
+          {live && booking.amount != null && (
+            <Section title="الخصم" hint="كوبون أو خصم مجموعة، لا يُجمعان: يأخذ الحجز الأكبر.">
+              {discountRow
+                ? <p className="fx-note">{discountRow.kind === 'group' ? 'خصم المجموعة' : discountRow.reason}{fin ? ` · ${money(-discountRow.amount)} ر.ق` : ''} مطبَّق على هذا الحجز.</p>
+                : <p className="fx-note">لا خصم على هذا الحجز.</p>}
+              {regroup && (
+                <form method="post" action="/admin/do/booking-regroup" className="fx-list-item">
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                  <span>تغيّر عدد الأفراد: خصم المجموعة الآن {money(regroup.now)} ر.ق، ويستحق {money(regroup.should)} ر.ق.</span>
+                  <button className="fx-btn" type="submit">أعد الحساب</button>
+                </form>
+              )}
+              {discountRow?.kind !== 'coupon' && (fin ? remaining == null || remaining > 0 : booking.status !== 'paid') && (
+                <form method="post" action="/admin/do/booking-coupon" className="fx-row bk-inline">
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                  <Field label="كود الخصم" size="m"><input name="code" type="text" dir="ltr" autoComplete="off" spellCheck={false} maxLength={24} placeholder="RAJAB100" required style={{ textTransform: 'uppercase' }} /></Field>
+                  <div className="bk-inline-btn"><button className="fx-btn" type="submit">تطبيق</button></div>
+                </form>
+              )}
+            </Section>
+          )}
+
+          <form method="post" action="/admin/do/code">
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <Section title="دخول المعتمر" hint="يدخل إلى «حجزي» برقم بطاقته أو جوازه مع جوال أي فرد في الحجز. بعد خمس محاولات خاطئة يُقفل الدخول ربع ساعة.">
+              <div><button className="fx-btn" type="submit">فتح الدخول الآن</button></div>
+            </Section>
+          </form>
+
+          {(live || (fin && payments.length === 0 && docs.length === 0)) && (
+            <Section title="منطقة الخطر" hint="خطوات لا يُتراجع عنها بسهولة. تأكد قبل الضغط.">
+              {live && (
+                <details className="bk-danger">
+                  <summary>إلغاء الحجز وتحرير المقاعد</summary>
+                  <form method="post" action="/admin/do/cancelled" className="fx-body">
+                    <input type="hidden" name="bookingId" value={booking.id} />
+                    <Field label="سبب الإلغاء"><input name="note" type="text" required /></Field>
+                    <div><button className="fx-btn danger" type="submit">إلغاء الحجز</button></div>
+                  </form>
+                </details>
+              )}
+              {fin && payments.length === 0 && docs.length === 0 && (
+                <details className="bk-danger">
+                  <summary>حذف الحجز نهائيًا</summary>
+                  <form method="post" action="/admin/do/booking-delete" className="fx-body">
+                    <input type="hidden" name="bookingId" value={booking.id} />
+                    <p className="fx-note">للحجز المُدخل بالخطأ أو المكرر فقط. يُمسح الحجز ومن فيه ولا يمكن استرجاعه، ويبقى ذكره في سجل الرحلة. متاح لأن الحجز بلا دفعات ولا مستندات.</p>
+                    <label className="check"><input type="checkbox" name="sure" required /><span>متأكد، احذف {booking.number} نهائيًا</span></label>
+                    <div><button className="fx-btn danger" type="submit">حذف نهائي</button></div>
+                  </form>
+                </details>
+              )}
+            </Section>
+          )}
+        </div>
+      )}
 
       {tab === 'pay' && payments.length === 0 && <p className="adm-empty">لم تُسجَّل دفعات بعد.</p>}
       {tab === 'pay' && payments.length > 0 && (
