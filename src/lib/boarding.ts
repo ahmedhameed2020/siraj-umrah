@@ -11,7 +11,7 @@ export type CheckIn =
   | { ok: true; pilgrim_id: string; name_ar: string; number: string; bus_no: number | null; placed: boolean; already: boolean; wrong_bus: boolean }
   | { ok: false; error: 'not_found' }
 
-const TRAVELLER = `b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only'`
+export const TRAVELLER = `b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only'`
 
 /**
  * Marks a pilgrim as on the bus for this leg. A second scan changes nothing and says so;

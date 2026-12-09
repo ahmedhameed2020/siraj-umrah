@@ -345,16 +345,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   if (action === 'push-send') {
     const tripId = text('tripId')
+    // The supervisor's day screen sends from its own page and comes back there.
+    const from = text('back')
+    const page = from.startsWith('/admin/') && !from.startsWith('//') ? from.split('?')[0] : '/admin/push'
+    const q = (s: string) => `${page}?${s}${from.includes('?') ? '&' + from.split('?')[1] : ''}`
     const pushTrip = tripId ? await db.first<{ depart_date: string; return_date: string }>('SELECT depart_date, return_date FROM trips WHERE id = ?', tripId) : null
-    if (!pushTrip) return to('/admin/push?error=trip')
+    if (!pushTrip) return to(q('error=trip'))
     const kind = text('kind') as keyof typeof PUSH_TEMPLATES
-    if (!canSendPush(staff.role, kind in PUSH_TEMPLATES ? kind : 'night_before', pushTrip, qatarDate(new Date()))) return to('/admin/push?error=scope')
+    if (!canSendPush(staff.role, kind in PUSH_TEMPLATES ? kind : 'night_before', pushTrip, qatarDate(new Date()))) return to(q('error=scope'))
     const tpl = PUSH_TEMPLATES[kind] ?? PUSH_TEMPLATES.night_before
     const body = tpl.kind === 'custom' ? text('body').trim().slice(0, 170) : tpl.body
-    if (!body) return to('/admin/push?error=empty')
-    if ((await pushRecipients(db, tripId)).length === 0) return to('/admin/push?error=none')
+    if (!body) return to(q('error=empty'))
+    if ((await pushRecipients(db, tripId)).length === 0) return to(q('error=none'))
     const r = await sendToTrip(db, staff, { tripId, kind: tpl.kind, title: tpl.title, body, url: tpl.url }, new Date())
-    return to(`/admin/push?sent=${r.sent}&failed=${r.failed}`)
+    return to(q(`sent=${r.sent}&failed=${r.failed}`))
   }
   if (action === 'visa-details') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
