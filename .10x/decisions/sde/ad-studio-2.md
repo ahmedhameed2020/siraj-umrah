@@ -1,0 +1,2 @@
+# ad-studio-2 — sde (2026-12-09)
+ads.ts: AdInput.coupon/seatsTotal/upcoming, registerLink (?code=), AdFacts coupon/daysToGo/seats/route/upcoming, QUIZ, SERIES, suggestToday. adRender.ts: templates countdown, route, quiz, calendar, series (+ shared backdrop/footer), couponTag placed per template (COUPON_AT). AdStudio: suggestions row, coupon chips, part chips, «أرسله لقائمة». Register ?code= prefills and auto-checks the code on review. Thumbnails rendered from the studio (public/media/ads/tpl-*.jpg). Quiz shows no answer on the image (people answer in replies).

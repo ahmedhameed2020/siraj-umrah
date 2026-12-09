@@ -7,8 +7,18 @@ export type Season = 'ramadan' | 'holiday'
 export interface AdTrip {
   id: string; name: string; depart_date: string; return_date: string; register_until: string
   visits_madinah: boolean; price_no_visa: number; price_with_visa: number
+  /** The Makkah hotel, for the route map. */
+  hotel?: string
 }
-export interface AdInput { trip: AdTrip; seatsLeft: number; today: string; license?: string; phone: string; site: string; showPrice?: boolean }
+export interface AdInput {
+  trip: AdTrip; seatsLeft: number; today: string; license?: string; phone: string; site: string; showPrice?: boolean
+  /** All the trip's seats, for the countdown's fill bar. */
+  seatsTotal?: number
+  /** A coupon printed on the image and written in the caption. */
+  coupon?: { code: string; amount: number } | null
+  /** Every trip still open, for the «all our trips» calendar. */
+  upcoming?: { name: string; depart_date: string; return_date: string; full: boolean }[]
+}
 export interface Ad {
   angle: AdAngle; label: string
   /** On the image: a small line above, the headline, a line under it, and up to three short points. */
@@ -49,9 +59,14 @@ export function seasonOf(trip: { name: string; depart_date: string }): Season | 
 
 const money = (n: number) => n.toLocaleString('en-US')
 
+/** The registration link; with a coupon, the code is filled in on the form. */
+export function registerLink(input: Pick<AdInput, 'site' | 'trip' | 'coupon'>): string {
+  return `${input.site}/register?trip=${encodeURIComponent(input.trip.id)}${input.coupon ? `&code=${encodeURIComponent(input.coupon.code)}` : ''}`
+}
+
 export function adAngles(input: AdInput): Ad[] {
   const { trip, seatsLeft, today, license, phone, site } = input
-  const link = `${site}/register?trip=${encodeURIComponent(trip.id)}`
+  const link = registerLink(input)
   const dates = dateRange(trip.depart_date, trip.return_date)
   const datesEn = enDates(trip.depart_date, trip.return_date)
   const tripDays = days(trip.depart_date, trip.return_date) + 1
@@ -70,6 +85,7 @@ export function adAngles(input: AdInput): Ad[] {
       `📅 ${trip.name}: ${dates} (${countWord(tripDays, 'يوم', 'يومان', 'أيام', 'يومًا')})`, `📍 ${cities}`, '🚌 برًّا من الدوحة بحافلات مكيّفة', '🤝 مشرف من الحملة يرافقكم طوال الرحلة', '🏨 سكن قريب من الحرم',
       ...(price ? [`💰 ${price}`] : []),
       ...(license ? [`✅ حملة مرخّصة من وزارة الأوقاف · رقم القيد ${license}`] : []),
+      ...(input.coupon ? [`🎁 كود الخصم *${input.coupon.code}*: وفّر ${money(input.coupon.amount)} ريال عند الحجز`] : []),
       '', `للتسجيل من جوالك في خمس دقائق:\n${link}`, `📞 واتساب واتصال: ${phone}`,
     ]
     const tags = ['#عمرة', '#عمرة_برا', '#الدوحة', '#قطر', '#حملة_سراج_الحرمين', '#مكة_المكرمة', ...(trip.visits_madinah ? ['#المدينة_المنورة'] : []), ...(season === 'ramadan' ? ['#عمرة_رمضان'] : []), '#Umrah', '#UmrahFromQatar']
@@ -78,6 +94,7 @@ export function adAngles(input: AdInput): Ad[] {
       `📅 ${datesEn} (${tripDays} days) · ${citiesEn}`, '🚌 By road from Doha in air-conditioned coaches', '🤝 A campaign supervisor with you all the way', '🏨 Hotel close to the Haram',
       ...(price ? [`💰 From QAR ${money(Math.min(trip.price_no_visa, trip.price_with_visa))}`] : []),
       ...(license ? [`✅ Licensed by the Ministry of Awqaf · Reg. no. ${license}`] : []),
+      ...(input.coupon ? [`🎁 Code ${input.coupon.code}: save QAR ${money(input.coupon.amount)} when you book`] : []),
       '', `Register on your phone in 5 minutes:\n${link}`, `📞 Call / WhatsApp: ${phone}`,
     ].join('\n')
     return {
@@ -105,8 +122,8 @@ export function adAngles(input: AdInput): Ad[] {
   return ads
 }
 
-/** The luxury templates an ad can be laid out in. */
-export type Template = 'royal' | 'glass' | 'arch' | 'ticket' | 'dua'
+/** The luxury templates an ad can be laid out in, and the ones that break the routine. */
+export type Template = 'royal' | 'glass' | 'arch' | 'ticket' | 'dua' | 'countdown' | 'route' | 'quiz' | 'calendar' | 'series'
 export type Lang = 'ar' | 'en'
 
 /** Everything a template writes on the image, from the trip data, in one language. */
@@ -122,6 +139,14 @@ export interface AdFacts {
   price: string | null
   /** The headline that suits the season: a holiday, Ramadan, or neither. */
   seasonLine: string
+  /** «كود الخصم X · وفّر Y ريال» when the ad carries a coupon. */
+  coupon: string | null
+  /** Days until the bus leaves, seats taken and in all (the countdown). */
+  daysToGo: number; seatsTaken: number; seatsTotal: number
+  /** Stops on the road, in order (the route map). */
+  route: { place: string; note: string }[]
+  /** Open trips for the calendar. */
+  upcoming: { name: string; dates: string; full: boolean }[]
 }
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -132,6 +157,7 @@ const hijriYear = (iso: string) => new Intl.DateTimeFormat('en-u-ca-islamic-umal
 export function adFacts(input: AdInput, lang: Lang): AdFacts {
   const { trip, seatsLeft, today, license, phone, site } = input
   const ar = lang === 'ar'
+  const total = input.seatsTotal ?? 0
   const sameMonth = trip.depart_date.slice(0, 7) === trip.return_date.slice(0, 7)
   const dates = ar
     ? sameMonth ? `${Number(trip.depart_date.slice(8, 10))} – ${dm(trip.return_date, 'ar')}` : `${dm(trip.depart_date, 'ar')} – ${dm(trip.return_date, 'ar')}`
@@ -155,7 +181,7 @@ export function adFacts(input: AdInput, lang: Lang): AdFacts {
     cities: ar ? (trip.visits_madinah ? 'مكة والمدينة' : 'مكة المكرمة') : (trip.visits_madinah ? 'Makkah & Madinah' : 'Makkah'),
     destination: ar ? 'مكة المكرمة' : 'Makkah',
     hijriYear: ar ? `${hijriYear(trip.depart_date)} هـ` : `${hijriYear(trip.depart_date)} AH`,
-    phone, site: site.replace(/^https?:\/\//, ''), link: `${site}/register?trip=${encodeURIComponent(trip.id)}`,
+    phone, site: site.replace(/^https?:\/\//, ''), link: registerLink(input),
     license: ar
       ? (license ? `مرخّصة من وزارة الأوقاف · رقم القيد ${license}` : 'مرخّصة من وزارة الأوقاف والشؤون الإسلامية')
       : (license ? `Licensed by the Ministry of Awqaf · Reg. no. ${license}` : 'Licensed by the Ministry of Awqaf'),
@@ -166,7 +192,66 @@ export function adFacts(input: AdInput, lang: Lang): AdFacts {
     seasonLine: season === 'holiday' ? (ar ? 'اجعل إجازتك عمرة' : 'Make your holiday an Umrah')
       : season === 'ramadan' ? (ar ? 'عمرة رمضان من الدوحة' : 'Ramadan Umrah from Doha')
       : (ar ? 'من الدوحة إلى بيت الله' : 'From Doha to the House of Allah'),
+    coupon: input.coupon ? (ar ? `كود الخصم ${input.coupon.code} · وفّر ${money(input.coupon.amount)} ريال` : `Code ${input.coupon.code} · save QAR ${money(input.coupon.amount)}`) : null,
+    daysToGo: Math.max(0, days(today, trip.depart_date)), seatsTotal: total, seatsTaken: Math.max(0, total - seatsLeft),
+    route: ar ? [
+      { place: 'الدوحة', note: `مقر الحملة · ${dm(trip.depart_date, 'ar')}` },
+      { place: 'منفذ أبو سمرة', note: 'نعبر معًا إلى المملكة' },
+      { place: 'مكة المكرمة', note: trip.hotel ? `${trip.hotel} · العمرة` : 'السكن قرب الحرم · العمرة' },
+      ...(trip.visits_madinah ? [{ place: 'المدينة المنورة', note: 'الزيارة والصلاة في المسجد النبوي' }] : []),
+      { place: 'العودة إلى الدوحة', note: dm(trip.return_date, 'ar') },
+    ] : [
+      { place: 'Doha', note: `Campaign office · ${dm(trip.depart_date, 'en')}` },
+      { place: 'Abu Samra border', note: 'We cross into Saudi Arabia together' },
+      { place: 'Makkah', note: trip.hotel ? `${trip.hotel} · Umrah` : 'Hotel near the Haram · Umrah' },
+      ...(trip.visits_madinah ? [{ place: 'Madinah', note: "Ziyarah and prayer at the Prophet's Mosque" }] : []),
+      { place: 'Back to Doha', note: dm(trip.return_date, 'en') },
+    ],
+    upcoming: (input.upcoming ?? []).map((u) => ({
+      name: ar ? u.name : 'Umrah by road',
+      dates: u.depart_date.slice(0, 7) === u.return_date.slice(0, 7) ? `${Number(u.depart_date.slice(8, 10))} – ${dm(u.return_date, lang)}` : `${dm(u.depart_date, lang)} – ${dm(u.return_date, lang)}`,
+      full: u.full,
+    })),
   }
+}
+
+/** The quiz questions for a WhatsApp status: answers people know from the Sunnah, nothing disputed. */
+export const QUIZ: { q: string; a: string; qEn: string; aEn: string }[] = [
+  { q: 'كم شوطًا في الطواف؟', a: 'سبعة أشواط', qEn: 'How many circuits in Tawaf?', aEn: 'Seven' },
+  { q: 'من أين يبدأ السعي؟', a: 'من الصفا', qEn: 'Where does Sa’i begin?', aEn: 'At Safa' },
+  { q: 'من أين يبدأ شوط الطواف؟', a: 'من الحجر الأسود', qEn: 'Where does each circuit of Tawaf begin?', aEn: 'At the Black Stone' },
+  { q: 'ماذا يقول المعتمر عند الإحرام؟', a: '«لبيك عمرة»', qEn: 'What does a pilgrim say at Ihram?', aEn: '“Labbayk ‘Umrah”' },
+  { q: 'كم شوطًا في السعي؟', a: 'سبعة أشواط', qEn: 'How many laps in Sa’i?', aEn: 'Seven' },
+]
+
+/** The three-part story series for one trip. */
+export const SERIES = [
+  { ar: 'قبل الرحلة', head: 'جهّز قلبك قبل حقيبتك', en: 'Before the trip', headEn: 'Prepare your heart before your bag' },
+  { ar: 'في الطريق', head: 'كل ميل يقرّبك من بيت الله', en: 'On the road', headEn: 'Every mile brings you closer' },
+  { ar: 'وصلنا', head: 'لبيك… ها نحن هنا', en: 'We have arrived', headEn: 'Labbayk… here we are' },
+]
+
+export interface Suggestion { title: string; why: string; template: Template; part?: number }
+
+/**
+ * «اقتراح اليوم»: what is worth posting today for this trip, from its dates and seats. The first fits best.
+ */
+export function suggestToday(input: AdInput): Suggestion[] {
+  const { trip, today, seatsLeft } = input
+  const toGo = days(today, trip.depart_date), toClose = days(today, trip.register_until)
+  const total = input.seatsTotal ?? 0
+  const filled = total ? (total - seatsLeft) / total : 0
+  const out: Suggestion[] = []
+  if (toGo < 0) return [{ title: 'رحلة جديدة', why: 'انتهت هذه الرحلة. اختر الرحلة القادمة من الأعلى.', template: 'calendar' }]
+  if (toGo <= 1) out.push({ title: 'وصلنا / في الطريق', why: 'الرحلة تنطلق الآن: شارك الطريق ليعرف الناس أنكم تسافرون فعلًا.', template: 'series', part: toGo === 0 ? 1 : 0 })
+  if (seatsLeft > 0 && seatsLeft <= 15) out.push({ title: `باقي ${countWord(seatsLeft, 'مقعد', 'مقعدان', 'مقاعد', 'مقعدًا')}`, why: 'المقاعد قليلة: الاستعجال يقنع المترددين.', template: 'countdown' })
+  if (toClose >= 0 && toClose <= 10) out.push({ title: toClose === 0 ? 'اليوم آخر يوم للتسجيل' : `آخر ${countWord(toClose, 'يوم', 'يومين', 'أيام', 'يومًا')} للتسجيل`, why: 'باب التسجيل يُغلق قريبًا.', template: 'countdown' })
+  if (filled >= 0.6 && seatsLeft > 15) out.push({ title: `امتلأ ${Math.round(filled * 100)}٪`, why: 'الإقبال دليل ثقة: اعرضه.', template: 'countdown' })
+  if (toGo > 10) out.push({ title: 'خريطة الرحلة', why: 'يعرف الناس شكل الرحلة من أولها لآخرها قبل أن يسألوا.', template: 'route' })
+  out.push({ title: 'سؤال للحالة', why: 'سؤال سهل في حالة واتساب يجلب ردودًا ومحادثات جديدة.', template: 'quiz' })
+  if ((input.upcoming?.length ?? 0) > 1) out.push({ title: 'كل رحلاتنا', why: 'صورة واحدة بكل الرحلات المفتوحة ومواعيدها.', template: 'calendar' })
+  out.push({ title: 'سلسلة الرحلة', why: 'ثلاث حالات على ثلاثة أيام: قبل الرحلة، في الطريق، وصلنا.', template: 'series', part: 0 })
+  return out.slice(0, 3)
 }
 
 /** The templates in the order they are offered, each with the photo it was designed around and the caption it pairs with. */
@@ -176,10 +261,16 @@ export const TEMPLATES: { key: Template; name: string; photo: string; angle: AdA
   { key: 'dua', name: 'الدعاء', photo: 'dua-night', angle: 'spiritual' },
   { key: 'arch', name: 'المحراب', photo: 'nabawi-sunset', angle: 'journey' },
   { key: 'glass', name: 'الزجاجي', photo: 'kaaba-dawn', angle: 'season' },
+  { key: 'countdown', name: 'العدّ التنازلي', photo: 'haram-night', angle: 'urgent' },
+  { key: 'route', name: 'خريطة الرحلة', photo: 'bus-highway', angle: 'journey' },
+  { key: 'quiz', name: 'سؤال الحالة', photo: 'kaaba-dawn', angle: 'spiritual' },
+  { key: 'calendar', name: 'كل رحلاتنا', photo: 'nabawi-sunset', angle: 'trust' },
+  { key: 'series', name: 'سلسلة الرحلة', photo: 'boarding-doha', angle: 'journey' },
 ]
 
 /** The caption to send with a template: an urgent one when seats or days are few, otherwise the template's own. */
 export function captionFor(ads: Ad[], template: Template): Ad {
+  if (template === 'quiz' || template === 'series') return ads.find((a) => a.angle === 'spiritual')!
   const urgent = ads.find((a) => a.angle === 'urgent')
   if (urgent) return urgent
   const want = TEMPLATES.find((t) => t.key === template)!.angle

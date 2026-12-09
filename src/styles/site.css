@@ -2417,3 +2417,13 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .reg-code-row input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace; letter-spacing: .5px; text-transform: uppercase; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; min-height: 46px; }
 .reg-code-row .back { flex: none; }
 .reg-code .reg-hint, .reg-code .reg-warn { margin-top: 6px; }
+
+/* Ad studio: today's suggestions and sending to a list */
+.ad-ideas { margin: 0 0 12px; }
+.ad-ideas h3 { margin: 0 0 6px; font-size: 15px; }
+.ad-ideas > div { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.ad-ideas button { flex: 0 0 auto; width: 210px; text-align: start; font: inherit; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ad-ideas button[aria-pressed=true] { border-color: var(--green); background: #EEF3EF; }
+.ad-ideas b { color: var(--maroon); font-size: 15px; }
+.ad-ideas small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.ad-send { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; text-decoration: none; }
