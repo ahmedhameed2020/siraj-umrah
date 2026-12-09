@@ -18,6 +18,8 @@ import { tripPhase } from '@/lib/companion'
 import { tripDayView } from '@/lib/tripDay'
 import { TripDayCard } from '@/components/TripDayCard'
 import { ORIGINAL_NAMES } from '@/lib/papers'
+import { InviteCard } from '@/components/InviteCard'
+import { ensureReferralCode, inviterSummary, referralSettings, referrerFor } from '@/lib/referrals'
 
 export const metadata = { title: 'حجزي' }
 export const dynamic = 'force-dynamic'
@@ -60,6 +62,9 @@ export default async function PortalPage() {
   const review = askForReview({ status: portal.status, returnDate: portal.trip.return_date, today: qatarDate(new Date()), reviewUrl: settings.review_url ?? '' })
   const dayView = await tripDayView(db, portal.id, new Date())
   const phase = tripPhase(portal.trip.depart_date, portal.trip.return_date ?? '', qatarDate(new Date()))
+  const referrer = await referrerFor(db, portal.id, new Date())
+  const invite = referrer ? await inviterSummary(db, await ensureReferralCode(db, referrer), new Date()) : null
+  const inviteSettings = invite ? await referralSettings(db) : null
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
   return (
@@ -104,6 +109,8 @@ export default async function PortalPage() {
             {step.kind === 'docs' && <a className="btn" href="#docs">ارفع الآن</a>}
           </section>
         ) : <p className="p-closed">{state.text}</p>}
+
+        {invite && inviteSettings && invite.code.active ? <InviteCard summary={invite} settings={inviteSettings} site="https://sirajumrah.com" /> : null}
 
         {live && dayView.mode !== 'none' && dayView.mode !== 'after' && <TripDayCard view={dayView} meeting={settings.meeting_point} mapUrl={settings.map_url} />}
 

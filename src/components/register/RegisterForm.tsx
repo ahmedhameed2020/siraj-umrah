@@ -96,7 +96,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   const [problem, setProblem] = useState<{ text: string; login?: boolean; reload?: boolean } | null>(null)
   const trap = useRef<HTMLInputElement>(null)
   const [codeText, setCodeText] = useState(initialCode ?? '')
-  const [coupon, setCoupon] = useState<{ code: string; amount: number } | null>(null)
+  const [coupon, setCoupon] = useState<{ code: string; amount: number; from?: string } | null>(null)
   const [codeMsg, setCodeMsg] = useState<{ text: string; bad?: boolean } | null>(null)
   const [checking, setChecking] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
@@ -150,13 +150,13 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
     setChecking(true); setCodeMsg(null)
     try {
       const r = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tripId: trip.id, code, phone: draft.lead.phone, total: priced?.total ?? null }) })
-      const out = await r.json() as { ok: boolean; code?: string; amount?: number; blocked?: boolean; retryMinutes?: number }
+      const out = await r.json() as { ok: boolean; code?: string; amount?: number; from?: string; blocked?: boolean; retryMinutes?: number }
       if (out.ok && out.code && out.amount) {
-        setCoupon({ code: out.code, amount: out.amount })
+        setCoupon({ code: out.code, amount: out.amount, from: out.from })
         const g = priced?.total != null && group && priced.seats >= group.min ? Math.min(priced.seats * group.off, priced.total) : 0
         setCodeMsg(g >= out.amount
           ? { text: `خصم المجموعة (${money(g)} ريال) يوفّر لك أكثر من الكود (${money(out.amount)} ريال)، فأبقيناه.` }
-          : { text: `طُبّق الكود ${out.code}: خصم ${money(out.amount)} ريال.` })
+          : { text: out.from !== undefined ? `دعوة من ${out.from || 'صديقك'}: خصم ${money(out.amount)} ريال.` : `طُبّق الكود ${out.code}: خصم ${money(out.amount)} ريال.` })
       } else {
         setCoupon(null)
         setCodeMsg({ bad: true, text: out.blocked ? `جرّبت أكوادًا كثيرة. حاول بعد ${out.retryMinutes ?? 15} دقيقة.` : 'الكود غير صالح لهذا الحجز.' })
@@ -366,7 +366,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
                 </div>
               ))}
               {discount && priced?.total != null && (
-                <div className="sum-discount"><span>{discount.kind === 'group' ? `خصم المجموعة (${priced.seats} × ${group!.off})` : `كود ${coupon!.code}`}</span><strong>− {money(discount.amount)} ريال</strong></div>
+                <div className="sum-discount"><span>{discount.kind === 'group' ? `خصم المجموعة (${priced.seats} × ${group!.off})` : coupon!.from !== undefined ? `خصم الدعوة` : `كود ${coupon!.code}`}</span><strong>− {money(discount.amount)} ريال</strong></div>
               )}
               <div className="total"><span>الإجمالي</span><strong className="h">{finalTotal != null ? `${money(finalTotal)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
             </div>
@@ -567,6 +567,7 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
         <div className="h done-number" dir="ltr">{done.number}</div>
         {done.discount && <p className="reg-hint">{done.discount.kind === 'group' ? 'طُبّق خصم المجموعة' : 'طُبّق كود الخصم'}: {money(done.discount.amount)} ريال.</p>}
         {done.coupon === 'refused' && <p className="reg-hint">لم يُطبَّق كود الخصم على هذا الحجز.</p>}
+        {!!done.credit && <p className="reg-hint">خُصم من رصيد «ادعُ أهلك»: {money(done.credit)} ريال.</p>}
       </div>
       {done.amount != null ? (
         <div className="next-card">

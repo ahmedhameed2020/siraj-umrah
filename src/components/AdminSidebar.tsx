@@ -44,7 +44,10 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
   ]
   const manage: Item[] = [
     ...(admin ? [{ href: '/admin/trips', label: 'الرحلات', icon: 'trips', match: (p: string) => p.startsWith('/admin/trips') } as Item] : []),
-    ...(crm ? [{ href: '/admin/customers', label: 'العملاء', icon: 'phone', match: (p: string) => p.startsWith('/admin/customers') } as Item] : []),
+    ...(crm ? [
+      { href: '/admin/customers', label: 'العملاء', icon: 'phone', match: (p: string) => p.startsWith('/admin/customers') } as Item,
+      { href: '/admin/referrals', label: 'ادعُ أهلك', icon: 'team', match: (p: string) => p.startsWith('/admin/referrals') } as Item,
+    ] : []),
     { href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') },
     { href: '/admin/push', label: 'تنبيهات المعتمرين', icon: 'bell', match: (p) => p.startsWith('/admin/push') },
     { href: '/admin/notifications', label: 'الإشعارات', icon: 'bell', badge: unread, match: (p) => p.startsWith('/admin/notifications') },

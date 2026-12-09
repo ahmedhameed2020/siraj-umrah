@@ -25,6 +25,7 @@ import { toAsciiDigits } from '@/lib/rules'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
 import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, updateCoupon } from '@/lib/discounts'
+import { setReferralSettings } from '@/lib/referrals'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
@@ -137,6 +138,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const r = await createCoupon(db, input, staff.id)
     return to(r.ok ? `/admin/discounts/${r.id}?done=added` : `/admin/discounts/new?error=${r.error}`)
+  }
+  if (action === 'referral-settings') {
+    if (staff.role !== 'admin') return to('/admin')
+    const ok = await setReferralSettings(db, { off: Number(text('off')), reward: Number(text('reward')), cap: Number(text('cap')) }, staff.id)
+    return to(`/admin/referrals?${ok ? 'done=saved' : 'error=invalid'}#settings`)
   }
   if (action.startsWith('crm-')) {
     if (!EDITORS.includes(staff.role)) return to('/admin')

@@ -1,5 +1,7 @@
 import { visaNeed } from './visa'
-import { checkCoupon, chooseDiscount, discountStatements, groupDiscount } from './discounts'
+import { checkCoupon, chooseDiscount, discountStatements, finalValue, groupDiscount } from './discounts'
+import { availableCredit, creditStatement, settleRewards } from './referrals'
+import { phoneKey } from './portal'
 import { hashSecret, newAccessCode } from './auth'
 import { expireHolds } from './expiry'
 import { notifyStatement } from './notifications'
@@ -13,7 +15,9 @@ import { SEAT_HOLDING, getPriceTable, getTrip, qatarDate } from './trips'
 export type RegistrationResult =
   | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null; pilgrims: { id: string; name_ar: string; resident: boolean; ownVisa: boolean }[]
       /** What came off the price, and the code's fate when one was typed: applied, beaten by the group discount, or refused. */
-      original?: number | null; discount?: { kind: 'group' | 'coupon'; amount: number } | null; coupon?: 'applied' | 'group_better' | 'refused' }
+      original?: number | null; discount?: { kind: 'group' | 'coupon'; amount: number } | null; coupon?: 'applied' | 'group_better' | 'refused'
+      /** The pilgrim's own «ادعُ أهلك» credit taken off this booking. */
+      credit?: number }
   | { ok: false; error: 'trip_closed' | 'trip_full' | 'duplicate_passport' }
   | { ok: false; error: 'invalid'; fields: Record<string, string> }
 
@@ -91,7 +95,13 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   const what = input.service === 'visa_only' ? 'تأشيرة فقط' : input.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'
   const announce = notifyStatement('booking.created', bookingId, `حجز جديد: ${people[0].name_ar} · ${people.length > 1 ? `${people.length} أفراد` : 'فرد'} · ${what}`)
   const discount = amount == null ? [] : discountStatements({ bookingId, original: amount, chosen, group, seats, groupOff: trip.group_off, phone: people[0].phone, staffId: null, today })
-  await db.batch([insertBooking, ...insertPeople, ...discount, announce])
+  // Credit the pilgrim earned by inviting relatives comes off after any discount, never below zero.
+  const key = phoneKey(people[0].phone)
+  if (key && amount != null) await settleRewards(db, now, key)
+  const credit = key && amount != null ? Math.min(await availableCredit(db, key), Math.max(0, amount - (chosen?.amount ?? 0))) : 0
+  const spend = amount == null ? null : creditStatement({ bookingId, key, amount: credit })
+  const credited = spend && amount != null ? [spend, finalValue(bookingId, amount)] : []
+  await db.batch([insertBooking, ...insertPeople, ...discount, ...credited, announce])
 
   const created = await db.first<{ number: string; amount: number | null }>('SELECT number, amount FROM bookings WHERE id = ?', bookingId)
   if (created) {
@@ -101,6 +111,7 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
     return {
       ok: true, bookingId, number: created.number, accessCode, amount: created.amount, pilgrims,
       original: amount, discount: landed ? { kind: landed.kind, amount: -landed.amount } : null, coupon: couponFate,
+      credit: !credited.length ? 0 : -((await db.first<{ amount: number }>(`SELECT amount FROM booking_adjustments WHERE booking_id = ? AND kind = 'referral'`, bookingId))?.amount ?? 0),
     }
   }
 
