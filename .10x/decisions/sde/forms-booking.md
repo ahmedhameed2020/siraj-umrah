@@ -1,0 +1,2 @@
+# Forms batch 2b — booking page and signature/stamp (2026-12-09)
+Booking page: new tab «الإجراءات» (not for supervisors) holds room, add companion, links to rooms/cards, discount, pilgrim sign-in unlock, reopen, and a «منطقة الخطر» with cancel/delete folded. Actions that came from it return to it (MANAGE_DONE). Info side keeps contact (WhatsApp/call buttons, ready messages) and papers. Hold deadline shown in Qatar time in Arabic (was UTC); registered date in Arabic. Office page on the kit; sidebar opens الإدارة on /admin/office. Same actions and fields.

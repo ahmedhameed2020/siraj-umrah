@@ -67,7 +67,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
   if (!crm) spaces[0].items.push({ href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') })
 
   // The workspace follows the page; a tab press shows another list without leaving the page.
-  const here = spaces.find((w) => w.items.some((i) => i.match(path, view)))?.key ?? spaces[0].key
+  const here = (path.startsWith('/admin/office') && spaces.some((w) => w.key === 'admin') ? 'admin' : undefined) ?? spaces.find((w) => w.items.some((i) => i.match(path, view)))?.key ?? spaces[0].key
   const [space, setSpace] = useState(here)
   useEffect(() => { setSpace(here) }, [here])
   const shown = spaces.find((w) => w.key === space) ?? spaces[0]

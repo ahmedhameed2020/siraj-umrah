@@ -16,3 +16,4 @@
 - forms-1 (2026-12-09): see forms-1.md
 - forms-messages (2026-12-09): see forms-messages.md
 - wizard (2026-12-09): see wizard.md
+- forms-booking (2026-12-09): see forms-booking.md

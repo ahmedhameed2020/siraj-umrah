@@ -177,3 +177,29 @@
   .msg-list small { display: none; }
   .msg-list a { white-space: nowrap; }
 }
+
+/* Booking page: actions tab and quick contact */
+.bk-manage { max-width: none; }
+.bk-quick { display: flex; gap: 8px; margin: 0; }
+.bk-quick .fx-btn { flex: 1; }
+.bk-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-seg .bk-seg { border: 0; background: transparent; padding: 8px 14px; border-radius: 8px; font: 600 13.5px var(--font-body); color: #55605A; cursor: pointer; }
+.fx-seg .bk-seg:hover { color: var(--ds-green); }
+.fx-seg .bk-seg.on { background: #fff; color: var(--ds-green); box-shadow: 0 1px 3px rgba(20, 64, 47, .16); }
+.bk-inline { align-items: flex-end; }
+.bk-inline-btn { flex: 0 0 auto !important; padding-bottom: 2px; }
+.bk-danger { border: 1px solid #F0C2C2; border-radius: 12px; background: #FFFBFB; }
+.bk-danger summary { cursor: pointer; padding: 12px 14px; font: 600 14px var(--font-body); color: var(--ds-danger); list-style: none; }
+.bk-danger summary::-webkit-details-marker { display: none; }
+.bk-danger summary::before { content: '‹'; display: inline-block; margin-inline-end: 8px; transition: transform .2s; }
+.bk-danger[open] summary::before { transform: rotate(-90deg); }
+.bk-danger > form { padding: 0 14px 14px; }
+
+/* Signature and stamp */
+.adm-main .seal-grid { max-width: 980px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.fx-card { background: #fff; border: 1px solid var(--ds-line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.seal-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.seal-card-head h2 { margin: 0; font: 700 18px var(--font-heading); color: var(--ds-green); }
+.fx-card .seal-current { min-height: 150px; border-radius: 12px; border: 1px dashed var(--ds-line-strong); background: repeating-conic-gradient(#F6F8F5 0% 25%, #fff 0% 50%) 50% / 20px 20px; display: grid; place-items: center; padding: 12px; }
+.fx-card .seal-current img { max-height: 130px; max-width: 100%; object-fit: contain; }
+.fx-card .seal-current.empty span { color: #8A968F; font-size: 14px; }
