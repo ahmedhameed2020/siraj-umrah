@@ -1,0 +1,2 @@
+# customers — qa
+tests/customers.test.ts (12): phone normalisation incl. Arabic digits, dates, dry run, merge keeps note/typed name, statuses upcoming/past/asked/new, booking phones auto-added, no amounts, search, DNC, manual add dedupe, campaign queue order/skip/resume/cap/done, personalise, validation. Suite 583/583, OpenNext build, local preview walkthrough at 400px (import 41 rows + 1 rejected, list, customer, send → wa link opened and recorded).

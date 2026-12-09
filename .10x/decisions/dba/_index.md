@@ -5,3 +5,4 @@
 - [DISCOVERED] Core tables: trips, bookings, pilgrims, documents, payments/receipts, staff, settings, visa applications/details, buses/rooms, push_subscriptions, push_log.
 - [DISCOVERED] Tests never use real pilgrim data (synthetic fixtures only).
 - staff-pages (2026-12-09): see staff-pages.md
+- customers (2026-12-09): see customers.md

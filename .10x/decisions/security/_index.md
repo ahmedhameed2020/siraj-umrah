@@ -5,3 +5,4 @@
 - [DISCOVERED] Document images staff-only; finance admin-only; VAPID private key kept in the settings table (staff-only DB).
 - [DISCOVERED] Hard rules: never type passwords/secrets; the extension never presses next/submit/pay nor answers insurance or health questions.
 - staff-pages (2026-12-09): see staff-pages.md
+- customers (2026-12-09): see customers.md

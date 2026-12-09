@@ -5,3 +5,4 @@
 - [DISCOVERED] Chrome extension v1.3.1 for ksavisa.sa (fill visible step, sync with portal, never submits).
 - [DISCOVERED] Web push reminders (night before, miqat, custom) per trip.
 - staff-pages (2026-12-09): see staff-pages.md
+- customers (2026-12-09): see customers.md
