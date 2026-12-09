@@ -1,0 +1,2 @@
+# Forms batch 2a — WhatsApp messages (2026-12-09)
+/admin/messages: messages grouped by stage on the side (?m=key, works without script), one editor at a time (MessageEditor): textarea, words that fill themselves as chips inserting at the cursor (or the end), unknown {words} warned, live WhatsApp preview with sample values, SaveBar, reset. Save/reset return to the same message. Same key/body fields and actions.
