@@ -1,0 +1,3 @@
+# Boarding and notifications pages (2026-12-09)
+Boarding: page head, leg segmented + bus chips, progress ring with Arabic count, scan button, filter tabs (لم يركبوا default · ركبوا · الكل, ?show=), search box (client ListSearch over data-search rows), families grouped by booking, bigger rows with «سجّل/ركب». Same board/board-undo actions; `back` keeps the filter.
+Notifications: page head with new count, «يحتاج متابعة» cards (deadline, passport with Arabic date), filter tabs (?f=bookings|docs), grouped by Qatar day (اليوم/أمس/date), icon per kind, document notices open the docs tab, Arabic time counting (ساعتين، 3 ساعات).

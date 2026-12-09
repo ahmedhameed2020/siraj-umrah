@@ -17,3 +17,4 @@
 - forms-messages (2026-12-09): see forms-messages.md
 - wizard (2026-12-09): see wizard.md
 - forms-booking (2026-12-09): see forms-booking.md
+- boarding-notifications-ui (2026-12-09): see boarding-notifications-ui.md
