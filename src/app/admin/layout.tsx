@@ -1,4 +1,4 @@
-import { featureState } from '@/lib/features'
+import { features } from '@/lib/features'
 import type { Metadata, Viewport } from 'next'
 import { Suspense, type ReactNode } from 'react'
 import { AdminTabs, type AdminTab } from '@/components/AdminTabs'
@@ -8,7 +8,9 @@ import { getDb } from '@/lib/env'
 import { expireHolds } from '@/lib/expiry'
 import { unreadNotifications } from '@/lib/notifications'
 import { getStaff } from '@/lib/session'
+import { logoUrl } from '@/lib/settingsAdmin'
 import { ROLE_NAMES } from '@/lib/staff'
+import { getSettings } from '@/lib/trips'
 
 export const metadata: Metadata = {
   title: 'لوحة الإدارة',
@@ -29,7 +31,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   // Holds past their deadline are released as soon as anyone on staff looks.
   if (signedIn) await expireHolds(db, new Date())
   const unread = signedIn ? await unreadNotifications(db, staff.id) : 0
-  const visaOn = signedIn ? (await featureState(db)).visaCentre : false
+  const settings = signedIn ? await getSettings(db) : {}
+  const visaOn = features(settings).visaCentre
+  // The campaign's own logo, once uploaded in the settings, heads the side menu.
+  const logo = logoUrl(settings) ?? '/icons/icon-192.png'
   const tabs: AdminTab[] = signedIn && staff.role === 'supervisor'
     ? [
         { href: '/admin/today', label: 'اليوم', icon: 'today' },
@@ -49,7 +54,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <div className={`adm${signedIn ? ' with-side' : ''}`}>
       {signedIn && <AdminTitleBar />}
-      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} visa={visaOn || staff.role === 'admin'} crm={staff.role !== 'supervisor'} /></Suspense>}
+      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} visa={visaOn || staff.role === 'admin'} crm={staff.role !== 'supervisor'} logo={logo} /></Suspense>}
       <div className="adm-content">{children}</div>
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>

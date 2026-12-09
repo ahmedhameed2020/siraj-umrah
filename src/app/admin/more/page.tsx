@@ -30,11 +30,10 @@ export default async function MorePage() {
         {admin && <li><Link href="/admin/numbers"><span>الأرقام<small>المقاعد والحجوزات والمحصَّل والمتبقي لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/discounts"><span>الخصومات<small>الكوبونات وخصم المجموعات لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/messages"><span>رسائل واتساب الجاهزة<small>عدّل صياغة الرسائل التي يرسلها الموظفون</small></span></Link></li>}
-        {admin && <li><Link href="/admin/office"><span>التوقيع والختم<small>يُطبعان على سندات القبض والأوراق</small></span></Link></li>}
         {admin && <li><Link href="/admin/staff"><span>الموظفون<small>الحسابات والصلاحيات</small></span></Link></li>}
       </ul>
       <ul className="adm-rows">
-        <li><Link href="/admin/password"><span>تغيير كلمة المرور</span></Link></li>
+        <li><Link href="/admin/settings"><span>الإعدادات<small>{admin ? 'بيانات الحملة، الشعار والتوقيع والختم، الدفع، وحسابك' : 'حسابك وكلمة المرور'}</small></span></Link></li>
         <li><form method="post" action="/admin/do/logout"><button type="submit" className="danger">تسجيل الخروج</button></form></li>
       </ul>
     </main>

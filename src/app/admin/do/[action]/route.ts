@@ -1,4 +1,5 @@
 import { setFeature } from '@/lib/features'
+import { MAX_LOGO_BYTES, SECTIONS, removeLogo, saveLogo, saveSection, type SettingsSection } from '@/lib/settingsAdmin'
 import { saveVisaDetails } from '@/lib/visaDetails'
 import { PUSH_TEMPLATES, canSendPush, pushRecipients, sendToTrip } from '@/lib/push'
 import { notifyBusChange, resetSchedule, setScheduleVisible, saveSchedule } from '@/lib/tripDay'
@@ -79,17 +80,42 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (!staff) return to('/admin/login')
 
   if (action === 'password') {
-    if (text('next') !== text('next2')) return to('/admin/password?error=mismatch')
+    // The settings page's account section posts here too and gets its answer back there.
+    const fromSettings = text('from') === 'settings' && !staff.must_change
+    const fail = (code: string) => to(fromSettings ? `/admin/settings?s=account&error=password:${code}` : `/admin/password?error=${code}`)
+    if (text('next') !== text('next2')) return fail('mismatch')
     const result = await changePassword(db, staff.id, text('current'), text('next'))
     // The new password signs other devices out; this one gets a fresh session.
     if (result.ok) { const fresh = await getStaff(db, { ignoreStamp: true }); if (fresh) await startStaffSession(db, fresh) }
-    return to(result.ok ? '/admin?done=password' : `/admin/password?error=${result.error}`)
+    if (!result.ok) return fail(result.error)
+    return to(fromSettings ? '/admin/settings?s=account&done=password' : '/admin?done=password')
   }
   if (staff.must_change) return to('/admin/password')
 
   if (action === 'feature-visa') {
     await setFeature(db, 'visa_centre_enabled', text('on') === '1', staff)
-    return to('/admin/visa')
+    return to(localPath(text('back'), '/admin/visa'))
+  }
+  if (action === 'settings-save') {
+    if (staff.role !== 'admin') return to('/admin/settings?s=account')
+    const section = text('section')
+    if (!Object.hasOwn(SECTIONS, section)) return to('/admin/settings')
+    const s = section as SettingsSection
+    const input = Object.fromEntries(SECTIONS[s].fields.map((f) => [f.key, text(f.key)]))
+    const result = await saveSection(db, s, input, { id: staff.id, role: staff.role })
+    if (result.ok) return to(`/admin/settings?s=${s}&done=saved`)
+    if (result.error === 'forbidden') return to('/admin/settings?s=account')
+    return to(`/admin/settings?s=${s}&error=${encodeURIComponent(`${result.field}:${result.code}`)}`)
+  }
+  if (action === 'logo-upload' || action === 'logo-remove') {
+    if (staff.role !== 'admin') return to('/admin/settings?s=account')
+    const back = '/admin/settings?s=identity'
+    if (action === 'logo-remove') { await removeLogo(db, staff.id); return to(`${back}&done=logo-removed`) }
+    const file = form.get('file')
+    if (!(file instanceof Blob) || file.size === 0) return to(`${back}&error=logo:bad_file`)
+    if (file.size > MAX_LOGO_BYTES) return to(`${back}&error=logo:too_large`)
+    const result = await saveLogo(db, (await getEnv()).DOCS, new Uint8Array(await file.arrayBuffer()), staff.id)
+    return to(result.ok ? `${back}&done=logo` : `${back}&error=logo:${result.error}`)
   }
   if (action.startsWith('staff-')) {
     if (staff.role !== 'admin') return to('/admin')

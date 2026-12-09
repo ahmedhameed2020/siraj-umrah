@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const bucket = (await getEnv()).DOCS
   if (form.get('remove')) {
     await removeSeal(db, bucket, kind, staff.id)
-    return new Response(null, { status: 303, headers: { Location: new URL('/admin/office?done=removed', request.url).toString() } })
+    return new Response(null, { status: 303, headers: { Location: new URL('/admin/settings?s=identity&done=removed', request.url).toString() } })
   }
   const file = form.get('file')
   if (!(file instanceof Blob)) return Response.json({ ok: false, error: 'bad_file' }, { status: 415 })

@@ -491,5 +491,4 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm-side-tabs button[aria-selected='true'] { background: var(--ds-gold-500); color: var(--ds-green); }
 .adm-side-bell b { background: var(--ds-gold-500); color: var(--ds-green); }
 .adm-side-foot .adm-side-bell.on { background: rgba(255, 255, 255, .12); color: var(--ds-gold-200); }
-.adm-side-foot .adm-side-me a { background: rgba(255, 255, 255, .06); }
-.adm-side-foot .adm-side-me a.on { background: rgba(255, 255, 255, .14); color: var(--ds-gold-200); }
+.adm-side-foot a.adm-side-who:hover { background: rgba(255, 255, 255, .06); }
