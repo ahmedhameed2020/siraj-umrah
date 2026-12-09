@@ -1,0 +1,2 @@
+# discounts — qa
+tests/discounts.test.ts (10): rules, group at booking, coupon beats/loses, refused code, once per phone, max uses + cancel frees, expired/inactive/trip/no price, staff apply + paid refusal, companion → review → recompute, reports + campaign link, used coupon immutable. Suite 593/593. Preview walkthrough: trip group setting, coupons list, form review with group then coupon, finish screen shows coupon and reduced transfer amount, booking «الخصم», numbers.

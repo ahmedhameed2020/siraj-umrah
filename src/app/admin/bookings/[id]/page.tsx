@@ -18,11 +18,12 @@ import type { DocumentKind } from '@/lib/documents'
 import { requireStaff } from '@/lib/session'
 import { ORIGINAL_NAMES, originalsReceipt, type OriginalKind } from '@/lib/papers'
 import { verifyUrl } from '@/lib/qr'
+import { groupReview } from '@/lib/discounts'
 import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
-const DONE: Record<string, string> = { reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.' }
+const DONE: Record<string, string> = { coupon: 'طُبّق كود الخصم على الحجز.', regroup: 'أُعيد حساب خصم المجموعة.', reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.' }
 const ERRORS: Record<string, string> = {
   'visa-visa_no': 'لتسجيل «صدرت» اكتب رقم التأشيرة، لمعتمر واحد في كل مرة. للمجموعة استخدم مركز التأشيرات.',
   'visa-forbidden': 'ليست لديك صلاحية هذه الخطوة في التأشيرات. يمنحها المدير من صفحة الموظفين.',
@@ -43,6 +44,8 @@ const ERRORS: Record<string, string> = {
   'refund-too_much': 'مبلغ الاسترداد أكبر من المدفوع الباقي على الحجز.', 'refund-invalid': 'اكتب مبلغ الاسترداد رقمًا صحيحًا، وسبب التسوية إن اخترتها.',
   'originals-none': 'اختر مستندًا واحدًا على الأقل.',
   paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
+  'coupon-invalid': 'الكود غير صالح لهذا الحجز.', 'coupon-paid': 'الحجز مدفوع بالكامل، فلا يُطبَّق عليه كود.', 'coupon-closed': 'هذا الحجز ليس قائمًا.',
+  'coupon-smaller': 'خصم المجموعة على هذا الحجز أكبر من الكود، فأُبقي.', 'coupon-not_found': 'الحجز غير موجود.',
 }
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; tab?: string; refund?: string }> }) {
@@ -84,6 +87,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const refunds = fin && tab === 'pay' ? await db.all<{ id: string; amount: number; method: string; note: string | null; created_at: string; staff_name: string | null }>(
     'SELECT r.id, r.amount, r.method, r.note, r.created_at, s.name AS staff_name FROM refunds r LEFT JOIN staff s ON s.id = r.staff_id WHERE r.booking_id = ? ORDER BY r.created_at, r.rowid', booking.id) : []
   const refunded = fin ? (await db.first<{ n: number }>('SELECT COALESCE(SUM(amount), 0) AS n FROM refunds WHERE booking_id = ?', booking.id))?.n ?? 0 : 0
+  const discountRow = tab === 'info' ? await db.first<{ kind: 'group' | 'coupon'; amount: number; reason: string }>(`SELECT kind, amount, reason FROM booking_adjustments WHERE booking_id = ? AND kind IN ('group', 'coupon')`, booking.id) : null
+  const regroup = tab === 'info' && fin ? await groupReview(db, booking.id) : null
   const originals = tab === 'docs' || tab === 'info' ? (await originalsReceipt(db, booking.id))?.items ?? [] : []
   const held = originals.filter((o) => !o.returned_at)
   // Right after money changes hands, the paper for it is one tap away.
@@ -365,6 +370,28 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <Link className="back" href={`/admin/rooms?trip=${booking.trip_id}`}>توزيع الغرف والحافلات</Link>
           <Link className="back" href={`/admin/cards?booking=${booking.id}`}>بطاقات هذا الحجز</Link>
         </p>
+      )}
+      {tab === 'info' && live && booking.amount != null && (
+        <section className="adm-form disc-box" aria-labelledby="disc-h">
+          <h2 id="disc-h">الخصم</h2>
+          {discountRow
+            ? <p className="staff-note">{discountRow.kind === 'group' ? 'خصم المجموعة' : discountRow.reason}{fin ? ` · ${money(-discountRow.amount)} ريال` : ''} مطبَّق على هذا الحجز.</p>
+            : <p className="staff-note">لا خصم على هذا الحجز.</p>}
+          {regroup && (
+            <form method="post" action="/admin/do/booking-regroup" className="disc-review">
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <span>تغيّر عدد الأفراد: خصم المجموعة الآن {money(regroup.now)} ريال، ويستحق {money(regroup.should)} ريال.</span>
+              <button className="back" type="submit">أعد الحساب</button>
+            </form>
+          )}
+          {discountRow?.kind !== 'coupon' && (fin ? remaining == null || remaining > 0 : booking.status !== 'paid') && (
+            <form method="post" action="/admin/do/booking-coupon" className="disc-code">
+              <input type="hidden" name="bookingId" value={booking.id} />
+              <input name="code" type="text" dir="ltr" autoComplete="off" spellCheck={false} maxLength={24} placeholder="كود الخصم" aria-label="كود الخصم" required />
+              <button className="back" type="submit">تطبيق</button>
+            </form>
+          )}
+        </section>
       )}
       {tab === 'info' && staff.role !== 'supervisor' && (
         <form method="post" action="/admin/do/code" className="adm-form">

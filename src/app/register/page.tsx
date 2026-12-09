@@ -35,6 +35,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         key={trip.id}
         prices={prices}
         seatsLeft={Math.max(0, capacity(trip) - taken)}
+        group={trip.group_min && trip.group_off ? { min: trip.group_min, off: trip.group_off } : null}
         today={today}
         initialService={wanted}
         guard={guard}

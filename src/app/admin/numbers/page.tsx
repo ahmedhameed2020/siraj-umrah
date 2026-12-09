@@ -4,6 +4,7 @@ import { dateRange, money } from '@/lib/format'
 import { moneyBoard, type TripNumbers } from '@/lib/metrics'
 import { requireStaff } from '@/lib/session'
 import { qatarDate } from '@/lib/trips'
+import { discountTotals } from '@/lib/discounts'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'الأرقام' }
@@ -14,7 +15,9 @@ function Bar({ value, label }: { value: number; label: string }) {
   return <span className="num-bar" role="img" aria-label={`${label} ${value}%`}><i style={{ width: `${value}%` }} /></span>
 }
 
-function TripCard({ t, today }: { t: TripNumbers; today: string }) {
+type Off = { kind: 'group' | 'coupon'; code: string | null; bookings: number; total: number }
+
+function TripCard({ t, today, off }: { t: TripNumbers; today: string; off: Off[] }) {
   const expected = t.collected + t.due
   const phase = t.return_date < today ? 'انتهت' : t.depart_date <= today ? 'جارية الآن' : null
   return (
@@ -44,6 +47,13 @@ function TripCard({ t, today }: { t: TripNumbers; today: string }) {
           <dd><b>{money(t.due)}</b> ر.ق</dd>
           {t.due > 0 && <Link className="adm-link" href={`/admin?trip=${t.id}#t-unpaid`}>من لم يكتمل دفعهم</Link>}
         </div>
+        {off.length > 0 && (
+          <div className="num-off">
+            <dt>الخصومات</dt>
+            <dd><b>{money(off.reduce((n, o) => n + o.total, 0))}</b> ر.ق</dd>
+            <small>{off.map((o) => `${o.kind === 'group' ? 'المجموعات' : o.code}: ${money(o.total)} (${o.bookings} حجز)`).join(' · ')}</small>
+          </div>
+        )}
       </dl>
     </li>
   )
@@ -54,7 +64,7 @@ export default async function NumbersPage() {
   const db = await getDb()
   await requireStaff(db, ['admin'])
   const today = qatarDate(new Date())
-  const { trips, totals } = await moneyBoard(db, today)
+  const [{ trips, totals }, offs] = await Promise.all([moneyBoard(db, today), discountTotals(db)])
 
   return (
     <main className="adm-main">
@@ -71,7 +81,7 @@ export default async function NumbersPage() {
           <div><small>الحجوزات</small><b>{totals.bookings}</b><span>{totals.people} معتمرًا</span></div>
           <div><small>المقاعد</small><b>{totals.seatsTaken}</b><span>من {totals.capacity}</span></div>
         </section>
-        <ul className="num-trips">{trips.map((t) => <TripCard key={t.id} t={t} today={today} />)}</ul>
+        <ul className="num-trips">{trips.map((t) => <TripCard key={t.id} t={t} today={today} off={offs.filter((o) => o.trip_id === t.id)} />)}</ul>
       </>}
     </main>
   )

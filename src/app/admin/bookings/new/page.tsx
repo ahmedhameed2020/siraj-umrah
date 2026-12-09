@@ -36,6 +36,7 @@ export default async function OfficeBooking({ searchParams }: { searchParams: Pr
         trip={{ id: trip.id, departDate: trip.depart_date, dates: dateRange(trip.depart_date, trip.return_date), holdHours: trip.hold_hours }}
         prices={prices}
         seatsLeft={Math.max(0, capacity(trip) - taken)}
+        group={trip.group_min && trip.group_off ? { min: trip.group_min, off: trip.group_off } : null}
         today={today}
         guard={await issueFormToken(await signingKey(db), new Date())}
         pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}

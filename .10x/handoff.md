@@ -1,2 +1,2 @@
 # Handoff → DevOps
-customers PR open. After merge: `npm run db:remote` (0031). Smoke: /admin/customers → ⋯ → import a «واصل» export, check tiles, open a customer, start a send to «سأل وما حجز» and send one.
+discounts PR open. After merge: `npm run db:remote` (0032). Smoke: trip page → enable group discount; /admin/discounts → create coupon; /register → review screen shows discount and code field.

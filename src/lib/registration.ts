@@ -1,4 +1,5 @@
 import { visaNeed } from './visa'
+import { checkCoupon, chooseDiscount, discountStatements, groupDiscount } from './discounts'
 import { hashSecret, newAccessCode } from './auth'
 import { expireHolds } from './expiry'
 import { notifyStatement } from './notifications'
@@ -10,7 +11,9 @@ export type { PersonInput, RegistrationInput } from './validation'
 import { SEAT_HOLDING, getPriceTable, getTrip, qatarDate } from './trips'
 
 export type RegistrationResult =
-  | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null; pilgrims: { id: string; name_ar: string; resident: boolean; ownVisa: boolean }[] }
+  | { ok: true; bookingId: string; number: string; accessCode: string; amount: number | null; pilgrims: { id: string; name_ar: string; resident: boolean; ownVisa: boolean }[]
+      /** What came off the price, and the code's fate when one was typed: applied, beaten by the group discount, or refused. */
+      original?: number | null; discount?: { kind: 'group' | 'coupon'; amount: number } | null; coupon?: 'applied' | 'group_better' | 'refused' }
   | { ok: false; error: 'trip_closed' | 'trip_full' | 'duplicate_passport' }
   | { ok: false; error: 'invalid'; fields: Record<string, string> }
 
@@ -44,6 +47,11 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   const accessCode = newAccessCode()
   const { hash, salt } = await hashSecret(accessCode)
   const { total: amount, seats } = priced
+  const today = qatarDate(now)
+  const group = amount == null ? 0 : groupDiscount(trip, seats)
+  const typed = (input.coupon ?? '').trim()
+  const coupon = typed ? await checkCoupon(db, typed, { tripId: trip.id, phone: people[0].phone, total: amount, today }) : null
+  const chosen = chooseDiscount(group, coupon?.ok ? coupon : null, amount)
   const numberPrefix = bookingNumber(input.service, trip.depart_date, 0).slice(0, -3)
   const passports = people.map((p) => p.passport_no)
 
@@ -82,12 +90,18 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   }))
   const what = input.service === 'visa_only' ? 'تأشيرة فقط' : input.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'
   const announce = notifyStatement('booking.created', bookingId, `حجز جديد: ${people[0].name_ar} · ${people.length > 1 ? `${people.length} أفراد` : 'فرد'} · ${what}`)
-  await db.batch([insertBooking, ...insertPeople, announce])
+  const discount = amount == null ? [] : discountStatements({ bookingId, original: amount, chosen, group, seats, groupOff: trip.group_off, phone: people[0].phone, staffId: null, today })
+  await db.batch([insertBooking, ...insertPeople, ...discount, announce])
 
-  const created = await db.first<{ number: string }>('SELECT number FROM bookings WHERE id = ?', bookingId)
+  const created = await db.first<{ number: string; amount: number | null }>('SELECT number, amount FROM bookings WHERE id = ?', bookingId)
   if (created) {
     const pilgrims = people.map((p, i) => ({ id: ids[i], name_ar: p.name_ar, resident: isResident(p), ownVisa: visaNeed(input.service, p.nationality) === 'own' }))
-    return { ok: true, bookingId, number: created.number, accessCode, amount, pilgrims }
+    const landed = !discount.length ? null : await db.first<{ kind: 'group' | 'coupon'; amount: number }>(`SELECT kind, amount FROM booking_adjustments WHERE booking_id = ? AND kind IN ('group', 'coupon')`, bookingId)
+    const couponFate = !typed ? undefined : landed?.kind === 'coupon' ? 'applied' as const : coupon?.ok && landed?.kind === 'group' ? 'group_better' as const : 'refused' as const
+    return {
+      ok: true, bookingId, number: created.number, accessCode, amount: created.amount, pilgrims,
+      original: amount, discount: landed ? { kind: landed.kind, amount: -landed.amount } : null, coupon: couponFate,
+    }
   }
 
   const duplicate = await db.first(duplicateFilter(passports.length), trip.id, ...passports)

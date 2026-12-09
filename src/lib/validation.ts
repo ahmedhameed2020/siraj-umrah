@@ -28,6 +28,8 @@ export interface RegistrationInput {
   lead: PersonInput
   companions: PersonInput[]
   acceptedTerms: boolean
+  /** A discount code typed on the form; applied only when it beats the group discount. */
+  coupon?: string
 }
 
 const REQUIRED = 'هذه الخانة مطلوبة'

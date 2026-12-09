@@ -2408,3 +2408,12 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .sv-rider.on .sv-seat { background: var(--green); color: #fff; }
 .sv-seat { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #ECE5CF; color: #14402F; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sv-help { font-style: normal; font-size: 12px; font-weight: 600; color: #fff; background: #6E1433; border-radius: 999px; padding: 2px 8px; margin-inline-start: 8px; vertical-align: middle; }
+
+/* Discounts on the registration form */
+.summary .sum-discount strong { color: var(--green); }
+.reg-code { margin: 14px 0 6px; }
+.reg-code .reg-label small { color: var(--muted); font-weight: 400; }
+.reg-code-row { display: flex; gap: 8px; }
+.reg-code-row input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace; letter-spacing: .5px; text-transform: uppercase; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; min-height: 46px; }
+.reg-code-row .back { flex: none; }
+.reg-code .reg-hint, .reg-code .reg-warn { margin-top: 6px; }

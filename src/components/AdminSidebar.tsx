@@ -49,6 +49,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
     { href: '/admin/push', label: 'تنبيهات المعتمرين', icon: 'bell', match: (p) => p.startsWith('/admin/push') },
     { href: '/admin/notifications', label: 'الإشعارات', icon: 'bell', badge: unread, match: (p) => p.startsWith('/admin/notifications') },
     ...(admin ? [
+      { href: '/admin/discounts', label: 'الخصومات', icon: 'money', match: (p: string) => p.startsWith('/admin/discounts') } as Item,
       { href: '/admin/messages', label: 'رسائل واتساب', icon: 'chat', match: (p: string) => p.startsWith('/admin/messages') } as Item,
       { href: '/admin/staff', label: 'الموظفون', icon: 'team', match: (p: string) => p.startsWith('/admin/staff') } as Item,
       { href: '/admin/office', label: 'التوقيع والختم', icon: 'edit', match: (p: string) => p.startsWith('/admin/office') } as Item,

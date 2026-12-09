@@ -4,6 +4,7 @@ import { getDb } from '@/lib/env'
 import { qatarStamp } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
 import { qatarDate } from '@/lib/trips'
+import { campaignBookings } from '@/lib/discounts'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'الإعلانات المرسلة' }
@@ -13,7 +14,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const staff = await requireStaff(db, ['admin', 'booking'])
   const { error } = await searchParams
   const today = qatarDate(new Date())
-  const [list, cap, todayCount] = await Promise.all([listCampaigns(db), dailyCap(db), sentToday(db, today)])
+  const [list, cap, todayCount, brought] = await Promise.all([listCampaigns(db), dailyCap(db), sentToday(db, today), campaignBookings(db)])
+  const booked = new Map(brought.map((b) => [b.campaign_id, b.bookings]))
   return (
     <main className="adm-main crm-page">
       <Link className="adm-link adm-back" href="/admin/customers">→ العملاء</Link>
@@ -24,7 +26,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
           {list.map((k) => (
             <li key={k.id}>
               <Link href={`/admin/customers/send/${k.id}`}>
-                <span className="crm-row-main"><b>{k.name}</b><small>إلى «{SEGMENT_NAMES[k.segment]}» · أُرسل {Number(k.sent).toLocaleString('ar-EG')}{Number(k.skipped) ? `، تُخطّي ${Number(k.skipped).toLocaleString('ar-EG')}` : ''} · {qatarStamp(k.created_at)}</small></span>
+                <span className="crm-row-main"><b>{k.name}</b><small>إلى «{SEGMENT_NAMES[k.segment]}» · أُرسل {Number(k.sent).toLocaleString('ar-EG')}{Number(k.skipped) ? `، تُخطّي ${Number(k.skipped).toLocaleString('ar-EG')}` : ''}{booked.get(k.id) ? ` · جاء منه ${booked.get(k.id)!.toLocaleString('ar-EG')} حجز بكوبونه` : ''} · {qatarStamp(k.created_at)}</small></span>
                 <span className="staff-chevron" aria-hidden="true">‹</span>
               </Link>
             </li>

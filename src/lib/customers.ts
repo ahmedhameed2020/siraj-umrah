@@ -250,7 +250,7 @@ export async function addCustomer(db: Db, input: { phone: string; name: string; 
 
 export interface Campaign { id: string; name: string; segment: Segment | 'all'; message: string; trip_id: string | null; closed: number; created_at: string }
 
-export async function createCampaign(db: Db, input: { name: string; segment: string; message: string; tripId?: string }, staffId: string): Promise<{ ok: true; id: string } | { ok: false; error: 'name' | 'message' | 'segment' }> {
+export async function createCampaign(db: Db, input: { name: string; segment: string; message: string; tripId?: string; couponId?: string }, staffId: string): Promise<{ ok: true; id: string } | { ok: false; error: 'name' | 'message' | 'segment' }> {
   const name = clip(input.name, 80)
   const message = (input.message ?? '').trim().slice(0, 1200)
   if (!name) return { ok: false, error: 'name' }
@@ -260,6 +260,8 @@ export async function createCampaign(db: Db, input: { name: string; segment: str
   await db.batch([
     { sql: `INSERT INTO campaigns (id, name, segment, message, trip_id, created_by) VALUES (?, ?, ?, ?, ?, ?)`, params: [id, name, input.segment, message, input.tripId || null, staffId] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'campaign.created', 'campaign', ?, ?)`, params: [crypto.randomUUID(), staffId, id, JSON.stringify({ segment: input.segment })] },
+    // The ad's coupon remembers the ad, so its bookings show which ad brought them.
+    ...(input.couponId ? [{ sql: `UPDATE coupons SET campaign_id = ? WHERE id = ? AND campaign_id IS NULL`, params: [id, input.couponId] }] : []),
   ])
   return { ok: true, id }
 }
@@ -331,12 +333,13 @@ export function waLink(phone: string, text: string): string {
 }
 
 /** A first draft of the ad text for a trip; staff edit it before sending. */
-export function draftMessage(trip: { name: string; departLabel: string; seatsLeft: number | null } | null): string {
+export function draftMessage(trip: { name: string; departLabel: string; seatsLeft: number | null } | null, coupon?: { code: string; amount: number } | null): string {
   const lines = ['السلام عليكم {الاسم}،']
   if (trip) {
     lines.push(`رحلة عمرة من الدوحة «${trip.name}» تنطلق ${trip.departLabel} بالحافلة.`)
     if (trip.seatsLeft !== null && trip.seatsLeft > 0 && trip.seatsLeft <= 15) lines.push(`المقاعد المتبقية ${trip.seatsLeft} فقط.`)
   } else lines.push('حملة سراج الحرمين تفتح باب التسجيل لرحلات العمرة القادمة من الدوحة.')
+  if (coupon) lines.push(`اكتب كود الخصم ${coupon.code} عند الحجز ووفّر ${coupon.amount} ريال.`)
   lines.push('للتفاصيل والحجز: https://sirajumrah.com', 'حملة سراج الحرمين للعمرة')
   return lines.join('\n')
 }

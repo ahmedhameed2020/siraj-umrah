@@ -51,7 +51,7 @@ export async function confirmation(db: Db, bookingId: string): Promise<Confirmat
 }
 
 export interface StatementEntry { kind: 'payment' | 'refund'; id: string; number: string; at: string; amount: number; method: string; note: string | null }
-export interface Adjustment { id: string; at: string; amount: number; kind: 'price' | 'settlement'; reason: string }
+export interface Adjustment { id: string; at: string; amount: number; kind: 'price' | 'settlement' | 'group' | 'coupon'; reason: string }
 export interface Statement extends Omit<Confirmation, 'people'> { entries: StatementEntry[]; adjustments: Adjustment[] }
 
 export async function statement(db: Db, bookingId: string): Promise<Statement | null> {

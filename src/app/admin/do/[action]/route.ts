@@ -24,6 +24,7 @@ import { getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
+import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, updateCoupon } from '@/lib/discounts'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
@@ -110,6 +111,33 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const page = `/admin/staff/${encodeURIComponent(id)}`
     return to(result.ok ? `${page}?done=${action.slice(6)}` : `${page}?error=${result.error}`)
   }
+  if (action === 'booking-coupon') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    const r = await applyCouponToBooking(db, id, text('code'), staff.id, new Date())
+    return to(`/admin/bookings/${encodeURIComponent(id)}?${r.ok ? 'done=coupon' : `error=coupon-${r.error}`}`)
+  }
+  if (action === 'booking-regroup' || action === 'coupon-save' || action === 'trip-group') {
+    if (staff.role !== 'admin') return to('/admin')
+    if (action === 'booking-regroup') {
+      const id = text('bookingId')
+      await recomputeGroup(db, id, staff.id)
+      return to(`/admin/bookings/${encodeURIComponent(id)}?done=regroup`)
+    }
+    if (action === 'trip-group') {
+      const id = text('tripId')
+      const ok = await setGroupDiscount(db, id, text('on') === '1', Number(text('min')), Number(text('off')), staff.id)
+      return to(`${localPath(text('back'), '/admin/trips')}${text('back').includes('?') ? '&' : '?'}${ok ? 'done=group' : 'error=group'}#group`)
+    }
+    const id = text('couponId')
+    const input = { code: text('code'), amount: text('amount'), tripId: text('tripId'), validUntil: text('validUntil'), maxUses: text('maxUses'), campaignId: text('campaignId'), note: text('note') }
+    if (id) {
+      const r = await updateCoupon(db, id, { ...input, active: text('active') === '1' }, staff.id)
+      return to(`/admin/discounts/${encodeURIComponent(id)}?${r.ok ? 'done=saved' : `error=${r.error}`}`)
+    }
+    const r = await createCoupon(db, input, staff.id)
+    return to(r.ok ? `/admin/discounts/${r.id}?done=added` : `/admin/discounts/new?error=${r.error}`)
+  }
   if (action.startsWith('crm-')) {
     if (!EDITORS.includes(staff.role)) return to('/admin')
     const today = qatarDate(new Date())
@@ -123,7 +151,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return to(r.ok ? `/admin/customers/${r.id}?done=added` : '/admin/customers/new?error=phone')
     }
     if (action === 'crm-campaign') {
-      const r = await createCampaign(db, { name: text('name'), segment: text('segment'), message: text('message'), tripId: text('tripId') }, staff.id)
+      const r = await createCampaign(db, { name: text('name'), segment: text('segment'), message: text('message'), tripId: text('tripId'), couponId: text('couponId') }, staff.id)
       return to(r.ok ? `/admin/customers/send/${r.id}` : `/admin/customers/send/new?s=${encodeURIComponent(text('segment'))}&error=${r.error}`)
     }
     if (action === 'crm-send') {
