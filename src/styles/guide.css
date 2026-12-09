@@ -217,3 +217,41 @@
 .c-track .arrow { position: absolute; top: -7px; inset-inline-end: 4px; width: 0; height: 0; border-block: 9px solid transparent; border-inline-start: 14px solid var(--gold2); }
 .c-track.c-rev .arrow { inset-inline-end: auto; inset-inline-start: 4px; border-inline-start: 0; border-inline-end: 14px solid var(--gold2); }
 @media (prefers-reduced-motion: reduce) { .c-tap { transition: none; } }
+
+/* «رحلتي» and «أنا تهت» */
+.guide .g-trip { padding: 14px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+.guide .g-trip-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; }
+.guide .g-trip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.guide .g-trip-head b { color: var(--g900); font-size: 17px; }
+.guide .g-trip-head small { color: var(--muted); }
+.guide .g-trip-card dl { margin: 0; }
+.guide .g-trip-card dl div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.guide .g-trip-card dt { color: var(--muted); }
+.guide .g-trip-card dd { margin: 0; font-weight: 600; text-align: end; }
+.guide .g-trip-card a { color: var(--g900); }
+.guide .g-trip-in { margin: 0; background: #fff; border: 1px dashed var(--line); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; color: var(--muted); }
+.guide .g-lost { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; text-align: start; font: inherit; font-weight: 700; font-size: 17px; color: #fff; background: #9B1C1C; border: 0; border-radius: 16px; padding: 12px 16px; cursor: pointer; }
+.guide .g-lost span { grid-row: span 2; font-size: 24px; }
+.guide .g-lost small { font-weight: 400; font-size: 13px; opacity: .9; }
+.guide .g-lost:active { transform: scale(.98); }
+.guide .g-lost[disabled] { opacity: .75; }
+
+/* Prayer times, worked out on the phone */
+.guide .g-prayer { margin: 14px 16px 0; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; }
+.guide .g-prayer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.guide .g-prayer-head b { color: var(--g900); font-size: 17px; }
+.guide .g-prayer-head div { display: flex; gap: 4px; background: var(--g50, #EEF3EF); border-radius: 999px; padding: 3px; }
+.guide .g-prayer-head button { font: inherit; font-size: 13px; border: 0; background: none; border-radius: 999px; padding: 4px 10px; color: var(--muted); cursor: pointer; }
+.guide .g-prayer-head button[aria-pressed=true] { background: var(--g900); color: #fff; }
+.guide .g-prayer-next { margin: 8px 0 6px; font-size: 15px; }
+.guide .g-prayer-next b { color: var(--g900); }
+.guide .g-prayer ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.guide .g-prayer li { display: flex; flex-direction: column; align-items: center; border-radius: 12px; padding: 6px 4px; background: #F6F7F3; font-size: 13.5px; }
+.guide .g-prayer li span { color: var(--muted); }
+.guide .g-prayer li bdi { font-weight: 700; font-size: 15px; }
+.guide .g-prayer li.on { background: var(--g900); color: #fff; }
+.guide .g-prayer li.on span { color: rgba(255,255,255,.8); }
+.guide .g-prayer small { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+.guide .g-trip, .guide .g-prayer { max-width: 728px; margin-inline: auto; }
+@media (min-width: 760px) { .guide .g-prayer { margin-inline: auto; } }
+.guide .g-prayer { margin: 14px auto 0; width: calc(100% - 32px); }
