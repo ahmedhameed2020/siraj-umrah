@@ -49,7 +49,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <div className={`adm${signedIn ? ' with-side' : ''}`}>
       {signedIn && <AdminTitleBar />}
-      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} visa={visaOn || staff.role === 'admin'} /></Suspense>}
+      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} visa={visaOn || staff.role === 'admin'} crm={staff.role !== 'supervisor'} /></Suspense>}
       <div className="adm-content">{children}</div>
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>
