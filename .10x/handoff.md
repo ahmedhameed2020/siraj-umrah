@@ -1,3 +1,3 @@
 # Handoff → DevOps
-referrals PR open. After merge: `npm run db:remote` (0033). Smoke: a travelled pilgrim's portal shows «ادعُ أهلك»; /i/<CODE> shows the invite; register with the code gives the discount; /admin/referrals lists it.
-Next feature: pilgrim quotes with consent (batch 3).
+quotes PR open. Migration 0034 is applied by the main build (Workers Builds runs migrations); confirm via d1_migrations after merge. Smoke: a returned pilgrim's portal shows «كيف كانت رحلتك؟»; /admin/quotes lists it; publish → home section and ad template «قالوا عنّا» appear.
+Next: 10-second animated story (batch 3).

@@ -26,6 +26,7 @@ import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
 import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, updateCoupon } from '@/lib/discounts'
 import { setReferralSettings } from '@/lib/referrals'
+import { moderateQuote } from '@/lib/quotes'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
@@ -138,6 +139,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const r = await createCoupon(db, input, staff.id)
     return to(r.ok ? `/admin/discounts/${r.id}?done=added` : `/admin/discounts/new?error=${r.error}`)
+  }
+  if (action === 'quote-publish' || action === 'quote-hide') {
+    if (staff.role !== 'admin') return to('/admin')
+    const r = await moderateQuote(db, text('id'), action === 'quote-publish', staff.id, new Date())
+    return to(`/admin/quotes?${r.ok ? `done=${action === 'quote-publish' ? 'published' : 'hidden'}` : `error=${r.error}`}`)
   }
   if (action === 'referral-settings') {
     if (staff.role !== 'admin') return to('/admin')

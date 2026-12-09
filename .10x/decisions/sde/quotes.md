@@ -1,0 +1,2 @@
+# Quotes — built (2026-12-09)
+Migration 0034 `pilgrim_quotes`. src/lib/quotes.ts (canLeaveQuote, saveQuote, withdrawConsent, listQuotes, moderateQuote, publicQuotes). Portal QuoteCard + /portal/do/quote, quote-withdraw. /admin/quotes + /admin/do/quote-publish|quote-hide (admin). Home section. Ad template `quote` (adRender quote(), shrink-to-fit, never cut) + caption with the words + thumbnail tpl-quote.jpg; template hidden when nothing is published. Sidebar/More link. Tests: tests/quotes.test.ts (6).

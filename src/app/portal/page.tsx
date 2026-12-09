@@ -19,6 +19,8 @@ import { tripDayView } from '@/lib/tripDay'
 import { TripDayCard } from '@/components/TripDayCard'
 import { ORIGINAL_NAMES } from '@/lib/papers'
 import { InviteCard } from '@/components/InviteCard'
+import { QuoteCard } from '@/components/QuoteCard'
+import { canLeaveQuote, quoteOf } from '@/lib/quotes'
 import { ensureReferralCode, inviterSummary, referralSettings, referrerFor } from '@/lib/referrals'
 
 export const metadata = { title: 'حجزي' }
@@ -32,7 +34,9 @@ const STATE: Record<string, { label: string; text: string }> = {
   cancelled: { label: 'ملغي', text: 'هذا الحجز ملغي. اتصل بنا للاستفسار.' },
 }
 
-export default async function PortalPage() {
+const QUOTE_NOTICE: Record<string, string> = { saved: 'حُفظ رأيك.', withdrawn: 'سحبنا موافقتك: لن يُنشر كلامك بعد الآن.', text: 'اكتب رأيك في 280 حرفًا أو أقل.', rating: 'اختر تقييمك بالنجوم.', not_allowed: 'يُكتب الرأي بعد انتهاء الرحلة.' }
+
+export default async function PortalPage({ searchParams }: { searchParams: Promise<{ quote?: string }> }) {
   const db = await getDb()
   const bookingId = await getPilgrimBooking(db)
   await expireHolds(db, new Date())
@@ -65,6 +69,9 @@ export default async function PortalPage() {
   const referrer = await referrerFor(db, portal.id, new Date())
   const invite = referrer ? await inviterSummary(db, await ensureReferralCode(db, referrer), new Date()) : null
   const inviteSettings = invite ? await referralSettings(db) : null
+  const quoteOpen = await canLeaveQuote(db, portal.id, new Date())
+  const savedQuote = quoteOpen ? await quoteOf(db, portal.id) : null
+  const quoteNotice = QUOTE_NOTICE[(await searchParams).quote ?? '']
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
   return (
@@ -109,6 +116,8 @@ export default async function PortalPage() {
             {step.kind === 'docs' && <a className="btn" href="#docs">ارفع الآن</a>}
           </section>
         ) : <p className="p-closed">{state.text}</p>}
+
+        {quoteOpen && <QuoteCard notice={quoteNotice} saved={savedQuote ? { rating: savedQuote.rating, text: savedQuote.text, consent: !!savedQuote.consent, status: savedQuote.status } : null} />}
 
         {invite && inviteSettings && invite.code.active ? <InviteCard summary={invite} settings={inviteSettings} site="https://sirajumrah.com" /> : null}
 

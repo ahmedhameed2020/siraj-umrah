@@ -18,6 +18,8 @@ export interface AdInput {
   coupon?: { code: string; amount: number } | null
   /** Every trip still open, for the «all our trips» calendar. */
   upcoming?: { name: string; depart_date: string; return_date: string; full: boolean }[]
+  /** A pilgrim's own published words (consented, approved), for «قالوا عنّا». Never edited. */
+  quote?: { text: string; name: string; month: string } | null
 }
 export interface Ad {
   angle: AdAngle; label: string
@@ -123,7 +125,7 @@ export function adAngles(input: AdInput): Ad[] {
 }
 
 /** The luxury templates an ad can be laid out in, and the ones that break the routine. */
-export type Template = 'royal' | 'glass' | 'arch' | 'ticket' | 'dua' | 'countdown' | 'route' | 'quiz' | 'calendar' | 'series'
+export type Template = 'royal' | 'glass' | 'arch' | 'ticket' | 'dua' | 'countdown' | 'route' | 'quiz' | 'calendar' | 'series' | 'quote'
 export type Lang = 'ar' | 'en'
 
 /** Everything a template writes on the image, from the trip data, in one language. */
@@ -147,6 +149,8 @@ export interface AdFacts {
   route: { place: string; note: string }[]
   /** Open trips for the calendar. */
   upcoming: { name: string; dates: string; full: boolean }[]
+  /** The pilgrim's words exactly as written, and who said them. */
+  quote: { text: string; by: string } | null
 }
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -192,6 +196,7 @@ export function adFacts(input: AdInput, lang: Lang): AdFacts {
     seasonLine: season === 'holiday' ? (ar ? 'اجعل إجازتك عمرة' : 'Make your holiday an Umrah')
       : season === 'ramadan' ? (ar ? 'عمرة رمضان من الدوحة' : 'Ramadan Umrah from Doha')
       : (ar ? 'من الدوحة إلى بيت الله' : 'From Doha to the House of Allah'),
+    quote: input.quote ? { text: input.quote.text, by: ar ? `${input.quote.name} · معتمر في رحلة ${input.quote.month}` : `${input.quote.name} · pilgrim` } : null,
     coupon: input.coupon ? (ar ? `كود الخصم ${input.coupon.code} · وفّر ${money(input.coupon.amount)} ريال` : `Code ${input.coupon.code} · save QAR ${money(input.coupon.amount)}`) : null,
     daysToGo: Math.max(0, days(today, trip.depart_date)), seatsTotal: total, seatsTaken: Math.max(0, total - seatsLeft),
     route: ar ? [
@@ -266,10 +271,16 @@ export const TEMPLATES: { key: Template; name: string; photo: string; angle: AdA
   { key: 'quiz', name: 'سؤال الحالة', photo: 'kaaba-dawn', angle: 'spiritual' },
   { key: 'calendar', name: 'كل رحلاتنا', photo: 'nabawi-sunset', angle: 'trust' },
   { key: 'series', name: 'سلسلة الرحلة', photo: 'boarding-doha', angle: 'journey' },
+  { key: 'quote', name: 'قالوا عنّا', photo: 'supervisor-care', angle: 'trust' },
 ]
 
 /** The caption to send with a template: an urgent one when seats or days are few, otherwise the template's own. */
-export function captionFor(ads: Ad[], template: Template): Ad {
+export function captionFor(ads: Ad[], template: Template, quote?: AdInput['quote']): Ad {
+  if (template === 'quote' && quote) {
+    const base = ads.find((a) => a.angle === 'trust') ?? ads[0]
+    const said = `«${quote.text}»\n— ${quote.name}، معتمر في رحلة ${quote.month}\n\n`
+    return { ...base, whatsapp: said + base.whatsapp, instagram: said + base.instagram }
+  }
   if (template === 'quiz' || template === 'series') return ads.find((a) => a.angle === 'spiritual')!
   const urgent = ads.find((a) => a.angle === 'urgent')
   if (urgent) return urgent

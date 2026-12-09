@@ -8,3 +8,4 @@
 - customers (2026-12-09): see customers.md
 - discounts (2026-12-09): see discounts.md
 - referrals (2026-12-09): see referrals.md
+- quotes (2026-12-09): see quotes.md

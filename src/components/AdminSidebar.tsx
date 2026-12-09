@@ -53,7 +53,10 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
       ...(crm ? [{ href: '/admin/customers', label: 'العملاء', icon: 'phone', match: (p: string) => p.startsWith('/admin/customers') } as Item] : []),
       { href: '/admin/ads', label: 'الإعلانات', icon: 'megaphone', match: (p) => p.startsWith('/admin/ads') },
       ...(admin ? [{ href: '/admin/discounts', label: 'الخصومات', icon: 'tag', match: (p: string) => p.startsWith('/admin/discounts') } as Item] : []),
-      ...(crm ? [{ href: '/admin/referrals', label: 'ادعُ أهلك', icon: 'heart', match: (p: string) => p.startsWith('/admin/referrals') } as Item] : []),
+      ...(crm ? [
+        { href: '/admin/referrals', label: 'ادعُ أهلك', icon: 'heart', match: (p: string) => p.startsWith('/admin/referrals') } as Item,
+        { href: '/admin/quotes', label: 'كلام المعتمرين', icon: 'quote', match: (p: string) => p.startsWith('/admin/quotes') } as Item,
+      ] : []),
     ] },
     { key: 'settings', title: 'الإعدادات', fold: true, items: admin ? [
       { href: '/admin/staff', label: 'الموظفون', icon: 'team', match: (p: string) => p.startsWith('/admin/staff') },

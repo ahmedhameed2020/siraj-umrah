@@ -11,3 +11,4 @@
 - ad-studio-2 (2026-12-09): see ad-studio-2.md
 - referrals (2026-12-09): see referrals.md
 - sidebar (2026-12-09): see sidebar.md
+- quotes (2026-12-09): see quotes.md
