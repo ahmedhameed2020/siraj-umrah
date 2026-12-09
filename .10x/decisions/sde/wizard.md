@@ -1,0 +1,3 @@
+# Wizard (2026-12-09)
+Owner asked for a step system so forms are not long pages. `Wizard` (src/components/form/Wizard.tsx): create mode = steps with Next (checks the step's fields first), Back, submit on the last step; edit mode = steps as tabs + SaveBar. A field the browser refuses opens its step; a server error opens the step of the first bad field (trip). Without script all steps show stacked. `PageTabs` (links) split a page's separate forms (trip: بيانات · أسعار الأطفال · خصم المجموعات).
+Applied: trip new/edit, coupon new/edit, new staff. Add-customer moved to the kit (3 fields, no steps).

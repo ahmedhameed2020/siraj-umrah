@@ -101,3 +101,12 @@ export function Chips({ label, items, error }: { label: string; error?: string |
 export function Notice({ tone, children }: { tone: 'ok' | 'bad'; children: ReactNode }) {
   return <div className={`fx-notice ${tone}`} role={tone === 'ok' ? 'status' : 'alert'}>{children}</div>
 }
+
+/** A page's separate parts as tabs (plain links, so each part keeps its own address). */
+export function PageTabs({ tabs, current }: { tabs: { id: string; label: string; href: string; badge?: string }[]; current: string }) {
+  return (
+    <nav className="fx-tabs" aria-label="أقسام الصفحة">
+      {tabs.map((t) => <Link key={t.id} href={t.href} aria-current={t.id === current ? 'page' : undefined}>{t.label}{t.badge && <small>{t.badge}</small>}</Link>)}
+    </nav>
+  )
+}
