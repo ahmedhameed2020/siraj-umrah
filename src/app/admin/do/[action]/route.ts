@@ -182,7 +182,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (staff.role !== 'admin') return to('/admin')
     const key = text('key') as MessageKey
     const result = action === 'message-save' ? await saveTemplate(db, key, text('body'), staff.id) : await resetTemplate(db, key)
-    return to(result.ok ? `/admin/messages?done=${action === 'message-save' ? 'saved' : 'reset'}` : '/admin/messages?error=invalid')
+    return to(`/admin/messages?m=${encodeURIComponent(key)}&${result.ok ? `done=${action === 'message-save' ? 'saved' : 'reset'}` : 'error=invalid'}`)
   }
   if (action === 'trip-save' || action === 'trip-band' || action === 'trip-band-remove') {
     if (staff.role !== 'admin') return to('/admin')
