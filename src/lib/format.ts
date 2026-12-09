@@ -68,3 +68,24 @@ export function showPhone(v: string): string {
   const local = d.length === 8 ? d : d.length === 11 && d.startsWith('974') ? d.slice(3) : ''
   return local ? `+974 ${local.slice(0, 4)} ${local.slice(4)}` : v
 }
+
+/** «منذ ٣ أيام» style, in Qatar time, for when someone last did something. */
+export function sinceLabel(iso: string | null, now: Date): string {
+  if (!iso) return 'لم يدخل بعد'
+  const minutes = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60_000))
+  if (minutes < 2) return 'الآن'
+  if (minutes < 60) return `منذ ${minutes} دقيقة`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return hours === 1 ? 'منذ ساعة' : hours === 2 ? 'منذ ساعتين' : `منذ ${hours} ساعات`
+  const days = Math.round(hours / 24)
+  if (days === 1) return 'أمس'
+  if (days === 2) return 'منذ يومين'
+  if (days < 30) return `منذ ${days} ${days <= 10 ? 'أيام' : 'يومًا'}`
+  const months = Math.round(days / 30)
+  return months === 1 ? 'منذ شهر' : months === 2 ? 'منذ شهرين' : `منذ ${months} ${months <= 10 ? 'أشهر' : 'شهرًا'}`
+}
+
+/** A date and time in Qatar, e.g. «٣ ديسمبر ٩:١٢ م». */
+export function qatarStamp(iso: string): string {
+  return new Intl.DateTimeFormat('ar-QA', { timeZone: 'Asia/Qatar', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+}

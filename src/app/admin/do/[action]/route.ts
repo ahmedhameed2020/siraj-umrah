@@ -5,7 +5,7 @@ import { notifyBusChange, resetSchedule, setScheduleVisible, saveSchedule } from
 import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
-import { PERMS, setPermissions, type Perm } from '@/lib/permissions'
+import { PERMS, type Perm } from '@/lib/permissions'
 import { revokeTokensFor } from '@/lib/connector'
 import { receiveOriginals, recordRefund, returnOriginal, type OriginalKind } from '@/lib/papers'
 import { checkIn, undoCheckIn, type Leg } from '@/lib/boarding'
@@ -24,7 +24,7 @@ import { getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
-import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, setStaffActive, setStaffRole, staffLogin, type StaffMember } from '@/lib/staff'
+import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
 /** Where a form asks to return: only a path inside the staff panel, never another site. */
 const localPath = (path: string, fallback: string) => (/^\/admin(\/[\w\-/]*)?(\?[\w\-=&%.]*)?$/.test(path) ? path : fallback)
@@ -91,19 +91,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (staff.role !== 'admin') return to('/admin')
     const id = text('staffId')
     if (action === 'staff-add') {
-      const result = await addStaff(db, { name: text('name'), email: text('email'), role: text('role') as Role, password: text('password') }, staff.id)
-      return to(result.ok ? '/admin/staff?done=added' : `/admin/staff?error=${result.error === 'invalid' ? Object.keys(result.fields)[0] : result.error}`)
+      const result = await addStaff(db, { name: text('name'), email: text('email'), phone: text('phone'), role: text('role') as Role, password: text('password') }, staff.id)
+      return to(result.ok ? `/admin/staff/${result.id}?done=added` : `/admin/staff/new?error=${result.error === 'invalid' ? Object.keys(result.fields)[0] : result.error}`)
     }
     const result =
       action === 'staff-active' ? await setStaffActive(db, id, text('active') === '1', staff.id)
       : action === 'staff-role' ? await setStaffRole(db, id, text('role') as Role, staff.id)
       : action === 'staff-reset' ? await resetStaffPassword(db, id, text('password'), staff.id)
-      : action === 'staff-perms' ? await setPermissions(db, id, form.getAll('perm').map(String).filter((p): p is Perm => PERMS.includes(p as Perm)), staff)
+      : action === 'staff-details' ? await updateStaffDetails(db, id, { name: text('name'), email: text('email'), phone: text('phone') }, staff.id)
+      : action === 'staff-unlock' ? await unlockStaff(db, id, staff.id)
+      : action === 'staff-access' ? await saveAccess(db, id, text('role') as Role, form.getAll('perm').map(String).filter((p): p is Perm => PERMS.includes(p as Perm)), staff)
       : null
     if (!result) return new Response('Not found', { status: 404 })
     // A change of account or rights ends the connector tokens that colleague holds.
-    if (result.ok && action !== 'staff-reset') await revokeTokensFor(db, id, new Date())
-    return to(result.ok ? `/admin/staff?done=${action.slice(6)}` : `/admin/staff?error=${result.error}`)
+    if (result.ok && (action === 'staff-active' || action === 'staff-role' || action === 'staff-access')) await revokeTokensFor(db, id, new Date())
+    if (!result.ok && (result.error === 'not_found' || result.error === 'self')) return to(`/admin/staff?error=${result.error}`)
+    const page = `/admin/staff/${encodeURIComponent(id)}`
+    return to(result.ok ? `${page}?done=${action.slice(6)}` : `${page}?error=${result.error}`)
   }
   if (action === 'message-save' || action === 'message-reset') {
     if (staff.role !== 'admin') return to('/admin')

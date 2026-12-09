@@ -1,85 +1,60 @@
 import Link from 'next/link'
 import { getDb } from '@/lib/env'
+import { sinceLabel } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
-import { MIN_PASSWORD_LENGTH, ROLES, ROLE_NAMES, listStaff } from '@/lib/staff'
-import { PERMS, PERM_NAMES, permissionsOf, roleDefaults } from '@/lib/permissions'
+import { ROLE_NAMES, isLocked, listStaff, type StaffListRow } from '@/lib/staff'
+import { ROLE_LINE, STAFF_ERRORS } from './roles'
 
 export const dynamic = 'force-dynamic'
-const DONE: Record<string, string> = {
-  added: 'أُضيف الحساب. أعطِ صاحبه البريد وكلمة المرور المؤقتة، وسيُطلب منه تغييرها عند أول دخول.',
-  active: 'تم تحديث حالة الحساب.', role: 'تم تغيير الصلاحية.', perms: 'تم حفظ صلاحيات التأشيرات.', reset: 'تم تعيين كلمة مرور مؤقتة جديدة.',
-}
-const ERRORS: Record<string, string> = {
-  email_taken: 'هذا البريد مسجّل لحساب آخر.', name: 'اكتب الاسم.', email: 'اكتب بريدًا إلكترونيًّا صحيحًا.', role: 'اختر الصلاحية.',
-  password: `كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`, invalid: `كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`,
-  self: 'لا يمكنك تعديل حسابك من هنا.', last_admin: 'لا بد أن يبقى مدير واحد فعّال على الأقل.', not_found: 'الحساب غير موجود.',
-}
-const ROLE_NOTES = 'المدير: كل شيء، ومنه إدارة الحسابات. موظف الحجز: تأكيد الدفع وتعديل المبلغ وتوزيع الغرف. مشرف الرحلة: يطّلع فقط.'
+export const metadata = { title: 'الموظفون' }
 
-export default async function StaffPage({ searchParams }: { searchParams: Promise<{ done?: string; error?: string }> }) {
+function Card({ s, now }: { s: StaffListRow; now: Date }) {
+  const locked = isLocked(s, now)
+  const flag = !s.active ? null
+    : locked ? <span className="staff-flag danger">مقفول مؤقتًا</span>
+    : s.must_change ? <span className="staff-flag warn">لم يغيّر كلمة المرور</span> : null
+  return (
+    <li>
+      <Link href={`/admin/staff/${s.id}`} className={`staff-card${locked ? ' is-danger' : s.must_change && s.active ? ' is-warn' : ''}`}>
+        <span className="staff-avatar" aria-hidden="true">{s.name.trim().charAt(0)}</span>
+        <span className="staff-card-main">
+          <span className="staff-card-name"><b>{s.name}</b>{flag}</span>
+          <small>{ROLE_NAMES[s.role]} · {locked ? 'محاولات دخول خاطئة كثيرة' : s.last_login_at ? `آخر دخول ${sinceLabel(s.last_login_at, now)}` : 'لم يدخل بعد'}</small>
+        </span>
+        <span className="staff-chevron" aria-hidden="true">‹</span>
+      </Link>
+    </li>
+  )
+}
+
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const db = await getDb()
   const me = await requireStaff(db, ['admin'])
-  const [staff, flash] = await Promise.all([listStaff(db), searchParams])
-  const held = new Map(await Promise.all(staff.map(async (s) => [s.id, await permissionsOf(db, s)] as const)))
+  const [staff, { error }] = await Promise.all([listStaff(db), searchParams])
+  const now = new Date()
+  const others = staff.filter((s) => s.id !== me.id)
+  const attention = others.filter((s) => s.active && (isLocked(s, now) || s.must_change))
+  const active = others.filter((s) => s.active && !attention.includes(s))
+  const off = others.filter((s) => !s.active)
   return (
-    <main className="adm-main">
+    <main className="adm-main staff-page">
       <Link className="adm-link adm-back" href="/admin/more">→ المزيد</Link>
-      <header className="adm-top"><div><h1 className="h">الموظفون</h1><p>{ROLE_NOTES}</p></div></header>
-      {flash.done && DONE[flash.done] && <p className="adm-ok" role="status">{DONE[flash.done]}</p>}
-      {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
+      <header className="adm-top">
+        <div><h1 className="h">الموظفون</h1><p>{ROLE_LINE}</p></div>
+        <Link className="btn" href="/admin/staff/new">+ إضافة موظف</Link>
+      </header>
+      {error && STAFF_ERRORS[error] && <p className="reg-warn" role="alert">{STAFF_ERRORS[error]}</p>}
 
-      {staff.map((s) => (
-        <section key={s.id} className={`adm-person${s.active ? '' : ' off'}`}>
-          <h2>{s.name} <small>{ROLE_NAMES[s.role]}{s.id === me.id ? ' · أنت' : ''}{s.active ? '' : ' · معطَّل'}{s.must_change ? ' · لم يغيّر كلمة المرور المؤقتة بعد' : ''}</small></h2>
-          <p className="reg-hint" dir="ltr" style={{ textAlign: 'right' }}>{s.email}</p>
-          {s.id !== me.id && (
-            <div className="adm-staff-actions">
-              <form method="post" action="/admin/do/staff-role">
-                <input type="hidden" name="staffId" value={s.id} />
-                <select name="role" defaultValue={s.role} aria-label="الصلاحية">{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
-                <button className="back" type="submit">حفظ الصلاحية</button>
-              </form>
-              {s.role !== 'admin' && s.active ? (
-                <form method="post" action="/admin/do/staff-perms" className="perm-form">
-                  <input type="hidden" name="staffId" value={s.id} />
-                  <fieldset>
-                    <legend>صلاحيات التأشيرات <small>لا تفتح أي شيء من المالية</small></legend>
-                    <div className="chips">
-                      {PERMS.map((p) => (
-                        <label key={p} className="chip-check" title={roleDefaults(s.role).has(p) ? 'ضمن دوره' : PERM_NAMES[p]}><input type="checkbox" name="perm" value={p} defaultChecked={held.get(s.id)?.has(p)} disabled={roleDefaults(s.role).has(p)} /><span>{PERM_NAMES[p]}</span></label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <button className="back" type="submit">حفظ صلاحيات التأشيرات</button>
-                </form>
-              ) : null}
-              <form method="post" action="/admin/do/staff-reset">
-                <input type="hidden" name="staffId" value={s.id} />
-                <input name="password" type="text" dir="ltr" autoComplete="off" minLength={MIN_PASSWORD_LENGTH} placeholder="كلمة مرور مؤقتة جديدة" aria-label="كلمة مرور مؤقتة جديدة" required />
-                <button className="back" type="submit">تعيين</button>
-              </form>
-              <form method="post" action="/admin/do/staff-active">
-                <input type="hidden" name="staffId" value={s.id} />
-                <input type="hidden" name="active" value={s.active ? '0' : '1'} />
-                <button className={`back${s.active ? ' danger' : ''}`} type="submit">{s.active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</button>
-              </form>
-            </div>
-          )}
-        </section>
-      ))}
-
-      <form method="post" action="/admin/do/staff-add" className="adm-form" style={{ marginTop: 18 }}>
-        <h2>إضافة حساب</h2>
-        <label className="f">الاسم<input name="name" type="text" autoComplete="off" required /></label>
-        <label className="f">البريد الإلكتروني<input name="email" type="email" dir="ltr" autoComplete="off" required /></label>
-        <label className="f">الصلاحية
-          <select name="role" defaultValue="booking">{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
-        </label>
-        <label className="f">كلمة مرور مؤقتة <small>{MIN_PASSWORD_LENGTH} أحرف على الأقل، تعطيها له ويغيّرها عند أول دخول</small>
-          <input name="password" type="text" dir="ltr" autoComplete="off" minLength={MIN_PASSWORD_LENGTH} required />
-        </label>
-        <button className="btn" type="submit">إضافة الحساب</button>
-      </form>
+      {!others.length && <p className="adm-empty">لا يوجد موظفون غيرك بعد. أضف أول زميل ليبدأ العمل معك.</p>}
+      {attention.length > 0 && <section aria-labelledby="st-a"><h2 id="st-a" className="staff-group">يحتاج انتباهك</h2><ul className="staff-list">{attention.map((s) => <Card key={s.id} s={s} now={now} />)}</ul></section>}
+      {active.length > 0 && <section aria-labelledby="st-b"><h2 id="st-b" className="staff-group">فعّالون</h2><ul className="staff-list">{active.map((s) => <Card key={s.id} s={s} now={now} />)}</ul></section>}
+      {off.length > 0 && (
+        <details className="staff-off">
+          <summary className="staff-group">معطَّلون ({off.length})</summary>
+          <ul className="staff-list">{off.map((s) => <Card key={s.id} s={s} now={now} />)}</ul>
+        </details>
+      )}
+      <p className="staff-me">أنت: {me.name} · {ROLE_NAMES[me.role]} — <Link href="/admin/password">كلمة مروري</Link></p>
     </main>
   )
 }
