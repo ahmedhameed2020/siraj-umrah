@@ -1,0 +1,2 @@
+# staff-pages — qa
+`tests/staff-pages.test.ts` (12): phone normalise/reject, edit details + duplicate/bad email/empty name/self, no-op edit not logged, last login stamped, lock → unlock, role+rights save incl. last-admin guard and admin clears extras, activity has booking number but no amount/note text, other accounts don't leak, sinceLabel. Full suite 567 pass, typecheck + next build + OpenNext build pass. Visual check on local preview at 400px: list, colleague page, add → one-time password + WhatsApp, confirm dialog.

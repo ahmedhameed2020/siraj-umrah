@@ -4,3 +4,4 @@
 - [DISCOVERED] Migrations are NOT applied by the deploy pipeline; apply with `npm run db:remote` (or verify `d1_migrations`) after a merge that adds one.
 - [DISCOVERED] Core tables: trips, bookings, pilgrims, documents, payments/receipts, staff, settings, visa applications/details, buses/rooms, push_subscriptions, push_log.
 - [DISCOVERED] Tests never use real pilgrim data (synthetic fixtures only).
+- staff-pages (2026-12-09): see staff-pages.md

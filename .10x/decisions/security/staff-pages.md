@@ -1,0 +1,2 @@
+# staff-pages — security
+All pages `requireStaff(['admin'])`; all actions in the admin-only `staff-` branch with same-origin check. Self-edit blocked in every new function. Temporary password: generated client-side, sent once in the POST body, hashed server-side; carried to the next page via sessionStorage (same tab), deleted on read; never in URL/cookie/log. WhatsApp only opens a prefilled chat (admin presses send). Activity text omits amounts and note contents. Disable/role/rights change revoke connector tokens; sessions end via existing active/salt checks.
