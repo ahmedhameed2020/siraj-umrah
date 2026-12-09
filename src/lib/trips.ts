@@ -13,6 +13,10 @@ export interface TripRow extends Trip {
   hold_hours: number | null
   /** When pilgrims pay: after the visa, in full before it, or a deposit before and the rest after. */
   pay_timing: PayTiming
+  /** Group discount: from this many seat-taking people… */
+  group_min?: number | null
+  /** …this many riyals off each of them. */
+  group_off?: number | null
 }
 export type PayTiming = 'after' | 'before' | 'deposit'
 export const PAY_TIMINGS: PayTiming[] = ['after', 'before', 'deposit']

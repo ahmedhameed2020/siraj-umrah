@@ -84,7 +84,7 @@ export function StatementPaper({ s, settings }: { s: Statement; settings: Settin
         <tbody>
           {s.adjustments.length > 0 && s.original != null && <>
             <tr><th>قيمة الحجز الأصلية</th><td>{riyal(s.original)}</td></tr>
-            {s.adjustments.map((a) => <tr key={a.id}><th>{a.kind === 'settlement' ? 'تسوية' : 'تعديل القيمة'} <small>{a.reason}</small></th><td>{a.amount < 0 ? '−' : '+'}{riyal(Math.abs(a.amount))}</td></tr>)}
+            {s.adjustments.map((a) => <tr key={a.id}><th>{a.kind === 'settlement' ? 'تسوية' : a.kind === 'group' ? 'خصم مجموعة' : a.kind === 'coupon' ? 'كوبون' : 'تعديل القيمة'} <small>{a.reason}</small></th><td>{a.amount < 0 ? '−' : '+'}{riyal(Math.abs(a.amount))}</td></tr>)}
             {s.total != null && <tr><th>قيمة الحجز النهائية</th><td>{riyal(s.total)}</td></tr>}
           </>}
           <tr><th>مجموع المدفوع</th><td>{riyal(s.paid)}</td></tr>

@@ -27,6 +27,8 @@ export interface Limit { minutes: number; max: number }
 /** Bookings one device may make: enough for a family or two, far too few for a flood. */
 export const REGISTER_LIMITS: Limit[] = [{ minutes: 60, max: 5 }, { minutes: 24 * 60, max: 12 }]
 /** Wrong sign-ins one device may make across all accounts, on top of each account's own lock. */
+/** Wrong discount codes one device may try: five in a quarter hour. */
+export const COUPON_LIMITS: Limit[] = [{ minutes: 15, max: 5 }, { minutes: 24 * 60, max: 30 }]
 export const LOGIN_LIMITS: Limit[] = [{ minutes: 15, max: 20 }, { minutes: 24 * 60, max: 100 }]
 
 /**

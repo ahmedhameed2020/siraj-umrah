@@ -18,7 +18,7 @@ const FIELD_ERRORS: Record<string, string> = {
   date_taken: 'توجد رحلة أخرى في نفس يوم السفر.', capacity: 'المقاعد المحجوزة فعلًا أكثر من هذا العدد. زِد الباصات أو المقاعد.',
   band: 'بيانات فئة الأطفال غير صحيحة: الاسم مطلوب، والعمر من 1 إلى 17، والسعر رقم.',
 }
-const DONE: Record<string, string> = { band: 'تم حفظ فئة الأطفال.', 'band-removed': 'حُذفت فئة الأطفال.' }
+const DONE: Record<string, string> = { group: 'حُفظ خصم المجموعة.', band: 'تم حفظ فئة الأطفال.', 'band-removed': 'حُذفت فئة الأطفال.' }
 type Query = Record<string, string | undefined>
 
 export default async function TripPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
@@ -43,6 +43,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
       <Link className="adm-link adm-back" href="/admin/trips">→ كل الرحلات</Link>
       <header className="adm-top"><div><h1 className="h">{trip ? trip.name : 'رحلة جديدة'}</h1>{trip && <p>{taken} مقعدًا محجوزًا حتى الآن</p>}</div>{trip && <div className="adm-row"><Link className="back" href={`/admin/trips/${trip.id}/schedule`}>جدول الرحلة</Link><Link className="back" href={`/admin/bookings?trip=${trip.id}`}>المسجلون في هذه الرحلة</Link></div>}</header>
       {q.done && DONE[q.done] && <p className="adm-ok" role="status">{DONE[q.done]}</p>}
+      {q.error === 'group' && <p className="reg-warn" role="alert">خصم المجموعة: العدد من 2 إلى 60، والخصم لكل فرد من 1 إلى 10000 ريال.</p>}
       {errors.length > 0 && <div className="reg-warn" role="alert">{errors.map((e) => <p key={e} style={{ margin: 0 }}>{FIELD_ERRORS[e]}</p>)}</div>}
 
       <form method="post" action="/admin/do/trip-save" className="adm-form">
@@ -122,6 +123,21 @@ export default async function TripPage({ params, searchParams }: { params: Promi
             <button className="back" type="submit">إضافة الفئة</button>
           </form>
         </section>
+      )}
+
+      {trip && (
+        <form method="post" action="/admin/do/trip-group" className="adm-form" style={{ marginTop: 18 }} id="group">
+          <h2>خصم المجموعات <small>اختياري</small></h2>
+          <p className="reg-hint">يُطبَّق وحده عند الحجز: من عدد معيّن من الأفراد الذين يأخذون مقعدًا، يُخصم مبلغ ثابت عن كل فرد. لا يُجمع مع كوبون؛ يأخذ الحجز الأكبر منهما.</p>
+          <input type="hidden" name="tripId" value={trip.id} />
+          <input type="hidden" name="back" value={`/admin/trips/${trip.id}`} />
+          <label className="adm-check"><input type="checkbox" name="on" value="1" defaultChecked={!!trip.group_min} /> تفعيل خصم المجموعات لهذه الرحلة</label>
+          <div className="adm-grid">
+            <label className="f">من عدد (أفراد)<input name="min" type="text" inputMode="numeric" dir="ltr" defaultValue={trip.group_min ?? 3} /></label>
+            <label className="f">الخصم لكل فرد (ريال)<input name="off" type="text" inputMode="numeric" dir="ltr" defaultValue={trip.group_off ?? 50} /></label>
+          </div>
+          <button className="back" type="submit">حفظ خصم المجموعات</button>
+        </form>
       )}
     </main>
   )

@@ -35,6 +35,8 @@ interface Props {
   /** Entered by staff at the office: no pilgrim sign-in, and the finish screen hands the code over to send. */
   office?: boolean
   pay: { phone: string; cr: string; companyEn: string; channel?: string }
+  /** The trip's group discount: from `min` seat-taking people, `off` riyals each. */
+  group?: { min: number; off: number } | null
 }
 type Errors = Record<string, string>
 type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null; leadPhone?: string }
@@ -74,7 +76,7 @@ function load<T>(key: string, session = false): T | null {
   try { return JSON.parse((session ? sessionStorage : localStorage).getItem(key) ?? 'null') } catch { return null }
 }
 
-export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay, office }: Props) {
+export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay, office, group }: Props) {
   const DRAFT_KEY = office ? `${DRAFT_STORE}.office` : DRAFT_STORE
   const DONE_KEY = office ? `${DONE_STORE}.office` : DONE_STORE
   const full = seatsLeft <= 0
@@ -91,6 +93,10 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   const [removed, setRemoved] = useState<PersonDraft | null>(null)
   const [problem, setProblem] = useState<{ text: string; login?: boolean; reload?: boolean } | null>(null)
   const trap = useRef<HTMLInputElement>(null)
+  const [codeText, setCodeText] = useState('')
+  const [coupon, setCoupon] = useState<{ code: string; amount: number } | null>(null)
+  const [codeMsg, setCodeMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+  const [checking, setChecking] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const ready = useRef(false)
   const top = useRef<HTMLDivElement>(null)
@@ -130,6 +136,33 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.service, JSON.stringify(people.map((p) => p.birth)), prices, trip.departDate])
   const visaOnly = draft.service === 'visa_only'
+  // The larger of the group discount and a checked coupon, never both (the booking decides again on the server).
+  const groupOff = priced?.total != null && group && priced.seats >= group.min ? Math.min(priced.seats * group.off, priced.total) : 0
+  const couponOff = priced?.total != null && coupon ? Math.min(coupon.amount, priced.total) : 0
+  const discount = couponOff > groupOff ? { kind: 'coupon' as const, amount: couponOff } : groupOff > 0 ? { kind: 'group' as const, amount: groupOff } : null
+  const finalTotal = priced?.total != null ? priced.total - (discount?.amount ?? 0) : null
+
+  async function tryCode() {
+    const code = codeText.trim()
+    if (!code) return
+    setChecking(true); setCodeMsg(null)
+    try {
+      const r = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tripId: trip.id, code, phone: draft.lead.phone, total: priced?.total ?? null }) })
+      const out = await r.json() as { ok: boolean; code?: string; amount?: number; blocked?: boolean; retryMinutes?: number }
+      if (out.ok && out.code && out.amount) {
+        setCoupon({ code: out.code, amount: out.amount })
+        const g = priced?.total != null && group && priced.seats >= group.min ? Math.min(priced.seats * group.off, priced.total) : 0
+        setCodeMsg(g >= out.amount
+          ? { text: `خصم المجموعة (${money(g)} ريال) يوفّر لك أكثر من الكود (${money(out.amount)} ريال)، فأبقيناه.` }
+          : { text: `طُبّق الكود ${out.code}: خصم ${money(out.amount)} ريال.` })
+      } else {
+        setCoupon(null)
+        setCodeMsg({ bad: true, text: out.blocked ? `جرّبت أكوادًا كثيرة. حاول بعد ${out.retryMinutes ?? 15} دقيقة.` : 'الكود غير صالح لهذا الحجز.' })
+      }
+    } catch {
+      setCodeMsg({ bad: true, text: 'تعذّر التحقق من الكود. تأكد من الإنترنت وحاول مرة أخرى.' })
+    } finally { setChecking(false) }
+  }
   const tooMany = !!priced && priced.seats > seatsLeft && !visaOnly
   const who = (i: number) => (i === 0 ? 'أنت' : people[i]?.relation || `المرافق ${i}`)
   const keyOf = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)
@@ -211,6 +244,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
     const body: RegistrationInput = {
       tripId: trip.id, service: draft.service as Service,
       payMethod: draft.payMethod as 'fawran' | 'cash', lead: toInput(draft.lead), companions: draft.companions.map(toInput), acceptedTerms: true,
+      coupon: coupon?.code ?? (codeText.trim() || undefined),
     }
     try {
       const response = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, guard, website: trap.current?.value ?? '' }) })
@@ -323,8 +357,23 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
                   <button type="button" className="linkish" onClick={() => go(screens.findIndex((s) => s.id === `passport.${i}`))}>تعديل</button>
                 </div>
               ))}
-              <div className="total"><span>الإجمالي</span><strong className="h">{priced?.total != null ? `${money(priced.total)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
+              {discount && priced?.total != null && (
+                <div className="sum-discount"><span>{discount.kind === 'group' ? `خصم المجموعة (${priced.seats} × ${group!.off})` : `كود ${coupon!.code}`}</span><strong>− {money(discount.amount)} ريال</strong></div>
+              )}
+              <div className="total"><span>الإجمالي</span><strong className="h">{finalTotal != null ? `${money(finalTotal)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
             </div>
+            {priced?.total != null && (
+              <div className="reg-code">
+                <label className="reg-label" htmlFor="reg-code">عندك كود خصم؟ <small>اختياري</small></label>
+                <div className="reg-code-row">
+                  <input id="reg-code" type="text" dir="ltr" inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={24}
+                    value={codeText} onChange={(e) => { setCodeText(e.target.value); if (coupon) { setCoupon(null); setCodeMsg(null) } }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); tryCode() } }} />
+                  <button type="button" className="back" onClick={tryCode} disabled={checking || !codeText.trim()}>{checking ? '…' : 'تطبيق'}</button>
+                </div>
+                {codeMsg && <p className={codeMsg.bad ? 'reg-warn' : 'reg-hint'} role="status">{codeMsg.text}</p>}
+              </div>
+            )}
             <div className="reg-label">طريقة الدفع</div>
             <button type="button" className="opt" aria-pressed={draft.payMethod === 'fawran'} onClick={() => { set({ payMethod: 'fawran' }); clearError('payMethod') }}>
               <strong>تحويل «فورًا»</strong><span className="opt-note">من تطبيق بنكك، ثم أرسل صورة الإيصال</span>
@@ -348,7 +397,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
         {draft.service && screen.kind !== 'review' && (
           <div className="reg-total" aria-live="polite">
             <span>{people.length > 1 ? `${people.length} أشخاص` : 'شخص واحد'}</span>
-            <strong>{priced?.total != null ? `${money(priced.total)} ريال` : visaOnly ? 'السعر عند التواصل' : ''}</strong>
+            <strong>{finalTotal != null ? `${money(finalTotal)} ريال` : visaOnly ? 'السعر عند التواصل' : ''}</strong>
           </div>
         )}
         <div className="reg-buttons">
@@ -508,6 +557,8 @@ function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: (
         <h1 className="h">تقبّل الله منك</h1>
         <p>حجزك مسجّل، ورقمه</p>
         <div className="h done-number" dir="ltr">{done.number}</div>
+        {done.discount && <p className="reg-hint">{done.discount.kind === 'group' ? 'طُبّق خصم المجموعة' : 'طُبّق كود الخصم'}: {money(done.discount.amount)} ريال.</p>}
+        {done.coupon === 'refused' && <p className="reg-hint">لم يُطبَّق كود الخصم على هذا الحجز.</p>}
       </div>
       {done.amount != null ? (
         <div className="next-card">

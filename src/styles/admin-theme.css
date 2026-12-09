@@ -450,3 +450,12 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .crm-bar .back { flex: none; min-height: 44px; }
 .crm-sort b { color: var(--ds-green); font-weight: 600; }
 .crm-sort a { color: #55605A; }
+
+/* ---------- Discounts ---------- */
+.disc-code-tag { font-family: ui-monospace, monospace; background: var(--ds-gold-100); color: #5A4410; border-radius: 6px; padding: 1px 8px; font-size: 13.5px; }
+.crm-list li.disc-off a { opacity: .55; }
+.disc-box h2 { font-size: 17px; color: var(--ds-green); margin: 0; }
+.disc-review { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--ds-warn-bg); color: var(--ds-warn-ink); border-radius: 12px; padding: 10px 12px; }
+.disc-code { display: flex; gap: 8px; }
+.disc-code input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace; text-transform: uppercase; padding: 10px 12px; border: 1.5px solid var(--ds-field); border-radius: 10px; background: #fff; min-height: 44px; }
+.num-trip .num-off dd b { color: var(--ds-green); }
