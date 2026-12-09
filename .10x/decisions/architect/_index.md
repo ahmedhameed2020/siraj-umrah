@@ -7,3 +7,4 @@
 - [DISCOVERED] Extension (`extension/`) talks to `/admin/api/visa-form` with staff session + `X-Siraj-Extension` header.
 - staff-pages: list/new/[id] split, ADR-002 (2026-12-09).
 - customers (2026-12-09): see customers.md
+- discounts (2026-12-09): see discounts.md

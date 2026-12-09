@@ -6,3 +6,4 @@
 - [DISCOVERED] Web push reminders (night before, miqat, custom) per trip.
 - staff-pages (2026-12-09): see staff-pages.md
 - customers (2026-12-09): see customers.md
+- discounts (2026-12-09): see discounts.md

@@ -4,3 +4,4 @@
 - [DISCOVERED] Not yet verified end to end: a real push notification reaching a phone; extension sync against a real ksavisa application.
 - staff-pages (2026-12-09): see staff-pages.md
 - customers (2026-12-09): see customers.md
+- discounts (2026-12-09): see discounts.md
