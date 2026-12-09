@@ -1,12 +1,13 @@
 import type { Role } from './auth'
 import { SEAT_TOTAL } from './trips'
-import { genderLabel } from '@/lib/format'
+import { genderLabel, money as formatMoney } from '@/lib/format'
 import { hashSecret, newAccessCode } from './auth'
 import type { Db, SqlStatement } from './db'
 import { passportOk, toAsciiDigits, type RoomType, type Service } from './rules'
 import { cleanPerson, personErrors, type PersonInput } from './validation'
 import { SEAT_HOLDING } from './trips'
 import { NET_SQL } from './money'
+import { notifyStatement } from './notifications'
 
 export type BookingStatus = 'pending' | 'review' | 'paid' | 'expired' | 'cancelled'
 
@@ -111,7 +112,9 @@ async function why(db: Db, bookingId: string): Promise<ActionResult> {
 export async function recordPayment(
   db: Db, bookingId: string, amount: number, method: 'fawran' | 'cash', staffId: string, now: Date, note?: string,
 ): Promise<ActionResult> {
-  const booking = await db.first<{ amount: number | null; status: BookingStatus; net: number }>(`SELECT b.amount, b.status, ${NET_SQL} AS net FROM bookings b WHERE b.id = ?`, bookingId)
+  const booking = await db.first<{ amount: number | null; status: BookingStatus; net: number; lead_name: string | null }>(
+    `SELECT b.amount, b.status, ${NET_SQL} AS net, (SELECT name_ar FROM pilgrims WHERE booking_id = b.id AND is_lead = 1) AS lead_name
+     FROM bookings b WHERE b.id = ?`, bookingId)
   if (!booking) return { ok: false, error: 'not_found' }
   if (!PAYABLE.includes(booking.status)) return { ok: false, error: 'not_open' }
   if (booking.amount === null) return { ok: false, error: 'no_amount' }
@@ -132,8 +135,9 @@ export async function recordPayment(
     sql: `UPDATE bookings SET status = CASE WHEN ? THEN 'paid' ELSE status END, hold_until = NULL WHERE id = ? AND status IN ${PAYABLE_SQL}`,
     params: [amount === remaining ? 1 : 0, bookingId],
   }
-  const results = await db.batch([payment, log, update])
-  return results[2].changes === 1 ? { ok: true } : why(db, bookingId)
+  const notice = notifyStatement('payment.recorded', bookingId, `دفعة ${formatMoney(amount)} ر.ق · ${booking.lead_name ?? ''}`.trim(), { sql: open, params: [bookingId] })
+  const results = await db.batch([payment, log, notice, update])
+  return results[3].changes === 1 ? { ok: true } : why(db, bookingId)
 }
 
 /** Confirms that everything still owed on the booking was received, by the method the pilgrim chose. */
@@ -194,9 +198,11 @@ export async function cancelBooking(db: Db, bookingId: string, staffId: string, 
   const open = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status IN ${OPEN})`
   const log = audit(staffId, 'booking.cancelled', bookingId, { note: reason }, open)
   log.params.push(bookingId)
+  const lead = await db.first<{ name_ar: string }>('SELECT name_ar FROM pilgrims WHERE booking_id = ? AND is_lead = 1', bookingId)
+  const notice = notifyStatement('booking.cancelled', bookingId, `حجز ملغى: ${lead?.name_ar ?? ''} · ${reason.slice(0, 120)}`, { sql: open, params: [bookingId] })
   const update: SqlStatement = { sql: `UPDATE bookings SET status = 'cancelled', hold_until = NULL WHERE id = ? AND status IN ${OPEN}`, params: [bookingId] }
-  const results = await db.batch([log, update])
-  return results[1].changes === 1 ? { ok: true } : why(db, bookingId)
+  const results = await db.batch([log, notice, update])
+  return results[2].changes === 1 ? { ok: true } : why(db, bookingId)
 }
 
 export interface TripStats { seats: number; bookings: number; people: number; paid: number; waiting: number; collected: number; due: number }

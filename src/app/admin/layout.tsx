@@ -6,7 +6,7 @@ import { AdminSidebar } from '@/components/AdminSidebar'
 import { AdminTitleBar } from '@/components/AdminTitleBar'
 import { getDb } from '@/lib/env'
 import { expireHolds } from '@/lib/expiry'
-import { unreadNotifications } from '@/lib/notifications'
+import { inboxCounts } from '@/lib/inbox'
 import { getStaff } from '@/lib/session'
 import { ROLE_NAMES } from '@/lib/staff'
 
@@ -28,7 +28,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const signedIn = staff && !staff.must_change
   // Holds past their deadline are released as soon as anyone on staff looks.
   if (signedIn) await expireHolds(db, new Date())
-  const unread = signedIn ? await unreadNotifications(db, staff.id) : 0
+  // The bell: unread notices plus tasks handed to me. Supervisors receive none, so no badge.
+  const unread = signedIn && staff.role !== 'supervisor' ? await inboxCounts(db, staff, new Date()).then((c) => c.unread + c.mine) : 0
   const visaOn = signedIn ? (await featureState(db)).visaCentre : false
   const tabs: AdminTab[] = signedIn && staff.role === 'supervisor'
     ? [

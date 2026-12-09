@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { getDb } from '@/lib/env'
 import { featureState } from '@/lib/features'
-import { unreadNotifications } from '@/lib/notifications'
+import { inboxCounts } from '@/lib/inbox'
 import { requireStaff } from '@/lib/session'
 import { ROLE_NAMES } from '@/lib/staff'
 
@@ -11,7 +11,7 @@ export const metadata = { title: 'المزيد' }
 export default async function MorePage() {
   const db = await getDb()
   const staff = await requireStaff(db)
-  const unread = await unreadNotifications(db, staff.id)
+  const unread = staff.role === 'supervisor' ? 0 : await inboxCounts(db, staff, new Date()).then((c) => c.unread + c.mine)
   const admin = staff.role === 'admin'
   const visa = admin || (await featureState(db)).visaCentre
   return (
@@ -26,7 +26,7 @@ export default async function MorePage() {
         {staff.role !== 'supervisor' && <li><Link href="/admin/referrals"><span>ادعُ أهلك<small>دعوات المعتمرين لأقاربهم: من فتح الرابط ومن حجز ومن سافر</small></span></Link></li>}
         {staff.role !== 'supervisor' && <li><Link href="/admin/quotes"><span>كلام المعتمرين<small>آراؤهم بعد الرحلة، وما وافقوا على نشره</small></span></Link></li>}
         <li><Link href="/admin/ads"><span>إعلانات الرحلات<small>صور ونصوص جاهزة للنشر على واتساب والصفحات</small></span></Link></li>
-        <li><Link href="/admin/notifications"><span>الإشعارات<small>حجوزات ومستندات جديدة</small></span>{unread > 0 && <b className="badge">{unread}</b>}</Link></li>
+        <li><Link href="/admin/notifications"><span>الإشعارات<small>ما ينتظر قرارك، وما جدّ على الحجوزات</small></span>{unread > 0 && <b className="badge">{unread}</b>}</Link></li>
         {admin && <li><Link href="/admin/numbers"><span>الأرقام<small>المقاعد والحجوزات والمحصَّل والمتبقي لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/discounts"><span>الخصومات<small>الكوبونات وخصم المجموعات لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/messages"><span>رسائل واتساب الجاهزة<small>عدّل صياغة الرسائل التي يرسلها الموظفون</small></span></Link></li>}

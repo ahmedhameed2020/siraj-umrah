@@ -122,7 +122,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false 
         <div className="adm-side-foot">
           <span className="avatar" aria-hidden="true">{name.trim().charAt(0)}</span>
           <div><b>{name}</b><small>{roleName}</small></div>
-          <Link href="/admin/notifications" className={`adm-side-bell${alertsOn ? ' on' : ''}`} aria-current={alertsOn ? 'page' : undefined} aria-label={unread ? `الإشعارات: ${unread} جديدة` : 'الإشعارات'} title="الإشعارات"><AdmIcon name="bell" size={19} />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}</Link>
+          <Link href="/admin/notifications" className={`adm-side-bell${alertsOn ? ' on' : ''}`} aria-current={alertsOn ? 'page' : undefined} aria-label={unread ? `الإشعارات: ${unread} بانتظارك` : 'الإشعارات'} title="الإشعارات"><AdmIcon name="bell" size={19} />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}</Link>
           <form method="post" action="/admin/do/logout"><button type="submit" aria-label="تسجيل الخروج" title="تسجيل الخروج"><AdmIcon name="logout" size={19} /></button></form>
           <p className="adm-side-me">
             {admin && <Link href="/admin/office" className={officeOn ? 'on' : undefined} aria-current={officeOn ? 'page' : undefined}><AdmIcon name="edit" size={15} />التوقيع والختم</Link>}

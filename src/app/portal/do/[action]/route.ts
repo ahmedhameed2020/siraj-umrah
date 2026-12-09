@@ -1,3 +1,5 @@
+import { afterResponse } from '@/lib/env'
+import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { getDb } from '@/lib/env'
 import { pilgrimLogin } from '@/lib/portal'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
@@ -22,7 +24,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return to('/portal?quote=withdrawn#quote')
     }
     const form = await request.formData().catch(() => new FormData())
+    const mark = noticeMark()
     const r = await saveQuote(db, bookingId, { rating: Number(form.get('rating')), text: String(form.get('text') ?? ''), consent: form.get('consent') === '1' }, new Date())
+    if (r.ok) await afterResponse(pushNewNotices(db, [bookingId], mark))
     return to(`/portal?quote=${r.ok ? 'saved' : r.error}#quote`)
   }
   if (action !== 'login') return new Response('Not found', { status: 404 })

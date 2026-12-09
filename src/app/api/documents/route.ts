@@ -1,3 +1,5 @@
+import { afterResponse } from '@/lib/env'
+import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { MAX_DOCUMENT_BYTES, saveDocument, savePilgrimDocument, type DocumentKind } from '@/lib/documents'
 import { getPilgrimBooking } from '@/lib/session'
 import { getDb, getEnv } from '@/lib/env'
@@ -19,6 +21,8 @@ export async function POST(request: Request) {
   const upload = { bookingId: text('bookingId'), pilgrimId: text('pilgrimId'), kind: text('kind') as DocumentKind, bytes: new Uint8Array(await file.arrayBuffer()) }
   // A device already signed in to this booking needs no code; otherwise the access code proves ownership.
   const signedIn = !text('accessCode') && (await getPilgrimBooking(db)) === upload.bookingId
+  const mark = noticeMark()
   const result = signedIn ? await savePilgrimDocument(db, bucket, upload) : await saveDocument(db, bucket, { ...upload, accessCode: text('accessCode') }, new Date())
+  if (result.ok) await afterResponse(pushNewNotices(db, [upload.bookingId], mark))
   return Response.json(result.ok ? { ok: true } : result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }
