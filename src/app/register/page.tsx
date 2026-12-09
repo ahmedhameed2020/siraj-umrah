@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
 
 const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ service?: string; trip?: string }> }) {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ service?: string; trip?: string; code?: string }> }) {
   const db = await getDb()
   const today = qatarDate(new Date())
   const [open, params] = await Promise.all([listOpenTrips(db, today), searchParams])
@@ -38,6 +38,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         group={trip.group_min && trip.group_off ? { min: trip.group_min, off: trip.group_off } : null}
         today={today}
         initialService={wanted}
+        initialCode={(params.code ?? '').replace(/[^A-Za-z0-9\-_]/g, '').slice(0, 24)}
         guard={guard}
         pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}
       />

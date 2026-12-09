@@ -37,6 +37,8 @@ interface Props {
   pay: { phone: string; cr: string; companyEn: string; channel?: string }
   /** The trip's group discount: from `min` seat-taking people, `off` riyals each. */
   group?: { min: number; off: number } | null
+  /** A code from the ad's link, filled in on the review screen. */
+  initialCode?: string
 }
 type Errors = Record<string, string>
 type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null; leadPhone?: string }
@@ -76,7 +78,7 @@ function load<T>(key: string, session = false): T | null {
   try { return JSON.parse((session ? sessionStorage : localStorage).getItem(key) ?? 'null') } catch { return null }
 }
 
-export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay, office, group }: Props) {
+export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay, office, group, initialCode }: Props) {
   const DRAFT_KEY = office ? `${DRAFT_STORE}.office` : DRAFT_STORE
   const DONE_KEY = office ? `${DONE_STORE}.office` : DONE_STORE
   const full = seatsLeft <= 0
@@ -93,7 +95,7 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   const [removed, setRemoved] = useState<PersonDraft | null>(null)
   const [problem, setProblem] = useState<{ text: string; login?: boolean; reload?: boolean } | null>(null)
   const trap = useRef<HTMLInputElement>(null)
-  const [codeText, setCodeText] = useState('')
+  const [codeText, setCodeText] = useState(initialCode ?? '')
   const [coupon, setCoupon] = useState<{ code: string; amount: number } | null>(null)
   const [codeMsg, setCodeMsg] = useState<{ text: string; bad?: boolean } | null>(null)
   const [checking, setChecking] = useState(false)
@@ -163,6 +165,12 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
       setCodeMsg({ bad: true, text: 'تعذّر التحقق من الكود. تأكد من الإنترنت وحاول مرة أخرى.' })
     } finally { setChecking(false) }
   }
+  // A code that came with the ad's link is checked as soon as the pilgrim reaches the review screen.
+  const autoChecked = useRef(false)
+  useEffect(() => {
+    if (screen.kind === 'review' && initialCode && !autoChecked.current && priced?.total != null) { autoChecked.current = true; void tryCode() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen.kind, priced?.total])
   const tooMany = !!priced && priced.seats > seatsLeft && !visaOnly
   const who = (i: number) => (i === 0 ? 'أنت' : people[i]?.relation || `المرافق ${i}`)
   const keyOf = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)

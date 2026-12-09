@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { TEMPLATES, adAngles, adFacts, captionFor, type AdInput, type Lang, type Template } from '@/lib/ads'
+import { QUIZ, TEMPLATES, adAngles, adFacts, captionFor, suggestToday, type AdInput, type Lang, type Template } from '@/lib/ads'
 import { renderAd, type Format } from '@/lib/adRender'
 import { AdmIcon } from './AdmIcon'
 
@@ -11,9 +11,9 @@ const FORMATS: Record<Format, { label: string; hint: string }> = {
 }
 
 export interface Photo { key: string; src: string; thumb?: string; label: string }
-interface Props { input: AdInput; photos: Photo[]; trips: { id: string; label: string }[] }
+interface Props { input: AdInput; photos: Photo[]; trips: { id: string; label: string }[]; coupons: { id: string; code: string; amount: number }[]; canSend: boolean }
 
-export function AdStudio({ input, photos, trips }: Props) {
+export function AdStudio({ input: base, photos, trips, coupons, canSend }: Props) {
   const [template, setTemplate] = useState<Template>(TEMPLATES[0].key)
   const [format, setFormat] = useState<Format>('story')
   const [lang, setLang] = useState<Lang>('ar')
@@ -25,7 +25,13 @@ export function AdStudio({ input, photos, trips }: Props) {
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [couponId, setCouponId] = useState('')
+  const [part, setPart] = useState(0)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const coupon = coupons.find((c) => c.id === couponId) ?? null
+  const input = useMemo(() => ({ ...base, coupon: coupon ? { code: coupon.code, amount: coupon.amount } : null }), [base, coupon])
+  const ideas = useMemo(() => suggestToday(base), [base])
+  const pick = (t: Template, p = 0) => { setTemplate(t); setPart(p); setPhotoKey('') }
 
   const all = [...own, ...photos]
   const def = TEMPLATES.find((t) => t.key === template)!.photo
@@ -37,13 +43,13 @@ export function AdStudio({ input, photos, trips }: Props) {
     if (!canvas.current || !photo) return
     let stale = false
     setBusy(true); setFailed(false)
-    renderAd(canvas.current, { template, format, facts, photo: photo.src, qr })
+    renderAd(canvas.current, { template, format, facts, photo: photo.src, qr, part })
       .catch(() => { if (!stale) setFailed(true) })
       .finally(() => { if (!stale) setBusy(false) })
     return () => { stale = true }
-  }, [template, format, facts, photo, qr])
+  }, [template, format, facts, photo, qr, part])
 
-  const fileName = `siraj-${input.trip.id}-${template}-${format}${lang === 'en' ? '-en' : ''}.png`
+  const fileName = `siraj-${input.trip.id}-${template}${template === 'quiz' || template === 'series' ? `-${part + 1}` : ''}-${format}${lang === 'en' ? '-en' : ''}.png`
   const blob = () => new Promise<Blob>((resolve, reject) => canvas.current?.toBlob((b) => (b ? resolve(b) : reject(new Error('empty'))), 'image/png'))
   const text = ad[caption]
   const download = async () => {
@@ -72,9 +78,20 @@ export function AdStudio({ input, photos, trips }: Props) {
         </nav>
       )}
 
+      <section className="ad-ideas" aria-label="اقتراح اليوم">
+        <h3>اقتراح اليوم</h3>
+        <div>
+          {ideas.map((i) => (
+            <button key={i.title} type="button" onClick={() => pick(i.template, i.part)} aria-pressed={template === i.template && (i.part === undefined || i.part === part)}>
+              <b>{i.title}</b><small>{i.why}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <div className="ad-templates" role="radiogroup" aria-label="القالب">
         {TEMPLATES.map((t) => (
-          <button key={t.key} type="button" role="radio" aria-checked={t.key === template} onClick={() => { setTemplate(t.key); setPhotoKey('') }}>
+          <button key={t.key} type="button" role="radio" aria-checked={t.key === template} onClick={() => pick(t.key)}>
             <img src={`/media/ads/tpl-${t.key}.jpg`} alt="" />
             <span>{t.name}</span>
           </button>
@@ -89,9 +106,25 @@ export function AdStudio({ input, photos, trips }: Props) {
             <button type="button" className="btn" onClick={share} disabled={busy}><AdmIcon name="chat" size={18} />مشاركة</button>
             <button type="button" className="back" onClick={download} disabled={busy}><AdmIcon name="download" size={18} />تحميل الصورة</button>
           </div>
+          {canSend && (
+            <a className="back ad-send" href={`/admin/customers/send/new?s=asked&trip=${encodeURIComponent(input.trip.id)}${coupon ? `&coupon=${coupon.id}` : ''}`}>
+              <AdmIcon name="phone" size={18} />أرسله لقائمة من العملاء
+            </a>
+          )}
         </div>
 
         <div className="ad-controls">
+          {(template === 'quiz' || template === 'series') && (
+            <>
+              <h3>{template === 'quiz' ? 'السؤال' : 'الجزء'}</h3>
+              <div className="chips">
+                {(template === 'quiz' ? QUIZ.map((q) => q.q) : ['١ · قبل الرحلة', '٢ · في الطريق', '٣ · وصلنا']).map((label, i) => (
+                  <button key={label} type="button" className="chip" aria-pressed={part === i} onClick={() => setPart(i)}>{label}</button>
+                ))}
+              </div>
+            </>
+          )}
+
           <h3>المقاس</h3>
           <div className="chips">
             {(Object.keys(FORMATS) as Format[]).map((f) => <button key={f} type="button" className="chip" aria-pressed={f === format} onClick={() => setFormat(f)}>{FORMATS[f].label} <small dir="ltr">{FORMATS[f].hint}</small></button>)}
@@ -121,6 +154,17 @@ export function AdStudio({ input, photos, trips }: Props) {
             <label className="adm-check"><input type="checkbox" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} /> <span>إظهار السعر</span></label>
           </div>
           {facts.badge && <p className="reg-hint">يظهر على الإعلان تلقائيًا: «{facts.badge}».</p>}
+
+          {coupons.length > 0 && (
+            <>
+              <h3>كوبون على الإعلان</h3>
+              <div className="chips">
+                <button type="button" className="chip" aria-pressed={!couponId} onClick={() => setCouponId('')}>بلا كوبون</button>
+                {coupons.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={couponId === c.id} onClick={() => setCouponId(c.id)} dir="ltr">{c.code}</button>)}
+              </div>
+              {coupon && <p className="reg-hint">يظهر الكود على الصورة وفي النص، ويُكتب تلقائيًا في استمارة من يفتح رابط التسجيل.</p>}
+            </>
+          )}
 
           <h3>النص المرافق</h3>
           <div className="chips">

@@ -1,7 +1,7 @@
 // Draws the luxury ad templates on a canvas, in the browser. Canvas (not a page screenshot) so the
 // image comes out the same on every phone, Safari included, and Arabic is shaped by the browser.
 import qrcode from 'qrcode-generator'
-import type { AdFacts, Template } from './ads'
+import { QUIZ, SERIES, type AdFacts, type Template } from './ads'
 
 export type Format = 'story' | 'post'
 export const SIZES: Record<Format, { w: number; h: number }> = { story: { w: 1080, h: 1920 }, post: { w: 1080, h: 1350 } }
@@ -14,7 +14,7 @@ const GOLD = ['#F6E3A8', '#D9B45A', '#A77B25']
 const MAROON = '#6E1433', GREEN = '#14402F', IVORY = '#F7F1E4'
 
 type Ctx = CanvasRenderingContext2D
-interface Scene { c: Ctx; w: number; h: number; f: AdFacts; ar: boolean; story: boolean; photo: HTMLImageElement; emblem: HTMLImageElement; qr: boolean }
+interface Scene { c: Ctx; w: number; h: number; f: AdFacts; ar: boolean; story: boolean; photo: HTMLImageElement; emblem: HTMLImageElement; qr: boolean; part: number }
 
 /** Makes sure the fonts' stylesheet is on the page and has loaded, so the browser knows the fonts exist. */
 function fontSheet() {
@@ -519,14 +519,177 @@ function dua(s: Scene) {
   txt(s, f.phone, ex, by + 42, { size: 28, fam: BODY, weight: 600, color: '#fff', align: alignEnd(s), dir: 'ltr' })
 }
 
-const DRAW: Record<Template, (s: Scene) => void> = { royal, glass, arch, ticket, dua }
 
-export async function renderAd(canvas: HTMLCanvasElement, o: { template: Template; format: Format; facts: AdFacts; photo: string; qr: boolean }) {
+/** Dark photo backdrop shared by the newer templates: the picture, then a wash so text always reads. */
+function backdrop(s: Scene, tone: string, top = 0.55, bottom = 0.92, fx = 0.5, fy = 0.5) {
+  const { c, w, h } = s
+  c.fillStyle = tone; c.fillRect(0, 0, w, h)
+  cover(c, s.photo, 0, 0, w, h, fx, fy)
+  const g = c.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, `rgba(4,12,9,${top})`); g.addColorStop(0.45, 'rgba(4,12,9,.25)'); g.addColorStop(1, `rgba(4,12,9,${bottom})`)
+  c.fillStyle = g; c.fillRect(0, 0, w, h)
+}
+
+/** Bottom strip shared by the newer templates: brand on one side, how to book on the other. */
+function footer(s: Scene, y: number) {
+  const { c, w, story } = s
+  c.save(); c.strokeStyle = 'rgba(217,180,90,.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(70, y - (story ? 90 : 76)); c.lineTo(w - 70, y - (story ? 90 : 76)); c.stroke(); c.restore()
+  brand(s, start(s, 70), y, { d: story ? 78 : 66, size: story ? 34 : 30, color: '#fff', ring: GOLD[1], align: 'start', sub: { text: s.f.licenseShort, color: 'rgba(255,255,255,.75)', size: story ? 22 : 19 } })
+  const qs = s.qr ? (story ? 140 : 118) : 0
+  if (qs) qr(s, s.ar ? 70 : w - 70 - qs, y - qs / 2, qs, GREEN, 14)
+  contact(s, end(s, 70 + (qs ? qs + 22 : 0)), y - 6, { align: alignEnd(s), phone: story ? 32 : 28, site: story ? 22 : 19, color: '#fff', siteColor: GOLD[1] })
+}
+
+/** 6 — Countdown: days until the bus leaves, in huge gold numerals, and how full the coach already is. */
+function countdown(s: Scene) {
+  const { c, w, h, f, ar, story } = s
+  backdrop(s, '#06120E', 0.7, 0.95, 0.5, 0.7)
+  const top = story ? 170 : 110
+  txt(s, f.tripName, w / 2, top, { size: story ? 40 : 34, fam: HEAD, weight: 600, color: GOLD[0], max: w - 160 })
+  txt(s, ar ? 'تنطلق الحافلة بعد' : 'The coach leaves in', w / 2, top + (story ? 90 : 72), { size: story ? 46 : 40, fam: ar ? AMIRI : SERIF, weight: 700, color: '#fff' })
+  const ny = top + (story ? 470 : 360)
+  const num = String(f.daysToGo)
+  txt(s, num, w / 2, ny, { size: story ? 420 : 320, fam: SERIF, weight: 600, color: gold(c, ny - 330, ny), shadow: ['rgba(0,0,0,.5)', 30], dir: 'ltr' })
+  txt(s, ar ? (f.daysToGo === 1 ? 'يوم' : f.daysToGo === 2 ? 'يومين' : f.daysToGo <= 10 ? 'أيام' : 'يومًا') : (f.daysToGo === 1 ? 'day' : 'days'), w / 2, ny + (story ? 120 : 96), { size: story ? 64 : 54, fam: HEAD, weight: 700, color: '#fff' })
+  // How full the coach is (only once someone has booked: an empty bar sells nothing).
+  if (f.seatsTotal > 0 && f.seatsTaken > 0) {
+    const by = ny + (story ? 240 : 170), bw = w - 240, bx = 120, bh = story ? 26 : 22
+    const share = Math.min(1, f.seatsTaken / f.seatsTotal)
+    rr(c, bx, by, bw, bh, bh / 2); c.fillStyle = 'rgba(255,255,255,.18)'; c.fill()
+    const fw = Math.max(bh, bw * share)
+    rr(c, ar ? bx + bw - fw : bx, by, fw, bh, bh / 2); c.fillStyle = gold(c, by, by + bh); c.fill()
+    const left = f.seatsTotal - f.seatsTaken
+    txt(s, ar ? `اكتمل ${Math.round(share * 100)}٪ من المقاعد · بقي ${left}` : `${Math.round(share * 100)}% of seats taken · ${left} left`, w / 2, by + bh + (story ? 58 : 48), { size: story ? 34 : 30, fam: BODY, weight: 600, color: '#fff', max: w - 160 })
+  }
+  txt(s, f.dates + (ar ? ` · ${f.cities}` : ` · ${f.cities}`), w / 2, h - (story ? 330 : 230), { size: story ? 38 : 32, fam: HEAD, weight: 600, color: GOLD[0], max: w - 160 })
+  footer(s, h - (story ? 150 : 100))
+}
+
+/** 7 — Route: the road from Doha drawn as a line of stops, the bus on its way. */
+function route(s: Scene) {
+  const { c, w, h, f, ar, story } = s
+  backdrop(s, '#0B1E17', 0.75, 0.96, 0.5, 0.6)
+  const top = story ? 160 : 100
+  txt(s, ar ? 'خريطة رحلتك' : 'Your journey', w / 2, top, { size: story ? 40 : 34, fam: HEAD, weight: 600, color: GOLD[0] })
+  txt(s, ar ? 'من الدوحة إلى بيت الله' : 'From Doha to the House of Allah', w / 2, top + (story ? 100 : 82), { size: story ? 82 : 64, fam: ar ? KUFI : SERIF, weight: 700, color: '#fff', max: w - 140, shadow: ['rgba(0,0,0,.5)', 16] })
+  const stops = f.route
+  const y0 = top + (story ? 240 : 170), y1 = h - (story ? 360 : 250)
+  const step = (y1 - y0) / Math.max(1, stops.length - 1)
+  const lx = start(s, 150)
+  c.save(); c.setLineDash([14, 12]); c.strokeStyle = GOLD[1]; c.lineWidth = 5; c.beginPath(); c.moveTo(lx, y0); c.lineTo(lx, y1); c.stroke(); c.restore()
+  stops.forEach((st, i) => {
+    const y = y0 + i * step
+    const big = i === 2
+    c.beginPath(); c.arc(lx, y, big ? 34 : 22, 0, Math.PI * 2); c.fillStyle = big ? '#FBF6EA' : GREEN; c.fill(); c.lineWidth = 4; c.strokeStyle = GOLD[1]; c.stroke()
+    if (big) kaaba(c, lx, y, 40)
+    const tx = start(s, 150 + 70)
+    txt(s, st.place, tx, y - 4, { size: story ? 50 : 42, fam: HEAD, weight: 700, color: '#fff', align: alignStart(s), max: w - 300 })
+    txt(s, st.note, tx, y + (story ? 48 : 40), { size: story ? 30 : 26, fam: BODY, weight: 500, color: 'rgba(255,255,255,.82)', align: alignStart(s), max: w - 300 })
+  })
+  // The bus between the first two stops.
+  const busY = y0 + step * 0.5
+  c.save(); c.translate(lx, busY)
+  rr(c, -30, -20, 60, 40, 10); c.fillStyle = GOLD[1]; c.fill()
+  c.fillStyle = '#0B1E17'; c.fillRect(-22, -12, 18, 12); c.fillRect(4, -12, 18, 12)
+  c.beginPath(); c.arc(-16, 22, 7, 0, Math.PI * 2); c.arc(16, 22, 7, 0, Math.PI * 2); c.fill()
+  c.restore()
+  footer(s, h - (story ? 150 : 100))
+}
+
+/** 8 — Quiz: one easy question for a WhatsApp status; people answer in reply, which starts a conversation. */
+function quiz(s: Scene) {
+  const { c, w, h, ar, story } = s
+  const item = QUIZ[s.part % QUIZ.length]
+  backdrop(s, '#0A0F1E', 0.82, 0.9, 0.5, 0.5)
+  const top = story ? 210 : 130
+  pill(s, ar ? 'سؤال اليوم' : 'Question of the day', w / 2, top, { size: story ? 36 : 30, fam: HEAD, fill: gold(c, top - 40, top + 40), color: '#1A1305', padX: 40, h: story ? 80 : 68 })
+  const q = { size: story ? 104 : 86, fam: ar ? KUFI : SERIF, weight: 700, color: '#fff', shadow: ['rgba(0,0,0,.5)', 18] as [string, number] }
+  const lines = wrap(s, ar ? item.q : item.qEn, w - 180, q, 3)
+  const qy = top + (story ? 300 : 200)
+  lines.forEach((l, i) => txt(s, l, w / 2, qy + i * q.size * 1.15, { ...q, max: w - 140 }))
+  const ay = qy + lines.length * q.size * 1.15 + (story ? 120 : 70)
+  txt(s, ar ? 'جاوب في الرد ✍️' : 'Answer in a reply ✍️', w / 2, ay + (story ? 40 : 30), { size: story ? 50 : 42, fam: HEAD, weight: 700, color: GOLD[0] })
+  txt(s, ar ? 'وإن كانت العمرة في نيتك، رحلتنا القادمة ' + s.f.dates : 'And if Umrah is on your mind, our next trip: ' + s.f.dates, w / 2, ay + (story ? 120 : 90), { size: story ? 32 : 28, fam: BODY, weight: 500, color: '#fff', max: w - 160 })
+  footer(s, h - (story ? 150 : 100))
+}
+
+/** 9 — Calendar: every open trip on one card, so one image answers «when is your next trip?». */
+function calendar(s: Scene) {
+  const { c, w, h, f, ar, story } = s
+  c.fillStyle = IVORY; c.fillRect(0, 0, w, h)
+  const ph = story ? 640 : 420
+  cover(c, s.photo, 0, 0, w, ph, 0.55, 0.55)
+  const g = c.createLinearGradient(0, 0, 0, ph); g.addColorStop(0, 'rgba(20,64,47,.35)'); g.addColorStop(1, 'rgba(20,64,47,.95)')
+  c.fillStyle = g; c.fillRect(0, 0, w, ph)
+  brand(s, w / 2, story ? 140 : 90, { d: story ? 80 : 66, size: story ? 40 : 34, color: '#fff', ring: GOLD[1] })
+  txt(s, ar ? 'رحلاتنا القادمة' : 'Our upcoming trips', w / 2, ph - (story ? 90 : 60), { size: story ? 96 : 76, fam: ar ? KUFI : SERIF, weight: 700, color: '#fff' })
+  const trips = f.upcoming.length ? f.upcoming : [{ name: f.tripName, dates: f.dates, full: false }]
+  const list = trips.slice(0, story ? 6 : 4)
+  const rowH = story ? 150 : 120
+  const free = h - (story ? 260 : 190) - ph
+  const y0 = ph + Math.max(story ? 60 : 40, (free - list.length * rowH) / 2)
+  list.forEach((t, i) => {
+    const y = y0 + i * rowH
+    rr(c, 60, y, w - 120, rowH - 20, 24); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = t.full ? '#D8C9A6' : GOLD[1]; c.stroke()
+    txt(s, t.dates, start(s, 100), y + (rowH - 20) / 2 + 14, { size: story ? 44 : 36, fam: HEAD, weight: 700, color: t.full ? '#9AA39E' : MAROON, align: alignStart(s) })
+    txt(s, t.full ? (ar ? 'اكتملت' : 'Full') : t.name, end(s, 100), y + (rowH - 20) / 2 + 12, { size: story ? 32 : 27, fam: BODY, weight: 600, color: t.full ? '#9AA39E' : GREEN, align: alignEnd(s), max: (w - 240) / 2 })
+  })
+  const fy = h - (story ? 150 : 100)
+  c.fillStyle = GREEN; c.fillRect(0, fy - (story ? 110 : 90), w, h)
+  footer(s, fy)
+}
+
+/** 10 — Series: three stories for the same trip, posted on three days: before, on the road, arrived. */
+function series(s: Scene) {
+  const { c, w, h, f, ar, story } = s
+  const part = SERIES[s.part % SERIES.length]
+  backdrop(s, '#0B1E17', 0.6, 0.9, 0.5, 0.55)
+  const top = story ? 200 : 130
+  // Three dots: which part this is.
+  for (let i = 0; i < 3; i++) {
+    const x = w / 2 + (ar ? 1 : -1) * (i - 1) * 46
+    c.beginPath(); c.arc(x, top, i === s.part % 3 ? 14 : 9, 0, Math.PI * 2); c.fillStyle = i === s.part % 3 ? GOLD[1] : 'rgba(255,255,255,.4)'; c.fill()
+  }
+  txt(s, `${s.part % 3 + 1}/3 · ${ar ? part.ar : part.en}`, w / 2, top + (story ? 80 : 66), { size: story ? 40 : 34, fam: HEAD, weight: 600, color: GOLD[0] })
+  const head = { size: story ? 120 : 96, fam: ar ? RUQAA : SERIF, weight: 700, color: gold(c, 0, h), shadow: ['rgba(0,0,0,.55)', 20] as [string, number] }
+  const lines = wrap(s, ar ? part.head : part.headEn, w - 160, head, 3)
+  const hy = h / 2 - (lines.length - 1) * head.size * 0.6
+  lines.forEach((l, i) => txt(s, l, w / 2, hy + i * head.size * 1.2, { ...head, max: w - 140 }))
+  txt(s, `${f.tripName} · ${f.dates}`, w / 2, hy + lines.length * head.size * 1.2 + (story ? 30 : 20), { size: story ? 36 : 30, fam: BODY, weight: 600, color: '#fff', max: w - 160 })
+  footer(s, h - (story ? 150 : 100))
+}
+
+/** Where each template has room for the coupon, as a share of the height. */
+const COUPON_AT: Record<Template, number> = { royal: 0.53, glass: 0.4, arch: 0.42, ticket: 0.43, dua: 0.58, countdown: 0.74, route: 0.845, quiz: 0.67, calendar: 0.8, series: 0.72 }
+
+/** The coupon as a torn-ticket tag, slightly tilted, on any template. */
+function couponTag(s: Scene, template: Template) {
+  const { c, w, h, f, story } = s
+  if (!f.coupon) return
+  const size = story ? 32 : 28, th = story ? 74 : 64
+  c.save(); c.font = `700 ${size}px ${HEAD}`
+  const tw = c.measureText(f.coupon).width + 80
+  c.translate(w / 2, h * COUPON_AT[template]); c.rotate(-0.045)
+  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 18; c.shadowOffsetY = 6
+  rr(c, -tw / 2, -th / 2, tw, th, 12); c.fillStyle = MAROON; c.fill()
+  c.shadowColor = 'transparent'
+  c.setLineDash([9, 7]); c.lineWidth = 2.5; c.strokeStyle = GOLD[0]; rr(c, -tw / 2 + 8, -th / 2 + 8, tw - 16, th - 16, 8); c.stroke()
+  c.fillStyle = 'rgba(0,0,0,.25)'
+  for (const x of [-tw / 2, tw / 2]) { c.beginPath(); c.arc(x, 0, 11, 0, Math.PI * 2); c.fill() }
+  txt(s, f.coupon, 0, size * 0.36, { size, fam: HEAD, weight: 700, color: '#fff' })
+  c.restore()
+}
+
+const DRAW: Record<Template, (s: Scene) => void> = { royal, glass, arch, ticket, dua, countdown, route, quiz, calendar, series }
+
+export async function renderAd(canvas: HTMLCanvasElement, o: { template: Template; format: Format; facts: AdFacts; photo: string; qr: boolean; part?: number }) {
   const { w, h } = SIZES[o.format]
   await loadFonts()
   const [photo, mark] = await Promise.all([loadImage(o.photo), loadImage('/media/emblem.jpg')])
   canvas.width = w; canvas.height = h
   const c = canvas.getContext('2d')!
   c.imageSmoothingQuality = 'high'
-  DRAW[o.template]({ c, w, h, f: o.facts, ar: o.facts.lang === 'ar', story: o.format === 'story', photo, emblem: mark, qr: o.qr })
+  const scene = { c, w, h, f: o.facts, ar: o.facts.lang === 'ar', story: o.format === 'story', photo, emblem: mark, qr: o.qr, part: o.part ?? 0 }
+  DRAW[o.template](scene)
+  couponTag(scene, o.template)
 }
