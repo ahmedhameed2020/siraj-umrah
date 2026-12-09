@@ -2453,3 +2453,20 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .inv-trip p b { color: #14402F; }
 .inv .btn { display: flex; justify-content: center; margin-top: 18px; }
 .inv-fine { margin-top: 14px; font-size: 13px; line-height: 1.8; color: #6B7A72; }
+
+/* Staff side navigation: quick pair, grouped sections, folding settings */
+.adm-side nav { gap: 0; }
+.adm-side-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
+.adm-side nav .adm-side-quick a { padding: 9px 10px; gap: 8px; font-size: 14px; background: rgba(20, 64, 47, .05); }
+.adm-side nav .adm-side-quick a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-side nav .adm-side-quick a.on::before { inset-inline-start: 0; }
+.adm-side-group { display: flex; flex-direction: column; }
+.adm-side-group > div { display: flex; flex-direction: column; gap: 1px; }
+.adm-side-group > div[hidden] { display: none; }
+.adm-side nav .adm-side-title { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 10px 12px 3px; letter-spacing: .02em; }
+.adm-side-title.fold { width: 100%; border: 0; background: transparent; font-family: inherit; cursor: pointer; border-radius: 8px; text-align: start; }
+.adm-side-title.fold:hover { color: var(--text); }
+.adm-side-title.fold svg { transition: transform .2s ease; }
+.adm-side-title.fold svg.shut { transform: rotate(90deg); }
+.adm-side nav a { padding-block: 7px; }
+.adm-side-foot a.on { background: rgba(20, 64, 47, .08); color: var(--text); }

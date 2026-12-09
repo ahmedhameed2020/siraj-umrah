@@ -1,0 +1,2 @@
+# Sidebar regroup — built (2026-12-09)
+AdminSidebar.tsx: quick pair, `groups` list with role filtering, folding (localStorage `adm-side-folded`, default folded), «/» shortcut, office link in footer for admin. AdmIcon: tag, heart, mobile, chevron. Styles in site.css + admin-theme.css. No ADR: navigation only, no architectural change. Branch includes the referrals commits (#38) because it links /admin/referrals: merge #38 first.
