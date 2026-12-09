@@ -8,6 +8,7 @@ import { requireStaff } from '@/lib/session'
 import { listTrips } from '@/lib/tripAdmin'
 import { CouponForm } from '../CouponForm'
 import { COUPON_ERRORS } from '../errors'
+import { Notice, PageHead, Section } from '@/components/form/Form'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'كوبون' }
@@ -24,23 +25,22 @@ export default async function CouponPage({ params, searchParams }: { params: Pro
   const [trips, campaigns] = await Promise.all([listTrips(db), listCampaigns(db)])
   return (
     <main className="adm-main crm-page">
-      <Link className="adm-link adm-back" href="/admin/discounts">→ الخصومات</Link>
-      <header className="adm-top"><div><h1 className="h" dir="ltr" style={{ textAlign: 'right' }}>{c.code}</h1><p>{money(c.amount)} ر.ق · استُخدم {c.uses}{c.max_uses != null ? ` من ${c.max_uses}` : ''}</p></div></header>
-      {done && <p className="adm-ok" role="status">{done === 'added' ? 'أُنشئ الكوبون. ضعه في إعلان الرحلة.' : 'حُفظ.'}</p>}
-      {error && <p className="reg-warn" role="alert">{COUPON_ERRORS[error] ?? 'راجع البيانات.'}</p>}
+      <PageHead back={{ href: '/admin/discounts', label: 'الخصومات' }} title={c.code} pill={c.active ? { text: 'فعّال' } : { text: 'موقوف', tone: 'off' }}
+        sub={`${money(c.amount)} ر.ق · استُخدم ${c.uses}${c.max_uses != null ? ` من ${c.max_uses}` : ''}`} />
+      {done && <Notice tone="ok">{done === 'added' ? 'أُنشئ الكوبون. ضعه في إعلان الرحلة.' : 'حُفظ.'}</Notice>}
+      {error && <Notice tone="bad">{COUPON_ERRORS[error] ?? 'راجع البيانات.'}</Notice>}
       <CouponForm c={c} used={c.bookings.length > 0}
         trips={trips.map((t) => ({ id: t.id, label: `${t.name} · ${dayMonth(t.depart_date)}` }))}
         campaigns={campaigns.map((k) => ({ id: k.id, name: k.name }))} />
-      <section className="adm-form staff-sec" aria-labelledby="cp-b">
-        <h2 id="cp-b">الحجوزات التي استخدمته</h2>
+      <div className="fx-form" style={{ marginTop: 14 }}><Section title="الحجوزات التي استخدمته" hint="الأحدث أولًا.">
         {c.bookings.length ? (
           <ul className="crm-bookings">
             {c.bookings.map((b) => (
               <li key={b.booking_id}><Link href={`/admin/bookings/${b.booking_id}`}><span><b>{b.name}</b> · {b.trip}<small>{STATUS[b.status] ?? b.status} · {qatarStamp(b.created_at)}</small></span><span className="crm-num" dir="ltr">{b.number} ‹</span></Link></li>
             ))}
           </ul>
-        ) : <p className="staff-note">لم يُستخدم بعد.</p>}
-      </section>
+        ) : <p className="fx-note">لم يُستخدم بعد.</p>}
+      </Section></div>
     </main>
   )
 }
