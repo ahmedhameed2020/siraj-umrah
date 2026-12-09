@@ -1,4 +1,5 @@
 import type { Db } from './db'
+import { notifyStatement } from './notifications'
 import { qatarDate } from './trips'
 
 /*
@@ -43,14 +44,17 @@ export async function saveQuote(db: Db, bookingId: string, input: { rating: numb
   if (!lead) return { ok: false, error: 'not_allowed' }
   const firstName = lead.name_ar.trim().split(/\s+/)[0]
   const at = now.toISOString()
-  await db.run(
+  // Staff hear of the first one only; edits go back to review quietly.
+  const notice = notifyStatement('quote.submitted', bookingId, `انطباع جديد · ${lead.name_ar} · ★${input.rating}`,
+    { sql: 'NOT EXISTS (SELECT 1 FROM pilgrim_quotes WHERE booking_id = ?)', params: [bookingId] })
+  await db.batch([notice, { sql:
     `INSERT INTO pilgrim_quotes (id, booking_id, trip_id, first_name, rating, text, consent, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (booking_id) DO UPDATE SET
        status = CASE WHEN excluded.text != pilgrim_quotes.text OR excluded.rating != pilgrim_quotes.rating THEN 'new' ELSE pilgrim_quotes.status END,
        published_at = CASE WHEN excluded.text != pilgrim_quotes.text OR excluded.rating != pilgrim_quotes.rating THEN NULL ELSE pilgrim_quotes.published_at END,
        rating = excluded.rating, text = excluded.text, consent = excluded.consent, updated_at = excluded.updated_at`,
-    crypto.randomUUID(), bookingId, lead.trip_id, firstName, input.rating, text, input.consent ? 1 : 0, at, at)
+    params: [crypto.randomUUID(), bookingId, lead.trip_id, firstName, input.rating, text, input.consent ? 1 : 0, at, at] }])
   return { ok: true }
 }
 

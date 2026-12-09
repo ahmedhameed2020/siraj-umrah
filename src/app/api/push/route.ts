@@ -1,7 +1,8 @@
 import { getDb } from '@/lib/env'
 import { rateLimit } from '@/lib/guard'
 import { getVapid, saveSubscription, type PushSub } from '@/lib/push'
-import { getPilgrimBooking, signingKey } from '@/lib/session'
+import { getPilgrimBooking, getStaff, signingKey } from '@/lib/session'
+import { saveStaffSubscription } from '@/lib/staffPush'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +12,10 @@ export async function GET() {
   return Response.json({ publicKey }, { headers: { 'cache-control': 'no-store' } })
 }
 
-/** Save this browser's subscription, tied to the booking if the pilgrim is signed in. */
+/**
+ * Save this browser's subscription, tied to the booking if the pilgrim is signed in.
+ * With `"staff": true` it is a staff phone instead, and a signed-in staff session is required (ADR-007).
+ */
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
   if (!origin || new URL(origin).host !== new URL(request.url).host) return new Response('Forbidden', { status: 403 })
@@ -22,8 +26,14 @@ export async function POST(request: Request) {
   const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
   const allowed = await rateLimit(db, 'push', visitor, await signingKey(db), now, [{ minutes: 60, max: 20 }])
   if (!allowed.ok) return new Response('Too many', { status: 429 })
-  let sub: PushSub
+  let sub: PushSub & { staff?: unknown }
   try { sub = JSON.parse(text) } catch { return new Response('Bad request', { status: 400 }) }
+  if (sub && typeof sub === 'object' && sub.staff === true) {
+    const staff = await getStaff(db)
+    if (!staff) return new Response('Unauthorized', { status: 401 })
+    const saved = await saveStaffSubscription(db, { endpoint: sub.endpoint, keys: sub.keys }, staff.id, now)
+    return saved ? Response.json({ ok: true }) : new Response('Bad subscription', { status: 400 })
+  }
   const ok = await saveSubscription(db, sub, await getPilgrimBooking(db), now)
   return ok ? Response.json({ ok: true }) : new Response('Bad subscription', { status: 400 })
 }

@@ -2,13 +2,19 @@ import type { Db, SqlStatement } from './db'
 import { SEAT_HOLDING } from './trips'
 
 export type NotificationKind = 'booking.created' | 'document.uploaded' | 'booking.expired'
+  | 'booking.cancelled' | 'document.reuploaded' | 'payment.recorded' | 'referral.booked' | 'quote.submitted'
+export const NOTIFICATION_KINDS: NotificationKind[] = ['booking.created', 'document.uploaded', 'booking.expired',
+  'booking.cancelled', 'document.reuploaded', 'payment.recorded', 'referral.booked', 'quote.submitted']
 export interface NotificationRow { id: string; kind: NotificationKind; booking_id: string; number: string; text: string; created_at: string }
 
-/** A statement that records a notification, only if its booking exists (so a refused booking leaves none). */
-export function notifyStatement(kind: NotificationKind, bookingId: string, text: string): SqlStatement {
+/**
+ * A statement that records a notification, only if its booking exists (so a refused booking leaves none).
+ * An optional extra condition (SQL and its parameters) keeps the notice out when the change it announces did not happen.
+ */
+export function notifyStatement(kind: NotificationKind, bookingId: string, text: string, guard?: { sql: string; params: unknown[] }): SqlStatement {
   return {
-    sql: `INSERT INTO notifications (id, kind, booking_id, text) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ?)`,
-    params: [crypto.randomUUID(), kind, bookingId, text, bookingId],
+    sql: `INSERT INTO notifications (id, kind, booking_id, text) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ?)${guard ? ` AND ${guard.sql}` : ''}`,
+    params: [crypto.randomUUID(), kind, bookingId, text, bookingId, ...(guard?.params ?? [])],
   }
 }
 

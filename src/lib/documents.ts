@@ -65,8 +65,14 @@ export async function savePilgrimDocument(
   const pilgrim = await db.first<{ name_ar: string; trip_id: string }>(
     'SELECT p.name_ar, b.trip_id FROM pilgrims p JOIN bookings b ON b.id = p.booking_id WHERE p.id = ? AND p.booking_id = ?', input.pilgrimId, input.bookingId)
   if (!pilgrim) return { ok: false, error: 'not_found' }
+  // A file sent again after the office marked the earlier one unclear is announced as such.
+  const before = await db.first<{ status: DocumentStatus }>('SELECT status FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   const stored = await store(db, bucket, { tripId: pilgrim.trip_id, bookingId: input.bookingId, pilgrimId: input.pilgrimId, kind: input.kind, bytes: input.bytes })
-  if (stored.ok) await db.batch([notifyStatement('document.uploaded', input.bookingId, `${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}`)])
+  if (stored.ok) {
+    const again = before?.status === 'unclear'
+    await db.batch([notifyStatement(again ? 'document.reuploaded' : 'document.uploaded', input.bookingId,
+      again ? `أعاد رفع ${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}` : `${KIND_NAMES[input.kind]} · ${pilgrim.name_ar}`)])
+  }
   return stored
 }
 

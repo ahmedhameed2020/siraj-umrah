@@ -1,3 +1,5 @@
+import { afterResponse } from '@/lib/env'
+import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { getDb } from '@/lib/env'
 import { REGISTER_LIMITS, checkFormToken, rateLimit } from '@/lib/guard'
 import { createBooking, type RegistrationInput } from '@/lib/registration'
@@ -36,8 +38,10 @@ export async function POST(request: Request) {
     const allowed = await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS, false)
     if (!allowed.ok) return blocked(429, { reason: 'rate', retryMinutes: allowed.retryMinutes })
   }
+  const mark = noticeMark(now)
   const result = await createBooking(db, input, now)
   if (result.ok) {
+    await afterResponse(pushNewNotices(db, [result.bookingId], mark, now))
     if (!staff) await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)
     // A booking typed in at the office does not sign the staff member's browser in as the pilgrim.
     if (!staff) await startPilgrimSession(db, result.bookingId)

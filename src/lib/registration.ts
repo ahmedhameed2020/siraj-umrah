@@ -101,7 +101,11 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
   const credit = key && amount != null ? Math.min(await availableCredit(db, key), Math.max(0, amount - (chosen?.amount ?? 0))) : 0
   const spend = amount == null ? null : creditStatement({ bookingId, key, amount: credit })
   const credited = spend && amount != null ? [spend, finalValue(bookingId, amount)] : []
-  await db.batch([insertBooking, ...insertPeople, ...discount, ...credited, announce])
+  // A booking that came through an inviter's code tells the office who brought it, once the code really landed.
+  const invited = chosen?.kind === 'coupon' && chosen.coupon.kind === 'referral' ? chosen.coupon : null
+  const referral = invited ? [notifyStatement('referral.booked', bookingId, `حجز بدعوة من ${invited.referrer_name ?? invited.code}`,
+    { sql: 'EXISTS (SELECT 1 FROM booking_adjustments WHERE booking_id = ? AND coupon_id = ?)', params: [bookingId, invited.id] })] : []
+  await db.batch([insertBooking, ...insertPeople, ...discount, ...credited, announce, ...referral])
 
   const created = await db.first<{ number: string; amount: number | null }>('SELECT number, amount FROM bookings WHERE id = ?', bookingId)
   if (created) {
