@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { KIND_NAMES } from '@/lib/documents'
 import { getDb } from '@/lib/env'
 import { dateRange, dayMonth, money } from '@/lib/format'
@@ -21,6 +22,8 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - D
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ trip?: string; done?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
+  // A supervisor's home is the day on the road, not the booking desk.
+  if (staff.role === 'supervisor') redirect('/admin/today')
   const params = await searchParams
   const now = new Date()
   await expireHolds(db, now)

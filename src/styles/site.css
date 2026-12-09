@@ -2375,3 +2375,36 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .num-total { grid-template-columns: repeat(4, 1fr); }
   .num-trip dl { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* The supervisor's day on the road */
+.sv-phase { margin: 4px 0 12px; font-family: var(--font-heading); font-size: 18px; color: var(--green); }
+.sv-buses { margin-bottom: 12px; }
+.sv-count { background: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 64, 47, .05); display: grid; gap: 12px; }
+.sv-count > div { display: grid; grid-template-columns: 1fr; row-gap: 4px; }
+.sv-count small { color: var(--muted); font-size: 14px; }
+.sv-count b { font-family: var(--font-heading); font-size: 28px; line-height: 1.3; color: var(--green); font-variant-numeric: tabular-nums; }
+.sv-count b span { font-family: var(--font-body); font-size: 15px; font-weight: 500; color: var(--muted); }
+.sv-count .meter { display: block; height: 6px; border-radius: 999px; background: rgba(20, 64, 47, .1); overflow: hidden; }
+.sv-count .meter > i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+.sv-count .btn, .sv-count .back { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; font-size: 17px; }
+.sv-count form { margin: 0; }
+.sv-info { background: #fff; border-radius: 16px; padding: 4px 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(20, 64, 47, .05); }
+.sv-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line, #E3E8E3); color: var(--green); }
+.sv-row:last-child { border-bottom: 0; }
+.sv-row > span { flex: 1; display: grid; gap: 2px; color: var(--text); min-width: 0; }
+.sv-row small { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.sv-call { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--green-50, #EEF3EF); color: var(--green); }
+.sv-call:active { transform: scale(.94); }
+.sv-list { margin-bottom: 16px; }
+.sv-list h2 { font-size: 18px; margin: 0 0 8px; }
+.sv-list ul { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(20, 64, 47, .05); }
+.sv-list.help ul { border: 1.5px solid #6E1433; }
+.sv-list.help h2 { color: #6E1433; }
+.sv-rider { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line, #E3E8E3); }
+.sv-rider:last-child { border-bottom: 0; }
+.sv-rider > div { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.sv-rider b { font-weight: 600; }
+.sv-rider small { color: var(--muted); font-size: 14px; }
+.sv-rider.on .sv-seat { background: var(--green); color: #fff; }
+.sv-seat { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #ECE5CF; color: #14402F; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sv-help { font-style: normal; font-size: 12px; font-weight: 600; color: #fff; background: #6E1433; border-radius: 999px; padding: 2px 8px; margin-inline-start: 8px; vertical-align: middle; }
