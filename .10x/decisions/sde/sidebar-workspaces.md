@@ -1,0 +1,2 @@
+# Sidebar workspaces — built (2026-12-09), supersedes sidebar groups
+Owner chose concept ب: three tabs (التشغيل · التسويق · الإدارة), each ≤7 links; the tab follows the current page and can be switched without leaving. Role-filtered; a single workspace shows no tabs. Notifications moved to a bell with badge beside the name; «التوقيع والختم» and «كلمة المرور» as a labelled second row in the footer. الأرقام joins الإدارة. Branch includes #40 (quotes link).
