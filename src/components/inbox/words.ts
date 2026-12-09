@@ -35,6 +35,7 @@ export function dayLabel(d: string, now: Date): string {
 /** How each kind of notice looks: its icon, colour and how a group of them is counted. */
 interface KindLook { icon: IconName; tone: string; one: string; two: string; few: string; many: string }
 const KINDS: Record<string, KindLook> = {
+  lost: { icon: 'pin', tone: 'red', one: 'معتمر تائه', two: 'معتمران تائهان', few: 'معتمرين تائهين', many: 'معتمرًا تائهًا' },
   'booking.created': { icon: 'people', tone: 'green', one: 'حجز جديد', two: 'حجزان جديدان', few: 'حجوزات جديدة', many: 'حجزًا جديدًا' },
   'document.uploaded': { icon: 'docs', tone: 'blue', one: 'مستند جديد', two: 'مستندان جديدان', few: 'مستندات جديدة', many: 'مستندًا جديدًا' },
   'document.reuploaded': { icon: 'upload', tone: 'blue', one: 'مستند أُعيد رفعه', two: 'مستندان أُعيد رفعهما', few: 'مستندات أُعيد رفعها', many: 'مستندًا أُعيد رفعه' },

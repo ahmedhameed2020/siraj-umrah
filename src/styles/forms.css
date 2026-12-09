@@ -401,3 +401,33 @@
   .ibx-actions .ibx-btn { flex: 1 1 auto; }
   .ibx-read button { padding: 0 8px; }
 }
+
+/* Lost-pilgrim reports (ADR-009): red marks an open report everywhere it appears. */
+.ibx-task.urgent { background: #FFF7F7; border-color: #F1C6C6; border-inline-start-color: #C62828; }
+.adm-side nav a b.hot, .badge.hot { background: #C62828; color: #fff; }
+.adm-rows a.lost-row small { color: #A12828; }
+.lost-alerts { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 12px; }
+.lost-alert { display: grid; gap: 12px; padding: 16px; background: #fff; border: 1px solid #F1C6C6; border-inline-start: 5px solid #C62828; border-radius: 16px; }
+.lost-alert-top { display: flex; align-items: center; gap: 12px; }
+.lost-alert-top .ibx-ico { display: inline-grid; }
+.lost-alert-top b { display: block; font: 700 18px/1.4 var(--font-heading); color: var(--ds-green); }
+.lost-alert-top small { color: #55605A; font-size: 13.5px; }
+.lost-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.lost-facts dt { font-size: 12.5px; color: #6B7A72; }
+.lost-facts dd { margin: 0; font-weight: 600; color: #1E2622; }
+.lost-acc { color: #7A5A12; }
+.lost-resolve { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--ds-line); }
+.lost-resolve label { flex: 1 1 220px; display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #3C4A43; }
+.lost-resolve input { min-height: 44px; padding: 0 12px; border: 1px solid var(--ds-line-strong); border-radius: 10px; font: inherit; font-weight: 400; }
+.lost-resolve .fx-btn { min-height: 44px; background: var(--ds-green); border-color: var(--ds-green); color: #fff; }
+.lost-done h2 { margin: 0 0 8px; font: 700 15px var(--font-heading); color: #6B7A72; }
+.lost-done ul { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--ds-line); border-radius: 14px; }
+.lost-done li { padding: 10px 14px; border-top: 1px solid var(--ds-line); color: #6B7A72; display: grid; gap: 2px; }
+.lost-done li:first-child { border-top: 0; }
+.lost-done b { color: #3C4A43; font-weight: 600; }
+.lost-done small { font-size: 12.5px; }
+.lost-done q { font-size: 13px; }
+@media (max-width: 600px) {
+  .lost-facts { grid-template-columns: 1fr; }
+  .lost-alert .ibx-actions .ibx-btn, .lost-resolve .fx-btn { flex: 1 1 auto; min-height: 48px; }
+}

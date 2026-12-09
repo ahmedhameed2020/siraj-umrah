@@ -134,8 +134,8 @@ describe('the digest text', () => {
   })
 
   test('only the parts that are not zero', () => {
-    expect(digestText({ tasks: 5, mine: 1, unread: 0, byKind: { doc: 3, hold: 2, quote: 0, passport: 0 } }))
+    expect(digestText({ tasks: 5, mine: 1, unread: 0, byKind: { lost: 0, doc: 3, hold: 2, quote: 0, passport: 0 } }))
       .toBe('صباح الخير — 3 مستندات للمراجعة · مهلتا دفع · مهمة واحدة مسندة إليك')
-    expect(digestText({ tasks: 0, mine: 0, unread: 0, byKind: { doc: 0, hold: 0, quote: 0, passport: 0 } })).toBeNull()
+    expect(digestText({ tasks: 0, mine: 0, unread: 0, byKind: { lost: 0, doc: 0, hold: 0, quote: 0, passport: 0 } })).toBeNull()
   })
 })

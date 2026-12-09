@@ -6,6 +6,7 @@ import { ago, when } from './words'
 export interface Colleague { id: string; name: string }
 
 const LOOK: Record<TaskKind, { icon: IconName; tone: string; label: string }> = {
+  lost: { icon: 'pin', tone: 'red', label: 'بلاغ معتمر تائه' },
   doc: { icon: 'docs', tone: 'blue', label: 'مستند للمراجعة' },
   hold: { icon: 'clock', tone: 'amber', label: 'مهلة دفع' },
   quote: { icon: 'quote', tone: 'violet', label: 'انطباع بانتظار النشر' },
@@ -16,19 +17,22 @@ const LOOK: Record<TaskKind, { icon: IconName; tone: string; label: string }> = 
  * One task from «يحتاج قرارك»: what it is, who has it, its quick action, and handing it to a colleague.
  * Every button is a plain form post, so it works without page script.
  */
-export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish }: {
+export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish, canDelegate = true }: {
   task: Task; me: string; now: number; back: string; colleagues: Colleague[]
   /** The ready wa.me link with the payment reminder, for a hold task with a phone. */
   whatsapp?: string | null
   /** Only the owner may publish a quote. */
   canPublish: boolean
+  /** Taking and handing tasks over is for the office (admin, booking); a supervisor only acts on them. */
+  canDelegate?: boolean
 }) {
   const look = LOOK[task.kind]
   const mine = task.assignee?.id === me
-  const others = colleagues.filter((c) => c.id !== me)
+  const others = canDelegate ? colleagues.filter((c) => c.id !== me) : []
+  const tel = task.phone ? task.phone.replace(/[^\d+]/g, '') : ''
   const quoteId = task.kind === 'quote' ? task.key.slice('quote:'.length) : ''
   return (
-    <li className={`ibx-task t-${look.tone}${mine ? ' mine' : ''}`}>
+    <li className={`ibx-task t-${look.tone}${task.kind === 'lost' ? ' urgent' : ''}${mine ? ' mine' : ''}`}>
       <span className="ibx-ico" aria-hidden="true"><AdmIcon name={look.icon} size={19} /></span>
       <div className="ibx-body">
         <p className="ibx-title"><b>{task.title}</b><span className="ibx-time" title={look.label}>{task.kind === 'hold' ? when(task.at, now) : ago(new Date(Math.min(Date.parse(task.at), now)).toISOString(), now)}</span></p>
@@ -49,10 +53,11 @@ export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish
               <button className="ibx-btn primary" type="submit"><AdmIcon name="check" size={16} />انشر</button>
             </form>
           )}
-          <Link className={`ibx-btn${task.kind === 'doc' || task.kind === 'passport' ? ' primary' : ''}`} href={task.href}>
-            {task.kind === 'passport' || task.kind === 'hold' ? 'افتح الحجز' : 'راجِع'}
+          {task.kind === 'lost' && tel && <a className="ibx-btn" href={`tel:${tel}`}><AdmIcon name="phone" size={16} />اتصل بالمعتمر</a>}
+          <Link className={`ibx-btn${task.kind === 'doc' || task.kind === 'passport' || task.kind === 'lost' ? ' primary' : ''}`} href={task.href}>
+            {task.kind === 'lost' ? 'افتح البلاغات' : task.kind === 'passport' || task.kind === 'hold' ? 'افتح الحجز' : 'راجِع'}
           </Link>
-          {!mine && (
+          {canDelegate && !mine && (
             <form method="post" action="/admin/do/task-assign">
               <input type="hidden" name="key" value={task.key} />
               <input type="hidden" name="to" value={me} />
@@ -60,7 +65,7 @@ export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish
               <button className="ibx-btn ghost" type="submit">أنا عليها</button>
             </form>
           )}
-          {task.assignee && (
+          {canDelegate && task.assignee && (
             <form method="post" action="/admin/do/task-assign">
               <input type="hidden" name="key" value={task.key} />
               <input type="hidden" name="to" value="" />

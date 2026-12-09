@@ -7,6 +7,7 @@ import { AdminTitleBar } from '@/components/AdminTitleBar'
 import { getDb } from '@/lib/env'
 import { expireHolds } from '@/lib/expiry'
 import { inboxCounts } from '@/lib/inbox'
+import { openAlerts } from '@/lib/lost'
 import { getStaff } from '@/lib/session'
 import { logoUrl } from '@/lib/settingsAdmin'
 import { ROLE_NAMES } from '@/lib/staff'
@@ -30,8 +31,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const signedIn = staff && !staff.must_change
   // Holds past their deadline are released as soon as anyone on staff looks.
   if (signedIn) await expireHolds(db, new Date())
-  // The bell: unread notices plus tasks handed to me. Supervisors receive none, so no badge.
-  const unread = signedIn && staff.role !== 'supervisor' ? await inboxCounts(db, staff, new Date()).then((c) => c.unread + c.mine) : 0
+  // The bell: unread notices, tasks handed to me, and every open lost-pilgrim report (supervisors get only those).
+  const lost = signedIn ? (await openAlerts(db)).length : 0
+  const unread = signedIn ? await inboxCounts(db, staff, new Date()).then((c) => c.unread + c.mine + c.byKind.lost) : 0
   const settings = signedIn ? await getSettings(db) : {}
   const visaOn = features(settings).visaCentre
   // The campaign's own logo, once uploaded in the settings, heads the side menu.
@@ -55,7 +57,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <div className={`adm${signedIn ? ' with-side' : ''}`}>
       {signedIn && <AdminTitleBar />}
-      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} visa={visaOn || staff.role === 'admin'} crm={staff.role !== 'supervisor'} logo={logo} /></Suspense>}
+      {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} lost={lost} visa={visaOn || staff.role === 'admin'} crm={staff.role !== 'supervisor'} logo={logo} /></Suspense>}
       <div className="adm-content">{children}</div>
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
     </div>

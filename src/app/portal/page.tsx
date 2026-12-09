@@ -22,6 +22,7 @@ import { InviteCard } from '@/components/InviteCard'
 import { QuoteCard } from '@/components/QuoteCard'
 import { canLeaveQuote, quoteOf } from '@/lib/quotes'
 import { ensureReferralCode, inviterSummary, referralSettings, referrerFor } from '@/lib/referrals'
+import { canReportLost, openAlerts } from '@/lib/lost'
 
 export const metadata = { title: 'حجزي' }
 export const dynamic = 'force-dynamic'
@@ -36,7 +37,7 @@ const STATE: Record<string, { label: string; text: string }> = {
 
 const QUOTE_NOTICE: Record<string, string> = { saved: 'حُفظ رأيك.', withdrawn: 'سحبنا موافقتك: لن يُنشر كلامك بعد الآن.', text: 'اكتب رأيك في 280 حرفًا أو أقل.', rating: 'اختر تقييمك بالنجوم.', not_allowed: 'يُكتب الرأي بعد انتهاء الرحلة.' }
 
-export default async function PortalPage({ searchParams }: { searchParams: Promise<{ quote?: string }> }) {
+export default async function PortalPage({ searchParams }: { searchParams: Promise<{ quote?: string; lost?: string }> }) {
   const db = await getDb()
   const bookingId = await getPilgrimBooking(db)
   await expireHolds(db, new Date())
@@ -71,7 +72,11 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   const inviteSettings = invite ? await referralSettings(db) : null
   const quoteOpen = await canLeaveQuote(db, portal.id, new Date())
   const savedQuote = quoteOpen ? await quoteOf(db, portal.id) : null
-  const quoteNotice = QUOTE_NOTICE[(await searchParams).quote ?? '']
+  const q = await searchParams
+  const quoteNotice = QUOTE_NOTICE[q.quote ?? '']
+  // «تُهت؟» is offered only while the trip is on; an open report gets a gentle way back to its page.
+  const lost = live ? await canReportLost(db, portal.id, new Date()) : null
+  const lostOpen = lost?.ok ? (await openAlerts(db, lost.tripId)).some((a) => a.booking_id === portal.id) : false
   const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
 
   return (
@@ -86,6 +91,14 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         <p>{portal.trip.name} · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>
       </div>
       <main className="reg done step portal">
+
+        {q.lost === 'closed' && <p className="p-lost-closed" role="status">الحمد لله على سلامتك. أُغلق البلاغ وأُبلغ المشرف.</p>}
+        {lost?.ok && (
+          <Link className="p-lost" href="/portal/lost">
+            <b>تُهت؟ اضغط هنا</b>
+            <small>{lostOpen ? 'بلاغك مفتوح — افتح صفحة المساعدة' : 'نبلغ مشرف حافلتك بمكانك فورًا'}</small>
+          </Link>
+        )}
 
         {live && gappy.length > 0 && (
           <section className="p-complete" id="complete">
