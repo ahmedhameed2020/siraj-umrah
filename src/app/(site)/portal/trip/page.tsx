@@ -36,7 +36,7 @@ export default async function TripPlanPage() {
       </header>
       <div className="acc-head">
         <h1>{t('shell.titles.trip')}</h1>
-        <p>{t('portal.trip.note', { trip: trip.name })}</p>
+        <p>{t('portal.trip.note', { trip: '\u2068' + trip.name + '\u2069' })}</p>
       </div>
       <main className="page-narrow bare">
         <ol className="plan">

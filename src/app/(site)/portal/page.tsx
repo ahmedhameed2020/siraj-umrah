@@ -161,7 +161,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       <div className="acc-head p-band">
         <p className="p-band-top"><span>{t('portal.home.booking')} <b dir="ltr">{portal.number}</b></span><span className={`tag ${status}`}>{stateLabel}</span></p>
         <h1>{firstName ? t('portal.home.hello', { name: firstName }) : t('shell.titles.portal')}</h1>
-        <p>{portal.trip.name} · {fmt.range(portal.trip.depart_date, portal.trip.return_date)}</p>
+        <p><bdi>{portal.trip.name}</bdi> · <bdi>{fmt.range(portal.trip.depart_date, portal.trip.return_date)}</bdi></p>
       </div>
       <main className="reg done step portal">
         {q.lost === 'closed' && <p className="p-lost-closed" role="status">{t('portal.home.lostClosed')}</p>}
@@ -188,7 +188,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
 
         <section className="p-sum p-status" aria-labelledby="status-h">
           <h2 id="status-h" className="sr-only">{t('portal.home.status')}</h2>
-          <p><b>{portal.trip.name}</b> · {fmt.range(portal.trip.depart_date, portal.trip.return_date)}</p>
+          <p><b><bdi>{portal.trip.name}</bdi></b> · <bdi>{fmt.range(portal.trip.depart_date, portal.trip.return_date)}</bdi></p>
           <p className="soft">{t(`portal.labels.service.${portal.service}`)}{portal.service !== 'visa_only' ? ` · ${portal.room_type ? t(`portal.labels.room.${portal.room_type}`) : t('portal.labels.roomByOffice')}` : ''}</p>
           <dl aria-label={t('portal.home.money')}>
             <div><dt>{t('portal.home.total')}</dt><dd>{portal.amount != null ? fmt.money(portal.amount) : '—'}</dd></div>

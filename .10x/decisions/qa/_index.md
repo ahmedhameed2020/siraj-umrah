@@ -10,3 +10,4 @@
 - settings-center (2026-12-10): see settings-center.md
 - lost-pilgrim (2026-12-10): see lost-pilgrim.md
 - portal-app (2026-12-10): see portal-app.md
+- i18n (2026-12-10): see i18n.md

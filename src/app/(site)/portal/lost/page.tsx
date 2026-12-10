@@ -78,7 +78,7 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
                   <form key={g} method="post" action="/portal/do/lost-gate">
                     <input type="hidden" name="gate" value={g} />
                     <button type="submit" className={`lost-gate${open.gate_key === g ? ' on' : ''}`} aria-pressed={open.gate_key === g}>
-                      {t(`lost.gates.${g}`)}{locale !== 'ar' && <small lang="ar" dir="rtl"> {GATE_NAMES[g]}</small>}
+                      {t(`lost.gates.${g}`)}{locale === 'en' && <small lang="ar" dir="rtl"> {GATE_NAMES[g]}</small>}
                     </button>
                   </form>
                 ))}
