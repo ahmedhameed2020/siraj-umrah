@@ -30,6 +30,7 @@ import { setReferralSettings } from '@/lib/referrals'
 import { moderateQuote } from '@/lib/quotes'
 import { assignTask, markAllRead, markRead, savePrefs } from '@/lib/inbox'
 import { noticeMark, pushAssigned, pushNewNotices } from '@/lib/staffPush'
+import { resolveLost } from '@/lib/lost'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
@@ -127,6 +128,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       await afterResponse(pushAssigned(db, assignee, key, staff.name, now))
     }
     return backTo('/admin/notifications', 'done', !assignee ? 'unassigned' : assignee === staff.id ? 'mine' : 'assigned')
+  }
+
+  if (action === 'lost-resolve') {
+    // «وُجد ✓» (ADR-009): any staff role closes a lost-pilgrim report.
+    const ok = await resolveLost(db, text('id'), staff.id, text('note').trim().slice(0, 200), new Date())
+    return to(ok ? '/admin/lost?done=resolved' : '/admin/lost?error=not_found')
   }
 
   if (action === 'feature-visa') {

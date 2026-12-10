@@ -1,3 +1,3 @@
-# Handoff — settings-center (PR open)
-/admin/settings with 6 sections; logo upload drives sidebar, cards and app icons. After merge: owner reviews each section with real data, uploads a square PNG logo ≥512, and reinstalls the app on his phone to see the new icon.
-Next candidates: supervisor↔trip link; keep typed value on validation error.
+# Handoff — lost-pilgrim (PR open)
+After merge verify 0036_lost_alerts.sql is live. Owner: fill each bus supervisor name/phone (التسكين والحافلات) — alerts route to them. Try once from a phone during a trip.
+Next: guide tip «شارك موقعك المباشر مع رفيقك قبل دخول الحرم»; supervisor↔trip link.

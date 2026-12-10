@@ -92,10 +92,10 @@ describe('tasks', () => {
     expect((await listTasks(db, clerk, BACK)).some((t) => t.kind === 'quote')).toBe(false)
   })
 
-  test('supervisors get no tasks', async () => {
+  test('supervisors get no office tasks', async () => {
     await upload(await book())
     expect(await listTasks(db, sup, NOW)).toEqual([])
-    expect(await inboxCounts(db, sup, NOW)).toEqual({ tasks: 0, mine: 0, unread: 0, byKind: { doc: 0, hold: 0, quote: 0, passport: 0 } })
+    expect(await inboxCounts(db, sup, NOW)).toEqual({ tasks: 0, mine: 0, unread: 0, byKind: { lost: 0, doc: 0, hold: 0, quote: 0, passport: 0 } })
   })
 })
 

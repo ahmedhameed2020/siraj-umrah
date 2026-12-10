@@ -5,13 +5,13 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AdmIcon, type IconName } from './AdmIcon'
 
-interface Item { href: string; label: string; icon: IconName; badge?: number; match: (path: string, view: string | null) => boolean }
+interface Item { href: string; label: string; icon: IconName; badge?: number; hot?: boolean; match: (path: string, view: string | null) => boolean }
 
 /**
  * The staff panel's side navigation: always open on a wide screen, a drawer from the right on a phone.
  * The phone's menu button (in the title bar) opens it with an `adm:menu` event.
  */
-export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false, logo = '/icons/icon-192.png' }: { name: string; roleName: string; admin: boolean; unread: number; visa: boolean; crm?: boolean; logo?: string }) {
+export function AdminSidebar({ name, roleName, admin, unread, lost = 0, visa, crm = false, logo = '/icons/icon-192.png' }: { name: string; roleName: string; admin: boolean; unread: number; lost?: number; visa: boolean; crm?: boolean; logo?: string }) {
   const path = usePathname()
   const view = useSearchParams().get('view')
   const [open, setOpen] = useState(false)
@@ -42,6 +42,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false,
   const all: Space[] = [
     { key: 'ops', title: 'التشغيل', items: [
       today,
+      { href: '/admin/lost', label: 'بلاغات التائهين', icon: 'pin', badge: lost, hot: true, match: (p) => p.startsWith('/admin/lost') },
       { href: '/admin/bookings', label: 'المسجلون', icon: 'people', match: (p, v) => (p.startsWith('/admin/bookings') && v !== 'pipeline') || p.startsWith('/admin/pilgrims') || p.startsWith('/admin/receipts') || p.startsWith('/admin/search') || p.startsWith('/admin/remind') },
       { href: '/admin/bookings?view=pipeline', label: 'مسار المعتمرين', icon: 'route', match: (p, v) => p === '/admin/bookings' && v === 'pipeline' },
       ...(visa ? [{ href: '/admin/visa', label: 'مركز التأشيرات', icon: 'passport', match: (p: string) => p.startsWith('/admin/visa') || p.startsWith('/admin/passports') } as Item] : []),
@@ -93,7 +94,7 @@ export function AdminSidebar({ name, roleName, admin, unread, visa, crm = false,
       <Link key={i.href} href={i.href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
         <AdmIcon name={i.icon} size={20} />
         <span>{i.label}</span>
-        {!!i.badge && <b>{i.badge}</b>}
+        {!!i.badge && <b className={i.hot ? 'hot' : undefined}>{i.badge}</b>}
       </Link>
     )
   }

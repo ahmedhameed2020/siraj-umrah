@@ -9,6 +9,8 @@ import { supervisorDay, type SupervisorRider } from '@/lib/supervisor'
 import { listTrips, pickTrip } from '@/lib/tripAdmin'
 import { dayOf } from '@/lib/tripDay'
 import { getSettings, qatarDate } from '@/lib/trips'
+import { openAlerts } from '@/lib/lost'
+import { arCount } from '@/components/inbox/words'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'رحلتي اليوم' }
@@ -45,7 +47,7 @@ export default async function SupervisorToday({ searchParams }: { searchParams: 
   if (!trip) return <main className="adm-main"><header className="adm-top"><div><h1 className="h">رحلتي اليوم</h1></div></header><p className="adm-empty">لا توجد رحلات بعد.</p></main>
 
   const bus = q.bus && Number(q.bus) >= 1 && Number(q.bus) <= trip.buses ? Number(q.bus) : trip.buses === 1 ? 1 : null
-  const d = await supervisorDay(db, trip.id, bus, today)
+  const [d, lost] = await Promise.all([supervisorDay(db, trip.id, bus, today), openAlerts(db, trip.id)])
   const phase = dayOf(trip, today)
   const here = (b: number | null, extra = '') => `/admin/today?trip=${trip.id}${b ? `&bus=${b}` : ''}${extra}`
   const canMiqat = canSendPush(staff.role, 'miqat', trip, today)
@@ -68,6 +70,15 @@ export default async function SupervisorToday({ searchParams }: { searchParams: 
         <nav className="chips" aria-label="الرحلة">
           {current.map((t) => <Link key={t.id} className="chip" href={`/admin/today?trip=${t.id}`} aria-current={t.id === trip.id ? 'true' : undefined}>{t.name}</Link>)}
         </nav>
+      )}
+
+      {lost.length > 0 && (
+        <Link className="sv-lost" href="/admin/lost">
+          <AdmIcon name="pin" size={22} />
+          <span><b>{arCount(lost.length, { one: 'معتمر تائه', two: 'معتمران تائهان', few: 'معتمرين تائهين', many: 'معتمرًا تائهًا' })} في هذه الرحلة</b>
+            <small>{lost.map((a) => [a.name, a.bus_no && `حافلة ${a.bus_no}`, a.gate].filter(Boolean).join(' · ')).join('، ')}</small></span>
+          <em>افتح البلاغات</em>
+        </Link>
       )}
 
       <p className="sv-phase">

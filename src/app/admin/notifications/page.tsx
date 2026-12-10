@@ -74,7 +74,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const allowed = (kind: TaskKind) => colleagues.filter((c) => TASK_ROLES[kind].includes(c.role))
 
   const here = `/admin/notifications?tab=${tab}${tab === 'todo' && who === 'mine' ? '&who=mine' : ''}`
-  const sub = supervisor ? 'إشعارات الحجوزات لموظفي الحجز والمدير.'
+  const sub = supervisor ? (tasks.length ? `${arCount(tasks.length, { one: 'بلاغ تائه مفتوح', two: 'بلاغان مفتوحان', few: 'بلاغات مفتوحة', many: 'بلاغًا مفتوحًا' })}` : 'تصلك هنا بلاغات المعتمرين التائهين.')
     : tasks.length === 0 && unread.length === 0 ? 'لا شيء بانتظارك الآن.'
     : [tasks.length && `${arCount(tasks.length, { one: 'مهمة واحدة', two: 'مهمتان', few: 'مهام', many: 'مهمة' })} بانتظار قرار`,
        mine.length && `مُسند إليك: ${mine.length}`,
@@ -89,11 +89,18 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       {q.error && <Notice tone="bad">{ERRORS[q.error] ?? 'تعذّر تنفيذ الطلب. حاول مرة أخرى.'}</Notice>}
 
       {supervisor ? (
-        <div className="ibx-empty">
-          <span aria-hidden="true"><AdmIcon name="bell" size={26} /></span>
-          <b>لا إشعارات لدور مشرف الرحلة بعد</b>
-          <p>تصل إشعارات الحجوزات والمستندات إلى موظفي الحجز والمدير. ما يخص رحلتك تجده في «اليوم» و«الركاب».</p>
-        </div>
+        // Supervisors get one kind of task, a lost pilgrim (ADR-009): no notices, no tabs, no handing over.
+        tasks.length === 0 ? (
+          <div className="ibx-empty">
+            <span aria-hidden="true"><AdmIcon name="check" size={26} /></span>
+            <b>لا بلاغات تائهين الآن</b>
+            <p>إذا ضغط معتمر «تُهت؟» ظهر بلاغه هنا وفي «بلاغات التائهين»، ووصلك تنبيه على جوالك. ما يخص رحلتك تجده في «اليوم» و«الركاب».</p>
+          </div>
+        ) : (
+          <ul className="ibx-tasks">
+            {tasks.map((t) => <TaskCard key={t.key} task={t} me={staff.id} now={now.getTime()} back="/admin/notifications" colleagues={[]} canPublish={false} canDelegate={false} />)}
+          </ul>
+        )
       ) : (
         <>
           <PageTabs current={tab} tabs={[

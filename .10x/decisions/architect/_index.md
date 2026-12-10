@@ -11,3 +11,4 @@
 - referrals (2026-12-09): see referrals.md
 - notifications-center (2026-12-09): see notifications-center.md, ADR-007
 - settings-center (2026-12-10): ADR-008
+- lost-pilgrim (2026-12-10): ADR-009
