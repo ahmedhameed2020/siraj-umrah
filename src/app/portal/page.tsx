@@ -201,7 +201,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
             <div><dt>{WORDS.paid}</dt><dd>{money(portal.paid)}</dd></div>
             <div><dt>{WORDS.left}</dt><dd className={portal.remaining ? 'due' : undefined}>{portal.remaining != null ? money(portal.remaining) : '—'}</dd></div>
           </dl>
-          {live && !!portal.remaining && stage.kind !== 'pay' && <Link className="p-hero-more" href="/pay">{WORDS.pay}</Link>}
+          {live && !!portal.remaining && stage.kind !== 'pay' && stage.kind !== 'review' && <Link className="p-hero-more" href="/pay">{WORDS.pay}</Link>}
           {portal.paid > 0 && <Link className="p-hero-more" href="/portal/papers/statement">{WORDS.statement}</Link>}
         </section>
 

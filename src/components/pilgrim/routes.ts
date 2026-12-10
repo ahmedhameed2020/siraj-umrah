@@ -44,6 +44,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/i\//, 'دعوة خاصة'],
 ]
 
+const BRAND = 'سراج الحرمين'
 const IMMERSIVE = /^\/guide\/(umrah|duas)(\/|$)/
 const PAPERS = /^\/portal\/(papers|receipts|refunds)(\/|$)/
 const ROOTS = new Set(['/portal', '/portal/wallet', '/portal/help', '/guide'])
@@ -53,7 +54,8 @@ export function barRoute(path: string, signedIn: boolean): BarRoute {
   const title = TITLES.find(([re]) => re.test(p))?.[1] ?? 'سراج الحرمين'
   if (IMMERSIVE.test(p)) return { title, back: null, action: null, immersive: true }
   if (PAPERS.test(p)) return { title, back: '/portal/wallet#papers', action: 'print' }
-  if (ROOTS.has(p)) return { title, back: null, action: signedIn || p !== '/guide' ? null : 'login' }
+  // A tab's own page opens with a large title, as native apps do; the bar then carries the campaign name, not the same word twice.
+  if (ROOTS.has(p)) return { title: BRAND, back: null, action: signedIn || p !== '/guide' ? null : 'login' }
   if (p.startsWith('/portal/lost')) return { title, back: '/portal/help', action: null }
   if (p.startsWith('/portal')) return { title, back: '/portal', action: null }
   if (p.startsWith('/pay')) return { title, back: signedIn ? '/portal' : '/', action: signedIn ? null : 'login' }

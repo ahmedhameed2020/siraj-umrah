@@ -1,0 +1,2 @@
+# QA — portal-app Phase 1
+vitest 77 files / 726 tests; tsc clean. Preview 390px light+dark: home, wallet, help, guide, pay, papers — no page errors. Receipt upload → /pay?sent=1 → home «نراجع إيصالك» → admin inbox «إيصال تحويل». Offline (Playwright set_offline after visiting): / → cached /portal; /portal, /portal/wallet, /portal/help, /portal/lost all open. Not verified: iOS standalone install, real push, Workers asset path /offline on production (agent checked config: auto-trailing-slash serves it).

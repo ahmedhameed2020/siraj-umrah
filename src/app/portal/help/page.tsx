@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 /** Every word of the screen in one place (Phase 2 adds English and Urdu). */
 const WORDS = {
   title: 'مساعدة', lead: 'نحن معك قبل الرحلة وفيها وبعدها.',
-  lost: 'تُهت؟ اضغط هنا', lostHint: 'نبلغ مشرف حافلتك بمكانك فورًا', lostOpen: 'بلاغك مفتوح', lostOpenHint: 'افتح صفحة المساعدة لترسل موقعك أو تغلق البلاغ',
+  lost: 'تُهت؟ اضغط هنا', lostHint: 'نبلغ مشرف حافلتك بمكانك فورًا', lostOpen: 'بلاغك مفتوح', lostOpenHint: 'اضغط لترسل موقعك أو تختار الباب أو تغلق البلاغ',
   contact: 'تواصل معنا', callSupervisor: (name: string) => `اتصل بالمشرف ${name}`, callOffice: 'اتصل بالمكتب', waOffice: 'راسل المكتب على واتساب',
   waText: (number: string) => `السلام عليكم، أستفسر عن الحجز رقم ${number}`,
   links: 'روابط مفيدة', guide: 'دليل المعتمر', checklist: 'قائمة التجهيز', companion: 'رفيق العمرة', duas: 'الأذكار والأدعية', numbers: 'أرقام مهمة', plan: 'برنامج الرحلة',

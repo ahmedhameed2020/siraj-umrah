@@ -25,8 +25,8 @@ describe('pilgrim shell routes', () => {
   })
 
   it('gives tab roots no back chevron and sub-screens their parent', () => {
-    expect(barRoute('/portal', true)).toMatchObject({ title: 'حجزي', back: null, action: null })
-    expect(barRoute('/portal/wallet', true)).toMatchObject({ title: 'حافظتي', back: null })
+    expect(barRoute('/portal', true)).toMatchObject({ title: 'سراج الحرمين', back: null, action: null })
+    expect(barRoute('/portal/wallet', true)).toMatchObject({ title: 'سراج الحرمين', back: null })
     expect(barRoute('/portal/help', true).back).toBeNull()
     expect(barRoute('/portal/lost', true)).toMatchObject({ title: 'تُهت؟', back: '/portal/help' })
     expect(barRoute('/portal/trip', true)).toMatchObject({ title: 'برنامج الرحلة', back: '/portal' })
