@@ -20,7 +20,7 @@
 /* Steps: a real sequence, so a numbered rail */
 .guide .g-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; }
 .guide .g-steps li { counter-increment: st; position: relative; padding: 0 0 22px; padding-inline-start: 48px; }
-.guide .g-steps li::before { content: counter(st, arabic-indic); position: absolute; inset-inline-start: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-card); border: 2px solid var(--gold5); color: var(--g900); font-family: var(--font-heading); font-weight: 700; }
+.guide .g-steps li::before { content: counter(st); position: absolute; inset-inline-start: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-card); border: 2px solid var(--gold5); color: var(--g900); font-family: var(--font-heading); font-weight: 700; }
 .guide .g-steps li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 16px; top: 38px; bottom: 4px; width: 2px; background: repeating-linear-gradient(180deg, var(--gold5) 0 6px, transparent 6px 12px); }
 .guide .g-steps h3 { font-family: var(--font-heading); color: var(--g900); font-size: 18px; margin: 4px 0 6px; }
 .guide .g-steps p { margin: 0 0 8px; line-height: 1.85; color: var(--text, #1f2a24); }
@@ -283,4 +283,6 @@
 :lang(ur) .c-lap { font-weight: 400; }
 
 /* Step numbers: Arabic-Indic in Arabic, Latin digits in English and Urdu (the site shows 1, 2, 3 everywhere else). */
-.guide:not(:lang(ar)) .g-steps li::before { content: counter(st); }
+
+/* The first section sits right under the chips: no extra gap above its heading. */
+.guide .g-body > .h-sec:first-child { margin-top: 0; padding-top: 18px; }
