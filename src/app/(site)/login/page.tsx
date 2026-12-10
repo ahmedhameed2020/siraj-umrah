@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { KeepFields } from '@/components/KeepFields'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LangSwitcher } from '@/components/LangSwitcher'
@@ -21,6 +22,8 @@ const INSIDE = [
   { d: 'M4 5.5c3-1.5 5.5-1 8 1 2.5-2 5-2.5 8-1V19c-3-1.5-5.5-1-8 1-2.5-2-5-2.5-8-1zM12 6.5V20', key: 'guide' },
 ] as const
 
+const KEEP = ['id', 'phone']
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { t } = await getTr()
   const db = await getDb()
@@ -42,7 +45,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
 
       <main className="acc-body">
-        <form method="post" action="/portal/do/login" className="acc-card">
+        <form id="login-form" method="post" action="/portal/do/login" className="acc-card">
+          <KeepFields formId="login-form" names={KEEP} restore={!!error} />
           {error && <p className="acc-error" role="alert">{error}</p>}
           <label className="acc-field">
             <span>{t('site.login.idLabel')} <small>{t('site.login.idHint')}</small></span>
