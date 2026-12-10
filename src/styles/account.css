@@ -528,3 +528,28 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
 .p-shell .wallet-head .wallet-saved, .acc-portal .wallet-head .wallet-saved { color: rgba(255, 255, 255, .9); font-size: var(--fs-small, 15px); font-weight: 600; }
 .wallet-head .wallet-offline { color: #6B4B00; }
 @media (prefers-color-scheme: dark) { .p-shell .wallet-head .wallet-offline { color: var(--ui-warn); } }
+
+/* ── Portal polish (Dec 2026 review) ─────────────────────────────── */
+/* 1. An uploaded document in dark mode: a dark tonal card, not a mint box under white text. */
+@media (prefers-color-scheme: dark) {
+  .p-shell .up { background: var(--ui-sunken); border-color: var(--ui-field); color: var(--ui-text); }
+  .p-shell .up small { color: var(--ui-muted); }
+  .p-shell .up-act { color: var(--ui-accent); }
+  .p-shell .up.ok { background: var(--ui-ok-bg); border-color: var(--ui-ok); }
+  .p-shell .up.ok strong, .p-shell .up.ok .up-act { color: var(--ui-ok); }
+  /* 2. «أوراقي» follows the other cards in dark mode. */
+  .p-shell .p-papers { background: var(--ui-card); border-color: var(--ui-line); }
+  .p-shell .p-papers h2 { color: var(--ui-ink); }
+  .p-shell .p-papers h2 small { color: var(--ui-soft); }
+}
+.p-papers h2 small { color: var(--ui-soft); font-size: var(--fs-small, 14px); }
+/* 3. Small labels that older pilgrims must read: darker on light cards. */
+.wpass-grid dt { color: #5E6B64; font-size: 13px; }
+@media (prefers-color-scheme: light) {
+  .guide .g-dua span, .g-gloss dt, .p-next.p-hero.tone-info > small { color: #7A5F1C; }
+}
+.g-gloss dt { font-size: 13px; }
+/* 4. Tap targets at least 44px tall for links people press with a thumb. */
+.site-footer .foot-links a, .site-footer .foot-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.guide .g-nums a, .guide .g-prayer-head button, .p-shell .h-note a, .guide .h-note a { display: inline-flex; align-items: center; min-height: 44px; }
+.guide .g-prayer-head button { padding-inline: 14px; }
