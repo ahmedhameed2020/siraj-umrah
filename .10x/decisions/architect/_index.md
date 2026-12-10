@@ -13,3 +13,4 @@
 - settings-center (2026-12-10): ADR-008
 - lost-pilgrim (2026-12-10): ADR-009
 - portal-app (2026-12-10): ADR-010
+- i18n (2026-12-10): ADR-011

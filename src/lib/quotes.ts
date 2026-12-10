@@ -98,7 +98,8 @@ export async function moderateQuote(db: Db, id: string, publish: boolean, staffI
 
 // ---------- Public ----------
 
-export interface PublicQuote { id: string; first_name: string; rating: number; text: string; month: string }
+/** `month` is the Arabic month name (ad studio); pilgrim pages format `depart_date` in their own language. */
+export interface PublicQuote { id: string; first_name: string; rating: number; text: string; month: string; depart_date: string }
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 
@@ -107,5 +108,5 @@ export async function publicQuotes(db: Db, limit = 3): Promise<PublicQuote[]> {
   const rows = await db.all<{ id: string; first_name: string; rating: number; text: string; depart_date: string }>(
     `SELECT q.id, q.first_name, q.rating, q.text, t.depart_date FROM pilgrim_quotes q JOIN trips t ON t.id = q.trip_id
       WHERE ${PUBLIC} ORDER BY q.published_at DESC LIMIT ?`, limit)
-  return rows.map((r) => ({ id: r.id, first_name: r.first_name, rating: r.rating, text: r.text, month: MONTHS[Number(r.depart_date.slice(5, 7)) - 1] }))
+  return rows.map((r) => ({ id: r.id, first_name: r.first_name, rating: r.rating, text: r.text, month: MONTHS[Number(r.depart_date.slice(5, 7)) - 1], depart_date: r.depart_date }))
 }

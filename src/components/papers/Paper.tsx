@@ -20,7 +20,7 @@ export function Paper({ title, number, date, verify, settings, void: cancelled, 
   sign?: { label: string; name: string | null } | { label: string; name: string | null }[]
 }) {
   return (
-    <article className={`paper${cancelled ? ' is-void' : ''}`}>
+    <article className={`paper${cancelled ? ' is-void' : ''}`} lang="ar" dir="rtl">
       {cancelled && <span className="paper-void" aria-label={cancelled}>{cancelled}</span>}
       <header className="paper-head">
         <img src="/media/emblem.jpg" alt="" width={64} height={67} />

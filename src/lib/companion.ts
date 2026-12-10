@@ -36,27 +36,41 @@ export function reduce(s: CompanionState, a: Action): CompanionState {
   }
 }
 
-/** Lap n of the sa'i (1-based): odd laps go from Safa to Marwa, even laps come back. */
-export function saiLeg(n: number) {
-  return n % 2 === 1 ? { from: 'الصفا', to: 'المروة' } : { from: 'المروة', to: 'الصفا' }
+export type Hill = 'safa' | 'marwa'
+/** Lap n of the sa'i (1-based): odd laps go from Safa to Marwa, even laps come back. Names are dict keys (`guide.companion.safa`). */
+export function saiLeg(n: number): { from: Hill; to: Hill } {
+  return n % 2 === 1 ? { from: 'safa', to: 'marwa' } : { from: 'marwa', to: 'safa' }
 }
+
+/**
+ * Which dua (key in DUA_TEXT) and ayah (key in quran-guide.json) the companion shows at each stage —
+ * the same in every language. Kept here, not in lib/guide, so the client component does not import every language's words.
+ */
+export const COMPANION_REFS = {
+  talbiyah: { say: 'talbiyah', say2: 'enter' },
+  tawaf: { betweenCorners: 'rabbana' },
+  rakatain: { quran: 'maqam' },
+  sai: { quran: 'safa', first: 'safa-start', say: 'safa' },
+  done: { say: 'exit' },
+} as const
 
 export const STORAGE_KEY = 'siraj-umrah-companion'
 
-/** The four milestones on the guide home's gold thread. A milestone is done once the stage after it is reached. */
-const MILESTONES: { label: string; doneAt: Stage }[] = [
-  { label: 'الإحرام', doneAt: 'tawaf' },
-  { label: 'الطواف', doneAt: 'rakatain' },
-  { label: 'السعي', doneAt: 'halq' },
-  { label: 'التحلل', doneAt: 'done' },
+/** The four milestones on the guide home's gold thread (keys of dict `guide.milestone`). A milestone is done once the stage after it is reached. */
+export type Milestone = 'ihram' | 'tawaf' | 'sai' | 'tahallul'
+const MILESTONES: { key: Milestone; doneAt: Stage }[] = [
+  { key: 'ihram', doneAt: 'tawaf' },
+  { key: 'tawaf', doneAt: 'rakatain' },
+  { key: 'sai', doneAt: 'halq' },
+  { key: 'tahallul', doneAt: 'done' },
 ]
 
 export function milestones(s: CompanionState) {
   let current = false
   return MILESTONES.map((m) => {
-    if (s.stage >= STAGES.indexOf(m.doneAt)) return { label: m.label, state: 'done' as const }
-    if (!current) { current = true; return { label: m.label, state: 'now' as const } }
-    return { label: m.label, state: 'next' as const }
+    if (s.stage >= STAGES.indexOf(m.doneAt)) return { key: m.key, state: 'done' as const }
+    if (!current) { current = true; return { key: m.key, state: 'now' as const } }
+    return { key: m.key, state: 'next' as const }
   })
 }
 

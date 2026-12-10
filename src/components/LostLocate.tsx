@@ -9,7 +9,10 @@ type State = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ok'; accuracy: numbe
  * Without page script the fields stay empty and the report still goes, only without a position.
  * A press while the phone is still looking waits for it (ten seconds at most), then sends.
  */
-export function LostLocate() {
+/** The status lines in the pilgrim's language (lost.locate.*); `ok` holds `{m}`, the accuracy in metres. */
+export interface LocateWords { busy: string; ok: string; fail: string }
+
+export function LostLocate({ words }: { words: LocateWords }) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<State>({ kind: 'idle' })
   // Held in state, not written into the fields by hand: React would put a hidden field back to its default on the next render.
@@ -61,9 +64,9 @@ export function LostLocate() {
       <input type="hidden" name="lng" value={pos.lng} readOnly />
       <input type="hidden" name="accuracy" value={pos.acc} readOnly />
       <p className={`lost-loc ${state.kind}`} role="status" aria-live="polite">
-        {state.kind === 'busy' ? 'جارٍ تحديد موقعك…'
-          : state.kind === 'ok' ? `حُدِّد موقعك (الدقة ±${state.accuracy} م)`
-          : state.kind === 'fail' ? 'تعذّر تحديد الموقع، سنرسل البلاغ دون موقع'
+        {state.kind === 'busy' ? words.busy
+          : state.kind === 'ok' ? words.ok.replace('{m}', String(state.accuracy))
+          : state.kind === 'fail' ? words.fail
           : ''}
       </p>
     </div>

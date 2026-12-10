@@ -14,15 +14,41 @@ import { SEAT_HOLDING, getSettings, qatarDate } from './trips'
 export interface LostAlert {
   id: string; booking_id: string; number: string; pilgrim_id: string | null; name: string; phone: string | null; trip_id: string
   bus_no: number | null; supervisor_name: string | null; supervisor_phone: string | null
-  lat: number | null; lng: number | null; accuracy: number | null; gate: string | null
+  lat: number | null; lng: number | null; accuracy: number | null
+  /** The gate's Arabic name (what staff read); `gate_key` is the stored key the pilgrim side translates. */
+  gate: string | null; gate_key: string | null
   created_at: string; updated_at: string; resolved_at: string | null; resolved_by_name: string | null; note: string | null
 }
 
-export const GATES: { makkah: string[]; madinah: string[] } = {
-  makkah: ['باب الملك عبدالعزيز', 'باب الفتح', 'باب العمرة', 'باب الملك فهد', 'باب السلام', 'باب الصفا', 'باب المروة (توسعة)'],
-  madinah: ['باب السلام', 'باب جبريل', 'باب النساء', 'باب الملك فهد', 'باب البقيع'],
+/**
+ * Gates by stable key (ADR-011): `lost_alerts.gate` stores the key (`makkah.king_abdulaziz`); staff see the Arabic
+ * name, the pilgrim sees `lost.gates.<key>` in their language beside it. Alerts saved before keys hold the Arabic name.
+ */
+export const GATE_NAMES = {
+  'makkah.king_abdulaziz': 'باب الملك عبدالعزيز', 'makkah.al_fath': 'باب الفتح', 'makkah.al_umrah': 'باب العمرة',
+  'makkah.king_fahd': 'باب الملك فهد', 'makkah.al_salam': 'باب السلام', 'makkah.al_safa': 'باب الصفا', 'makkah.al_marwa': 'باب المروة (توسعة)',
+  'madinah.al_salam': 'باب السلام', 'madinah.jibril': 'باب جبريل', 'madinah.al_nisa': 'باب النساء', 'madinah.king_fahd': 'باب الملك فهد',
+  'madinah.al_baqi': 'باب البقيع',
+} as const
+export type GateKey = keyof typeof GATE_NAMES
+const GATE_KEYS = Object.keys(GATE_NAMES) as GateKey[]
+export const GATES: { makkah: GateKey[]; madinah: GateKey[] } = {
+  makkah: GATE_KEYS.filter((k) => k.startsWith('makkah.')),
+  madinah: GATE_KEYS.filter((k) => k.startsWith('madinah.')),
 }
-const ALL_GATES = new Set([...GATES.makkah, ...GATES.madinah])
+export const isGateKey = (v: unknown): v is GateKey => typeof v === 'string' && v in GATE_NAMES
+
+/** The Arabic name of a stored gate: a key's name, or the stored text itself (alerts saved before keys). */
+export function gateName(stored: string | null | undefined): string | null {
+  if (!stored) return null
+  return isGateKey(stored) ? GATE_NAMES[stored] : stored
+}
+
+/** A gate as the form sends it: a key, or (older pages still open) an Arabic name, read as the first key with it. */
+function toGateKey(value: string): GateKey | null {
+  if (isGateKey(value)) return value
+  return GATE_KEYS.find((k) => GATE_NAMES[k] === value) ?? null
+}
 
 /** A second press within this window updates the same open alert instead of raising a new one. */
 const REPEAT_HOURS = 6
@@ -102,10 +128,10 @@ export async function openAlertId(db: Db, bookingId: string): Promise<string | n
     'SELECT id FROM lost_alerts WHERE booking_id = ? AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 1', bookingId))?.id ?? null
 }
 
-/** The pilgrim says which gate they stand at. Only the listed gates are accepted. */
+/** The pilgrim says which gate they stand at (a gate key). Only the listed gates are accepted. */
 export async function setGate(db: Db, bookingId: string, gate: string, now: Date): Promise<boolean> {
-  const g = String(gate ?? '').trim()
-  if (!ALL_GATES.has(g)) return false
+  const g = toGateKey(String(gate ?? '').trim())
+  if (!g) return false
   const id = await openAlertId(db, bookingId)
   if (!id) return false
   return (await db.run('UPDATE lost_alerts SET gate = ?, updated_at = ? WHERE id = ? AND resolved_at IS NULL', g, now.toISOString(), id)).changes > 0
@@ -144,21 +170,40 @@ const SELECT_ALERT = `
   LEFT JOIN buses bu ON bu.trip_id = a.trip_id AND bu.no = a.bus_no
   LEFT JOIN staff s ON s.id = a.resolved_by`
 
+type AlertRow = Omit<LostAlert, 'gate_key'>
+/** The stored gate becomes `gate_key`, and `gate` its Arabic name. */
+const withGate = (row: AlertRow): LostAlert => ({ ...row, gate_key: row.gate, gate: gateName(row.gate) })
+
 /** Alerts not yet closed, newest first; only one trip's when `tripId` is given. */
 export async function openAlerts(db: Db, tripId?: string): Promise<LostAlert[]> {
-  return tripId === undefined
-    ? db.all<LostAlert>(`${SELECT_ALERT} WHERE a.resolved_at IS NULL ORDER BY a.created_at DESC, a.rowid DESC`)
-    : db.all<LostAlert>(`${SELECT_ALERT} WHERE a.resolved_at IS NULL AND a.trip_id = ? ORDER BY a.created_at DESC, a.rowid DESC`, tripId)
+  const rows = tripId === undefined
+    ? await db.all<AlertRow>(`${SELECT_ALERT} WHERE a.resolved_at IS NULL ORDER BY a.created_at DESC, a.rowid DESC`)
+    : await db.all<AlertRow>(`${SELECT_ALERT} WHERE a.resolved_at IS NULL AND a.trip_id = ? ORDER BY a.created_at DESC, a.rowid DESC`, tripId)
+  return rows.map(withGate)
 }
 
 export async function recentResolved(db: Db, limit = 20): Promise<LostAlert[]> {
-  return db.all<LostAlert>(`${SELECT_ALERT} WHERE a.resolved_at IS NOT NULL ORDER BY a.resolved_at DESC, a.rowid DESC LIMIT ?`,
-    Math.max(1, Math.min(200, Math.floor(limit) || 20)))
+  return (await db.all<AlertRow>(`${SELECT_ALERT} WHERE a.resolved_at IS NOT NULL ORDER BY a.resolved_at DESC, a.rowid DESC LIMIT ?`,
+    Math.max(1, Math.min(200, Math.floor(limit) || 20)))).map(withGate)
 }
 
 /** One alert by id (for pushing and the staff page). */
 export async function getAlert(db: Db, id: string): Promise<LostAlert | null> {
-  return db.first<LostAlert>(`${SELECT_ALERT} WHERE a.id = ?`, id)
+  const row = await db.first<AlertRow>(`${SELECT_ALERT} WHERE a.id = ?`, id)
+  return row ? withGate(row) : null
+}
+
+/**
+ * The WhatsApp text a lost pilgrim sends their supervisor: always Arabic (supervisors read Arabic), whatever the
+ * pilgrim's language. `gate` is the stored key or name; `mapUrl` the last known position.
+ */
+export function supervisorText(a: { name: string; number?: string | null; gate?: string | null }, mapUrl: string | null): string {
+  const gate = gateName(a.gate)
+  return [
+    `السلام عليكم، أنا ${a.name}${a.number ? ` (حجز ${a.number})` : ''}، تُهت عن المجموعة وأحتاج مساعدتك.`,
+    gate ? `أنا عند ${gate}.` : '',
+    mapUrl ? `موقعي: ${mapUrl}` : '',
+  ].filter(Boolean).join('\n')
 }
 
 type PilgrimPlace = { name_ar: string; bus_no: number | null; trip_id: string; makkah_hotel: string | null; makkah_room: string | null; madinah_hotel: string | null; madinah_room: string | null; trip_hotel: string | null }

@@ -1,12 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n/client'
 import type { ChecklistGroup } from '@/lib/guide'
 
+/** Ticks are saved under this key, by item id, in every language: never rename the key or the ids. */
 const KEY = 'siraj-guide-checklist'
 
 /** Packing list whose ticks stay on this phone (browser storage), so the pilgrim can come back to it. */
 export function GuideChecklist({ groups }: { groups: ChecklistGroup[] }) {
+  const { t } = useT()
   const [done, setDone] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
@@ -28,9 +31,9 @@ export function GuideChecklist({ groups }: { groups: ChecklistGroup[] }) {
 
   return (
     <div className="g-check">
-      <p className="g-count" aria-live="polite">{ticked === total ? 'اكتملت القائمة، رحلة موفّقة بإذن الله' : `جهّزت ${ticked} من ${total}`}</p>
+      <p className="g-count" aria-live="polite">{ticked === total ? t('guide.ready.complete') : t('guide.ready.progress', { done: ticked, total })}</p>
       {groups.map((g) => (
-        <fieldset key={g.title}>
+        <fieldset key={g.items[0]?.id ?? g.title}>
           <legend>{g.title}</legend>
           {g.items.map((i) => (
             <label key={i.id} className={done[i.id] ? 'on' : undefined}>

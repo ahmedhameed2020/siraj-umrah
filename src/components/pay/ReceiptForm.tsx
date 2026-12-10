@@ -1,13 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { PAY_WORDS as W } from '@/app/pay/words'
+
+/** The form's words in the visitor's language, handed down by the /pay page (site.pay.*). */
+export interface ReceiptWords {
+  file: string; amount: string; optional: string; note: string; send: string; sending: string
+  errors: Record<string, string>
+}
 
 /**
  * The receipt upload on /pay. A plain multipart form that posts to /api/receipt and comes back to /pay without page
  * script; with script it sends the same form by XHR to show upload progress, then opens /pay?sent=1.
  */
-export function ReceiptForm({ error }: { error?: string }) {
+export function ReceiptForm({ error, words: W }: { error?: string; words: ReceiptWords }) {
   const [progress, setProgress] = useState<number | null>(null)
   const [problem, setProblem] = useState<string | null>(error ? W.errors[error] ?? W.errors.network : null)
 

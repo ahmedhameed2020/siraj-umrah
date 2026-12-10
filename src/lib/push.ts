@@ -1,6 +1,9 @@
 import type { Role } from './auth'
 import { buildPushPayload } from '@block65/webcrypto-web-push'
 import type { Db } from '@/lib/db'
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/i18n/config'
+import { DICTS } from '@/i18n/dict'
+import { makeT, type TFunction } from '@/i18n/t'
 
 /**
  * Web push to pilgrims who installed the site as an app. The VAPID key pair is made on first use and kept in
@@ -61,17 +64,36 @@ export async function saveSubscription(db: Db, sub: PushSub, bookingId: string |
   return true
 }
 
+/** Pilgrim subscriptions of a trip, each with its booking's language (ADR-011). */
 export async function pushRecipients(db: Db, tripId: string) {
-  return db.all<{ id: string; endpoint: string; p256dh: string; auth: string }>(
-    `SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
+  return db.all<{ id: string; endpoint: string; p256dh: string; auth: string; lang: string }>(
+    `SELECT s.id, s.endpoint, s.p256dh, s.auth, b.lang FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
      WHERE b.trip_id = ? AND b.status IN ${LIVE} AND s.staff_id IS NULL ORDER BY s.created_at`, tripId)
 }
 
+/** `t` for a booking's language, over the whole dictionary (pure: no request needed), Arabic for anything unknown. */
+export function pushT(lang: unknown): { locale: Locale; t: TFunction } {
+  const locale = isLocale(lang) ? lang : DEFAULT_LOCALE
+  return { locale, t: makeT(locale, DICTS[locale], DICTS.ar) }
+}
+
+/** The JSON a pilgrim's phone receives; `lang` lets the service worker set the notification's language and direction. */
+export const pushData = (m: { title: string; body: string; url: string; lang: Locale }) => JSON.stringify(m)
+
+const AR = DICTS.ar.push
+/** Ready-made reminders. The Arabic shows on the staff screen; each pilgrim gets them in their booking's language. */
 export const PUSH_TEMPLATES = {
-  night_before: { kind: 'night_before', title: 'رحلتك غدًا بإذن الله', body: 'نلتقي غدًا في مقر الحملة. راجع قائمة التجهيز قبل النوم: الجواز، والإحرام، والأدوية.', url: '/guide#ready' },
-  miqat: { kind: 'miqat', title: 'اقتربنا من الميقات', body: 'استعدّ للإحرام: البس الإحرام، وانوِ العمرة عند الميقات وقل «لبيك عمرة». رفيق العمرة معك خطوة بخطوة.', url: '/guide/umrah' },
-  custom: { kind: 'custom', title: 'حملة سراج الحرمين', body: '', url: '/portal' },
+  night_before: { kind: 'night_before', title: AR.nightBefore.title, body: AR.nightBefore.body, url: '/guide#ready', key: 'nightBefore' },
+  miqat: { kind: 'miqat', title: AR.miqat.title, body: AR.miqat.body, url: '/guide/umrah', key: 'miqat' },
+  custom: { kind: 'custom', title: DICTS.ar.common.brand.name, body: '', url: '/portal', key: null },
 } as const
+
+/** A ready-made reminder in a booking's language. */
+export function templateText(kind: 'night_before' | 'miqat', lang: unknown): { title: string; body: string; url: string; lang: Locale } {
+  const tpl = PUSH_TEMPLATES[kind]
+  const { locale, t } = pushT(lang)
+  return { title: t(`push.${tpl.key}.title`), body: t(`push.${tpl.key}.body`), url: tpl.url, lang: locale }
+}
 
 const DAY_MS = 86_400_000
 /**
@@ -92,10 +114,15 @@ export async function sendToTrip(
 ): Promise<{ sent: number; failed: number; gone: number }> {
   const vapid = await getVapid(db)
   const subs = await pushRecipients(db, msg.tripId)
-  const data = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url })
+  // A ready-made reminder sent as written goes out in each booking's language; text typed by staff goes as typed.
+  const tpl = msg.kind === 'night_before' || msg.kind === 'miqat' ? PUSH_TEMPLATES[msg.kind] : null
+  const ready = !!tpl && msg.title === tpl.title && msg.body === tpl.body
+  const dataFor = (lang: string) => pushData(ready
+    ? templateText(msg.kind as 'night_before' | 'miqat', lang)
+    : { title: msg.title, body: msg.body, url: msg.url, lang: DEFAULT_LOCALE })
   let sent = 0, failed = 0, gone = 0
   for (const s of subs) {
-    const r = await pushOne(db, vapid, s, data, fetcher)
+    const r = await pushOne(db, vapid, s, dataFor(s.lang), fetcher)
     if (r === 'sent') sent++; else if (r === 'gone') gone++; else failed++
   }
   await logPush(db, msg.tripId, msg.kind, msg.title, msg.body, sent, failed, staff.id, now)

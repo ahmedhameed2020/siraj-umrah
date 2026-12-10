@@ -51,9 +51,9 @@ describe('Umrah companion', () => {
   })
 
   test('sai legs alternate, starting at Safa and ending at Marwa', () => {
-    expect(saiLeg(1)).toEqual({ from: 'الصفا', to: 'المروة' })
-    expect(saiLeg(2)).toEqual({ from: 'المروة', to: 'الصفا' })
-    expect(saiLeg(7)).toEqual({ from: 'الصفا', to: 'المروة' })
+    expect(saiLeg(1)).toEqual({ from: 'safa', to: 'marwa' })
+    expect(saiLeg(2)).toEqual({ from: 'marwa', to: 'safa' })
+    expect(saiLeg(7)).toEqual({ from: 'safa', to: 'marwa' })
   })
 })
 
@@ -64,6 +64,7 @@ test('load takes a saved state from storage and repairs it', () => {
 describe('progress shown on the guide home', () => {
   test('nothing started: the first milestone is current, and the card invites to start', () => {
     expect(milestones(INITIAL).map((m) => m.state)).toEqual(['now', 'next', 'next', 'next'])
+    expect(milestones(INITIAL).map((m) => m.key)).toEqual(['ihram', 'tawaf', 'sai', 'tahallul'])
     expect(resumeOf(INITIAL)).toEqual({ kind: 'start' })
   })
 

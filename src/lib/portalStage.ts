@@ -1,6 +1,8 @@
 import type { BookingStatus } from './admin'
 import type { DocumentKind } from './documents'
-import { dayLabel, money } from './format'
+import { DICTS } from '@/i18n/dict'
+import { formatters, type Formatters } from '@/i18n/format'
+import { makeT, type TFunction } from '@/i18n/t'
 import type { Service } from './rules'
 
 /**
@@ -60,52 +62,27 @@ export interface StageInput {
   ask?: (StageLink & { title?: string; text?: string }) | null
 }
 
-/** Every word of the hero in one place (Phase 2 adds English and Urdu beside it). */
-export const STAGE_WORDS = {
-  next: 'خطوتك التالية',
-  cancelled: { eyebrow: 'حجز مغلق', cancelled: 'هذا الحجز ملغي', expired: 'انتهت مهلة الدفع', text: 'تواصل معنا إن أردت إعادة الحجز أو للاستفسار.', cta: 'تواصل معنا' },
-  review: { eyebrow: 'استلمنا إيصالك', title: 'نراجع إيصالك', text: 'نتأكد من التحويل ونبلغك حين يتأكد حجزك. لا تحتاج إلى فعل شيء الآن.' },
-  pay: {
-    first: (n: number) => `ادفع لتثبيت مقعدك: ${money(n)} ريال`, rest: (n: number) => `ادفع الباقي: ${money(n)} ريال`,
-    held: 'مقعدك ثابت بالعربون. أكمل الباقي قبل السفر.', open: 'ادفع عربونًا أو المبلغ كله ليثبت مقعدك.',
-    until: (when: string) => `مقعدك محجوز مؤقتًا حتى ${when}.`, cta: 'طريقة الدفع',
-  },
-  docs: { redo: (what: string, who: string) => `أعد رفع ${what} لـ ${who}`, send: (what: string, who: string) => `ارفع ${what} لـ ${who}`, more: (n: number) => (n === 1 ? 'وصورة أخرى بعدها.' : n === 2 ? 'وصورتان أخريان بعدها.' : `و${n} صور أخرى بعدها.`), text: 'صوّرها بجوالك الآن، ونراجعها نحن.', cta: 'ارفع الآن' },
-  visa: { eyebrow: 'التأشيرة', waiting: 'التأشيرة قيد الإجراء', rejected: 'التأشيرة تحتاج تواصلًا معنا', text: 'نبلغك على واتساب حين تصدر. تتابعها هنا لكل فرد.', cta: 'تواصل معنا' },
-  travel: {
-    tomorrow: 'الرحلة غدًا', days: (n: number) => `باقي ${n} ${n === 2 ? 'يومان' : n <= 10 ? 'أيام' : 'يومًا'} على الرحلة`,
-    bus: (no: number, time: string | null | undefined) => `تتحرك الحافلة ${no}${time ? ` الساعة ${time}` : ''}`, noBus: 'تُحدَّد الحافلة قبل السفر ويبلغك المشرف',
-    meet: 'مكان التجمع', busLabel: 'الحافلة', timeLabel: 'الساعة', map: 'افتح الخريطة', wallet: 'افتح حافظتي',
-  },
-  during: {
-    day: (d: number, of: number) => `اليوم ${d} من ${of}`, makkah: 'أنت في مكة المكرمة', madinah: 'أنت في المدينة المنورة', any: 'تقبّل الله منك',
-    hotel: 'الفندق', room: 'الغرفة', text: 'مشرف الحافلة معك طوال الرحلة.', call: (name: string) => `اتصل بالمشرف${name ? ` ${name}` : ''}`, map: 'الفندق على الخريطة', companion: 'افتح رفيق العمرة',
-  },
-  after: { eyebrow: 'حمدًا لله على السلامة', visaOnly: 'تقبّل الله منك', title: 'شاركنا رأيك في رحلتك', text: 'رأيك يعيننا على خدمتك، ويعين غيرك على الاختيار عن معرفة.', none: 'نراك في رحلتك القادمة بإذن الله', noneText: 'أوراقك وإيصالاتك محفوظة في حافظتك.' },
-  ready: { eyebrow: 'حجزك جاهز', title: 'كل شيء جاهز', see: (day: string) => `نراك ${day} في مقر الحملة بإذن الله.`, visaOnly: 'تأشيرتك جاهزة في حافظتك.', cta: 'افتح حافظتي' },
-} as const
-
-const DOC_WORDS: Record<DocumentKind, string> = { passport: 'صورة الجواز', residence: 'صورة الإقامة', photo: 'الصورة الشخصية', visa: 'صورة التأشيرة' }
+/**
+ * The words come from the `portal` dictionary (ADR-011) through `tr`, so the same rules serve every language.
+ * Without one, Arabic: the source of truth, and what the tests read.
+ */
+export interface StageTr { t: TFunction; fmt: Formatters }
+const AR: StageTr = { t: makeT('ar', DICTS.ar), fmt: formatters('ar') }
 
 /** The visa chip for one person: «لم تُقدَّم» → «قُدّمت» → «صدرت» (or «رُفضت — تواصل معنا»). */
 export interface VisaChip { name: string; status: VisaStatus; label: string; tone: StageTone }
-export const VISA_WORDS: Record<VisaStatus, { label: string; tone: StageTone }> = {
-  none: { label: 'لم تُقدَّم', tone: 'info' },
-  applied: { label: 'قُدّمت', tone: 'info' },
-  issued: { label: 'صدرت', tone: 'ok' },
-  rejected: { label: 'رُفضت — تواصل معنا', tone: 'action' },
-}
-export function visaChip(name: string, status: VisaStatus): VisaChip {
-  const w = VISA_WORDS[status] ?? VISA_WORDS.none
-  return { name, status, label: w.label, tone: w.tone }
+const VISA_TONE: Record<VisaStatus, StageTone> = { none: 'info', applied: 'info', issued: 'ok', rejected: 'action' }
+export function visaChip(name: string, status: VisaStatus, t: TFunction = AR.t): VisaChip {
+  const s: VisaStatus = status in VISA_TONE ? status : 'none'
+  return { name, status, label: t(`portal.visa.chip.${s}`), tone: VISA_TONE[s] }
 }
 /** The steps a visa moves through, for the timeline: each one done, current, or still to come. */
-export function visaSteps(status: VisaStatus): { label: string; state: 'done' | 'now' | 'todo' | 'failed' }[] {
+export function visaSteps(status: VisaStatus, t: TFunction = AR.t): { label: string; state: 'done' | 'now' | 'todo' | 'failed' }[] {
   const at = status === 'none' ? 0 : status === 'applied' ? 1 : 2
   return [
-    { label: 'البيانات', state: at > 0 ? 'done' : 'now' },
-    { label: 'قُدّمت', state: at > 1 ? 'done' : at === 1 ? 'now' : 'todo' },
-    { label: status === 'rejected' ? 'رُفضت' : 'صدرت', state: status === 'rejected' ? 'failed' : status === 'issued' ? 'done' : 'todo' },
+    { label: t('portal.visa.steps.data'), state: at > 0 ? 'done' : 'now' },
+    { label: t('portal.visa.steps.applied'), state: at > 1 ? 'done' : at === 1 ? 'now' : 'todo' },
+    { label: t(status === 'rejected' ? 'portal.visa.steps.rejected' : 'portal.visa.steps.issued'), state: status === 'rejected' ? 'failed' : status === 'issued' ? 'done' : 'todo' },
   ]
 }
 
@@ -121,10 +98,10 @@ export function tripMoment(departDate: string, returnDate: string, today: string
   return { phase: 'after' }
 }
 
-/** A deadline as Qatar words: «الجمعة 18 ديسمبر، 14:30». */
-function qatarWhen(iso: string): string {
+/** A deadline in Qatar: its day in words and the 24-hour time, «الجمعة 18 ديسمبر» + «14:30». */
+function qatarWhen(iso: string, fmt: Formatters): { day: string; time: string } {
   const at = new Date(Date.parse(iso) + 3 * 3600_000).toISOString()
-  return `${dayLabel(at.slice(0, 10))}، ${at.slice(11, 16)}`
+  return { day: fmt.day(at.slice(0, 10)), time: at.slice(11, 16) }
 }
 
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
@@ -134,63 +111,75 @@ function stage(kind: StageKind, tone: StageTone, eyebrow: string, title: string,
   return { kind, tone, eyebrow, title, subtitle, cta: null, secondary: null, facts: [], countdownTo: null, visas: [], ...more }
 }
 
-export function stageOf(b: StageInput): Stage {
-  const W = STAGE_WORDS
+export function stageOf(b: StageInput, tr: StageTr = AR): Stage {
+  const { t, fmt } = tr
   if (b.status === 'cancelled' || b.status === 'expired') {
-    return stage('cancelled', 'info', W.cancelled.eyebrow, b.status === 'expired' ? W.cancelled.expired : W.cancelled.cancelled, W.cancelled.text, { cta: { label: W.cancelled.cta, href: '/portal/help' } })
+    return stage('cancelled', 'info', t('portal.stage.cancelled.eyebrow'), t(b.status === 'expired' ? 'portal.stage.cancelled.expired' : 'portal.stage.cancelled.cancelled'),
+      t('portal.stage.cancelled.text'), { cta: { label: t('portal.stage.cancelled.cta'), href: '/portal/help' } })
   }
-  if (b.status === 'review') return stage('review', 'info', W.review.eyebrow, W.review.title, W.review.text)
+  if (b.status === 'review') return stage('review', 'info', t('portal.stage.review.eyebrow'), t('portal.stage.review.title'), t('portal.stage.review.text'))
 
   const moment = tripMoment(b.departDate, b.returnDate, b.today)
   const travels = b.service !== 'visa_only'
-  const t = b.trip ?? {}
+  const trip = b.trip ?? {}
 
   if (travels && moment.phase === 'during') {
-    const title = t.city === 'makkah' ? W.during.makkah : t.city === 'madinah' ? W.during.madinah : W.during.any
+    const title = t(trip.city === 'makkah' ? 'portal.stage.during.makkah' : trip.city === 'madinah' ? 'portal.stage.during.madinah' : 'portal.stage.during.any')
     const facts = [
-      ...(t.hotel ? [{ label: W.during.hotel, value: t.hotel }] : []),
-      ...(t.room ? [{ label: W.during.room, value: t.room }] : []),
+      ...(trip.hotel ? [{ label: t('portal.stage.during.hotel'), value: trip.hotel }] : []),
+      ...(trip.room ? [{ label: t('portal.stage.during.room'), value: trip.room }] : []),
     ]
-    return stage('during', 'ok', W.during.day(moment.day, moment.of), title, W.during.text, {
+    const sup = trip.supervisor
+    return stage('during', 'ok', t('portal.stage.during.day', { day: moment.day, of: moment.of }), title, t('portal.stage.during.text'), {
       facts,
-      cta: t.supervisor?.phone ? { label: W.during.call(t.supervisor.name), href: tel(t.supervisor.phone) } : { label: W.during.companion, href: '/guide/umrah' },
-      secondary: t.hotel ? { label: W.during.map, href: `https://maps.google.com/?q=${encodeURIComponent(t.hotel)}` } : null,
+      cta: sup?.phone
+        ? { label: sup.name ? t('portal.stage.during.callNamed', { name: sup.name }) : t('portal.stage.during.call'), href: tel(sup.phone) }
+        : { label: t('portal.stage.during.companion'), href: '/guide/umrah' },
+      secondary: trip.hotel ? { label: t('portal.stage.during.map'), href: `https://maps.google.com/?q=${encodeURIComponent(trip.hotel)}` } : null,
     })
   }
 
   if (travels && moment.phase === 'before' && moment.days <= 7) {
-    const time = t.time && TIME.test(t.time) ? t.time : null
+    const time = trip.time && TIME.test(trip.time) ? trip.time : null
     const facts = [
-      ...(t.meeting ? [{ label: W.travel.meet, value: t.meeting }] : []),
-      ...(t.bus ? [{ label: W.travel.busLabel, value: String(t.bus) }] : []),
-      ...(time ? [{ label: W.travel.timeLabel, value: time }] : []),
+      ...(trip.meeting ? [{ label: t('portal.stage.travel.meet'), value: trip.meeting }] : []),
+      ...(trip.bus ? [{ label: t('portal.stage.travel.busLabel'), value: String(trip.bus) }] : []),
+      ...(time ? [{ label: t('portal.stage.travel.timeLabel'), value: time }] : []),
     ]
-    return stage('travel_week', 'ok', moment.days === 1 ? W.travel.tomorrow : W.travel.days(moment.days),
-      t.bus ? W.travel.bus(t.bus, time) : dayLabel(b.departDate), t.bus ? dayLabel(b.departDate) : W.travel.noBus, {
+    const wallet = { label: t('portal.stage.travel.wallet'), href: '/portal/wallet' }
+    const busLine = trip.bus ? (time ? t('portal.stage.travel.busAt', { no: String(trip.bus), time }) : t('portal.stage.travel.bus', { no: String(trip.bus) })) : null
+    return stage('travel_week', 'ok', moment.days === 1 ? t('portal.stage.travel.tomorrow') : t('portal.stage.travel.days', { count: moment.days }),
+      busLine ?? fmt.day(b.departDate), busLine ? fmt.day(b.departDate) : t('portal.stage.travel.noBus'), {
         facts,
         countdownTo: time ? `${b.departDate}T${time}:00+03:00` : null,
-        cta: t.mapUrl ? { label: W.travel.map, href: t.mapUrl } : { label: W.travel.wallet, href: '/portal/wallet' },
-        secondary: t.mapUrl ? { label: W.travel.wallet, href: '/portal/wallet' } : null,
+        cta: trip.mapUrl ? { label: t('portal.stage.travel.map'), href: trip.mapUrl } : wallet,
+        secondary: trip.mapUrl ? wallet : null,
       })
   }
 
   const owed = b.remaining != null && b.remaining > 0
-  const pay = (): Stage => stage('pay', 'action', W.next, b.paid > 0 ? W.pay.rest(b.remaining!) : W.pay.first(b.remaining!),
-    b.paid > 0 ? W.pay.held : b.holdUntil ? W.pay.until(qatarWhen(b.holdUntil)) : W.pay.open, { cta: { label: W.pay.cta, href: '/pay' } })
+  const pay = (): Stage => {
+    const amount = fmt.money(b.remaining!)
+    return stage('pay', 'action', t('portal.stage.next'), b.paid > 0 ? t('portal.stage.pay.rest', { amount }) : t('portal.stage.pay.first', { amount }),
+      b.paid > 0 ? t('portal.stage.pay.held') : b.holdUntil ? t('portal.stage.pay.until', qatarWhen(b.holdUntil, fmt)) : t('portal.stage.pay.open'),
+      { cta: { label: t('portal.stage.pay.cta'), href: '/pay' } })
+  }
 
   if (moment.phase === 'after') {
     if (owed) return pay()
     const ask = b.ask
-    return stage('after', 'ok', travels ? W.after.eyebrow : W.after.visaOnly,
-      ask ? ask.title ?? W.after.title : W.after.none, ask ? ask.text ?? W.after.text : W.after.noneText,
+    return stage('after', 'ok', t(travels ? 'portal.stage.after.eyebrow' : 'portal.stage.after.visaOnly'),
+      ask ? ask.title ?? t('portal.stage.after.title') : t('portal.stage.after.none'), ask ? ask.text ?? t('portal.stage.after.text') : t('portal.stage.after.noneText'),
       { cta: ask ? { label: ask.label, href: ask.href } : null })
   }
 
   const docs = (): Stage => {
     const first = b.missing.find((m) => m.unclear) ?? b.missing[0]
     const rest = b.missing.length - 1
-    return stage('docs', 'action', W.next, (first.unclear ? W.docs.redo : W.docs.send)(DOC_WORDS[first.kind], first.name),
-      rest > 0 ? `${W.docs.text} ${W.docs.more(rest)}` : W.docs.text, { cta: { label: W.docs.cta, href: '/portal/wallet#docs' } })
+    const vars = { what: t(`portal.stage.docs.kind.${first.kind}`), who: first.name }
+    const text = t('portal.stage.docs.text')
+    return stage('docs', 'action', t('portal.stage.next'), first.unclear ? t('portal.stage.docs.redo', vars) : t('portal.stage.docs.send', vars),
+      rest > 0 ? `${text} ${t('portal.stage.docs.more', { count: rest })}` : text, { cta: { label: t('portal.stage.docs.cta'), href: '/portal/wallet#docs' } })
   }
   // A deposit fixes the seat, so the documents the visa needs come before the rest of the money.
   if (b.missing.length && (b.paid > 0 || !owed)) return docs()
@@ -199,11 +188,12 @@ export function stageOf(b: StageInput): Stage {
   const waiting = b.visas.filter((v) => v.status !== 'issued')
   if (waiting.length) {
     const rejected = waiting.some((v) => v.status === 'rejected')
-    return stage('visa', rejected ? 'action' : 'info', W.visa.eyebrow, rejected ? W.visa.rejected : W.visa.waiting, W.visa.text, {
-      visas: b.visas.map((v) => visaChip(v.name, v.status)),
-      cta: rejected ? { label: W.visa.cta, href: '/portal/help' } : null,
+    return stage('visa', rejected ? 'action' : 'info', t('portal.stage.visa.eyebrow'), t(rejected ? 'portal.stage.visa.rejected' : 'portal.stage.visa.waiting'), t('portal.stage.visa.text'), {
+      visas: b.visas.map((v) => visaChip(v.name, v.status, t)),
+      cta: rejected ? { label: t('portal.stage.visa.cta'), href: '/portal/help' } : null,
     })
   }
 
-  return stage('ready', 'ok', W.ready.eyebrow, W.ready.title, travels ? W.ready.see(dayLabel(b.departDate)) : W.ready.visaOnly, { cta: { label: W.ready.cta, href: '/portal/wallet' } })
+  return stage('ready', 'ok', t('portal.stage.ready.eyebrow'), t('portal.stage.ready.title'),
+    travels ? t('portal.stage.ready.see', { day: fmt.day(b.departDate) }) : t('portal.stage.ready.visaOnly'), { cta: { label: t('portal.stage.ready.cta'), href: '/portal/wallet' } })
 }

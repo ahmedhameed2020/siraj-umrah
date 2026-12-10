@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type ChangeEvent } from 'react'
+import { useT } from '@/i18n/client'
 import type { MrzRead } from '@/lib/mrz'
 import { createReader } from '@/lib/passportOcr'
 
@@ -15,6 +16,7 @@ export function PassportScan({ today, onRead }: { today: string; onRead: (read: 
   const camera = useRef<HTMLInputElement>(null)
   const pick = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }
   const [state, setState] = useState<State>({ kind: 'idle' })
+  const { t } = useT()
 
   async function read(file: File) {
     setState({ kind: 'reading', pct: 0 })
@@ -40,18 +42,18 @@ export function PassportScan({ today, onRead }: { today: string; onRead: (read: 
           <path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2" /><path d="M7 15h10M7 12h10" />
         </svg>
         <span>
-          <strong>{state.kind === 'reading' ? `نقرأ الجواز… ${state.pct ? `${state.pct}٪` : ''}` : state.kind === 'done' ? 'صوّر مرة أخرى' : 'صوّر الجواز'}</strong>
-          <small>{state.kind === 'reading' ? 'لحظات من فضلك' : 'صفحة البيانات كاملة، والسطران في أسفلها واضحان'}</small>
+          <strong>{state.kind === 'reading' ? `${t('site.register.scan.reading')} ${state.pct ? t('site.register.scan.percent', { n: state.pct }) : ''}` : state.kind === 'done' ? t('site.register.scan.again') : t('site.register.scan.scan')}</strong>
+          <small>{state.kind === 'reading' ? t('site.register.scan.wait') : t('site.register.scan.tip')}</small>
         </span>
       </button>
       <button type="button" className="scan-alt" disabled={state.kind === 'reading'} onClick={() => input.current?.click()}>
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>
-        اختر صورة الجواز من الاستديو
+        {t('site.register.scan.gallery')}
       </button>
       <p className="scan-note" role="status">
-        {state.kind === 'done' ? `✓ عبّأنا ${state.count === 1 ? 'خانة واحدة' : `${state.count} خانات`} من الجواز. راجعها قبل المتابعة.`
-          : state.kind === 'failed' ? 'لم نتمكن من قراءة الجواز. صوّره في إضاءة جيدة بدون لمعة، أو اكتب البيانات بنفسك.'
-          : 'الصورة تُقرأ على جهازك ولا تُرفع. ويمكنك الكتابة يدويًا دائمًا.'}
+        {state.kind === 'done' ? t('site.register.scan.filled', { fields: t('site.register.scan.fields', { count: state.count }) })
+          : state.kind === 'failed' ? t('site.register.scan.failed')
+          : t('site.register.scan.note')}
       </p>
     </div>
   )

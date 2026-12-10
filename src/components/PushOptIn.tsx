@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n/client'
 
 type State = 'loading' | 'unsupported' | 'install' | 'ask' | 'on' | 'blocked' | 'error'
 
@@ -21,13 +22,13 @@ async function register(): Promise<boolean> {
 }
 
 const HIDE_KEY = 'siraj.push.hidden'
-const WORDS = { later: 'ليس الآن', close: 'إخفاء' }
 
 /**
  * Lets a signed-in pilgrim turn on the trip reminders the staff send (night before, before the miqat). Asked once:
  * «ليس الآن» hides it on this phone, and once reminders are on it says so only right after turning them on.
  */
 export function PushOptIn() {
+  const { t } = useT()
   const [state, setState] = useState<State>('loading')
   const [justOn, setJustOn] = useState(false)
   const [hidden, setHidden] = useState(false)
@@ -61,18 +62,18 @@ export function PushOptIn() {
   return (
     <section className={`p-push ${state}`} aria-live="polite">
       {state === 'on' ? (
-        <p><b>تنبيهات الرحلة مفعّلة</b> على هذا الجوال: نذكّرك ليلة السفر وقبل الميقات.</p>
+        <p><b>{t('portal.push.onTitle')}</b> {t('portal.push.onText')}</p>
       ) : state === 'install' ? (
-        <p><b>لتصلك تنبيهات الرحلة على الآيفون</b> ثبّت الموقع أولًا: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من هناك.</p>
+        <p><b>{t('portal.push.installTitle')}</b> {t('portal.push.installText')}</p>
       ) : state === 'blocked' ? (
-        <p><b>التنبيهات مقفلة لهذا الموقع.</b> افتحها من إعدادات الجوال إن أردت أن نذكّرك ليلة السفر وقبل الميقات.</p>
+        <p><b>{t('portal.push.blockedTitle')}</b> {t('portal.push.blockedText')}</p>
       ) : (
         <>
-          <p><b>فعّل تنبيهات الرحلة</b> لنذكّرك ليلة السفر، وقبل الميقات بالاستعداد للإحرام.</p>
-          <button type="button" className="p-push-go" onClick={turnOn}>{state === 'error' ? 'حاول مرة أخرى' : 'فعّل التنبيهات'}</button>
+          <p><b>{t('portal.push.askTitle')}</b> {t('portal.push.askText')}</p>
+          <button type="button" className="p-push-go" onClick={turnOn}>{state === 'error' ? t('portal.push.retry') : t('portal.push.turnOn')}</button>
         </>
       )}
-      {state !== 'on' && <button type="button" className="linkish p-push-later" onClick={hide}>{state === 'ask' || state === 'error' ? WORDS.later : WORDS.close}</button>}
+      {state !== 'on' && <button type="button" className="linkish p-push-later" onClick={hide}>{state === 'ask' || state === 'error' ? t('portal.push.later') : t('portal.push.close')}</button>}
     </section>
   )
 }

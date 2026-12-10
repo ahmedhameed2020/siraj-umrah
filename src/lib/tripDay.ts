@@ -1,6 +1,7 @@
 import type { Db } from '@/lib/db'
-import { getVapid, logPush, pushOne, type Fetcher } from '@/lib/push'
+import { getVapid, logPush, pushData, pushOne, pushT, type Fetcher } from '@/lib/push'
 import { qatarDate } from '@/lib/trips'
+import type { Locale } from '@/i18n/config'
 
 /**
  * «يوم السفر»: a trip's day-by-day plan (generated from its dates until staff edit it), where a pilgrim's trip
@@ -117,20 +118,47 @@ export async function tripDayView(db: Db, bookingId: string, now: Date): Promise
   return { mode, day, departDate: trip.depart_date, riders, plan, today, tomorrow }
 }
 
-type SubRow = { id: string; endpoint: string; p256dh: string; auth: string; bus_no: number | null; seat_no: number | null; depart_time: string | null }
+type SubRow = { id: string; endpoint: string; p256dh: string; auth: string; bus_no: number | null; seat_no: number | null; depart_time: string | null; lang: string }
 
 const hhmm = (t: string | null) => (t && TIME.test(t) ? t : '')
+
+type PushText = { title: string; body: string; url: string; lang: Locale }
+
+/** The bus-change notice in a booking's language; `time` is HH:MM or empty. */
+export function busChangeText(lang: string, busNo: number, time: string): PushText {
+  const { locale, t } = pushT(lang)
+  return { title: t('push.busChange.title', { bus: String(busNo) }), body: time ? t('push.busChange.bodyTime', { time }) : t('push.busChange.body'), url: '/portal', lang: locale }
+}
+
+/** The night-before reminder in a booking's language, with the lead's bus, time and seat when known. */
+export function nightBeforeText(lang: string, ride: { bus_no: number | null; seat_no: number | null; depart_time: string | null }): PushText {
+  const { locale, t } = pushT(lang)
+  const parts = [
+    ride.bus_no ? t('push.nightBefore.bus', { n: String(ride.bus_no) }) : '',
+    hhmm(ride.depart_time) ? t('push.nightBefore.time', { time: ride.depart_time! }) : '',
+    ride.seat_no ? t('push.nightBefore.seat', { n: String(ride.seat_no) }) : '',
+  ].filter(Boolean)
+  const body = `${parts.length ? parts.join(t('push.nightBefore.join')) + '. ' : ''}${t('push.nightBefore.tail')}`
+  return { title: t('push.nightBefore.title'), body, url: '/portal', lang: locale }
+}
+
+/** The review ask after the trip, in a booking's language. */
+export function reviewAskText(lang: string): PushText {
+  const { locale, t } = pushT(lang)
+  return { title: t('push.review.title'), body: t('push.review.body'), url: '/portal', lang: locale }
+}
 
 /** Staff changed a bus's leaving time: tell the riders of that bus, and only them. */
 export async function notifyBusChange(db: Db, tripId: string, busNo: number, now: Date, fetcher?: Fetcher) {
   const bus = await db.first<{ depart_time: string }>('SELECT depart_time FROM buses WHERE trip_id = ? AND no = ?', tripId, busNo)
   const subs = await db.all<SubRow>(
-    `SELECT DISTINCT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time FROM push_subscriptions s
+    `SELECT DISTINCT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time, b.lang FROM push_subscriptions s
      JOIN bookings b ON b.id = s.booking_id JOIN pilgrims p ON p.booking_id = b.id
      WHERE s.staff_id IS NULL AND b.trip_id = ? AND b.status IN ${LIVE} AND p.bus_no = ?`, tripId, busNo)
-  const title = `تغيّر موعد تحرك الحافلة ${busNo}`
-  const body = hhmm(bus?.depart_time ?? '') ? `الموعد الجديد للتحرك: ${bus!.depart_time}. التفاصيل في «حجزي».` : 'تغيّر موعد التحرك. التفاصيل في «حجزي».'
-  return sendEach(db, tripId, 'bus_change', title, body, subs.map((s) => ({ s, data: JSON.stringify({ title, body, url: '/portal' }) })), 'system', now, fetcher)
+  const time = hhmm(bus?.depart_time ?? '')
+  // Each rider in their booking's language (ADR-011); the log keeps the Arabic.
+  const ar = busChangeText('ar', busNo, time)
+  return sendEach(db, tripId, 'bus_change', ar.title, ar.body, subs.map((s) => ({ s, data: pushData(busChangeText(s.lang, busNo, time)) })), 'system', now, fetcher)
 }
 
 /** True in the hour that starts at 20:00 Qatar time (the cron runs hourly in UTC). */
@@ -147,17 +175,12 @@ export async function sendNightBefore(db: Db, now: Date, fetcher?: Fetcher) {
   const out: { tripId: string; sent: number; failed: number; gone: number }[] = []
   for (const t of trips) {
     const subs = await db.all<SubRow>(
-      `SELECT s.id, s.endpoint, s.p256dh, s.auth, MIN(p.bus_no) AS bus_no, MIN(p.seat_no) AS seat_no, MIN(bu.depart_time) AS depart_time
+      `SELECT s.id, s.endpoint, s.p256dh, s.auth, MIN(p.bus_no) AS bus_no, MIN(p.seat_no) AS seat_no, MIN(bu.depart_time) AS depart_time, MIN(b.lang) AS lang
        FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id JOIN pilgrims p ON p.booking_id = b.id AND p.is_lead = 1
        LEFT JOIN buses bu ON bu.trip_id = b.trip_id AND bu.no = p.bus_no
        WHERE s.staff_id IS NULL AND b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
-    const title = 'رحلتك غدًا بإذن الله'
-    const messages = subs.map((s) => {
-      const parts = [s.bus_no ? `الحافلة ${s.bus_no}` : '', hhmm(s.depart_time) ? `تتحرك ${s.depart_time}` : '', s.seat_no ? `مقعدك ${s.seat_no}` : ''].filter(Boolean)
-      const body = `${parts.length ? parts.join('، ') + '. ' : ''}راجع قائمة التجهيز قبل النوم.`
-      return { s, data: JSON.stringify({ title, body, url: '/portal' }) }
-    })
-    out.push({ tripId: t.id, ...(await sendEach(db, t.id, 'auto_night_before', title, 'تذكير ليلة السفر التلقائي', messages, 'system', now, fetcher)) })
+    const messages = subs.map((s) => ({ s, data: pushData(nightBeforeText(s.lang, s)) }))
+    out.push({ tripId: t.id, ...(await sendEach(db, t.id, 'auto_night_before', nightBeforeText('ar', { bus_no: null, seat_no: null, depart_time: null }).title, 'تذكير ليلة السفر التلقائي', messages, 'system', now, fetcher)) })
   }
   return out
 }
@@ -176,13 +199,12 @@ export async function sendReviewAsk(db: Db, now: Date, fetcher?: Fetcher) {
   const out: { tripId: string; sent: number; failed: number; gone: number }[] = []
   for (const t of trips) {
     const subs = await db.all<SubRow>(
-      `SELECT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time
+      `SELECT s.id, s.endpoint, s.p256dh, s.auth, NULL AS bus_no, NULL AS seat_no, NULL AS depart_time, MIN(b.lang) AS lang
        FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
        WHERE s.staff_id IS NULL AND b.trip_id = ? AND b.status IN ${LIVE} GROUP BY s.id`, t.id)
-    const title = 'حمدًا لله على السلامة'
-    const body = 'تقبّل الله عمرتك. شاركنا رأيك في الرحلة، فهو يعيننا ويعين غيرك على الاختيار.'
-    const data = JSON.stringify({ title, body, url: '/portal' })
-    out.push({ tripId: t.id, ...(await sendEach(db, t.id, 'auto_review', title, body, subs.map((s) => ({ s, data })), 'system', now, fetcher)) })
+    const ar = reviewAskText('ar')
+    const messages = subs.map((s) => ({ s, data: pushData(reviewAskText(s.lang)) }))
+    out.push({ tripId: t.id, ...(await sendEach(db, t.id, 'auto_review', ar.title, ar.body, messages, 'system', now, fetcher)) })
   }
   return out
 }

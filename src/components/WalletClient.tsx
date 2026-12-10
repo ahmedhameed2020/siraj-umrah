@@ -3,6 +3,7 @@
 import qrcode from 'qrcode-generator'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useT, type UseT } from '@/i18n/client'
 import { savedAt } from '@/lib/savedAt'
 import { AdmIcon } from './AdmIcon'
 
@@ -14,11 +15,12 @@ export const WALLET_CACHE = 'wallet-v1'
  * this saves the documents and receipts behind it, and says when what is shown is the saved copy.
  */
 export function WalletOffline({ urls, stamp }: { urls: string[]; stamp?: string }) {
+  const { t, fmt } = useT()
   const [offline, setOffline] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
   useEffect(() => {
     // The service worker stamps what it saved; without that, the time the page itself was made is the best guess.
-    savedAt().then((at) => { if (at) setSaved(at.toLocaleString('ar-QA-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })) }).catch(() => {})
+    savedAt().then((at) => { if (at) setSaved(fmt.date(at, { weekday: 'long', hour: 'numeric', minute: '2-digit' })) }).catch(() => {})
     const update = () => setOffline(!navigator.onLine)
     update()
     window.addEventListener('online', update); window.addEventListener('offline', update)
@@ -30,27 +32,27 @@ export function WalletOffline({ urls, stamp }: { urls: string[]; stamp?: string 
       }).catch(() => {})
     }
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
-  }, [urls])
-  if (!offline) return <p className="wallet-saved"><AdmIcon name="check" size={15} /> محفوظة على هذا الجوال، وتفتح حتى بدون إنترنت.</p>
-  return <p className="wallet-offline">أنت غير متصل الآن. هذه آخر نسخة محفوظة من حافظتك{saved ?? stamp ? <> · آخر تحديث: <bdi>{saved ?? stamp}</bdi></> : null}.</p>
+  }, [urls, fmt])
+  if (!offline) return <p className="wallet-saved"><AdmIcon name="check" size={15} /> {t('portal.wallet.saved')}</p>
+  return <p className="wallet-offline">{t('portal.wallet.offline')}{saved ?? stamp ? <> · {t('portal.wallet.updated')} <bdi>{saved ?? stamp}</bdi></> : null}.</p>
 }
 
 /** Signing out of a shared phone also removes the saved wallet from it. */
 export function PortalLogout() {
+  const { t } = useT()
   return (
     <form method="post" action="/portal/do/logout" onSubmit={() => { if ('caches' in window) void caches.delete(WALLET_CACHE) }}>
-      <button className="linkish" type="submit">خروج من هذا الجهاز</button>
+      <button className="linkish" type="submit">{t('portal.wallet.logout')}</button>
     </form>
   )
 }
-
-const QR_WORDS = { open: (name: string) => `كبّر رمز ${name}`, title: (name: string) => `رمز الصعود · ${name}`, hint: 'اعرضه على المشرف عند باب الحافلة. ارفع سطوع الشاشة إن لزم.', done: 'تم' }
 
 /**
  * The boarding code: small on the pass, full screen on a tap so the supervisor's scanner reads it at once.
  * The code is drawn on the server (the same SVG), so it shows even before this script loads.
  */
 export function QrZoom({ svg, name }: { svg: string; name: string }) {
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!open) return
@@ -60,13 +62,13 @@ export function QrZoom({ svg, name }: { svg: string; name: string }) {
   }, [open])
   return (
     <>
-      <button type="button" className="wpass-qr" onClick={() => setOpen(true)} aria-label={QR_WORDS.open(name)} dangerouslySetInnerHTML={{ __html: svg }} />
+      <button type="button" className="wpass-qr" onClick={() => setOpen(true)} aria-label={t('portal.wallet.qr.open', { name })} dangerouslySetInnerHTML={{ __html: svg }} />
       {open && createPortal(
-        <div className="wshow wqr-full" role="dialog" aria-modal="true" aria-label={QR_WORDS.title(name)}>
+        <div className="wshow wqr-full" role="dialog" aria-modal="true" aria-label={t('portal.wallet.qr.title', { name })}>
           <p><b>{name}</b></p>
           <span className="wqr-big" style={{ display: 'block', inlineSize: 'min(84vw, 70vh)', padding: 16, background: '#fff', borderRadius: 20 }} dangerouslySetInnerHTML={{ __html: svg }} />
-          <p>{QR_WORDS.hint}</p>
-          <button type="button" className="btn" onClick={() => setOpen(false)} autoFocus>{QR_WORDS.done}</button>
+          <p>{t('portal.wallet.qr.hint')}</p>
+          <button type="button" className="btn" onClick={() => setOpen(false)} autoFocus>{t('portal.labels.done')}</button>
         </div>,
         document.body,
       )}
@@ -77,20 +79,25 @@ export function QrZoom({ svg, name }: { svg: string; name: string }) {
 export interface PassData {
   name: string; booking: string; trip: string; dates: string; card: string; phone: string
   bus: string; seat: string; time: string; makkah: string | null; madinah: string | null; supervisor: string | null; supervisorPhone: string | null
+  /** The page's direction: the picture is laid out the same way. */
+  dir?: 'rtl' | 'ltr'
 }
 
 /** Draws the travel pass as a picture the pilgrim keeps in their photos. */
-async function drawPass(d: PassData): Promise<Blob> {
+async function drawPass(d: PassData, t: UseT['t']): Promise<Blob> {
   const W = 1080
   const rows = [d.makkah, d.madinah, d.supervisor].filter(Boolean).length + (d.supervisorPhone ? 0.45 : 0)
   const H = Math.round(750 + rows * 120 + 20 + 420 + 220)
   const c = document.createElement('canvas'); c.width = W; c.height = H
   const x = c.getContext('2d')!
-  await Promise.allSettled(['700 40px "El Messiri"', '600 40px "IBM Plex Sans Arabic"', '500 40px "IBM Plex Sans Arabic"'].map((f) => document.fonts.load(f, 'حملة 18')))
+  await Promise.allSettled(['700 40px "El Messiri"', '600 40px "IBM Plex Sans Arabic"', '500 40px "IBM Plex Sans Arabic"'].map((f) => document.fonts.load(f, `${t('common.brand.full')} 18`)))
   const emblem = await new Promise<HTMLImageElement | null>((resolve) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = '/media/emblem.jpg' })
   const HEAD = '"El Messiri", "IBM Plex Sans Arabic", sans-serif', BODY = '"IBM Plex Sans Arabic", sans-serif'
   const GREEN = '#14402F', MAROON = '#6E1433', GOLD = '#D9B45A'
-  const text = (s: string, px: number, py: number, font: string, color: string, align: CanvasTextAlign = 'right', max?: number, dir: CanvasDirection = 'rtl') => {
+  // Drawn for right-to-left; a left-to-right page mirrors the positions and the alignment.
+  const rtl = (d.dir ?? 'rtl') === 'rtl'
+  const text = (s: string, px: number, py: number, font: string, color: string, align: CanvasTextAlign = 'right', max?: number, dir: CanvasDirection = rtl ? 'rtl' : 'ltr') => {
+    if (!rtl) { px = W - px; align = align === 'right' ? 'left' : align === 'left' ? 'right' : align }
     x.direction = dir; x.textAlign = align; x.font = font; x.fillStyle = color
     let size = Number(font.match(/(\d+)px/)?.[1] ?? 30)
     if (max) while (x.measureText(s).width > max && size > 18) { size -= 1; x.font = font.replace(/\d+px/, `${size}px`) }
@@ -100,31 +107,33 @@ async function drawPass(d: PassData): Promise<Blob> {
   x.fillStyle = '#FBF6EA'; x.fillRect(0, 0, W, H)
   x.fillStyle = MAROON; x.fillRect(0, 0, W, 250)
   x.fillStyle = GOLD; x.fillRect(0, 250, W, 6)
-  if (emblem) { x.save(); x.beginPath(); x.arc(W - 130, 125, 66, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip(); x.drawImage(emblem, W - 196, 59, 132, 132); x.restore() }
-  text('حملة سراج الحرمين للعمرة', W - 222, 118, `700 50px ${HEAD}`, '#fff', 'right', W - 300)
+  if (emblem) { x.save(); x.beginPath(); const ex = rtl ? W - 130 : 130; x.arc(ex, 125, 66, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip(); x.drawImage(emblem, ex - 66, 59, 132, 132); x.restore() }
+  text(t('common.brand.full'), W - 222, 118, `700 50px ${HEAD}`, '#fff', 'right', W - 300)
   text(`${d.trip} · ${d.dates}`, W - 222, 180, `500 32px ${BODY}`, '#F3DC97', 'right', W - 300)
 
-  text('بطاقة المعتمر', W - 70, 340, `600 30px ${BODY}`, '#8A7A5A')
+  text(t('portal.wallet.pass.cardTitle'), W - 70, 340, `600 30px ${BODY}`, '#8A7A5A')
   text(d.name, W - 70, 420, `700 76px ${HEAD}`, MAROON, 'right', W - 140)
 
   // Bus, seat, time in three boxes.
-  const boxes: [string, string][] = [['الحافلة', d.bus], ['المقعد', d.seat], ['الساعة', d.time]]
+  const boxes: [string, string][] = [[t('portal.wallet.pass.bus'), d.bus], [t('portal.wallet.pass.seat'), d.seat], [t('portal.wallet.pass.time'), d.time]]
   const bw = (W - 140 - 40) / 3
   boxes.forEach(([label, value], i) => {
-    const bx = W - 70 - bw * (i + 1) - 20 * i
+    const right = W - 70 - bw * (i + 1) - 20 * i
+    const bx = rtl ? right : W - right - bw
     x.fillStyle = '#fff'; x.beginPath(); x.roundRect(bx, 470, bw, 200, 26); x.fill()
     x.strokeStyle = '#EADFC4'; x.lineWidth = 2; x.stroke()
-    text(label, bx + bw / 2, 530, `500 30px ${BODY}`, '#7C8A83', 'center')
-    text(value, bx + bw / 2, 630, `700 84px ${HEAD}`, MAROON, 'center', bw - 30, value.match(/^[\d:]+$/) ? 'ltr' : 'rtl')
+    text(label, rtl ? bx + bw / 2 : W - (bx + bw / 2), 530, `500 30px ${BODY}`, '#7C8A83', 'center')
+    text(value, rtl ? bx + bw / 2 : W - (bx + bw / 2), 630, `700 84px ${HEAD}`, MAROON, 'center', bw - 30, value.match(/^[\d:]+$/) ? 'ltr' : rtl ? 'rtl' : 'ltr')
   })
 
   let y = 750
-  for (const [label, value] of [['مكة المكرمة', d.makkah], ['المدينة المنورة', d.madinah], ['مشرف الحافلة', d.supervisor]] as const) {
+  const SUP = t('portal.wallet.pass.supervisor')
+  for (const [label, value] of [[t('portal.labels.makkah'), d.makkah], [t('portal.labels.madinah'), d.madinah], [SUP, d.supervisor]] as const) {
     if (!value) continue
     text(label, W - 70, y, `500 28px ${BODY}`, '#7C8A83')
     text(value, W - 70, y + 50, `600 40px ${BODY}`, GREEN, 'right', W - 140)
     y += 120
-    if (label === 'مشرف الحافلة' && d.supervisorPhone) { text(d.supervisorPhone, W - 70, y - 10, `600 38px ${BODY}`, MAROON, 'right', W - 140, 'ltr'); y += 54 }
+    if (label === SUP && d.supervisorPhone) { text(d.supervisorPhone, W - 70, y - 10, `600 38px ${BODY}`, MAROON, 'right', W - 140, 'ltr'); y += 54 }
   }
 
   // The boarding code, large, for the supervisor's scanner.
@@ -133,7 +142,7 @@ async function drawPass(d: PassData): Promise<Blob> {
   x.fillStyle = '#fff'; x.beginPath(); x.roundRect(qx - 30, qy - 30, size + 60, size + 60, 30); x.fill()
   x.fillStyle = GREEN
   for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) x.fillRect(qx + col * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell))
-  text('يمسحه المشرف عند الصعود إلى الحافلة', W / 2, qy + size + 80, `600 32px ${BODY}`, GREEN, 'center')
+  text(t('portal.wallet.pass.scan'), W / 2, qy + size + 80, `600 32px ${BODY}`, GREEN, 'center')
   x.direction = 'ltr'; x.textAlign = 'center'; x.font = `500 28px ${BODY}`; x.fillStyle = '#8A7A5A'
   x.fillText(`${d.booking}  ·  ${d.phone}`, W / 2, H - 40)
 
@@ -146,12 +155,15 @@ async function drawPass(d: PassData): Promise<Blob> {
  * offered, or is refused, the picture opens full screen to be kept with a long press, which works on every phone.
  */
 export function SavePassImage({ data }: { data: PassData }) {
+  const { t } = useT()
+  // The instruction with the phone's two menu items in bold: «… {save} … {add}.»
+  const holdParts = t('portal.wallet.pass.hold').split(/(\{save\}|\{add\})/)
   const [file, setFile] = useState<File | null>(null)
   const [shown, setShown] = useState<string | null>(null)
   const key = JSON.stringify(data)
   useEffect(() => {
     let stale = false
-    drawPass(data).then((blob) => { if (!stale) setFile(new File([blob], `siraj-${data.booking}.png`, { type: 'image/png' })) }).catch(() => {})
+    drawPass(data, t).then((blob) => { if (!stale) setFile(new File([blob], `siraj-${data.booking}.png`, { type: 'image/png' })) }).catch(() => {})
     return () => { stale = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
@@ -170,13 +182,13 @@ export function SavePassImage({ data }: { data: PassData }) {
   return (
     <>
       <button type="button" className="wsave" onClick={save} disabled={!file}>
-        <AdmIcon name="download" size={16} />{file ? 'احفظ بطاقتي كصورة' : 'جارٍ تجهيز البطاقة…'}
+        <AdmIcon name="download" size={16} />{file ? t('portal.wallet.pass.save') : t('portal.wallet.pass.preparing')}
       </button>
       {shown && createPortal(
-        <div className="wshow" role="dialog" aria-modal="true" aria-label="بطاقتي">
-          <p>اضغط مطوّلًا على البطاقة، ثم اختر <b>«حفظ الصورة»</b> أو <b>«إضافة إلى الصور»</b>.</p>
-          <img src={shown} alt={`بطاقة ${data.name}`} />
-          <button type="button" className="btn" onClick={() => setShown(null)}>تم</button>
+        <div className="wshow" role="dialog" aria-modal="true" aria-label={t('portal.wallet.pass.dialog')}>
+          <p>{holdParts.map((part, i) => (part === '{save}' ? <b key={i}>{t('portal.wallet.pass.saveImage')}</b> : part === '{add}' ? <b key={i}>{t('portal.wallet.pass.addPhotos')}</b> : part))}</p>
+          <img src={shown} alt={t('portal.wallet.pass.alt', { name: data.name })} />
+          <button type="button" className="btn" onClick={() => setShown(null)}>{t('portal.labels.done')}</button>
         </div>,
         // On the page body: the wallet sits inside an animated block, which would trap a fixed layer inside it.
         document.body,

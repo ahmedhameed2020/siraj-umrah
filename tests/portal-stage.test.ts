@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { trFor } from '@/i18n/server'
 import { stageOf, tripMoment, visaChip, visaSteps, type StageInput } from '@/lib/portalStage'
 
 // A trip of 18–23 December 2026; "today" is moved around it.
@@ -130,5 +131,21 @@ describe('visa chips and steps', () => {
     expect(visaSteps('applied').map((s) => s.state)).toEqual(['done', 'now', 'todo'])
     expect(visaSteps('issued').map((s) => s.state)).toEqual(['done', 'done', 'done'])
     expect(visaSteps('rejected').map((s) => [s.label, s.state])).toEqual([['البيانات', 'done'], ['قُدّمت', 'done'], ['رُفضت', 'failed']])
+  })
+})
+
+describe('in other languages', () => {
+  const tr = (l: 'en' | 'ur') => { const { t, fmt } = trFor(l); return { t, fmt } }
+  test('English: words, money and days from the dictionary', () => {
+    expect(stageOf(base({ paid: 0, remaining: 3000, holdUntil: '2026-11-22T11:30:00Z' }), tr('en'))).toMatchObject({
+      kind: 'pay', title: 'Pay to secure your seat: QAR 3,000', subtitle: 'Your seat is held until Sunday 22 November, 14:30.',
+    })
+    expect(stageOf(base({ today: '2026-12-11', trip: { bus: 2, time: '05:30' } }), tr('en'))).toMatchObject({ eyebrow: '7 days to the trip', title: 'Bus 2 departs at 05:30' })
+    expect(stageOf(base({ missing: [PASSPORT, { name: 'سعيد', kind: 'photo', unclear: false }], paid: 1000, remaining: 0 }), tr('en')).subtitle).toContain('Then one more photo.')
+    expect(visaChip('أ', 'rejected', trFor('en').t).label).toBe('Rejected — contact us')
+  })
+  test('Urdu', () => {
+    expect(stageOf(base(), tr('ur'))).toMatchObject({ kind: 'ready', title: 'سب کچھ تیار ہے' })
+    expect(visaSteps('applied', trFor('ur').t).map((s) => s.label)).toEqual(['تفصیلات', 'جمع ہو گیا', 'جاری ہو گیا'])
   })
 })

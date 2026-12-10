@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { rich } from '@/components/GuideText'
+import { useT } from '@/i18n/client'
+import { lostMessageAr } from '@/lib/guide-wa'
 
 /*
  * «رحلتي» on the guide: for a signed-in pilgrim, the bus, hotels and supervisor, read from /api/my-trip (kept on
@@ -26,6 +29,7 @@ const digits = (p: string) => {
 }
 
 export function GuideTrip({ officePhone }: { officePhone: string }) {
+  const { t, locale } = useT()
   const [trip, setTrip] = useState<MyTrip | null>(null)
   const [locating, setLocating] = useState(false)
   const [note, setNote] = useState('')
@@ -35,49 +39,47 @@ export function GuideTrip({ officePhone }: { officePhone: string }) {
   }, [])
 
   const to = trip?.supervisor?.phone ? digits(trip.supervisor.phone) : digits(officePhone)
-  const toName = trip?.supervisor?.name || 'مكتب الحملة'
+  const toName = trip?.supervisor?.name || t('guide.trip.office')
 
   function lost() {
-    const send = (where: string) => {
-      const text = [
-        'السلام عليكم، أنا تائه وأحتاج مساعدة.',
-        trip?.name ? `الاسم: ${trip.name}${trip.number ? ` · حجز ${trip.number}` : ''}` : '',
-        trip?.bus ? `الحافلة ${trip.bus.no}` : '',
-        where,
-      ].filter(Boolean).join('\n')
+    // Arabic first: the supervisor or the office reads it. A non-Arabic pilgrim's own line goes on top, so they see what they send.
+    const send = (where: 'located' | 'unknown' | 'denied', mapUrl?: string) => {
+      const ar = lostMessageAr({ name: trip?.name, number: trip?.number, bus: trip?.bus?.no, where, mapUrl })
+      const text = locale === 'ar' ? ar : `${t('guide.trip.lostLine')}\n\n${ar}`
       window.location.href = `https://wa.me/${to}?text=${encodeURIComponent(text)}`
     }
-    if (!navigator.geolocation) { send('لم أستطع تحديد موقعي.'); return }
-    setLocating(true); setNote('نحدّد موقعك…')
+    if (!navigator.geolocation) { send('unknown'); return }
+    setLocating(true); setNote(t('guide.trip.locating'))
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLocating(false); setNote(''); send(`موقعي: https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`) },
-      () => { setLocating(false); setNote(''); send('لم أستطع تحديد موقعي، اتصلوا بي.') },
+      (pos) => { setLocating(false); setNote(''); send('located', `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`) },
+      () => { setLocating(false); setNote(''); send('denied') },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     )
   }
 
   return (
-    <section className="g-trip" aria-label="رحلتي">
+    <section className="g-trip" aria-label={t('guide.trip.title')}>
       {trip?.signedIn ? (
         <div className="g-trip-card">
-          <div className="g-trip-head"><b>رحلتي</b><small>{trip.trip?.name}</small></div>
+          {/* Trip, hotel and people's names are typed by staff: shown as they are. */}
+          <div className="g-trip-head"><b>{t('guide.trip.title')}</b><small>{trip.trip?.name}</small></div>
           <dl>
-            <div><dt>الحافلة</dt><dd>{trip.bus ? `رقم ${trip.bus.no}${trip.bus.seat ? ` · مقعد ${trip.bus.seat}` : ''}` : 'تُحدَّد يوم السفر'}</dd></div>
-            <div><dt>مكة</dt><dd>{trip.makkah ? `${trip.makkah.hotel} · غرفة ${trip.makkah.room}` : 'عند الوصول'}</dd></div>
-            {trip.madinah && <div><dt>المدينة</dt><dd>{trip.madinah.hotel} · غرفة {trip.madinah.room}</dd></div>}
-            <div><dt>المشرف</dt><dd>{trip.supervisor?.name || 'يُحدَّد قبل السفر'}{trip.supervisor?.phone && <> · <a href={`tel:+${digits(trip.supervisor.phone)}`} dir="ltr">اتصال</a></>}</dd></div>
+            <div><dt>{t('guide.trip.bus')}</dt><dd>{trip.bus ? (trip.bus.seat ? t('guide.trip.busSeat', { no: trip.bus.no, seat: trip.bus.seat }) : t('guide.trip.busNo', { no: trip.bus.no })) : t('guide.trip.busLater')}</dd></div>
+            <div><dt>{t('guide.trip.makkah')}</dt><dd>{trip.makkah ? t('guide.trip.room', { hotel: trip.makkah.hotel, room: trip.makkah.room }) : t('guide.trip.makkahLater')}</dd></div>
+            {trip.madinah && <div><dt>{t('guide.trip.madinah')}</dt><dd>{t('guide.trip.room', { hotel: trip.madinah.hotel, room: trip.madinah.room })}</dd></div>}
+            <div><dt>{t('guide.trip.supervisor')}</dt><dd>{trip.supervisor?.name || t('guide.trip.supervisorLater')}{trip.supervisor?.phone && <> · <a href={`tel:+${digits(trip.supervisor.phone)}`}>{t('guide.trip.call')}</a></>}</dd></div>
           </dl>
         </div>
       ) : trip && (
-        <p className="g-trip-in">سافرت معنا؟ <Link href="/login">ادخل لحجزك</Link> لتظهر هنا حافلتك وفندقك ورقم مشرفك، حتى بلا إنترنت.</p>
+        <p className="g-trip-in">{rich(t('guide.trip.signIn'), { link: <Link href="/login">{t('guide.trip.signInLink')}</Link> })}</p>
       )}
       {trip?.signedIn && trip.during ? (
         <Link className="g-lost" href="/portal/lost">
-          <span aria-hidden="true">📍</span> أنا تهت<small>نبلغ مشرف حافلتك بمكانك فورًا</small>
+          <span aria-hidden="true">📍</span> {t('guide.trip.lost')}<small>{t('guide.trip.lostPortalHint')}</small>
         </Link>
       ) : to && (
         <button type="button" className="g-lost" onClick={lost} disabled={locating}>
-          <span aria-hidden="true">📍</span> {locating ? note : 'أنا تهت'}<small>يرسل موقعك على واتساب إلى {toName}</small>
+          <span aria-hidden="true">📍</span> {locating ? note : t('guide.trip.lost')}<small>{t('guide.trip.lostWaHint', { name: toName })}</small>
         </button>
       )}
     </section>
