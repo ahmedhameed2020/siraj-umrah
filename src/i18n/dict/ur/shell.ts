@@ -30,6 +30,8 @@ export const shell = {
     guide: 'گائیڈ',
     help: 'مدد',
     openAlert: '(کھلی رپورٹ)',
+    lost: 'راستہ بھٹک گئے؟',
+    lostOpen: 'آپ کی رپورٹ کھلی ہے',
   },
   siteTabs: {
     label: 'نیویگیشن',

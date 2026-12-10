@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { GuardCard } from '@/components/GuardCard'
+import { NotifySettings } from '@/components/NotifySettings'
 import { LangSwitcher } from '@/components/LangSwitcher'
 import { PortalLogout } from '@/components/WalletClient'
 import { waPhone } from '@/components/inbox/words'
@@ -86,6 +87,7 @@ export default async function HelpPage() {
         <section className="p-sum p-help-settings" aria-labelledby="settings-h">
           <h2 id="settings-h">{t('portal.help.settings')}</h2>
           <ul className="p-help-list">
+            <NotifySettings />
             <li className="p-help-lang"><span className="p-help-row">{t('common.lang.label')}</span><LangSwitcher back="/portal/help" /></li>
             <li><PortalLogout /></li>
           </ul>

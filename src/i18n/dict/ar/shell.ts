@@ -33,6 +33,8 @@ export const shell = {
     guide: 'الدليل',
     help: 'مساعدة',
     openAlert: '(بلاغ مفتوح)',
+    lost: 'تُهت؟',
+    lostOpen: 'بلاغك مفتوح',
   },
   /** The public site's bottom bar when installed as an app. */
   siteTabs: {

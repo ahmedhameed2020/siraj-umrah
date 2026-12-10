@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { getDb } from '@/lib/env'
-import { openAlertId } from '@/lib/lost'
+import { canReportLost, openAlertId } from '@/lib/lost'
 import { getPilgrimBooking } from '@/lib/session'
 import { AppBar } from './AppBar'
 import { PilgrimTabs } from './PilgrimTabs'
 
-export interface ShellState { signedIn: boolean; helpDot: boolean }
+export interface ShellState { signedIn: boolean; helpDot: boolean; lostTab?: boolean }
 
 /** Who is signed in on this device, and whether their booking has an open «تُهت» alert. Never throws: the shell must render offline-cached and on errors. */
 export async function shellState(): Promise<ShellState> {
@@ -13,7 +13,12 @@ export async function shellState(): Promise<ShellState> {
     const db = await getDb()
     const bookingId = await getPilgrimBooking(db)
     if (!bookingId) return { signedIn: false, helpDot: false }
-    return { signedIn: true, helpDot: !!(await openAlertId(db, bookingId).catch(() => null)) }
+    const [open, lost] = await Promise.all([
+      openAlertId(db, bookingId).catch(() => null),
+      canReportLost(db, bookingId, new Date()).catch(() => ({ ok: false as const })),
+    ])
+    // During the trip «تُهت؟» is the raised button in the middle of the tabs (ADR-009 follow-up).
+    return { signedIn: true, helpDot: !!open, lostTab: lost.ok }
   } catch {
     return { signedIn: false, helpDot: false }
   }
@@ -30,7 +35,7 @@ export async function PilgrimShell({ children, state }: { children: ReactNode; s
     <div className={`p-shell${s.signedIn ? ' has-tabs' : ''}`}>
       <AppBar signedIn={s.signedIn} />
       <div className="p-screen">{children}</div>
-      {s.signedIn && <PilgrimTabs helpDot={s.helpDot} />}
+      {s.signedIn && <PilgrimTabs helpDot={s.helpDot} lostTab={!!s.lostTab} />}
     </div>
   )
 }

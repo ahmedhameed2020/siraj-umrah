@@ -1,6 +1,6 @@
 import { getDb } from '@/lib/env'
 import { rateLimit } from '@/lib/guard'
-import { getVapid, saveSubscription, type PushSub } from '@/lib/push'
+import { getVapid, removeSubscription, saveSubscription, type PushSub } from '@/lib/push'
 import { getPilgrimBooking, getStaff, signingKey } from '@/lib/session'
 import { saveStaffSubscription } from '@/lib/staffPush'
 
@@ -36,4 +36,16 @@ export async function POST(request: Request) {
   }
   const ok = await saveSubscription(db, sub, await getPilgrimBooking(db), now)
   return ok ? Response.json({ ok: true }) : new Response('Bad subscription', { status: 400 })
+}
+
+/** «إيقاف» in مساعدة ← الإعدادات: forget this phone's subscription (the browser unsubscribes too). */
+export async function DELETE(request: Request) {
+  const origin = request.headers.get('origin')
+  if (!origin || new URL(origin).host !== new URL(request.url).host) return new Response('Forbidden', { status: 403 })
+  let endpoint: unknown
+  try { endpoint = (await request.json() as { endpoint?: unknown }).endpoint } catch { return new Response('Bad request', { status: 400 }) }
+  if (typeof endpoint !== 'string' || endpoint.length > 1000) return new Response('Bad request', { status: 400 })
+  const db = await getDb()
+  await removeSubscription(db, await getPilgrimBooking(db), endpoint)
+  return Response.json({ ok: true })
 }
