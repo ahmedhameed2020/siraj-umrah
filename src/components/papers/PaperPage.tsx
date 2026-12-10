@@ -8,7 +8,7 @@ export function PaperPage({ back, whatsapp, children }: { back: { href: string; 
   return (
     <main className="paper-page">
       <div className="paper-tools">
-        <Link className="back" href={back.href}>→ {back.label}</Link>
+        <Link className="back" href={back.href}><span className="ui-mirror" aria-hidden="true">→</span> {back.label}</Link>
         <PrintButton label="طباعة / حفظ PDF" />
         {whatsapp?.phone && <a className="back" href={whatsappLink(whatsapp.phone, whatsapp.text)} target="_blank" rel="noreferrer">أرسله على واتساب</a>}
       </div>

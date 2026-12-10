@@ -185,8 +185,8 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
     <div className={`home companion${(stage === 'tawaf' || stage === 'sai') ? ' night' : ''}`} ref={top}>
       <header className="c-top">
         {s.stage > 0 && stage !== 'done'
-          ? <button type="button" className="c-back" onClick={() => dispatch({ type: 'back' })} aria-label="الخطوة السابقة">→</button>
-          : <Link className="c-back" href="/guide" aria-label="رجوع إلى الدليل">→</Link>}
+          ? <button type="button" className="c-back" onClick={() => dispatch({ type: 'back' })} aria-label="الخطوة السابقة"><span className="ui-mirror" aria-hidden="true">→</span></button>
+          : <Link className="c-back" href="/guide" aria-label="رجوع إلى الدليل"><span className="ui-mirror" aria-hidden="true">→</span></Link>}
         <ol className="c-dots" aria-label={`الخطوة ${AR(s.stage)} من ${AR(STAGES.length - 2)}`}>
           {STAGES.slice(1, -1).map((st, i) => <li key={st} className={i + 1 < s.stage ? 'c-past' : i + 1 === s.stage ? 'c-now' : undefined} />)}
         </ol>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { PAY_WORDS as W } from '@/app/pay/words'
+import { PAY_WORDS as W } from '@/app/(site)/pay/words'
 
 /**
  * The receipt upload on /pay. A plain multipart form that posts to /api/receipt and comes back to /pay without page

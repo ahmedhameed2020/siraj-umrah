@@ -1,4 +1,5 @@
 import type { Db } from './db'
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/i18n/config'
 
 export type MessageKey = 'confirm' | 'pay_reminder' | 'doc_unclear' | 'docs_missing' | 'visa_issued' | 'gathering' | 'bus_info' | 'review'
 export const MESSAGE_KEYS: MessageKey[] = ['confirm', 'pay_reminder', 'docs_missing', 'doc_unclear', 'visa_issued', 'gathering', 'bus_info', 'review']
@@ -22,6 +23,18 @@ const DEFAULTS: Record<MessageKey, string> = {
   gathering: 'السلام عليكم {الاسم}،\nموعد سفر {الرحلة}: {تاريخ_السفر}.\nمكان التجمع: {مكان_التجمع}\nنرجو الحضور قبل الموعد بنصف ساعة ومعكم الجواز الأصلي. للاستفسار: {رقم_المكتب}',
 }
 
+/**
+ * Built-in wording in other languages (ADR-011), filled by the translation agent. Placeholders stay the Arabic
+ * tokens ({الاسم}…) in every language. A key missing here falls back to the Arabic wording.
+ * DRAFT — machine translation, needs human review (Phase 3).
+ */
+export const DEFAULTS_BY_LANG: Partial<Record<Exclude<Locale, 'ar'>, Partial<Record<MessageKey, string>>>> = { en: {}, ur: {} }
+
+/** The built-in wording of a message in a language, falling back to Arabic. */
+export function defaultBody(key: MessageKey, lang: Locale = DEFAULT_LOCALE): string {
+  return (lang !== 'ar' ? DEFAULTS_BY_LANG[lang]?.[key] : undefined) ?? DEFAULTS[key]
+}
+
 const MAX_LENGTH = 1200
 const isKey = (key: string): key is MessageKey => (MESSAGE_KEYS as string[]).includes(key)
 
@@ -33,26 +46,49 @@ export function whatsappLink(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
 }
 
-export interface Template { key: MessageKey; name: string; body: string; custom: boolean }
-
-/** Every message in its current wording: the campaign's own where it changed one, the built-in otherwise. */
-export async function getTemplates(db: Db): Promise<Template[]> {
-  const saved = new Map((await db.all<{ key: string; body: string }>('SELECT key, body FROM message_templates')).map((r) => [r.key, r.body]))
-  return MESSAGE_KEYS.map((key) => ({ key, name: MESSAGE_NAMES[key], body: saved.get(key) ?? DEFAULTS[key], custom: saved.has(key) }))
+export interface Template {
+  key: MessageKey; name: string; body: string
+  /** The campaign changed this message in this language. */
+  custom: boolean
+  /** The language the wording is in: the one asked for, or Arabic when that language has no wording yet. */
+  lang: Locale
 }
 
-export async function saveTemplate(db: Db, key: MessageKey, body: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'invalid' }> {
+/**
+ * Every message in its current wording for one language (default Arabic), looked up by (key, lang):
+ * the campaign's own wording in that language → the built-in wording in that language →
+ * the campaign's Arabic wording → the built-in Arabic.
+ */
+export async function getTemplates(db: Db, lang: Locale = DEFAULT_LOCALE): Promise<Template[]> {
+  const rows = await db.all<{ key: string; lang: string; body: string }>('SELECT key, lang, body FROM message_templates WHERE lang IN (?, ?)', lang, DEFAULT_LOCALE)
+  const saved = (l: Locale, key: MessageKey) => rows.find((r) => r.key === key && r.lang === l)?.body
+  return MESSAGE_KEYS.map((key) => {
+    const own = saved(lang, key)
+    if (own !== undefined) return { key, name: MESSAGE_NAMES[key], body: own, custom: true, lang }
+    const builtIn = lang !== 'ar' ? DEFAULTS_BY_LANG[lang]?.[key] : undefined
+    if (builtIn !== undefined) return { key, name: MESSAGE_NAMES[key], body: builtIn, custom: false, lang }
+    const arabic = saved(DEFAULT_LOCALE, key)
+    return { key, name: MESSAGE_NAMES[key], body: arabic ?? DEFAULTS[key], custom: lang === DEFAULT_LOCALE && arabic !== undefined, lang: DEFAULT_LOCALE }
+  })
+}
+
+/** One message's wording in a language (same fallbacks as getTemplates). */
+export async function getTemplate(db: Db, key: MessageKey, lang: Locale = DEFAULT_LOCALE): Promise<Template> {
+  return (await getTemplates(db, lang)).find((t) => t.key === key)!
+}
+
+export async function saveTemplate(db: Db, key: MessageKey, body: string, staffId: string, lang: Locale = DEFAULT_LOCALE): Promise<{ ok: true } | { ok: false; error: 'invalid' }> {
   const text = (body ?? '').replace(/\r\n/g, '\n').trim()
-  if (!isKey(key) || !text || text.length > MAX_LENGTH) return { ok: false, error: 'invalid' }
+  if (!isKey(key) || !isLocale(lang) || !text || text.length > MAX_LENGTH) return { ok: false, error: 'invalid' }
   await db.run(
-    `INSERT INTO message_templates (key, body, updated_by) VALUES (?, ?, ?)
-     ON CONFLICT (key) DO UPDATE SET body = excluded.body, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
-    key, text, staffId)
+    `INSERT INTO message_templates (key, lang, body, updated_by) VALUES (?, ?, ?, ?)
+     ON CONFLICT (key, lang) DO UPDATE SET body = excluded.body, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    key, lang, text, staffId)
   return { ok: true }
 }
 
-export async function resetTemplate(db: Db, key: MessageKey): Promise<{ ok: true } | { ok: false; error: 'invalid' }> {
-  if (!isKey(key)) return { ok: false, error: 'invalid' }
-  await db.run('DELETE FROM message_templates WHERE key = ?', key)
+export async function resetTemplate(db: Db, key: MessageKey, lang: Locale = DEFAULT_LOCALE): Promise<{ ok: true } | { ok: false; error: 'invalid' }> {
+  if (!isKey(key) || !isLocale(lang)) return { ok: false, error: 'invalid' }
+  await db.run('DELETE FROM message_templates WHERE key = ? AND lang = ?', key, lang)
   return { ok: true }
 }

@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n/client'
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -20,6 +21,7 @@ function recentlyDismissed(): boolean {
  * pilgrim portal (/portal*), where it matters: the wallet and guide open in the Haram without internet.
  */
 export function Pwa() {
+  const { t } = useT()
   const path = usePathname() ?? ''
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
   const [iosHint, setIosHint] = useState(false)
@@ -60,17 +62,17 @@ export function Pwa() {
   }
 
   return (
-    <div className="install" role="dialog" aria-label="تثبيت التطبيق">
+    <div className="install" role="dialog" aria-label={t('shell.install.label')}>
       <img src="/icons/icon-192.png" alt="" />
       {installEvent ? (
         <>
-          <p><b>ثبّت تطبيق سراج الحرمين</b>يعمل في الحرم بلا إنترنت.</p>
-          <button className="btn" onClick={install}>تثبيت</button>
+          <p><b>{t('shell.install.title')}</b>{t('shell.install.offline')}</p>
+          <button className="btn" onClick={install}>{t('shell.install.button')}</button>
         </>
       ) : (
-        <p><b>أضف التطبيق إلى شاشة جوالك</b>يعمل في الحرم بلا إنترنت. اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
+        <p><b>{t('shell.install.iosTitle')}</b>{t('shell.install.iosHint')}</p>
       )}
-      <button className="close" onClick={dismiss} aria-label="إغلاق">×</button>
+      <button className="close" onClick={dismiss} aria-label={t('shell.install.close')}>×</button>
     </div>
   )
 }

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { PILGRIM_TABS, activeTab, barRoute, hidesTabs } from '@/components/pilgrim/routes'
+import { PILGRIM_TABS, activeTab, barRoute as keyRoute, hidesTabs } from '@/components/pilgrim/routes'
+import { getT } from '@/i18n/server'
+
+// The route table holds dictionary keys (ADR-011); read in Arabic, the words are what the shell always showed.
+const ar = getT('ar')
+const barRoute = (path: string, signedIn: boolean) => { const r = keyRoute(path, signedIn); return { ...r, title: ar(r.title) } }
 
 describe('pilgrim shell routes', () => {
   it('has the four tabs in order', () => {
-    expect(PILGRIM_TABS.map((t) => [t.label, t.href])).toEqual([
+    expect(PILGRIM_TABS.map((t) => [ar(t.label), t.href])).toEqual([
       ['حجزي', '/portal'], ['حافظتي', '/portal/wallet'], ['الدليل', '/guide'], ['مساعدة', '/portal/help'],
     ])
   })
@@ -44,6 +49,15 @@ describe('pilgrim shell routes', () => {
     expect(barRoute('/pay', false)).toMatchObject({ back: '/', action: 'login' })
     expect(barRoute('/pay', true)).toMatchObject({ back: '/portal', action: null })
     expect(barRoute('/i/CODE', false)).toMatchObject({ title: 'دعوة خاصة', back: '/' })
+  })
+
+  it('gives every title and tab in English and Urdu too', () => {
+    for (const lang of ['en', 'ur'] as const) {
+      const t = getT(lang)
+      expect(PILGRIM_TABS.map((tab) => t(tab.label)).every((s) => s && !s.startsWith('shell.'))).toBe(true)
+      expect(t(keyRoute('/portal/lost', true).title)).not.toBe(ar('shell.titles.lost'))
+    }
+    expect(getT('en')(keyRoute('/portal/trip', true).title)).toBe('Trip schedule')
   })
 
   it('leaves the companion and dua reader immersive', () => {

@@ -3,6 +3,7 @@ import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { getDb } from '@/lib/env'
 import { REGISTER_LIMITS, checkFormToken, rateLimit } from '@/lib/guard'
 import { createBooking, type RegistrationInput } from '@/lib/registration'
+import { cookieLocale, getLocale } from '@/i18n/locale'
 import { getStaff, signingKey, startPilgrimSession } from '@/lib/session'
 
 const MAX_BODY_BYTES = 64_000
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
     if (!allowed.ok) return blocked(429, { reason: 'rate', retryMinutes: allowed.retryMinutes })
   }
   const mark = noticeMark(now)
-  const result = await createBooking(db, input, now)
+  // The pilgrim's language goes with the booking; a walk-in typed at the office stays Arabic unless the form chose one.
+  const result = await createBooking(db, input, now, { lang: staff ? (await cookieLocale()) ?? 'ar' : await getLocale() })
   if (result.ok) {
     await afterResponse(pushNewNotices(db, [result.bookingId], mark, now))
     if (!staff) await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)

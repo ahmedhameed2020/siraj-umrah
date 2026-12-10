@@ -28,7 +28,7 @@ function Line({ ar, en, children }: { ar: string; en: string; children?: React.R
 export function ReceiptCard({ r, settings }: { r: Receipt; settings: Record<string, string | undefined> }) {
   const [d, m, y] = qatarDate(new Date(r.decided_at)).split('-').reverse()
   return (
-    <article className="vch">
+    <article className="vch" lang="ar" dir="rtl">
       <header className="vch-top">
         <div className="vch-corner">
         <span className="vch-qr" title="امسح الرمز للتحقق من صحة السند" dangerouslySetInnerHTML={{ __html: qrSvg(verifyUrl('r', r.payment_id)) }} />

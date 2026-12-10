@@ -12,7 +12,14 @@
 // «آخر تحديث» stamp: every saved page and JSON carries an `X-Saved-At` header (ISO time it was fetched). A page reads it
 // with `(await caches.match(location.pathname))?.headers.get('x-saved-at')` (see src/lib/savedAt.ts); a fetch of
 // /api/my-trip answered from the saved copy carries it on its own response.
-const VERSION = 'v5'
+//
+// Languages (ADR-011): pages are the same URLs in Arabic, English and Urdu (the `lang` cookie picks). Saved pages must
+// follow the chosen language, so (1) a POST to /lang empties the wallet and guide copies at once and lets the next
+// visits save them again, and (2) every saved HTML page's <html lang> is compared with the language last seen; a
+// different one (switched on another tab, or a booking's language applied at sign-in) also drops the other-language
+// copies. Clearing is more robust than keying copies by language: the worker cannot read the cookie (no cookie API in
+// Safari's worker), and a stale copy in the wrong language is worse than a page re-fetched on the next visit.
+const VERSION = 'v6'
 const WALLET = 'wallet-v2'
 const GUIDE = 'guide-v2'
 const CACHE = `siraj-static-${VERSION}`
@@ -26,6 +33,31 @@ const isWallet = (url) => PORTAL_PAGES.includes(url.pathname) || PORTAL_DATA.inc
   url.pathname.startsWith('/portal/documents/') || url.pathname.startsWith('/portal/receipts/')
 const isGuide = (url) => GUIDE_PAGES.includes(url.pathname)
 const isLogin = (response) => response.redirected && new URL(response.url).pathname === '/login'
+const LANG_KEY = '/__lang' // in CACHE: the language of the pages saved last, as plain text
+
+/** The pilgrim chose another language: saved pages in the old one go, and the next visits save afresh. */
+async function forgetLanguage() {
+  await Promise.all([caches.delete(WALLET), caches.delete(GUIDE)])
+  guideAt = 0; portalAt = 0
+}
+
+/** Notes the language of a saved page; a change drops the copies saved in the other language (except this page). */
+async function checkLanguage(lang, keepCache, keepPath) {
+  if (!/^(ar|en|ur)$/.test(lang)) return
+  const statics = await caches.open(CACHE)
+  const last = await statics.match(LANG_KEY).then((r) => (r ? r.text() : null))
+  if (last === lang) return
+  await statics.put(LANG_KEY, new Response(lang))
+  if (!last) return
+  for (const name of [WALLET, GUIDE]) {
+    const cache = await caches.open(name)
+    for (const request of await cache.keys()) {
+      const path = new URL(request.url).pathname
+      if (!(name === keepCache && path === keepPath)) await cache.delete(request)
+    }
+  }
+  guideAt = 0; portalAt = 0
+}
 
 /** A copy of the response that says when it was saved. */
 async function stamped(response) {
@@ -40,6 +72,7 @@ async function keepPage(cacheName, path, response) {
   await cache.put(path, await stamped(response.clone()))
   if (!(response.headers.get('Content-Type') || '').includes('text/html')) return
   const html = await response.text()
+  await checkLanguage((html.match(/<html[^>]*\blang="([a-z]{2})"/) || [])[1] || '', cacheName, path)
   const files = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])]
   const statics = await caches.open(CACHE)
   await Promise.all(files.map((f) => statics.match(f).then((hit) => hit || fetch(f).then((r) => r.ok && statics.put(f, r)).catch(() => {}))))
@@ -111,6 +144,8 @@ async function offlinePage(url) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
+  // The language switcher's form (POST /lang): let it through, and drop the pages saved in the old language.
+  if (request.method === 'POST' && new URL(request.url).pathname === '/lang') { event.waitUntil(forgetLanguage()); return }
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
@@ -170,8 +205,9 @@ self.addEventListener('push', (event) => {
     body: msg.body || '',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    dir: 'rtl',
-    lang: 'ar',
+    // The server sends the booking's language with each push (ADR-011); Arabic when it does not say.
+    dir: msg.lang === 'en' ? 'ltr' : 'rtl',
+    lang: /^(ar|en|ur)$/.test(msg.lang || '') ? msg.lang : 'ar',
     data: { url: typeof msg.url === 'string' && msg.url.startsWith('/') ? msg.url : '/portal' },
   }))
 })

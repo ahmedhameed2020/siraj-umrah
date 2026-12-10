@@ -1,7 +1,7 @@
 import Link from 'next/link'
+import { getTr } from '@/i18n/server'
 
 const digits = (phone: string) => phone.replace(/\D/g, '')
-const until = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('ar-QA-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'Asia/Qatar' })
 /** A placeholder left from setup is never shown to visitors. */
 const real = (value?: string) => (value && !value.includes('[') ? value : '')
 
@@ -18,12 +18,15 @@ const ICONS = {
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
 }
 
-export function SiteFooter({ settings }: { settings: Record<string, string> }) {
+/** The public site's footer, in the request's language. Staff-typed values (address, numbers) show as written. */
+export async function SiteFooter({ settings }: { settings: Record<string, string> }) {
+  const { t, fmt } = await getTr()
+  const until = (iso: string) => fmt.date(iso, { month: 'long', year: 'numeric' })
   const phone = settings.phone ?? ''
   const license = real(settings.license_no)
   const others = [
-    { label: 'هاتف المكتب', value: settings.phone_3 },
-    { label: 'جوال', value: settings.phone_2 },
+    { label: t('shell.footer.officePhone'), value: settings.phone_3 },
+    { label: t('shell.footer.mobile'), value: settings.phone_2 },
   ].filter((p) => p.value)
   const year = new Date().getFullYear()
   return (
@@ -32,57 +35,57 @@ export function SiteFooter({ settings }: { settings: Record<string, string> }) {
         <section className="foot-brand">
           <Link href="/" className="foot-logo">
             <img src="/media/emblem.jpg" alt="" width={48} height={50} />
-            <span>حملة سراج الحرمين للعمرة</span>
+            <span>{t('common.brand.full')}</span>
           </Link>
-          <p>رحلات عمرة بالحافلة من الدوحة إلى مكة المكرمة والمدينة المنورة، بإشراف الحملة من الانطلاق إلى العودة.</p>
+          <p>{t('shell.footer.tagline')}</p>
           {license && (
             <div className="foot-license">
               <Icon d={ICONS.shield} />
               <div>
-                <b>مرخّصة من وزارة الأوقاف والشؤون الإسلامية</b>
-                <span>رقم القيد {license}{real(settings.license_until) ? ` · سارية حتى ${until(settings.license_until)}` : ''}</span>
-                {real(settings.verify_url) && <a href={settings.verify_url} target="_blank" rel="noopener noreferrer">تحقّق في قائمة الوزارة <Icon d={ICONS.out} /></a>}
+                <b>{t('shell.footer.licensed')}</b>
+                <span>{t('shell.footer.licenseNo', { no: license })}{real(settings.license_until) ? ` · ${t('shell.footer.validUntil', { date: until(settings.license_until) })}` : ''}</span>
+                {real(settings.verify_url) && <a href={settings.verify_url} target="_blank" rel="noopener noreferrer">{t('shell.footer.verify')} <Icon d={ICONS.out} /></a>}
               </div>
             </div>
           )}
         </section>
 
         <section>
-          <h2>للحجز والاستفسار</h2>
+          <h2>{t('shell.footer.contactHeading')}</h2>
           <a className="foot-phone" href={`tel:+${digits(phone)}`} dir="ltr">{phone}</a>
           <div className="foot-actions">
-            <a className="foot-btn wa" href={`https://wa.me/${digits(phone)}`} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.chat} />واتساب</a>
-            <a className="foot-btn" href={`tel:+${digits(phone)}`}><Icon d={ICONS.phone} />اتصال</a>
+            <a className="foot-btn wa" href={`https://wa.me/${digits(phone)}`} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.chat} />{t('shell.footer.whatsapp')}</a>
+            <a className="foot-btn" href={`tel:+${digits(phone)}`}><Icon d={ICONS.phone} />{t('shell.footer.call')}</a>
           </div>
           {real(settings.whatsapp_channel) && (
-            <a className="foot-btn channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.bell} />تابع قناتنا على واتساب<small>مواعيد الرحلات الجديدة أولًا بأول</small></a>
+            <a className="foot-btn channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.bell} />{t('shell.footer.channel')}<small>{t('shell.footer.channelHint')}</small></a>
           )}
           <ul className="foot-list">
             {others.map((p) => <li key={p.value}><span>{p.label}</span><a href={`tel:+${digits(p.value)}`} dir="ltr">{p.value}</a></li>)}
-            {real(settings.email) && <li><span>البريد</span><a href={`mailto:${settings.email}`} dir="ltr">{settings.email}</a></li>}
+            {real(settings.email) && <li><span>{t('shell.footer.email')}</span><a href={`mailto:${settings.email}`} dir="ltr">{settings.email}</a></li>}
           </ul>
         </section>
 
         <section>
-          <h2>مكتب الحملة</h2>
-          <p className="foot-addr"><Icon d={ICONS.pin} /><span>{real(settings.office_address)}{real(settings.address_national) && <small>العنوان الوطني: {settings.address_national}</small>}</span></p>
-          {real(settings.map_url) && <a className="foot-btn" href={settings.map_url} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.pin} />افتح الموقع في الخرائط</a>}
+          <h2>{t('shell.footer.officeHeading')}</h2>
+          <p className="foot-addr"><Icon d={ICONS.pin} /><span>{real(settings.office_address)}{real(settings.address_national) && <small>{t('shell.footer.nationalAddress', { value: settings.address_national })}</small>}</span></p>
+          {real(settings.map_url) && <a className="foot-btn" href={settings.map_url} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.pin} />{t('shell.footer.openMap')}</a>}
         </section>
 
-        <nav aria-label="روابط">
-          <h2>روابط</h2>
+        <nav aria-label={t('shell.footer.linksHeading')}>
+          <h2>{t('shell.footer.linksHeading')}</h2>
           <ul className="foot-links">
-            <li><Link href="/#trips">الرحلات القادمة</Link></li>
-            <li><Link href="/register">سجّل الآن</Link></li>
-            <li><Link href="/login">متابعة حجزي</Link></li>
-            <li><Link href="/pay">طريقة الدفع</Link></li>
+            <li><Link href="/#trips">{t('shell.footer.upcoming')}</Link></li>
+            <li><Link href="/register">{t('shell.footer.register')}</Link></li>
+            <li><Link href="/login">{t('shell.footer.myBooking')}</Link></li>
+            <li><Link href="/pay">{t('shell.footer.howToPay')}</Link></li>
           </ul>
         </nav>
       </div>
       <div className="foot-bar">
         <div className="wrap">
-          <span>© {year} حملة سراج الحرمين للعمرة. جميع الحقوق محفوظة.</span>
-          {license && <span>رقم القيد لدى وزارة الأوقاف: {license}</span>}
+          <span>{t('shell.footer.rights', { year: String(year) })}</span>
+          {license && <span>{t('shell.footer.licenseLine', { no: license })}</span>}
         </div>
       </div>
     </footer>

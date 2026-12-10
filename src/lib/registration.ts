@@ -6,6 +6,7 @@ import { hashSecret, newAccessCode } from './auth'
 import { expireHolds } from './expiry'
 import { notifyStatement } from './notifications'
 import type { Db, SqlStatement } from './db'
+import { isLocale, type Locale } from '@/i18n/config'
 import { ageOn, bookingNumber, capacity, holdUntil, passportOk, quote } from './rules'
 import { cleanPerson, registrationErrors, type PersonInput, type RegistrationInput } from './validation'
 
@@ -30,7 +31,9 @@ function duplicateFilter(count: number): string {
           WHERE b.trip_id = ? AND b.status NOT IN ('expired', 'cancelled') AND p.passport_no IN (${placeholders(count)})`
 }
 
-export async function createBooking(db: Db, input: RegistrationInput, now: Date): Promise<RegistrationResult> {
+/** `lang`: the language the pilgrim registered in (ADR-011); it picks their push texts and messages. Default Arabic. */
+export async function createBooking(db: Db, input: RegistrationInput, now: Date, options: { lang?: Locale } = {}): Promise<RegistrationResult> {
+  const lang: Locale = isLocale(options.lang) ? options.lang : 'ar'
   const people: PersonInput[] = [input.lead, ...(input.companions ?? [])].map(cleanPerson)
   const fields = registrationErrors(input, people, qatarDate(now))
   if (Object.keys(fields).length > 0) return { ok: false, error: 'invalid', fields }
@@ -61,16 +64,16 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date)
 
   // One conditional insert: the booking row appears only if seats remain and no passport is already on the trip.
   const insertBooking: SqlStatement = {
-    sql: `INSERT INTO bookings (id, number, trip_id, service, room_type, people_count, seats, amount, pay_method, status, hold_until, code_hash, code_salt)
+    sql: `INSERT INTO bookings (id, number, trip_id, service, room_type, people_count, seats, amount, pay_method, status, hold_until, code_hash, code_salt, lang)
           SELECT ?, ? || printf('%03d', (SELECT COUNT(*) + 1 FROM bookings WHERE number LIKE ? || '%')),
-                 ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?
+                 ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?
           WHERE (SELECT COALESCE(SUM(seats), 0) FROM bookings
                  WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= ?
             AND NOT EXISTS (${duplicateFilter(passports.length)})`,
     params: [
       bookingId, numberPrefix, numberPrefix,
       trip.id, input.service, input.service === 'visa_only' ? null : input.roomType ?? null, people.length, seats, amount, input.payMethod,
-      seats > 0 ? holdUntil(now, trip.hold_hours) : null, hash, salt,
+      seats > 0 ? holdUntil(now, trip.hold_hours) : null, hash, salt, lang,
       trip.id, seats, capacity(trip),
       trip.id, ...passports,
     ],

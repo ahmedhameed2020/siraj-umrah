@@ -27,7 +27,7 @@ export function DuaReader({ duas }: { duas: Dua[] }) {
   return (
     <div className="home reader">
       <header className="r-top">
-        <Link className="c-back" href="/guide" aria-label="رجوع إلى الدليل">→</Link>
+        <Link className="c-back" href="/guide" aria-label="رجوع إلى الدليل"><span className="ui-mirror" aria-hidden="true">→</span></Link>
         <h1>الأذكار</h1>
         <div className="r-size">
           <button type="button" onClick={() => resize(-1)} disabled={size === 0} aria-label="تصغير الخط">أ−</button>

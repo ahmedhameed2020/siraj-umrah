@@ -138,6 +138,7 @@
 .c-ring { position: relative; width: min(64vw, 240px); aspect-ratio: 1; margin: 4px auto 6px; animation: c-pop .35s ease; }
 @keyframes c-pop { 40% { transform: scale(1.04); } }
 .c-ring svg { width: 100%; height: 100%; transform: scaleX(-1); }
+[dir="ltr"] .c-ring svg { transform: none; } /* the ring fills clockwise left to right */
 .c-ring .track { fill: var(--ui-card); stroke: var(--line); stroke-width: 12; }
 .c-ring .fill { fill: none; stroke: var(--g700); stroke-width: 12; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 100px 100px; transition: stroke-dashoffset .45s ease; }
 .c-ring .dot { fill: var(--ui-card); stroke: var(--gold5); stroke-width: 2; }

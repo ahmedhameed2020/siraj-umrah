@@ -1,0 +1,49 @@
+/* ═════════════ Languages (ADR-011): Urdu type, left-to-right mirrors, the language switcher ═════════════ */
+
+/* Urdu reading face: Noto Nastaliq Urdu, served from this site (OFL 1.1, via @fontsource/noto-nastaliq-urdu 5.3.1,
+   arabic subset; licence in /fonts/NotoNastaliqUrdu-LICENSE.txt) so it renders offline in the Haram too.
+   Compact UI (buttons, tabs, bars, forms) stays IBM Plex Sans Arabic, which has ٹ ڈ ڑ ں ے ھ ۓ (checked). */
+@font-face { font-family: 'Noto Nastaliq Urdu'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/noto-nastaliq-urdu-arabic-400-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: 'Noto Nastaliq Urdu'; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/noto-nastaliq-urdu-arabic-700-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+
+:root { --font-urdu: 'Noto Nastaliq Urdu', 'IBM Plex Sans Arabic', serif; }
+/* Headings and reading text in Urdu. :lang() follows the nearest lang attribute, so Arabic blocks inside an Urdu page
+   (Quran, duas, staff-typed names marked lang="ar") keep their own fonts. Add .ur-read to any other reading block. */
+:lang(ur) :is(h1, h2, h3, .ui-title, .acc-head p, .ur-read),
+:lang(ur) .guide :is(p, li, dd),
+:lang(ur) :is(.c-step, .c-card) p { font-family: var(--font-urdu); line-height: 2.1; font-weight: 400; }
+:lang(ur) :is(h1, h2, h3, .ui-title) { font-weight: 700; }
+/* Nastaliq is tall: the app bar title keeps the compact face so it fits its 56px bar. */
+:lang(ur) .p-bar-title { font-family: var(--font-body); }
+
+/* Left-to-right (English): glyph arrows drawn for RTL flip; inline glyphs need a box to transform. */
+span.ui-mirror { display: inline-block; }
+
+/* ── The switcher (src/components/LangSwitcher.tsx) ── */
+.lang-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ui-tonal, #EEF3EF); border: 1px solid var(--ui-tonal-line, #DCE5DF); }
+.lang-seg button { font: inherit; font-size: 15px; font-weight: 600; min-height: 40px; min-width: 52px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ui-ink, var(--text)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lang-seg button[lang="ar"] { font-family: var(--font-heading); font-size: 17px; }
+.lang-seg button[aria-pressed="true"] { background: var(--green); color: #fff; }
+.lang-seg button:focus-visible { outline: 3px solid var(--gold5, #C9A84C); outline-offset: 1px; }
+.lang-top { display: flex; width: max-content; margin: 14px auto 0; }
+
+.lang-chip { position: relative; display: inline-block; }
+.lang-chip > summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 10px; border-radius: 999px; cursor: pointer; color: inherit; font-size: 13px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+.lang-chip > summary::-webkit-details-marker { display: none; }
+.lang-chip[open] > summary, .lang-chip > summary:hover { background: rgba(255, 255, 255, .12); }
+.lang-chip > summary:focus-visible { outline: 3px solid #E2CF9A; outline-offset: -3px; }
+.lang-menu { position: absolute; z-index: 60; inset-inline-end: 0; top: calc(100% + 6px); display: grid; min-width: 150px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 12px 34px rgba(20, 64, 47, .22), 0 0 0 1px rgba(20, 64, 47, .06); }
+.lang-menu input { display: none; }
+.lang-menu button { font: inherit; font-size: 16px; font-weight: 600; text-align: start; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
+.lang-menu button[aria-pressed="true"] { background: rgba(20, 64, 47, .1); color: var(--green); }
+.p-bar-end .lang-chip > summary { min-height: var(--tap, 48px); color: var(--gold2, #E2CF9A); }
+.home .h-top .h-lang > summary { color: var(--gold2, #E2CF9A); }
+.site-header .lang-chip > summary { color: var(--green); }
+.site-header .lang-chip[open] > summary, .site-header .lang-chip > summary:hover { background: rgba(20, 64, 47, .08); }
+
+/* «اللغة» row on /portal/help */
+.p-help-settings li.p-help-lang { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; flex-wrap: wrap; }
+.p-help-settings li.p-help-lang > .p-help-row { width: auto; min-height: 0; color: var(--ui-ink); }
+.p-help-settings li.p-help-lang > form { width: auto; min-height: 0; }
+
+@media print { .lang-seg, .lang-chip { display: none !important; } }

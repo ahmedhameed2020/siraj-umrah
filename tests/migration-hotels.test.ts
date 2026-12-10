@@ -19,6 +19,8 @@ test('adding hotels keeps every room and everyone already placed in one', async 
   await d1.exec(`CREATE TABLE booking_adjustments (id TEXT, booking_id TEXT, amount INTEGER, kind TEXT, reason TEXT, coupon_id TEXT, phone_key TEXT);
     CREATE TABLE coupons (id TEXT, kind TEXT, referrer_key TEXT);
     CREATE TABLE referral_rewards (id TEXT, coupon_id TEXT, referrer_key TEXT, referred_booking_id TEXT, amount INTEGER, year TEXT)`)
+  // And it saves the pilgrim's language (0038): a stand-in column, dropped with the others.
+  await d1.exec(`ALTER TABLE bookings ADD COLUMN lang TEXT NOT NULL DEFAULT 'ar'`)
   const r = await createBooking(db, registration({ lead: person({ passport_no: passportNo(1), qid: '28481800001' }) }), new Date('2026-12-01T10:00:00Z'))
   if (!r.ok) throw new Error('booking')
   await db.batch([
@@ -26,7 +28,7 @@ test('adding hotels keeps every room and everyone already placed in one', async 
     { sql: "UPDATE pilgrims SET room_id = 'r1' WHERE booking_id = ?", params: [r.bookingId] },
   ])
 
-  await d1.exec('DROP TABLE buses; DROP TABLE booking_adjustments; DROP TABLE coupons; DROP TABLE referral_rewards')
+  await d1.exec('DROP TABLE buses; DROP TABLE booking_adjustments; DROP TABLE coupons; DROP TABLE referral_rewards; ALTER TABLE bookings DROP COLUMN lang')
   for (const f of files.filter((f) => f >= '0016')) await d1.exec(readFileSync(`${DIR}/${f}`, 'utf8'))
 
   expect(await db.all('SELECT id, label, hotel_id FROM rooms')).toEqual([{ id: 'r1', label: '401', hotel_id: `hotel-${TRIP_ID}-makkah` }])

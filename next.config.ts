@@ -19,6 +19,8 @@ export const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Two root layouts, (site) and (staff) (ADR-011): an address matching no route gets app/global-not-found.tsx.
+  experimental: { globalNotFound: true },
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }]
   },
