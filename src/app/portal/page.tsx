@@ -1,190 +1,219 @@
 import Link from 'next/link'
-import { CompleteDetails } from '@/components/CompleteDetails'
 import { redirect } from 'next/navigation'
-import { PortalWallet } from '@/components/PortalWallet'
-import { PushOptIn } from '@/components/PushOptIn'
-import { PortalLogout } from '@/components/WalletClient'
-import { DocumentUploads } from '@/components/register/DocumentUploads'
-import { SiteFooter } from '@/components/SiteFooter'
-import { roomLabel, serviceLabel } from '@/lib/admin'
-import { getDb } from '@/lib/env'
-import { dateRange, dayLabel, money } from '@/lib/format'
-import { expireHolds } from '@/lib/expiry'
-import { askForReview, getPortal, nextStep, type NextStepInput } from '@/lib/portal'
-import { getPilgrimBooking } from '@/lib/session'
-import { getSettings, qatarDate } from '@/lib/trips'
-import { getWallet } from '@/lib/wallet'
-import { tripPhase } from '@/lib/companion'
-import { tripDayView } from '@/lib/tripDay'
-import { TripDayCard } from '@/components/TripDayCard'
-import { ORIGINAL_NAMES } from '@/lib/papers'
+import { CompleteDetails } from '@/components/CompleteDetails'
+import { Countdown } from '@/components/Countdown'
 import { InviteCard } from '@/components/InviteCard'
+import { PushOptIn } from '@/components/PushOptIn'
 import { QuoteCard } from '@/components/QuoteCard'
+import { TripDayCard } from '@/components/TripDayCard'
+import { roomLabel, serviceLabel } from '@/lib/admin'
+import { afterResponse, getDb } from '@/lib/env'
+import { expireHolds } from '@/lib/expiry'
+import { dateRange, money } from '@/lib/format'
+import { canReportLost, cityToday, openAlertId } from '@/lib/lost'
+import { askForReview, getPortal, type Portal } from '@/lib/portal'
+import { stageOf, visaChip, visaSteps, type Stage, type StageInput } from '@/lib/portalStage'
 import { canLeaveQuote, quoteOf } from '@/lib/quotes'
 import { ensureReferralCode, inviterSummary, referralSettings, referrerFor } from '@/lib/referrals'
-import { canReportLost, openAlerts } from '@/lib/lost'
+import { getPilgrimSession } from '@/lib/session'
+import { tripDayView } from '@/lib/tripDay'
+import { getSettings, qatarDate } from '@/lib/trips'
+import { getWallet, meetingText } from '@/lib/wallet'
 
 export const metadata = { title: 'حجزي' }
 export const dynamic = 'force-dynamic'
 
-const STATE: Record<string, { label: string; text: string }> = {
-  pending: { label: 'بانتظار الدفع', text: 'حجزك مسجّل. أكمل الدفع ليتأكد مقعدك.' },
-  review: { label: 'الإيصال قيد المراجعة', text: 'استلمنا إيصالك ونراجعه.' },
-  paid: { label: 'مؤكَّد ومدفوع', text: 'حجزك مؤكَّد. نراك في الرحلة بإذن الله.' },
-  expired: { label: 'انتهت المهلة', text: 'انتهت مهلة الدفع. اتصل بنا إن أردت إعادة الحجز.' },
-  cancelled: { label: 'ملغي', text: 'هذا الحجز ملغي. اتصل بنا للاستفسار.' },
+/** Every word of the home in one place (Phase 2 adds English and Urdu). */
+const WORDS = {
+  hello: (name: string) => `أهلًا ${name}`, booking: 'حجز رقم',
+  state: { pending: 'بانتظار الدفع', deposit: 'دُفع عربون', review: 'الإيصال قيد المراجعة', paid: 'مؤكَّد ومدفوع', expired: 'انتهت المهلة', cancelled: 'ملغي' },
+  lostClosed: 'الحمد لله على سلامتك. أُغلق البلاغ وأُبلغ المشرف.',
+  lostOpen: 'بلاغ «تُهت» مفتوح', lostOpenGo: 'افتح صفحة المساعدة',
+  complete: { eyebrow: 'خطوة مهمة', title: 'أكمل بيانات جوازك', text: 'صوّر صفحة الجواز وتتعبّأ البيانات وحدها، ثم احفظ. نحتاجها لاستخراج التأشيرة وكشوف السفر.' },
+  status: 'حالة الحجز', money: 'الدفع', total: 'الإجمالي', paid: 'المدفوع', left: 'المتبقي', pay: 'ادفع', statement: 'كشف الحساب',
+  people: (n: number) => (n > 1 ? `المسافرون في الحجز (${n})` : 'المسافر'), you: 'أنت',
+  docs: 'المستندات', docsDone: 'كاملة ✓', docsCount: (done: number, all: number) => `${done} من ${all}`, docsRedo: 'صورة تحتاج إعادة', docsGo: 'ارفع',
+  visa: 'التأشيرة', ownVisa: 'تأشيرته الخاصة', noVisa: 'لا تحتاج تأشيرة',
+  ask: { quote: 'اكتب رأيك', review: 'اكتب رأيك على خرائط جوجل', invite: 'أرسل الدعوة', mine: 'رأيك المحفوظ: عدّله أو اسحب موافقة النشر', inviteTitle: 'شارك الأجر مع من تحب', inviteText: (off: number) => `لقريبك خصم ${off} ر.ق على أول عمرة معنا، ولك رصيد في رحلتك القادمة حين يسافر.` },
+  channel: 'تابع قناتنا لمواعيد الرحلات القادمة',
+}
+const QUOTE_NOTICE: Record<string, string> = { saved: 'حُفظ رأيك.', withdrawn: 'سحبنا موافقتك: لن يُنشر كلامك بعد الآن.', text: 'اكتب رأيك في 280 حرفًا أو أقل.', rating: 'اختر تقييمك بالنجوم.', not_allowed: 'يُكتب الرأي بعد انتهاء الرحلة.' }
+
+type DocKind = StageInput['missing'][number]['kind']
+
+/** The stage hero: the one card at the top of «حجزي», from stageOf(). */
+function StageHero({ stage }: { stage: Stage }) {
+  const go = (l: { label: string; href: string }, cls: string) => l.href.startsWith('/') && !l.href.startsWith('//')
+    ? <Link className={cls} href={l.href}>{l.label}</Link>
+    : <a className={cls} href={l.href} {...(/^https?:/.test(l.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
+  return (
+    <section className={`p-next p-hero ${stage.kind} tone-${stage.tone}`} aria-labelledby="hero-h" aria-live="polite">
+      <small>{stage.eyebrow}</small>
+      <h2 id="hero-h">{stage.title}</h2>
+      <p>{stage.subtitle}</p>
+      {stage.countdownTo && <p className="p-hero-count"><Countdown at={stage.countdownTo} /></p>}
+      {stage.facts.length > 0 && (
+        <dl className="p-hero-facts">
+          {stage.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd><bdi>{f.value}</bdi></dd></div>)}
+        </dl>
+      )}
+      {stage.visas.length > 0 && (
+        <ul className="p-chips">
+          {stage.visas.map((v, i) => <li key={`${v.name}-${i}`} className={`p-chip ${v.tone}`}><span>{v.name}</span> <b>{v.label}</b></li>)}
+        </ul>
+      )}
+      {stage.cta && go(stage.cta, 'btn')}
+      {stage.secondary && go(stage.secondary, 'p-hero-more')}
+    </section>
+  )
 }
 
-const QUOTE_NOTICE: Record<string, string> = { saved: 'حُفظ رأيك.', withdrawn: 'سحبنا موافقتك: لن يُنشر كلامك بعد الآن.', text: 'اكتب رأيك في 280 حرفًا أو أقل.', rating: 'اختر تقييمك بالنجوم.', not_allowed: 'يُكتب الرأي بعد انتهاء الرحلة.' }
+/** One person's line in the status list: their documents and, when the campaign gets it, their visa timeline. */
+function PersonRow({ p, you }: { p: Portal['pilgrims'][number]; you: boolean }) {
+  const docs = Object.values(p.documents)
+  const done = docs.filter((d) => d && d.status !== 'unclear').length
+  const redo = docs.some((d) => d?.status === 'unclear')
+  const chip = p.visa === 'campaign' ? visaChip(p.name_ar, p.visa_status) : null
+  return (
+    <li className="p-person">
+      <b className="p-person-name">{p.name_ar}{you && <small> · {WORDS.you}</small>}</b>
+      <span className={`p-person-docs ${done === docs.length ? 'ok' : 'action'}`}>
+        {WORDS.docs}: {done === docs.length ? WORDS.docsDone : WORDS.docsCount(done, docs.length)}
+        {redo && <> · {WORDS.docsRedo}</>}
+        {done < docs.length && <> <Link href="/portal/wallet#docs">{WORDS.docsGo}</Link></>}
+      </span>
+      {chip ? (
+        <span className="p-person-visa">
+          {WORDS.visa}: <b className={`p-chip ${chip.tone}`}>{chip.label}</b>
+          <ol className="p-steps" aria-hidden="true">
+            {visaSteps(p.visa_status).map((s) => <li key={s.label} className={s.state}>{s.label}</li>)}
+          </ol>
+        </span>
+      ) : <span className="p-person-visa soft">{WORDS.visa}: {p.visa === 'own' ? WORDS.ownVisa : WORDS.noVisa}</span>}
+    </li>
+  )
+}
 
 export default async function PortalPage({ searchParams }: { searchParams: Promise<{ quote?: string; lost?: string }> }) {
   const db = await getDb()
-  const bookingId = await getPilgrimBooking(db)
-  await expireHolds(db, new Date())
-  const [portal, settings] = await Promise.all([bookingId ? getPortal(db, bookingId) : null, getSettings(db)])
+  const now = new Date()
+  const today = qatarDate(now)
+  const session = await getPilgrimSession(db)
+  if (!session) redirect('/login')
+  const { bookingId } = session
+  // Lapsed holds are expired for everyone after the response; this page treats its own lapsed hold as expired now.
+  await afterResponse(expireHolds(db, now))
+  const [portal, settings, wallet, dayView, lost, q] = await Promise.all([
+    getPortal(db, bookingId), getSettings(db), getWallet(db, bookingId), tripDayView(db, bookingId, now), canReportLost(db, bookingId, now), searchParams,
+  ])
   if (!portal) redirect('/login')
-  const live = portal.status === 'pending' || portal.status === 'review' || portal.status === 'paid'
-  const wallet = live ? await getWallet(db, portal.id) : null
-  const state = portal.status === 'pending' && portal.paid > 0 ? { label: 'دُفع عربون', text: 'مقعدك ثابت. أكمل المتبقي قبل السفر.' } : STATE[portal.status]
-  const digits = (settings.phone ?? '').replace(/\D/g, '')
-  const initial: Record<string, 'done'> = {}
-  const notes: Record<string, string> = {}
-  for (const p of portal.pilgrims) for (const [kind, doc] of Object.entries(p.documents)) {
-    if (doc && doc.status !== 'unclear') initial[`${p.id}.${kind}`] = 'done'
-    if (doc?.status === 'unclear') notes[`${p.id}.${kind}`] = doc.note ?? 'الصورة غير واضحة'
-  }
 
-  const missing: NextStepInput['missing'] = portal.pilgrims.flatMap((p) => Object.entries(p.documents)
-    .filter(([, doc]) => !doc || doc.status === 'unclear')
-    .map(([kind, doc]) => ({ name: p.name_ar, kind: kind as NextStepInput['missing'][number]['kind'], unclear: doc?.status === 'unclear' })))
-  const step = nextStep({ ...portal, depart_date: portal.trip.depart_date, missing })
-  const docsDone = live && missing.length === 0
-  const gappy = portal.pilgrims.filter((p) => p.gaps.length).map(({ id, name_ar, gaps }) => ({ id, name_ar, gaps }))
-  const refunds = await db.all<{ id: string; amount: number; created_at: string }>('SELECT id, amount, created_at FROM refunds WHERE booking_id = ? ORDER BY created_at', portal.id)
-  const held = await db.all<{ kind: keyof typeof ORIGINAL_NAMES; name_ar: string }>(
-    'SELECT o.kind, p.name_ar FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ? AND o.returned_at IS NULL ORDER BY p.is_lead DESC, o.received_at', portal.id)
-  const hasOriginals = held.length > 0 || !!(await db.first('SELECT 1 AS one FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ?', portal.id))
-  const review = askForReview({ status: portal.status, returnDate: portal.trip.return_date, today: qatarDate(new Date()), reviewUrl: settings.review_url ?? '' })
-  const dayView = await tripDayView(db, portal.id, new Date())
-  const phase = tripPhase(portal.trip.depart_date, portal.trip.return_date ?? '', qatarDate(new Date()))
-  const referrer = await referrerFor(db, portal.id, new Date())
-  const invite = referrer ? await inviterSummary(db, await ensureReferralCode(db, referrer), new Date()) : null
-  const inviteSettings = invite ? await referralSettings(db) : null
-  const quoteOpen = await canLeaveQuote(db, portal.id, new Date())
-  const savedQuote = quoteOpen ? await quoteOf(db, portal.id) : null
-  const q = await searchParams
+  const lapsed = portal.status === 'pending' && portal.paid === 0 && !!portal.hold_until && portal.hold_until < now.toISOString()
+  const status = lapsed ? 'expired' : portal.status
+  const live = status === 'pending' || status === 'review' || status === 'paid'
+  const after = today > (portal.trip.return_date || portal.trip.depart_date)
+
+  // The traveller holding the phone comes first everywhere; the lead for older sessions.
+  const me = portal.pilgrims.find((p) => p.id === session.pilgrimId) ?? portal.pilgrims[0]
+  const people = me ? [me, ...portal.pilgrims.filter((p) => p.id !== me.id)] : portal.pilgrims
+  const mine = wallet.pilgrims.find((p) => p.id === me?.id) ?? wallet.pilgrims[0]
+
+  const [city, lostOpen, quoteOpen, referrer] = await Promise.all([
+    lost.ok ? cityToday(db, lost.tripId, now) : null,
+    lost.ok ? openAlertId(db, bookingId).then(Boolean) : false,
+    after ? canLeaveQuote(db, bookingId, now) : false,
+    after && live ? referrerFor(db, bookingId, now) : null,
+  ])
+  const [savedQuote, invite, inviteSettings] = await Promise.all([
+    quoteOpen ? quoteOf(db, bookingId) : null,
+    referrer ? ensureReferralCode(db, referrer).then((code) => inviterSummary(db, code, now)) : null,
+    referrer ? referralSettings(db) : null,
+  ])
+
+  // After the trip: one ask at a time — the pilgrim's own words first, then the map review, then the invitation.
   const quoteNotice = QUOTE_NOTICE[q.quote ?? '']
-  // «تُهت؟» is offered only while the trip is on; an open report gets a gentle way back to its page.
-  const lost = live ? await canReportLost(db, portal.id, new Date()) : null
-  const lostOpen = lost?.ok ? (await openAlerts(db, lost.tripId)).some((a) => a.booking_id === portal.id) : false
-  const holdText = portal.hold_until && portal.paid === 0 ? `مقعدك محجوز مؤقتًا حتى ${new Date(portal.hold_until).toLocaleString('ar-QA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}.` : ''
+  const review = askForReview({ status, returnDate: portal.trip.return_date, today, reviewUrl: settings.review_url ?? '' })
+  const ask = quoteOpen && (!savedQuote || quoteNotice || q.quote === 'view') ? 'quote'
+    : review ? 'review'
+    : invite && inviteSettings && invite.code.active ? 'invite' : null
+
+  const missing: StageInput['missing'] = people.flatMap((p) => Object.entries(p.documents)
+    .filter(([, doc]) => !doc || doc.status === 'unclear')
+    .map(([kind, doc]) => ({ name: p.name_ar, kind: kind as DocKind, unclear: doc?.status === 'unclear' })))
+  // Their own bus supervisor, else any on the booking who has one.
+  const supBus = mine?.bus?.supervisor_phone ? mine.bus : wallet.pilgrims.map((p) => p.bus).find((b) => b?.supervisor_phone) ?? null
+  const hotel = city === 'madinah' && mine?.madinah ? mine.madinah : mine?.makkah
+  const stage = stageOf({
+    status, service: portal.service, paid: portal.paid, remaining: portal.remaining, holdUntil: portal.hold_until,
+    departDate: portal.trip.depart_date, returnDate: portal.trip.return_date, today, missing,
+    visas: people.filter((p) => p.visa === 'campaign').map((p) => ({ name: p.name_ar, status: p.visa_status })),
+    trip: {
+      bus: mine?.bus?.no ?? null, time: mine?.bus?.depart_time ?? null, meeting: meetingText(settings.meeting_point), mapUrl: settings.map_url ?? null,
+      supervisor: supBus ? { name: supBus.supervisor_name, phone: supBus.supervisor_phone } : null,
+      city, hotel: hotel?.hotel ?? null, room: hotel?.room ?? null,
+    },
+    ask: ask === 'quote' ? { label: WORDS.ask.quote, href: '#ask' }
+      : ask === 'review' ? { label: WORDS.ask.review, href: settings.review_url ?? '' }
+      : ask === 'invite' ? { label: WORDS.ask.invite, href: '#ask', title: WORDS.ask.inviteTitle, text: WORDS.ask.inviteText(inviteSettings!.off) }
+      : null,
+  })
+
+  const stateLabel = status === 'pending' && portal.paid > 0 ? WORDS.state.deposit : WORDS.state[status]
+  const gappy = live ? portal.pilgrims.filter((p) => p.gaps.length).map(({ id, name_ar, gaps }) => ({ id, name_ar, gaps })) : []
+  const firstName = me?.name_ar?.split(' ')[0]
 
   return (
     <div className="home acc acc-portal">
-      <header className="h-top">
-        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
-        <Link className="h-pill" href="/guide">الدليل</Link>
-      </header>
       <div className="acc-head p-band">
-        <p className="p-band-top"><span>حجز رقم <b dir="ltr">{portal.number}</b></span><span className={`tag ${portal.status}`}>{state.label}</span></p>
-        <h1>{portal.pilgrims[0]?.name_ar ? `أهلًا ${portal.pilgrims[0].name_ar.split(' ')[0]}` : 'حجزي'}</h1>
+        <p className="p-band-top"><span>{WORDS.booking} <b dir="ltr">{portal.number}</b></span><span className={`tag ${status}`}>{stateLabel}</span></p>
+        <h1>{firstName ? WORDS.hello(firstName) : 'حجزي'}</h1>
         <p>{portal.trip.name} · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>
       </div>
       <main className="reg done step portal">
+        {q.lost === 'closed' && <p className="p-lost-closed" role="status">{WORDS.lostClosed}</p>}
+        {lostOpen && <Link className="p-lost" href="/portal/lost"><b>{WORDS.lostOpen}</b><small>{WORDS.lostOpenGo}</small></Link>}
 
-        {q.lost === 'closed' && <p className="p-lost-closed" role="status">الحمد لله على سلامتك. أُغلق البلاغ وأُبلغ المشرف.</p>}
-        {lost?.ok && (
-          <Link className="p-lost" href="/portal/lost">
-            <b>تُهت؟ اضغط هنا</b>
-            <small>{lostOpen ? 'بلاغك مفتوح — افتح صفحة المساعدة' : 'نبلغ مشرف حافلتك بمكانك فورًا'}</small>
-          </Link>
-        )}
+        <StageHero stage={stage} />
 
-        {live && gappy.length > 0 && (
-          <section className="p-complete" id="complete">
-            <small>خطوة مهمة</small>
-            <h2>أكمل بيانات جوازك</h2>
-            <p>صوّر صفحة الجواز وتتعبّأ البيانات وحدها، ثم احفظ. نحتاجها لاستخراج التأشيرة وكشوف السفر.</p>
-            {gappy.map((p) => <CompleteDetails key={p.id} pilgrim={p} today={qatarDate(new Date())} departYear={Number(portal.trip.depart_date.slice(0, 4))} />)}
+        {live && !after && <TripDayCard view={dayView} compact />}
+
+        {gappy.length > 0 && (
+          <section className="p-complete" id="complete" aria-labelledby="complete-h">
+            <small>{WORDS.complete.eyebrow}</small>
+            <h2 id="complete-h">{WORDS.complete.title}</h2>
+            <p>{WORDS.complete.text}</p>
+            {gappy.map((p) => <CompleteDetails key={p.id} pilgrim={p} today={today} departYear={Number(portal.trip.depart_date.slice(0, 4))} />)}
           </section>
         )}
 
-        {review && step?.kind !== 'pay' ? (
-          <section className="p-next review">
-            <small>{portal.service === 'visa_only' ? 'تقبّل الله منك' : 'حمدًا لله على السلامة'}</small>
-            <h1>شاركنا رأيك في رحلتك</h1>
-            <p>رأيك يهمنا، ويعيننا على خدمتك على نحو أفضل، ويعين غيرك على الاختيار عن معرفة.</p>
-            <a className="btn" href={settings.review_url} target="_blank" rel="noopener noreferrer">اكتب رأيك على خرائط جوجل</a>
-            {settings.whatsapp_channel && <a className="p-channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer">تابع قناتنا لمواعيد الرحلات القادمة</a>}
-          </section>
-        ) : step ? (
-          <section className={`p-next ${step.kind}`} aria-live="polite">
-            <small>{step.kind === 'ready' ? 'حجزك جاهز' : 'خطوتك التالية'}</small>
-            <h1>{step.title}</h1>
-            <p>{step.kind === 'pay' ? (portal.paid > 0 ? 'مقعدك ثابت بالعربون. أكمل الباقي قبل السفر.' : holdText || 'ادفع عربونًا أو المبلغ كله ليثبت مقعدك.')
-              : step.kind === 'wait' ? 'استلمنا إيصالك، ونبلغك حين يتأكد.'
-              : step.kind === 'docs' ? 'صوّرها بجوالك وارفعها من الأسفل.'
-              : portal.service === 'visa_only' ? 'نبلغك على واتساب حين تصدر التأشيرة.' : `نراك ${dayLabel(portal.trip.depart_date)} في مقر الحملة بإذن الله.`}</p>
-            {step.kind === 'pay' && <Link className="btn" href="/pay">طريقة الدفع</Link>}
-            {step.kind === 'docs' && <a className="btn" href="#docs">ارفع الآن</a>}
-          </section>
-        ) : <p className="p-closed">{state.text}</p>}
+        {ask === 'quote' && <div id="ask"><QuoteCard notice={quoteNotice} saved={savedQuote ? { rating: savedQuote.rating, text: savedQuote.text, consent: !!savedQuote.consent, status: savedQuote.status } : null} /></div>}
+        {ask === 'invite' && invite && inviteSettings && <div id="ask"><InviteCard summary={invite} settings={inviteSettings} site="https://sirajumrah.com" /></div>}
+        {/* A saved opinion stays one tap away, to edit it or withdraw consent to publish. */}
+        {savedQuote && ask !== 'quote' && <Link className="p-hero-more" href="/portal?quote=view#quote">{WORDS.ask.mine}</Link>}
+        {ask === 'review' && settings.whatsapp_channel && <a className="p-channel" href={settings.whatsapp_channel} target="_blank" rel="noopener noreferrer">{WORDS.channel}</a>}
 
-        {quoteOpen && <QuoteCard notice={quoteNotice} saved={savedQuote ? { rating: savedQuote.rating, text: savedQuote.text, consent: !!savedQuote.consent, status: savedQuote.status } : null} />}
-
-        {invite && inviteSettings && invite.code.active ? <InviteCard summary={invite} settings={inviteSettings} site="https://sirajumrah.com" /> : null}
-
-        {live && dayView.mode !== 'none' && dayView.mode !== 'after' && <TripDayCard view={dayView} meeting={settings.meeting_point} mapUrl={settings.map_url} />}
-
-        {live && dayView.mode === 'none' && phase.phase !== 'after' && (
-          <section className={`p-guide ${phase.phase}`}>
-            <small>{phase.phase === 'during' ? 'أنت في رحلة العمرة' : phase.days === 1 ? 'الرحلة غدًا' : `باقي ${phase.days} أيام على الرحلة`}</small>
-            <h2>{phase.phase === 'during' ? 'رفيق العمرة معك خطوة بخطوة' : 'جهّز حقيبتك وراجع خطوات العمرة'}</h2>
-            <p>{phase.phase === 'during'
-              ? 'يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر في موضعه، ويكمل معك لو أغلقت الجوال.'
-              : 'في الدليل قائمة تجهيز تحفظ ما جهّزته، والأذكار الواردة بخط كبير، وأهم التطبيقات.'}</p>
-            <Link className="p-guide-go" href={phase.phase === 'during' ? '/guide/umrah' : '/guide'}>{phase.phase === 'during' ? 'افتح رفيق العمرة' : 'افتح دليل المعتمر'}</Link>
-          </section>
-        )}
-        {live && <PushOptIn />}
-
-        <div className="p-sum">
+        <section className="p-sum p-status" aria-labelledby="status-h">
+          <h2 id="status-h" className="sr-only">{WORDS.status}</h2>
           <p><b>{portal.trip.name}</b> · {dateRange(portal.trip.depart_date, portal.trip.return_date)}</p>
-          <p className="soft">{serviceLabel(portal.service)}{portal.service !== 'visa_only' ? ` · ${portal.room_type ? roomLabel(portal.room_type) : 'الغرفة يحددها المكتب'}` : ''} · {portal.pilgrims.length > 1 ? `${portal.pilgrims.length} أفراد` : 'فرد واحد'}</p>
-          <dl>
-            <div><dt>الإجمالي</dt><dd>{portal.amount != null ? money(portal.amount) : '—'}</dd></div>
-            <div><dt>المدفوع</dt><dd>{money(portal.paid)}</dd></div>
-            <div><dt>المتبقي</dt><dd className={portal.remaining ? 'due' : undefined}>{portal.remaining != null ? money(portal.remaining) : '—'}</dd></div>
+          <p className="soft">{serviceLabel(portal.service)}{portal.service !== 'visa_only' ? ` · ${portal.room_type ? roomLabel(portal.room_type) : 'الغرفة يحددها المكتب'}` : ''}</p>
+          <dl aria-label={WORDS.money}>
+            <div><dt>{WORDS.total}</dt><dd>{portal.amount != null ? money(portal.amount) : '—'}</dd></div>
+            <div><dt>{WORDS.paid}</dt><dd>{money(portal.paid)}</dd></div>
+            <div><dt>{WORDS.left}</dt><dd className={portal.remaining ? 'due' : undefined}>{portal.remaining != null ? money(portal.remaining) : '—'}</dd></div>
           </dl>
-        </div>
-
-        {wallet && <PortalWallet wallet={wallet} bookingId={portal.id} number={portal.number} service={portal.service} trip={portal.trip} settings={settings} />}
-
-        {(live || portal.paid > 0 || refunds.length > 0 || hasOriginals) && (
-          <section className="p-papers" id="papers">
-            <h2>أوراقي <small>اطبعها أو احفظها PDF</small></h2>
-            <div className="paper-links">
-              {live && <Link className="back" href="/portal/papers/confirmation">تأكيد الحجز</Link>}
-              {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/statement">كشف الحساب</Link>}
-              {refunds.map((r) => <Link key={r.id} className="back" href={`/portal/refunds/${r.id}`}>إيصال استرداد {money(r.amount)}</Link>)}
-              {hasOriginals && <Link className="back" href="/portal/papers/originals">إيصال المستندات الأصلية</Link>}
-            </div>
-            {held.length > 0 && <p className="reg-hint">عند المكتب الآن: {held.map((h) => `${ORIGINAL_NAMES[h.kind]} ${h.name_ar}`).join('، ')}.</p>}
-            {wallet && portal.paid > 0 && <p className="reg-hint">إيصالات الدفعات في «محفظتي» أعلاه، وفي كشف الحساب.</p>}
-          </section>
-        )}
+          {live && !!portal.remaining && stage.kind !== 'pay' && <Link className="p-hero-more" href="/pay">{WORDS.pay}</Link>}
+          {portal.paid > 0 && <Link className="p-hero-more" href="/portal/papers/statement">{WORDS.statement}</Link>}
+        </section>
 
         {live && (
-          <details className="p-docs" id="docs" open={!docsDone}>
-            <summary>{docsDone ? <>المستندات كاملة <span aria-hidden="true">✓</span></> : 'المستندات المطلوبة'}<small>{docsDone ? 'عرض أو تغيير' : `${missing.length} ${missing.length === 1 ? 'صورة' : 'صور'} باقية`}</small></summary>
-            <DocumentUploads bookingId={portal.id} pilgrims={portal.pilgrims.map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />
-          </details>
+          <section className="p-sum p-people" aria-labelledby="people-h">
+            <h2 id="people-h">{WORDS.people(people.length)}</h2>
+            <ul>{people.map((p) => <PersonRow key={p.id} p={p} you={p.id === me?.id && people.length > 1} />)}</ul>
+          </section>
         )}
 
-        <a className="back wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن الحجز رقم ${portal.number}`)}`}>اسأل المكتب على واتساب</a>
-        <PortalLogout />
+        {live && !after && <PushOptIn />}
       </main>
-      <SiteFooter settings={settings} />
     </div>
   )
 }

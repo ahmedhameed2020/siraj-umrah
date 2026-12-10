@@ -50,10 +50,16 @@ export async function requireStaff(db: Db, roles?: Role[], options: { allowMustC
   return staff
 }
 
-/** Remembers on this device which booking the pilgrim opened, so they need the access code only once. */
-export async function startPilgrimSession(db: Db, bookingId: string): Promise<void> {
+/**
+ * Remembers on this device which booking the pilgrim opened, so they need the access code only once, and which
+ * traveller on it is holding the phone (the one whose ID number signed in) when that is known.
+ */
+export async function startPilgrimSession(db: Db, bookingId: string, pilgrimId?: string | null): Promise<void> {
   const maxAge = PILGRIM_SESSION_DAYS * 86_400
-  const token = await signSession({ kind: 'pilgrim', id: bookingId, v: (await sessionStamp(db, 'pilgrim', bookingId)) ?? '', exp: Date.now() + maxAge * 1000 }, await key(db))
+  const token = await signSession({
+    kind: 'pilgrim', id: bookingId, ...(pilgrimId ? { pid: pilgrimId } : {}),
+    v: (await sessionStamp(db, 'pilgrim', bookingId)) ?? '', exp: Date.now() + maxAge * 1000,
+  }, await key(db))
   ;(await cookies()).set(PILGRIM_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge })
 }
 
@@ -61,12 +67,31 @@ export async function endPilgrimSession(): Promise<void> {
   (await cookies()).delete(PILGRIM_COOKIE)
 }
 
-/** The booking this device is signed in to, or null. */
-export async function getPilgrimBooking(db: Db): Promise<string | null> {
+export interface PilgrimSession {
+  bookingId: string
+  /** The traveller who signed in on this phone; null for older sessions or one no longer on the booking (then: the lead). */
+  pilgrimId: string | null
+}
+
+async function pilgrimCookie(db: Db) {
   const token = (await cookies()).get(PILGRIM_COOKIE)?.value
   if (!token) return null
   const session = await readSession(token, await key(db))
   if (!session || session.kind !== 'pilgrim') return null
   // A new access code ends every session opened with the old one.
-  return session.v && session.v === (await sessionStamp(db, 'pilgrim', session.id)) ? session.id : null
+  return session.v && session.v === (await sessionStamp(db, 'pilgrim', session.id)) ? session : null
+}
+
+/** The booking this device is signed in to and who is holding the phone, or null. */
+export async function getPilgrimSession(db: Db): Promise<PilgrimSession | null> {
+  const session = await pilgrimCookie(db)
+  if (!session) return null
+  const pid = typeof session.pid === 'string' && session.pid ? session.pid : null
+  const still = pid ? await db.first('SELECT 1 AS one FROM pilgrims WHERE id = ? AND booking_id = ?', pid, session.id) : null
+  return { bookingId: session.id, pilgrimId: still ? pid : null }
+}
+
+/** The booking this device is signed in to, or null. */
+export async function getPilgrimBooking(db: Db): Promise<string | null> {
+  return (await pilgrimCookie(db))?.id ?? null
 }

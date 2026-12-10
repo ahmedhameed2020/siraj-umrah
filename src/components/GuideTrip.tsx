@@ -6,10 +6,13 @@ import { useEffect, useState } from 'react'
 /*
  * «رحلتي» on the guide: for a signed-in pilgrim, the bus, hotels and supervisor, read from /api/my-trip (kept on
  * the phone with the wallet, so it shows at the Haram without a connection). And «أنا تهت»: the phone's location
- * in a ready WhatsApp message to the supervisor, or to the office when no supervisor is set.
+ * in a ready WhatsApp message to the supervisor, or to the office when no supervisor is set. Signed in during the
+ * trip, it opens /portal/lost instead (ADR-009/010: one «تُهت» for the whole app).
  */
 type MyTrip = {
   signedIn: boolean; name?: string; number?: string
+  /** The trip is under way: «أنا تهت» opens the portal's «تُهت؟», which alerts the supervisor and the office. */
+  during?: boolean
   trip?: { name: string; depart_date: string; return_date: string }
   bus?: { no: number; seat: number | null; time: string } | null
   makkah?: { hotel: string; room: string } | null
@@ -68,7 +71,11 @@ export function GuideTrip({ officePhone }: { officePhone: string }) {
       ) : trip && (
         <p className="g-trip-in">سافرت معنا؟ <Link href="/login">ادخل لحجزك</Link> لتظهر هنا حافلتك وفندقك ورقم مشرفك، حتى بلا إنترنت.</p>
       )}
-      {to && (
+      {trip?.signedIn && trip.during ? (
+        <Link className="g-lost" href="/portal/lost">
+          <span aria-hidden="true">📍</span> أنا تهت<small>نبلغ مشرف حافلتك بمكانك فورًا</small>
+        </Link>
+      ) : to && (
         <button type="button" className="g-lost" onClick={lost} disabled={locating}>
           <span aria-hidden="true">📍</span> {locating ? note : 'أنا تهت'}<small>يرسل موقعك على واتساب إلى {toName}</small>
         </button>

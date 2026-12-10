@@ -16,7 +16,8 @@ export function QuoteCard({ saved, notice }: { saved: Saved | null; notice?: str
       <section className="p-quote" id="quote">
         <small>رأيك في الرحلة</small>
         <h2>جزاك الله خيرًا، وصلنا رأيك</h2>
-        <p className="p-quote-stars" aria-label={`${saved.rating} من 5`}>{'★'.repeat(saved.rating)}{'☆'.repeat(5 - saved.rating)}</p>
+        {/* A plain <p> cannot carry a label: the stars are an image of the rating, read as «4 من 5». */}
+        <p className="p-quote-stars"><span role="img" aria-label={`${saved.rating} من 5`}>{'★'.repeat(saved.rating)}{'☆'.repeat(5 - saved.rating)}</span></p>
         <blockquote>{saved.text}</blockquote>
         <p className="p-quote-state">
           {!saved.consent ? 'يصل إلى المكتب فقط، ولا يُنشر.'

@@ -12,6 +12,12 @@ const ERRORS: Record<string, string> = {
   locked: 'محاولات كثيرة خاطئة. انتظر ربع ساعة ثم حاول، أو اتصل بنا.',
 }
 
+/** The page's words in one place (Phase 2 adds English and Urdu). */
+const WORDS = {
+  lead: 'ادخل برقم بطاقتك أنت أو جوازك، ورقم الجوال الذي سجّلت به.',
+  idHint: 'رقمك أنت، لنعرف من يحمل هذا الجوال',
+}
+
 const INSIDE: { d: string; b: string; s: string }[] = [
   { d: 'M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', b: 'حالة حجزك ودفعاتك', s: 'والإيصالات وكشف الحساب' },
   { d: 'M7 3h7l4 4v14H7zM10 12h5M10 16h5', b: 'المستندات والتأشيرة', s: 'ارفع الصور وتابع التأشيرة' },
@@ -33,14 +39,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       <div className="acc-head">
         <h1>متابعة حجزي</h1>
-        <p>ادخل برقم بطاقتك أو جوازك، ورقم الجوال الذي سجّلت به.</p>
+        <p>{WORDS.lead}</p>
       </div>
 
       <main className="acc-body">
         <form method="post" action="/portal/do/login" className="acc-card">
           {error && <p className="acc-error" role="alert">{error}</p>}
           <label className="acc-field">
-            <span>رقم البطاقة القطرية أو رقم الجواز</span>
+            <span>رقم البطاقة القطرية أو رقم الجواز <small>{WORDS.idHint}</small></span>
             <input name="id" type="text" dir="ltr" autoComplete="off" autoCapitalize="characters" required />
           </label>
           <label className="acc-field">

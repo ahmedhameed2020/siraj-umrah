@@ -3,7 +3,7 @@ import { cancelBooking, recordPayment, unlockLogin, updatePilgrim } from '@/lib/
 import { createDb, type Db } from '@/lib/db'
 import { savePilgrimDocument } from '@/lib/documents'
 import type { BucketLike } from '@/lib/env'
-import { getPortal, nextStep, pilgrimLogin } from '@/lib/portal'
+import { getPortal, loginPilgrimId, nextStep, pilgrimLogin } from '@/lib/portal'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
 import { migratedD1 } from './helpers/d1'
@@ -61,7 +61,21 @@ describe('pilgrimLogin', () => {
   })
 })
 
+describe('loginPilgrimId', () => {
+  test('the traveller whose ID or passport number was typed is the one holding the phone', async () => {
+    expect(await loginPilgrimId(db, booking.bookingId, '28481800123')).toBe(booking.pilgrims[0].id)
+    expect(await loginPilgrimId(db, booking.bookingId, 'b٧٦٥٤٣٢١')).toBe(booking.pilgrims[1].id)
+    expect(await loginPilgrimId(db, booking.bookingId, '29999999999')).toBeNull()
+    expect(await loginPilgrimId(db, booking.bookingId, '')).toBeNull()
+  })
+})
+
 describe('getPortal', () => {
+  test('carries each person\'s visa status and whose visa it is', async () => {
+    await db.run("UPDATE pilgrims SET visa_status = 'applied' WHERE id = ?", booking.pilgrims[1].id)
+    const portal = await getPortal(db, booking.bookingId)
+    expect(portal!.pilgrims.map((p) => [p.visa, p.visa_status])).toEqual([['campaign', 'none'], ['campaign', 'applied']])
+  })
   test('shows the trip, the money and what each person still has to upload', async () => {
     await recordPayment(db, booking.bookingId, 500, 'cash', staffId, NOW)
     await savePilgrimDocument(db, bucket, { bookingId: booking.bookingId, pilgrimId: booking.pilgrims[0].id, kind: 'passport', bytes: JPEG })

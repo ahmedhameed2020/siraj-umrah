@@ -25,16 +25,16 @@ export function ConfirmationPaper({ c, settings, withMoney }: { c: Confirmation;
   return (
     <Paper title="تأكيد حجز" number={b.number} date={day(b.created_at)} verify={verifyUrl('c', b.id)} settings={settings} void={voidMark(b.status)}>
       <Facts rows={[...tripRows(b, t), ['حالة الحجز', statusLabel(b.status as never)], ['عدد الأفراد', `${b.people_count}${b.service !== 'visa_only' ? ` · ${b.seats} مقعد` : ''}`]]} />
-      <table className="paper-table">
+      <table className="paper-table stack">
         <thead><tr><th>#</th><th>الاسم</th><th>الجنسية</th><th>رقم الجواز</th>{withMoney && <th>السعر</th>}</tr></thead>
         <tbody>
           {c.people.map((p, i) => (
             <tr key={i}>
-              <td>{i + 1}</td>
-              <td><b>{p.name_ar}</b>{p.name_en && <small dir="ltr">{p.name_en}</small>}<small>{p.is_lead ? 'صاحب الحجز' : p.relation ?? 'مرافق'}{!p.takes_seat && b.service !== 'visa_only' ? ' · بدون مقعد' : ''}</small></td>
-              <td>{p.nationality || '—'}</td>
-              <td dir="ltr">{p.passport_no || '—'}</td>
-              {withMoney && <td>{riyal(p.price)}</td>}
+              <td className="n">{i + 1}</td>
+              <td className="lead"><b>{p.name_ar}</b>{p.name_en && <small dir="ltr">{p.name_en}</small>}<small>{p.is_lead ? 'صاحب الحجز' : p.relation ?? 'مرافق'}{!p.takes_seat && b.service !== 'visa_only' ? ' · بدون مقعد' : ''}</small></td>
+              <td data-label="الجنسية">{p.nationality || '—'}</td>
+              <td data-label="رقم الجواز"><bdi dir="ltr">{p.passport_no || '—'}</bdi></td>
+              {withMoney && <td data-label="السعر">{riyal(p.price)}</td>}
             </tr>
           ))}
         </tbody>
@@ -62,7 +62,7 @@ export function StatementPaper({ s, settings }: { s: Statement; settings: Settin
   return (
     <Paper title="كشف حساب" number={b.number} date={qatarDate(new Date())} verify={verifyUrl('s', b.id)} settings={settings} void={voidMark(b.status)}>
       <Facts rows={[...tripRows(b, t), ['إجمالي الحجز', s.total == null ? 'يُؤكَّد عند التواصل' : riyal(s.total)]]} />
-      <table className="paper-table">
+      <table className="paper-table stack">
         <thead><tr><th>التاريخ</th><th>البيان</th><th>رقم الإيصال</th><th>المبلغ</th><th>الرصيد المدفوع</th></tr></thead>
         <tbody>
           {s.entries.length === 0 && <tr><td colSpan={5} className="empty">لا توجد دفعات بعد.</td></tr>}
@@ -70,11 +70,11 @@ export function StatementPaper({ s, settings }: { s: Statement; settings: Settin
             balance += e.kind === 'payment' ? e.amount : -e.amount
             return (
               <tr key={e.id} className={e.kind}>
-                <td dir="ltr">{day(e.at)}</td>
-                <td>{e.kind === 'payment' ? `دفعة ${e.method === 'cash' ? 'نقدًا' : 'تحويل (فورًا)'}` : `استرداد ${e.method === 'cash' ? 'نقدًا' : 'بتحويل'}`}{e.note && <small>{e.note}</small>}</td>
-                <td dir="ltr">{e.number}</td>
-                <td>{e.kind === 'refund' ? '−' : ''}{riyal(e.amount)}</td>
-                <td>{riyal(balance)}</td>
+                <td data-label="التاريخ"><bdi dir="ltr">{day(e.at)}</bdi></td>
+                <td className="lead">{e.kind === 'payment' ? `دفعة ${e.method === 'cash' ? 'نقدًا' : 'تحويل (فورًا)'}` : `استرداد ${e.method === 'cash' ? 'نقدًا' : 'بتحويل'}`}{e.note && <small>{e.note}</small>}</td>
+                <td data-label="رقم الإيصال"><bdi dir="ltr">{e.number}</bdi></td>
+                <td data-label="المبلغ">{e.kind === 'refund' ? '−' : ''}{riyal(e.amount)}</td>
+                <td data-label="الرصيد المدفوع">{riyal(balance)}</td>
               </tr>
             )
           })}
@@ -123,16 +123,16 @@ export function OriginalsPaper({ o, settings }: { o: { booking: PaperBooking; tr
   return (
     <Paper title="إيصال استلام مستندات" number={b.number} date={first ? day(first) : qatarDate(new Date())} verify={verifyUrl('o', b.id)} settings={settings} sign={{ label: 'استلمها', name: o.items[0]?.received_by ?? null }}>
       <Facts rows={tripRows(b, t)} />
-      <table className="paper-table">
+      <table className="paper-table stack">
         <thead><tr><th>#</th><th>صاحب المستند</th><th>المستند</th><th>استُلم</th><th>سُلِّم</th></tr></thead>
         <tbody>
           {o.items.length === 0 && <tr><td colSpan={5} className="empty">لا توجد مستندات أصلية لدى المكتب.</td></tr>}
           {o.items.map((i, n) => (
             <tr key={i.id} className={i.returned_at ? 'back' : ''}>
-              <td>{n + 1}</td><td>{i.name_ar}</td>
-              <td>{ORIGINAL_NAMES[i.kind]}{i.detail && <small>{i.detail}</small>}</td>
-              <td dir="ltr">{day(i.received_at)}</td>
-              <td>{i.returned_at ? <span dir="ltr">{day(i.returned_at)}</span> : <span className="held">لدى المكتب</span>}</td>
+              <td className="n">{n + 1}</td><td className="lead"><b>{i.name_ar}</b></td>
+              <td data-label="المستند">{ORIGINAL_NAMES[i.kind]}{i.detail && <small>{i.detail}</small>}</td>
+              <td data-label="استُلم"><bdi dir="ltr">{day(i.received_at)}</bdi></td>
+              <td data-label="سُلِّم">{i.returned_at ? <span dir="ltr">{day(i.returned_at)}</span> : <span className="held">لدى المكتب</span>}</td>
             </tr>
           ))}
         </tbody>

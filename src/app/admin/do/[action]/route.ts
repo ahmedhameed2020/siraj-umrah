@@ -31,6 +31,7 @@ import { moderateQuote } from '@/lib/quotes'
 import { assignTask, markAllRead, markRead, savePrefs } from '@/lib/inbox'
 import { noticeMark, pushAssigned, pushNewNotices } from '@/lib/staffPush'
 import { resolveLost } from '@/lib/lost'
+import { acceptClaim, rejectClaim } from '@/lib/claims'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
 import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, saveAccess, setStaffActive, setStaffRole, staffLogin, unlockStaff, updateStaffDetails, type StaffMember } from '@/lib/staff'
 
@@ -531,6 +532,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const result = await recordRefund(db, id, { amount, method: text('method') === 'cash' ? 'cash' : 'transfer', note: text('note'), ...(text('effect') === 'settle' ? { settle: { reason: text('settleReason') } } : {}) }, staff.id, new Date())
     if (!result.ok && result.error === 'not_found') return new Response('Not found', { status: 404 })
     return to(`/admin/bookings/${encodeURIComponent(id)}?tab=pay&${result.ok ? `done=refund&refund=${result.id}` : `error=refund-${result.error}`}`)
+  }
+  if (action === 'claim-accept' || action === 'claim-reject') {
+    // A transfer receipt is money: the owner's alone (ADR-010).
+    if (staff.role !== 'admin') return to('/admin')
+    const id = text('bookingId')
+    const r = action === 'claim-accept' ? await acceptClaim(db, text('claimId'), staff.id, new Date()) : await rejectClaim(db, text('claimId'), staff.id, text('note'), new Date())
+    const done = r.ok ? `done=${action === 'claim-accept' ? 'claim-accepted' : 'claim-rejected'}` : `error=claim-${r.error}`
+    return to(`/admin/bookings/${encodeURIComponent(r.ok ? r.bookingId : id)}?tab=pay&${done}#claims`)
   }
   if (action === 'originals-in') {
     if (!EDITORS.includes(staff.role)) return to('/admin')

@@ -1,9 +1,9 @@
 import { afterResponse } from '@/lib/env'
 import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { getDb } from '@/lib/env'
-import { pilgrimLogin } from '@/lib/portal'
+import { loginPilgrimId, pilgrimLogin } from '@/lib/portal'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
-import { endPilgrimSession, getPilgrimBooking, signingKey, startPilgrimSession } from '@/lib/session'
+import { endPilgrimSession, getPilgrimBooking, getPilgrimSession, signingKey, startPilgrimSession } from '@/lib/session'
 import { saveQuote, withdrawConsent } from '@/lib/quotes'
 import { closeByPilgrim, openAlertId, pushLost, reportLost, setGate } from '@/lib/lost'
 import type { Limit } from '@/lib/guard'
@@ -37,8 +37,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'lost' || action === 'lost-gate' || action === 'lost-ok') {
     // «تُهت؟» (ADR-009): a pressed report to the bus supervisor; every step is a plain post and a redirect.
     const db = await getDb()
-    const bookingId = await getPilgrimBooking(db)
-    if (!bookingId) return to('/login')
+    const session = await getPilgrimSession(db)
+    if (!session) return to('/login')
+    const bookingId = session.bookingId
     const form = await request.formData().catch(() => new FormData())
     const now = new Date()
     if (action === 'lost-ok') {
@@ -61,7 +62,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const n = Number(raw)
       return Number.isFinite(n) ? n : undefined
     }
-    const pilgrimId = String(form.get('pilgrimId') ?? '').trim() || undefined
+    // Unless the form names someone else on the booking, the lost one is whoever signed in on this phone.
+    const pilgrimId = String(form.get('pilgrimId') ?? '').trim() || session.pilgrimId || undefined
     const at = { lat: num('lat'), lng: num('lng'), accuracy: num('accuracy') }
     const coords = at.lat !== undefined && at.lng !== undefined ? { lat: at.lat, lng: at.lng, ...(at.accuracy !== undefined ? { accuracy: at.accuracy } : {}) } : {}
     let r = await reportLost(db, bookingId, { pilgrimId, ...coords }, now)
@@ -78,8 +80,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const key = await signingKey(db)
   const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
   if (!(await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS, false)).ok) return to('/login?error=locked')
-  const result = await pilgrimLogin(db, String(form.get('id') ?? ''), String(form.get('phone') ?? ''), now)
+  const idNumber = String(form.get('id') ?? '')
+  const result = await pilgrimLogin(db, idNumber, String(form.get('phone') ?? ''), now)
   if (!result.ok) { await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS); return to(`/login?error=${result.error}`) }
-  await startPilgrimSession(db, result.bookingId)
+  // The ID number typed tells which traveller is holding this phone: the portal greets and serves them first.
+  await startPilgrimSession(db, result.bookingId, await loginPilgrimId(db, result.bookingId, idNumber))
   return to('/portal')
 }

@@ -6,6 +6,8 @@ export interface SessionPayload {
   role?: Role
   /** Fingerprint of the secret the session was opened with; see sessionStamp. */
   v?: string
+  /** Pilgrim sessions: which traveller on the booking signed in on this phone (absent on older cookies). */
+  pid?: string
   /** Expiry as milliseconds since the epoch. */
   exp: number
 }

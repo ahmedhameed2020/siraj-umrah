@@ -1,3 +1,10 @@
+/*
+ * Design tokens and the shared pilgrim component system (ADR-010).
+ * Light values live on :root. Dark values apply only inside the pilgrim shell (.p-shell), so the
+ * marketing site and the staff panel never change colour. Papers, QR codes and the guard card
+ * re-declare the light set on themselves (.ui-paper / .paper / .lost-card), so they stay white.
+ * Logical properties only (inline-start/end): the same CSS serves Arabic and Urdu (RTL) and English (LTR).
+ */
 :root {
   --green: #14402F;
   --green-soft: #1D5440;
@@ -14,6 +21,92 @@
   --border-strong: #B9C4BC;
   --font-heading: 'El Messiri', serif;
   --font-body: 'IBM Plex Sans Arabic', sans-serif;
+
+  /* Pilgrim palette: the home skin's green and gold, available everywhere (home-theme.css repeats them on .home). */
+  --g900: #14402F; --g700: #1D5440; --g50: #EEF3EF;
+  --gold7: #A8842C; --gold5: #C9B37A; --gold2: #E2CF9A; --gold1: #ECE5CF;
+  --ground: #F6F7F3; --line: #E3E8E3; --field: #D5DDD6;
+
+  /* Roles: what a colour is for, so dark mode can swap it without touching components. */
+  --ui-bg: var(--ground);              /* page */
+  --ui-card: #fff;                     /* cards, sheets, rows */
+  --ui-sunken: #FAFBF9;                /* inputs, wells inside a card */
+  --ui-ink: #14402F;                   /* headings and strong text */
+  --ui-text: var(--text);
+  --ui-soft: var(--text-soft);
+  --ui-muted: var(--muted);
+  --ui-accent: #1D5440;                /* green text: links, chosen states */
+  --ui-band: #14402F;                  /* green bands, app bar */
+  --ui-fill: #1D5440;                  /* solid green buttons and chosen states (white text on it) */
+  --ui-glass-ground: rgba(246, 247, 243, .94); /* frosted page-coloured bars (sticky nav, bottom CTA) */
+  --ui-band-ink: #fff;
+  --ui-maroon: #6E1433;                /* the one primary action */
+  --ui-maroon-press: #561028;
+  --ui-maroon-ink: #6E1433;            /* maroon used as text */
+  --ui-gold: #A8842C;                  /* gold text, active marks */
+  --ui-hairline: #C9B37A;              /* the gold thread */
+  --ui-line: var(--line);
+  --ui-field: var(--field);
+  --ui-tonal: #EEF3EF;                 /* secondary button, info wells, active tab pill */
+  --ui-tonal-line: #BFD8C6;
+  --ui-tonal-ink: #1D5440;
+  --ui-ok: #1B6B43;        --ui-ok-bg: #E7F4EC;   --ui-ok-line: #BFE0CB;
+  --ui-warn: #7A4A06;      --ui-warn-bg: #FFF7E6; --ui-warn-line: #F1D59A;
+  --ui-bad: #8A1F1F;       --ui-bad-bg: #FDECEC;  --ui-bad-line: #F3C2C2;
+  --ui-alert: #C62828;                 /* «تُهت؟» red, the dot on مساعدة */
+  --ui-glass: rgba(255, 255, 255, .82);
+  --ui-shadow: 0 1px 2px rgba(20, 64, 47, .06), 0 6px 20px rgba(20, 64, 47, .07);
+  --ui-shadow-lift: 0 14px 34px rgba(20, 64, 47, .14);
+
+  /* One radius scale, one spacing rhythm, one motion curve. */
+  --r-s: 12px; --r-m: 16px; --r-l: 20px; --r-xl: 24px; --r-pill: 999px;
+  --tap: 48px;
+  --fs-small: 15px;
+  --appbar-h: 56px;
+  --tabs-h: 64px;
+  --dur-1: 200ms; --dur-2: 280ms;
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* Dark mode for pilgrim screens: deep green ground, lifted green surfaces, warm gold. */
+@media (prefers-color-scheme: dark) {
+  .p-shell, .p-shell .home {
+    color-scheme: dark;
+    --text: #ECEFEA; --text-soft: #C9D2CC; --muted: #A3B0A8;
+    --surface: #15291F; --border: #2C4537; --border-strong: #3C5A49;
+    --g900: #CFE3D6; --g700: #8FD1AE; --g50: #1B3A2C;
+    --gold7: #D8B871; --gold5: #B89A55; --gold2: #E2CF9A; --gold1: #3A3826;
+    --ground: #0E1F18; --line: #27402F; --field: #3A5646;
+    --maroon: #9B2C4E; --maroon-dark: #82203F;
+
+    /* Roles that point at other tokens are resolved where declared, so they are restated here. */
+    --ui-bg: #0E1F18; --ui-text: #ECEFEA; --ui-soft: #C9D2CC; --ui-muted: #A3B0A8; --ui-line: #27402F; --ui-field: #3A5646;
+    --ui-card: #15291F; --ui-sunken: #112219;
+    --ui-ink: #ECEFEA; --ui-accent: #8FD1AE;
+    --ui-band: #123726; --ui-band-ink: #fff; --ui-fill: #2A6B50;
+    --ui-glass-ground: rgba(14, 31, 24, .9);
+    --ui-maroon: #9B2C4E; --ui-maroon-press: #82203F; --ui-maroon-ink: #EBA3BA;
+    --ui-gold: #D8B871; --ui-hairline: #B89A55;
+    --ui-tonal: #1B3A2C; --ui-tonal-line: #2E5442; --ui-tonal-ink: #A9DCC0;
+    --ui-ok: #8FD1AE; --ui-ok-bg: #173A2A; --ui-ok-line: #2E5C45;
+    --ui-warn: #F1D59A; --ui-warn-bg: #3A2F14; --ui-warn-line: #5E4A1E;
+    --ui-bad: #F3B4B4; --ui-bad-bg: #3D1A1A; --ui-bad-line: #6A2B2B;
+    --ui-glass: rgba(21, 41, 31, .84);
+    --ui-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+    --ui-shadow-lift: 0 14px 34px rgba(0, 0, 0, .4);
+    background: var(--ui-bg); color: var(--ui-text);
+  }
+  /* Papers, QR and the guard card are printed or shown to a guard: always black on white. */
+  .p-shell .ui-paper, .p-shell .paper, .p-shell .lost-card, .p-shell .wpass, .p-shell .wpass-qr, .p-shell .paper-qr,
+  .p-shell .companion.night .c-ayah, .p-shell .companion.night .c-say {
+    color-scheme: light;
+    --text: #1E2622; --text-soft: #3C4A43; --muted: #55605A; --surface: #F3F6F2; --border: #D5DDD6; --border-strong: #B9C4BC;
+    --g900: #14402F; --g700: #1D5440; --g50: #EEF3EF; --gold7: #A8842C; --gold5: #C9B37A; --gold2: #E2CF9A; --gold1: #ECE5CF;
+    --line: #E3E8E3; --field: #D5DDD6; --maroon: #6E1433; --maroon-dark: #561028;
+    --ui-card: #fff; --ui-sunken: #FAFBF9; --ui-ink: #14402F; --ui-text: #1E2622; --ui-soft: #3C4A43; --ui-muted: #55605A;
+    --ui-accent: #1D5440; --ui-maroon-ink: #6E1433; --ui-line: #E3E8E3;
+    color: #1E2622;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -56,3 +149,96 @@ a:hover { color: var(--maroon); }
   .rise { animation: none; }
   .btn, .ghost { transition: none; }
 }
+
+/* ───────────────── Pilgrim component system (use these in new pilgrim screens) ─────────────────
+ * .ui-card                     one card: surface, 20px radius, hairline, soft shadow, 16px pad
+ * .ui-card.flat                same without the shadow (lists inside a page)
+ * .ui-hero.{action|ok|info}    the one hero per screen (stage card): maroon / green / white-with-gold
+ * .ui-btn.{primary|secondary|tertiary}   maroon / green tonal / text; .block for full width; .small
+ * .ui-chip.{ok|wait|warn|bad|info}       status chips (visa per person, documents)
+ * .ui-rows > li|a|div          a list of rows inside one card (min 56px each), .ui-row-chev on links
+ * .ui-kicker / .ui-title / .ui-sub        small label above a title / card title / secondary text (≥15px)
+ * .ui-page                     page body column (max 560px, under the app bar, above the tabs)
+ */
+.ui-page { width: 100%; max-width: 560px; margin: 0 auto; padding: 16px 16px 28px; display: grid; gap: 14px; align-content: start; }
+
+.ui-card { display: grid; gap: 10px; padding: 16px; background: var(--ui-card); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--r-l); box-shadow: var(--ui-shadow); }
+.ui-card.flat { box-shadow: none; }
+.ui-card > :first-child { margin-top: 0; }
+.ui-card > :last-child { margin-bottom: 0; }
+.ui-kicker { margin: 0; font-size: 14px; font-weight: 600; color: var(--ui-gold); }
+.ui-title { margin: 0; font-family: var(--font-heading); font-size: 21px; line-height: 1.45; font-weight: 700; color: var(--ui-ink); }
+.ui-sub { margin: 0; font-size: var(--fs-small); line-height: 1.75; color: var(--ui-soft); }
+.ui-section { margin: 8px 4px -4px; font-size: 14px; font-weight: 600; color: var(--ui-soft); }
+
+/* The stage hero: one per screen. Tone comes from stageOf(): action → maroon, ok → green, info → card with a gold thread. */
+.ui-hero { display: grid; gap: 8px; padding: 20px 18px; border-radius: var(--r-xl); background: var(--ui-card); color: var(--ui-text); border: 1px solid var(--ui-line); border-top: 3px solid var(--ui-hairline); box-shadow: var(--ui-shadow-lift); }
+.ui-hero .ui-kicker { color: var(--ui-gold); }
+.ui-hero h1, .ui-hero h2, .ui-hero .ui-title { margin: 0; font-family: var(--font-heading); font-size: 25px; line-height: 1.4; color: var(--ui-ink); }
+.ui-hero p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--ui-soft); }
+.ui-hero .ui-btn { margin-top: 6px; }
+.ui-hero.action, .ui-hero.ok { border: 0; color: #fff; }
+.ui-hero.action { background: linear-gradient(160deg, #84193F, #5A0F29); box-shadow: 0 16px 34px rgba(110, 20, 51, .28); }
+.ui-hero.ok { background: linear-gradient(160deg, #1D5440, #123726); box-shadow: 0 16px 34px rgba(20, 64, 47, .26); }
+.ui-hero.action .ui-kicker, .ui-hero.ok .ui-kicker { color: #E2CF9A; }
+.ui-hero.action :is(h1, h2, .ui-title), .ui-hero.ok :is(h1, h2, .ui-title) { color: #fff; }
+.ui-hero.action p, .ui-hero.ok p { color: rgba(255, 255, 255, .88); }
+/* On a coloured hero the primary action turns gold so it never sits maroon-on-maroon. */
+.ui-hero.action .ui-btn.primary, .ui-hero.ok .ui-btn.primary { background: #E2CF9A; color: #2A1A08; box-shadow: none; }
+.ui-hero.action .ui-btn.primary:hover, .ui-hero.ok .ui-btn.primary:hover { background: #EAD9A8; color: #2A1A08; }
+.ui-hero.action .ui-btn.secondary, .ui-hero.ok .ui-btn.secondary { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .28); }
+.ui-hero.action .ui-btn.tertiary, .ui-hero.ok .ui-btn.tertiary { color: #E2CF9A; }
+
+/* Buttons: primary maroon (one per screen), secondary green tonal, tertiary text. Min 48px. */
+.ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 0 20px; border-radius: var(--r-m); border: 1.5px solid transparent; font: inherit; font-size: 17px; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform var(--dur-1) var(--ease-out), background var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+.ui-btn.block { display: flex; width: 100%; }
+.ui-btn.big { min-height: 56px; font-size: 18px; }
+.ui-btn.small { min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: var(--r-s); }
+.ui-btn.primary { background: var(--ui-maroon); color: #fff; box-shadow: 0 6px 16px rgba(110, 20, 51, .22); }
+.ui-btn.primary:hover { background: var(--ui-maroon-press); color: #fff; }
+.ui-btn.secondary { background: var(--ui-tonal); color: var(--ui-tonal-ink); border-color: var(--ui-tonal-line); }
+.ui-btn.secondary:hover { background: color-mix(in srgb, var(--ui-tonal) 80%, var(--ui-tonal-line)); color: var(--ui-tonal-ink); }
+.ui-btn.tertiary { background: none; color: var(--ui-accent); padding-inline: 8px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.ui-btn.tertiary:hover { color: var(--ui-ink); }
+.ui-btn.danger { background: var(--ui-alert); color: #fff; }
+.ui-btn:active, .ui-press:active { transform: scale(.97); }
+.ui-btn[disabled], .ui-btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+.ui-btn svg { flex: none; }
+.ui-actions { display: grid; gap: 8px; }
+
+/* Status chips */
+.ui-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--ui-line); background: var(--ui-sunken); color: var(--ui-soft); font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.ui-chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; flex: none; }
+.ui-chip.plain::before { content: none; }
+.ui-chip.ok { background: var(--ui-ok-bg); border-color: var(--ui-ok-line); color: var(--ui-ok); }
+.ui-chip.wait { background: var(--ui-tonal); border-color: var(--ui-tonal-line); color: var(--ui-tonal-ink); }
+.ui-chip.warn { background: var(--ui-warn-bg); border-color: var(--ui-warn-line); color: var(--ui-warn); }
+.ui-chip.bad { background: var(--ui-bad-bg); border-color: var(--ui-bad-line); color: var(--ui-bad); }
+.ui-chip.info { background: var(--ui-card); border-color: var(--ui-hairline); color: var(--ui-gold); }
+
+/* Rows inside a card: settings-style list, every row a 56px target */
+.ui-rows { list-style: none; margin: 0; padding: 0; background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: var(--r-l); overflow: hidden; }
+.ui-rows > li, .ui-rows > a, .ui-rows > div { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; color: var(--ui-text); text-decoration: none; }
+.ui-rows > li > a { display: flex; align-items: center; gap: 12px; flex: 1; min-height: 56px; margin: -10px -16px; padding: 10px 16px; color: inherit; text-decoration: none; }
+.ui-rows > * + * { border-top: 1px solid var(--ui-line); }
+.ui-rows a:active { background: var(--ui-tonal); }
+.ui-rows .ui-ico { flex: none; width: 40px; height: 40px; border-radius: var(--r-s); display: grid; place-items: center; background: var(--ui-tonal); color: var(--ui-accent); }
+.ui-rows .ui-grow { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ui-rows b { color: var(--ui-ink); font-weight: 600; font-size: 16px; }
+.ui-rows small { color: var(--ui-soft); font-size: var(--fs-small); line-height: 1.6; }
+.ui-row-chev { flex: none; width: 18px; height: 18px; color: var(--ui-muted); }
+[dir="ltr"] .ui-row-chev, [dir="ltr"] .ui-mirror { transform: scaleX(-1); }
+
+/* Facts (label → value) inside a card */
+.ui-facts { margin: 0; display: grid; }
+.ui-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ui-line); }
+.ui-facts > div:first-child { border-top: 0; }
+.ui-facts dt { color: var(--ui-muted); font-size: var(--fs-small); }
+.ui-facts dd { margin: 0; font-weight: 600; color: var(--ui-ink); text-align: end; }
+
+.ui-note { margin: 0; padding: 12px 14px; border-radius: var(--r-m); background: var(--ui-tonal); border: 1px solid var(--ui-tonal-line); color: var(--ui-tonal-ink); font-size: var(--fs-small); line-height: 1.75; }
+.ui-note.warn { background: var(--ui-warn-bg); border-color: var(--ui-warn-line); color: var(--ui-warn); }
+.ui-note.bad { background: var(--ui-bad-bg); border-color: var(--ui-bad-line); color: var(--ui-bad); }
+
+.ui-btn:focus-visible, .ui-rows a:focus-visible, .ui-card a:focus-visible, .ui-hero a:focus-visible { outline: 3px solid var(--ui-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ui-btn { transition: none; } .ui-btn:active, .ui-press:active { transform: none; } }

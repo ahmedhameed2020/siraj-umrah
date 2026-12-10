@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { AdmIcon, type IconName } from '@/components/AdmIcon'
 import type { Task, TaskKind } from '@/lib/inbox'
-import { ago, when } from './words'
+import { TASK_LOOK, ago, when } from './words'
 
 export interface Colleague { id: string; name: string }
 
@@ -11,6 +11,7 @@ const LOOK: Record<TaskKind, { icon: IconName; tone: string; label: string }> = 
   hold: { icon: 'clock', tone: 'amber', label: 'مهلة دفع' },
   quote: { icon: 'quote', tone: 'violet', label: 'انطباع بانتظار النشر' },
   passport: { icon: 'passport', tone: 'red', label: 'جواز ينتهي قريبًا' },
+  receipt: { icon: TASK_LOOK.receipt.icon, tone: TASK_LOOK.receipt.tone, label: TASK_LOOK.receipt.label },
 }
 
 /**
@@ -54,8 +55,9 @@ export function TaskCard({ task, me, now, back, colleagues, whatsapp, canPublish
             </form>
           )}
           {task.kind === 'lost' && tel && <a className="ibx-btn" href={`tel:${tel}`}><AdmIcon name="phone" size={16} />اتصل بالمعتمر</a>}
+          {task.kind === 'receipt' && <a className="ibx-btn primary" href={`/admin/claims/${encodeURIComponent(task.key.slice('receipt:'.length))}`} target="_blank" rel="noreferrer"><AdmIcon name="docs" size={16} />{TASK_LOOK.receipt.open}</a>}
           <Link className={`ibx-btn${task.kind === 'doc' || task.kind === 'passport' || task.kind === 'lost' ? ' primary' : ''}`} href={task.href}>
-            {task.kind === 'lost' ? 'افتح البلاغات' : task.kind === 'passport' || task.kind === 'hold' ? 'افتح الحجز' : 'راجِع'}
+            {task.kind === 'lost' ? 'افتح البلاغات' : task.kind === 'passport' || task.kind === 'hold' ? 'افتح الحجز' : task.kind === 'receipt' ? TASK_LOOK.receipt.review : 'راجِع'}
           </Link>
           {canDelegate && !mine && (
             <form method="post" action="/admin/do/task-assign">

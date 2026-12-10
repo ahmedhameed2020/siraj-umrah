@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LostLocate } from '@/components/LostLocate'
-import { PrintButton } from '@/components/PrintButton'
+import { GuardCard } from '@/components/GuardCard'
 import { waPhone } from '@/components/inbox/words'
 import { getDb } from '@/lib/env'
 import { GATES, canReportLost, cityToday, guardCard, openAlerts, supervisorFor } from '@/lib/lost'
-import { getPilgrimBooking } from '@/lib/session'
+import { getPilgrimSession } from '@/lib/session'
 
 export const metadata = { title: 'تُهت؟' }
 export const dynamic = 'force-dynamic'
@@ -22,15 +22,18 @@ const telOf = (n?: string | null) => (n ? n.replace(/[^\d+]/g, '') : '')
 /** «تُهت؟»: one big button that tells the bus supervisor, then the ways to be found, and a card to show a guard. */
 export default async function LostPage({ searchParams }: { searchParams: Promise<{ sent?: string; gate?: string; error?: string }> }) {
   const db = await getDb()
-  const bookingId = await getPilgrimBooking(db)
-  if (!bookingId) redirect('/login')
+  const session = await getPilgrimSession(db)
+  if (!session) redirect('/login')
+  const { bookingId } = session
   const now = new Date()
   const can = await canReportLost(db, bookingId, now)
   if (!can.ok) redirect('/portal')
   const q = await searchParams
 
   const open = (await openAlerts(db, can.tripId)).find((a) => a.booking_id === bookingId) ?? null
-  const who = open?.pilgrim_id ?? undefined
+  // The traveller is whoever the open report names, else whoever signed in on this phone (the lead on older sessions).
+  const holder = can.pilgrims.find((p) => p.id === session.pilgrimId)?.id ?? can.pilgrims[0]?.id
+  const who = open?.pilgrim_id ?? holder
   const [supervisor, card, city] = await Promise.all([supervisorFor(db, bookingId, who), guardCard(db, bookingId, who), cityToday(db, can.tripId, now)])
   const gates = GATES[city ?? 'makkah']
   const error = q.error ? ERRORS[q.error] ?? ERRORS.invalid : null
@@ -46,10 +49,6 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="home acc acc-portal lost-page">
-      <header className="h-top">
-        <Link href="/portal" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
-        <Link className="h-pill" href="/portal">حجزي</Link>
-      </header>
       <div className="acc-head lost-head">
         <h1>{open ? 'المشرف يعلم بمكانك' : 'لا تقلق، نحن معك'}</h1>
         <p>{open ? 'ابقَ حيث أنت إن استطعت، واختر أقرب باب إليك ليسهل الوصول إليك.' : 'اضغط الزر الأحمر ليصل بلاغك إلى مشرف حافلتك فورًا، ثم ابقَ في مكانك.'}</p>
@@ -99,11 +98,12 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
           </>
         ) : (
           <form method="post" action="/portal/do/lost" className="lost-report">
+            {can.pilgrims.length <= 1 && holder && <input type="hidden" name="pilgrimId" value={holder} />}
             {can.pilgrims.length > 1 && (
               <fieldset className="lost-who">
                 <legend>من التائه؟</legend>
-                {can.pilgrims.map((p, i) => (
-                  <label key={p.id}><input type="radio" name="pilgrimId" value={p.id} defaultChecked={i === 0} /><span>{p.name}</span></label>
+                {can.pilgrims.map((p) => (
+                  <label key={p.id}><input type="radio" name="pilgrimId" value={p.id} defaultChecked={p.id === holder} /><span>{p.name}</span></label>
                 ))}
               </fieldset>
             )}
@@ -114,23 +114,7 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
           </form>
         )}
 
-        <section className="lost-guard" aria-labelledby="lost-guard-h">
-          <h2 id="lost-guard-h">بطاقة الإرشاد <small>اعرضها على أي حارس أو موظف</small></h2>
-          <div className="lost-card">
-            <p className="lc-ask" lang="ar">أنا تائه، أرجو الاتصال بـ</p>
-            <p className="lc-ask" lang="en" dir="ltr">I am lost, please call</p>
-            <p className="lc-ask" lang="ur" dir="rtl">میں راستہ بھول گیا ہوں، براہ کرم اس نمبر پر کال کریں</p>
-            {card.supervisor && <p className="lc-phone"><span>{card.supervisor.name}</span><b dir="ltr">{card.supervisor.phone}</b></p>}
-            {card.office && (!card.supervisor || card.office !== card.supervisor.phone) && <p className="lc-phone office"><span>مكتب الحملة · Office</span><b dir="ltr">{card.office}</b></p>}
-            <dl>
-              <div><dt>الاسم · Name</dt><dd>{card.name}</dd></div>
-              <div><dt>الحملة · Group</dt><dd>{card.campaign}</dd></div>
-              {card.hotel && <div><dt>الفندق · Hotel</dt><dd>{card.hotel}</dd></div>}
-              {card.room && <div><dt>الغرفة · Room</dt><dd dir="ltr">{card.room}</dd></div>}
-            </dl>
-          </div>
-          <div className="lost-print"><PrintButton label="اطبع البطاقة أو احفظها" /></div>
-        </section>
+        <GuardCard card={card} id="lost-guard" />
 
         <Link className="back wide" href="/portal">العودة إلى حجزي</Link>
       </main>

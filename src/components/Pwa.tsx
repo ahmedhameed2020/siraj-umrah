@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
@@ -14,8 +15,12 @@ function recentlyDismissed(): boolean {
   } catch { return false }
 }
 
-/** Registers the service worker and offers to add the site to the home screen. */
+/**
+ * Registers the service worker everywhere; offers to add the app to the home screen only inside the
+ * pilgrim portal (/portal*), where it matters: the wallet and guide open in the Haram without internet.
+ */
 export function Pwa() {
+  const path = usePathname() ?? ''
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
   const [iosHint, setIosHint] = useState(false)
 
@@ -41,7 +46,7 @@ export function Pwa() {
     }
   }, [])
 
-  if ((!installEvent && !iosHint) || (typeof location !== 'undefined' && location.pathname.startsWith('/admin'))) return null
+  if ((!installEvent && !iosHint) || !path.startsWith('/portal')) return null
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch { /* private mode: ask again next visit */ }
@@ -59,11 +64,11 @@ export function Pwa() {
       <img src="/icons/icon-192.png" alt="" />
       {installEvent ? (
         <>
-          <p><b>ثبّت تطبيق سراج الحرمين</b>يفتح من شاشة جوالك مباشرة.</p>
+          <p><b>ثبّت تطبيق سراج الحرمين</b>يعمل في الحرم بلا إنترنت.</p>
           <button className="btn" onClick={install}>تثبيت</button>
         </>
       ) : (
-        <p><b>أضف التطبيق إلى شاشة جوالك</b>اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
+        <p><b>أضف التطبيق إلى شاشة جوالك</b>يعمل في الحرم بلا إنترنت. اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
       )}
       <button className="close" onClick={dismiss} aria-label="إغلاق">×</button>
     </div>

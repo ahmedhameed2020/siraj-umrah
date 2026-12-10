@@ -2,6 +2,7 @@ import type { Role } from './auth'
 import type { Db, SqlStatement } from './db'
 import { KIND_NAMES, type DocumentKind } from './documents'
 import { NOTIFICATION_KINDS, type NotificationKind } from './notifications'
+import { money } from './format'
 import { SEAT_HOLDING, qatarDate } from './trips'
 
 /*
@@ -10,8 +11,8 @@ import { SEAT_HOLDING, qatarDate } from './trips'
  * notifications table, read per staff member through notification_reads. One role map decides who sees what.
  */
 
-export type TaskKind = 'lost' | 'doc' | 'hold' | 'quote' | 'passport'
-export const TASK_KINDS: TaskKind[] = ['lost', 'doc', 'hold', 'quote', 'passport']
+export type TaskKind = 'lost' | 'doc' | 'hold' | 'quote' | 'passport' | 'receipt'
+export const TASK_KINDS: TaskKind[] = ['lost', 'doc', 'hold', 'quote', 'passport', 'receipt']
 
 export interface Task {
   key: string; kind: TaskKind; bookingId: string; number: string; title: string; detail: string; at: string
@@ -47,9 +48,12 @@ export const KIND_ROLES: Record<NotificationKind, Role[]> = {
   'referral.booked': OFFICE,
   'quote.submitted': OFFICE,
 }
-/** A lost pilgrim (ADR-009) is everyone's task, supervisors included; it is the only task they get. */
+/**
+ * A lost pilgrim (ADR-009) is everyone's task, supervisors included; it is the only task they get.
+ * A transfer receipt (ADR-010) is money, so the admin's alone.
+ */
 export const TASK_ROLES: Record<TaskKind, Role[]> = {
-  lost: ['admin', 'booking', 'supervisor'], doc: OFFICE, hold: OFFICE, quote: OFFICE, passport: OFFICE,
+  lost: ['admin', 'booking', 'supervisor'], doc: OFFICE, hold: OFFICE, quote: OFFICE, passport: OFFICE, receipt: ['admin'],
 }
 
 export function canSeeKind(role: Role, kind: NotificationKind): boolean {
@@ -71,7 +75,7 @@ export function prefKeyFor(kind: NotificationKind): keyof NotifyPrefs['push'] {
 // ---------- Tasks ----------
 
 const HOLD_HOURS = 24
-const KEY = /^(lost|doc|hold|quote|passport):([A-Za-z0-9-]{1,64})$/
+const KEY = /^(lost|doc|hold|quote|passport|receipt):([A-Za-z0-9-]{1,64})$/
 
 type TaskBase = Omit<Task, 'assignee' | 'note'>
 
@@ -134,6 +138,17 @@ async function tasksOf(db: Db, kind: TaskKind, now: Date, id?: string): Promise<
       return rows.map((r) => ({
         key: `passport:${r.id}`, kind, bookingId: r.booking_id, number: r.number, title: 'جواز ينتهي قبل موعده',
         detail: `${r.name_ar} · ينتهي ${r.passport_expiry}`, at: r.created_at, href: `/admin/bookings/${r.booking_id}`, phone: null,
+      }))
+    }
+    case 'receipt': {
+      const rows = await db.all<{ id: string; booking_id: string; number: string; lead_name: string | null; phone: string | null; amount: number | null; created_at: string }>(
+        `SELECT x.id, x.booking_id, b.number, l.name_ar AS lead_name, l.phone, x.amount, x.created_at
+         FROM payment_claims x JOIN bookings b ON b.id = x.booking_id LEFT JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
+         WHERE x.status = 'new'${only}`, ...extra)
+      return rows.map((r) => ({
+        key: `receipt:${r.id}`, kind, bookingId: r.booking_id, number: r.number, title: `إيصال تحويل: ${r.lead_name ?? ''}`.trim(),
+        detail: r.amount ? `المبلغ المذكور ${money(r.amount)} ر.ق` : 'لم يذكر المبلغ',
+        at: r.created_at, href: `/admin/bookings/${r.booking_id}?tab=pay`, phone: r.phone,
       }))
     }
   }
@@ -274,7 +289,7 @@ export async function inboxCounts(
   db: Db, staff: { id: string; role: Role }, now: Date,
 ): Promise<{ tasks: number; mine: number; unread: number; byKind: Record<TaskKind, number> }> {
   const tasks = await listTasks(db, staff, now)
-  const byKind: Record<TaskKind, number> = { lost: 0, doc: 0, hold: 0, quote: 0, passport: 0 }
+  const byKind: Record<TaskKind, number> = { lost: 0, doc: 0, hold: 0, quote: 0, passport: 0, receipt: 0 }
   for (const t of tasks) byKind[t.kind]++
   const kinds = visibleKinds(staff.role)
   const since = new Date(now.getTime() - UNREAD_DAYS * DAY_MS).toISOString()

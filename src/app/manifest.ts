@@ -35,7 +35,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     description: 'سجّل في رحلة العمرة من الدوحة وتابع حجزك وتأشيرتك.',
     lang: 'ar',
     dir: 'rtl',
-    start_url: '/',
+    // The installed app opens on the pilgrim's own trip (ADR-010); a visitor who is not signed in is sent on to /login.
+    start_url: '/portal',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
