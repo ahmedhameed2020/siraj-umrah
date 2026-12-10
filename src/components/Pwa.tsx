@@ -30,7 +30,8 @@ export function Pwa() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
-    if (standalone || recentlyDismissed()) return
+    // Signed-in phones get «جهّز جوالك للرحلة» (SetupGate, ADR-012) instead of this banner.
+    if (standalone || recentlyDismissed() || (matchMedia('(pointer: coarse)').matches && document.querySelector('.p-shell.has-tabs'))) return
 
     const onPrompt = (e: Event) => { e.preventDefault(); setInstallEvent(e as InstallEvent) }
     const onInstalled = () => { setInstallEvent(null); setIosHint(false) }

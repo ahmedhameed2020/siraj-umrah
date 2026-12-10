@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { BoardingScanner } from '@/components/BoardingScanner'
+import { DeviceMarks } from '@/components/DeviceMarks'
+import { deviceStatus } from '@/lib/device'
 import { ListSearch } from '@/components/ListSearch'
 import { PageHead } from '@/components/form/Form'
 import { LEGS, LEG_NAMES, boardingList, type Leg } from '@/lib/boarding'
@@ -22,6 +24,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
   const leg: Leg = LEGS.includes(q.leg as Leg) ? (q.leg as Leg) : 'go'
   const bus = q.bus && Number(q.bus) >= 1 && Number(q.bus) <= trip.buses ? Number(q.bus) : null
   const everyone = await boardingList(db, trip.id, leg)
+  const devices = await deviceStatus(db, everyone.map((p) => p.booking_id))
   const list = bus ? everyone.filter((p) => p.bus_no === bus) : everyone
   const boarded = list.filter((p) => p.boarded).length
   const show = q.show === 'in' || q.show === 'all' ? q.show : 'left'
@@ -60,6 +63,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
         <div>
           <p className="board-progress-title">{list.length > 0 && boarded === list.length ? 'اكتمل العدد. توكّلوا على الله.' : (() => { const n = list.length - boarded; return n === 1 ? 'باقٍ راكب واحد' : n === 2 ? 'باقٍ راكبان' : n <= 10 ? `باقٍ ${n} ركاب` : `باقٍ ${n} راكبًا` })()}</p>
           <p className="fx-hint">{bus ? `حافلة ${bus}` : 'كل الحافلات'} · {LEG_NAMES[leg]}</p>
+          {(() => { const ids = [...new Set(list.map((p) => p.booking_id))]; const missing = ids.filter((id) => { const d = devices.get(id); return !d?.app || !d?.push }).length; return ids.length > 0 && <p className="fx-hint">{missing === 0 ? 'كل الحجوزات ثبّتت التطبيق وفعّلت التذكيرات' : `ينقصهم التطبيق أو التذكيرات: ${missing} من ${ids.length} حجوزات`}</p> })()}
         </div>
       </section>
 
@@ -89,7 +93,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
       <div id="board-list" className="board-groups">
         {groups.map((g) => (
           <section key={g.booking} className="board-group" data-group>
-            {g.people.length > 1 && <h3><span dir="ltr">{g.number}</span> · {g.people.length} أفراد</h3>}
+            {g.people.length > 1 && <h3><span dir="ltr">{g.number}</span> · {g.people.length} أفراد · <DeviceMarks status={devices.get(g.booking)} /></h3>}
             <ul className="board-list">
               {g.people.map((p) => (
                 <li key={p.pilgrim_id} className={p.boarded ? 'in' : undefined} data-search={`${p.name_ar} ${p.number}`}>
@@ -97,7 +101,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
                     <Hidden /><input type="hidden" name="pilgrimId" value={p.pilgrim_id} />
                     <button type="submit" aria-label={p.boarded ? `إلغاء حضور ${p.name_ar}` : `تسجيل حضور ${p.name_ar}`}>
                       <i aria-hidden="true">{p.boarded ? '✓' : ''}</i>
-                      <span><b>{p.name_ar}</b><small>{g.people.length === 1 && <><span dir="ltr">{p.number}</span>{!bus && ' · '}</>}{!bus && (p.bus_no ? `حافلة ${p.bus_no}` : 'بدون حافلة')}</small></span>
+                      <span><b>{p.name_ar}</b><small>{g.people.length === 1 && <><span dir="ltr">{p.number}</span>{!bus && ' · '}</>}{!bus && (p.bus_no ? `حافلة ${p.bus_no}` : 'بدون حافلة')}{g.people.length === 1 && <> · <DeviceMarks status={devices.get(g.booking)} /></>}</small></span>
                       <em>{p.boarded ? 'ركب' : 'سجّل'}</em>
                     </button>
                   </form>

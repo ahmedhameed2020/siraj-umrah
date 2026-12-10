@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { getDb } from '@/lib/env'
+import { setupDue } from '@/lib/device'
 import { canReportLost, openAlertId } from '@/lib/lost'
 import { getPilgrimBooking } from '@/lib/session'
 import { AppBar } from './AppBar'
 import { PilgrimTabs } from './PilgrimTabs'
+import { SetupGate } from './SetupGate'
 
-export interface ShellState { signedIn: boolean; helpDot: boolean; lostTab?: boolean }
+export interface ShellState { signedIn: boolean; helpDot: boolean; lostTab?: boolean; setup?: 'soft' | 'firm' | null }
 
 /** Who is signed in on this device, and whether their booking has an open «تُهت» alert. Never throws: the shell must render offline-cached and on errors. */
 export async function shellState(): Promise<ShellState> {
@@ -13,12 +15,14 @@ export async function shellState(): Promise<ShellState> {
     const db = await getDb()
     const bookingId = await getPilgrimBooking(db)
     if (!bookingId) return { signedIn: false, helpDot: false }
-    const [open, lost] = await Promise.all([
+    const now = new Date()
+    const [open, lost, setup] = await Promise.all([
       openAlertId(db, bookingId).catch(() => null),
-      canReportLost(db, bookingId, new Date()).catch(() => ({ ok: false as const })),
+      canReportLost(db, bookingId, now).catch(() => ({ ok: false as const })),
+      setupDue(db, bookingId, now).catch(() => null),
     ])
     // During the trip «تُهت؟» is the raised button in the middle of the tabs (ADR-009 follow-up).
-    return { signedIn: true, helpDot: !!open, lostTab: lost.ok }
+    return { signedIn: true, helpDot: !!open, lostTab: lost.ok, setup }
   } catch {
     return { signedIn: false, helpDot: false }
   }
@@ -36,6 +40,7 @@ export async function PilgrimShell({ children, state }: { children: ReactNode; s
       <AppBar signedIn={s.signedIn} />
       <div className="p-screen">{children}</div>
       {s.signedIn && <PilgrimTabs helpDot={s.helpDot} lostTab={!!s.lostTab} />}
+      {s.signedIn && s.setup && <SetupGate mode={s.setup} />}
     </div>
   )
 }

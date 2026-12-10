@@ -2527,3 +2527,10 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .adm-side-bell b { position: absolute; top: 2px; inset-inline-end: 0; min-width: 17px; height: 17px; line-height: 17px; padding: 0 4px; border-radius: 999px; font-size: 10.5px; font-weight: 700; text-align: center; background: var(--maroon); color: #fff; }
 /* Footer: who you are (opens your account settings), then bell, settings and sign-out in one row */
 .adm-side-foot a.adm-side-who { flex: 1; min-width: 0; width: auto; height: auto; display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 4px; text-decoration: none; color: inherit; }
+
+/* ADR-012: app / reminders marks for staff. */
+.dev-marks { display: inline; font-size: 13px; }
+.dev-marks > span { display: inline !important; }
+.dev-marks .ok { color: #1B6B43; font-weight: 600; }
+.dev-marks .no { color: #8A1F1F; font-weight: 600; }
+.dev-marks small { color: var(--muted, #55605A); font-weight: 400; }
