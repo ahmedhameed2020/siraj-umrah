@@ -2534,3 +2534,7 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .dev-marks .ok { color: #1B6B43; font-weight: 600; }
 .dev-marks .no { color: #8A1F1F; font-weight: 600; }
 .dev-marks small { color: var(--muted, #55605A); font-weight: 400; }
+/* ADR-013: automatic reminders in settings. */
+.rem-item .rem-sample { display: block; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background: var(--paper-2, #F4F1E8); color: var(--ink, #1E2A24); }
+.rem-h { margin: 18px 0 6px; font-size: 15px; }
+.rem-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }

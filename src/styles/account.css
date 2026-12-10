@@ -584,3 +584,6 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
   .p-shell .p-setup-steps li.done { background: var(--ui-ok-bg); }
   .p-shell .p-setup-steps li.done b, .p-shell .p-setup-steps li.done small { color: var(--ui-ok); }
 }
+
+/* ADR-013: «أضف الرحلة لتقويم جوالك» under the countdown. */
+.p-hero .p-hero-cal { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; }

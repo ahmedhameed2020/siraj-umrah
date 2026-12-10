@@ -6,3 +6,4 @@ Done: staff-pages (#32, #33), customers (#34, 0031), discounts (#35, 0032).
 Cancellation policy; hotel distance wording vs contract; Madinah vs contract; offsite backup; real push test.
 
 - 2026-12-10: device-setup-gate (ADR-012) implemented on feat/setup-gate.
+- 2026-12-11: countdown-reminders (ADR-013) implemented on feat/countdown-reminders.

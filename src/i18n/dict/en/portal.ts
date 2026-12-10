@@ -20,6 +20,13 @@ export const portal = {
     contactUs: 'Contact us',
     plan: 'Trip programme',
   },
+  /** «Add the trip to your calendar» (ADR-013) */
+  calendar: {
+    add: 'Add the trip to your calendar',
+    trip: 'Umrah trip: {name}',
+    bus: 'Bus {bus} leaves',
+    busNote: 'Your boarding card is in “Wallet”.',
+  },
   home: {
     hello: 'Welcome, {name}',
     booking: 'Booking no.',

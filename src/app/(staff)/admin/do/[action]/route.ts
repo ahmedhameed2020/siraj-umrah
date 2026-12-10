@@ -137,6 +137,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return to(ok ? '/admin/lost?done=resolved' : '/admin/lost?error=not_found')
   }
 
+  if (action === 'feature-remind') {
+    // ADR-013: the owner switches an automatic reminder on or off.
+    const key = text('key')
+    if (key === 'remind_7d' || key === 'remind_3d' || key === 'remind_bus') await setFeature(db, key, text('on') === '1', staff)
+    return to('/admin/settings?s=features&done=feature')
+  }
   if (action === 'feature-visa') {
     await setFeature(db, 'visa_centre_enabled', text('on') === '1', staff)
     return to(localPath(text('back'), '/admin/visa'))
