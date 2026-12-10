@@ -30,6 +30,8 @@ export const shell = {
     guide: 'Guide',
     help: 'Help',
     openAlert: '(open report)',
+    lost: 'Lost?',
+    lostOpen: 'Your alert is open',
   },
   siteTabs: {
     label: 'Navigation',

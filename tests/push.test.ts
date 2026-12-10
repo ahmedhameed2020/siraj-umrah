@@ -105,3 +105,22 @@ describe('who may send what', () => {
     expect(canSendPush('supervisor', 'miqat', trip, '2026-12-29')).toBe(false)
   })
 })
+
+describe('test notification and turning off (مساعدة ← الإعدادات)', () => {
+  test('a test goes only to this booking’s own subscription; turning off forgets it', async () => {
+    const db = createDb(await migratedD1())
+    const r = await createBooking(db, registration(), new Date('2026-12-01T10:00:00Z'))
+    if (!r.ok) throw new Error(r.error)
+    const { sendTestPush, removeSubscription, saveSubscription } = await import('@/lib/push')
+    const sub = await fakeSub('https://push.example.com/me')
+    expect(await saveSubscription(db, sub, r.bookingId, new Date())).toBe(true)
+    const sent: string[] = []
+    const fetcher = async (u: string) => { sent.push(u); return new Response(null, { status: 201 }) }
+    expect(await sendTestPush(db, r.bookingId, sub.endpoint, fetcher)).toBe('sent')
+    expect(sent).toEqual([sub.endpoint])
+    expect(await sendTestPush(db, 'another-booking', sub.endpoint, fetcher)).toBe('missing')
+    expect(await removeSubscription(db, 'another-booking', sub.endpoint)).toBe(false)
+    expect(await removeSubscription(db, r.bookingId, sub.endpoint)).toBe(true)
+    expect(await sendTestPush(db, r.bookingId, sub.endpoint, fetcher)).toBe('missing')
+  })
+})

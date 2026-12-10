@@ -468,7 +468,8 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
 .p-help-links .p-help-list, .p-help-settings .p-help-list { gap: 0; }
 .p-help-links li + li, .p-help-settings li + li { border-top: 1px solid var(--ui-line); }
 .p-help-links a, .p-help-row, .p-help-settings li > :is(a, button, form) { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; width: 100%; color: var(--ui-ink); font-weight: 600; text-decoration: none; }
-.p-help-links a::after { content: ''; width: 9px; height: 9px; flex: none; border-inline-start: 2px solid var(--ui-muted); border-bottom: 2px solid var(--ui-muted); transform: rotate(45deg); }
+/* A chevron drawn from two physical borders (deliberately not logical): rotated, it points to the reading end — left in Arabic/Urdu, right in English. */
+.p-help-links a::after { content: ''; width: 9px; height: 9px; flex: none; border-left: 2px solid var(--ui-muted); border-bottom: 2px solid var(--ui-muted); transform: rotate(45deg); }
 [dir="ltr"] .p-help-links a::after { transform: rotate(-135deg); }
 .p-help-links a:active { background: var(--ui-tonal); }
 .p-help-row { color: var(--ui-muted); }
@@ -495,3 +496,26 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
 .trip-card.during.compact { border: 1px solid var(--ui-line); box-shadow: var(--ui-shadow); }
 
 @media (prefers-reduced-motion: reduce) { .p-hero-more { transition: none; } .p-next.p-hero .btn:active, .p-hero-more:active { transform: none; } }
+
+/* «تُهت؟» in the middle of the tabs during the trip: a raised red button under the thumb on every screen. */
+.p-tabs.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.p-tabs a.p-tabs-sos { color: var(--ui-bad-ink, #A32D2D); }
+.p-tabs a.p-tabs-sos i { width: 60px; height: 60px; margin-top: -26px; border-radius: 50%; background: var(--ui-alert, #B42318); color: #fff; box-shadow: 0 0 0 5px var(--ui-card), 0 8px 18px rgba(163, 45, 45, .35); }
+.p-tabs a.p-tabs-sos.on i, .p-tabs a.p-tabs-sos:active i { background: #8E1F1F; }
+.p-tabs a.p-tabs-sos .p-tabs-dot { top: 6px; inset-inline-end: 8px; background: #fff; box-shadow: 0 0 0 2px var(--ui-alert, #B42318); }
+@media (prefers-reduced-motion: no-preference) {
+  .p-tabs a.p-tabs-sos i { animation: sos-in .32s var(--ease-out, ease-out) both; }
+  @keyframes sos-in { from { transform: translateY(8px) scale(.9); opacity: 0; } }
+}
+
+/* «الإشعارات» row in مساعدة ← الإعدادات */
+.p-help-settings li.p-notify { display: grid; gap: 8px; padding-block: 10px; }
+.p-notify-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.p-notify-head > div { flex: 1; min-width: 0; }
+.p-notify-head small { display: block; font-size: var(--fs-small, 15px); color: var(--ui-soft); }
+.p-notify-head small.ok { color: var(--ui-ok, #27500A); }
+.p-notify-head small.warn { color: var(--ui-warn); }
+.p-notify-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.p-notify-help { margin: 0; padding: 10px 12px; border-radius: var(--r-m, 12px); border: 1px solid var(--ui-warn-line); background: var(--ui-warn-bg); color: var(--ui-warn); font-size: var(--fs-small, 15px); line-height: 1.7; }
+.p-notify-note { margin: 0; font-size: var(--fs-small, 15px); color: var(--ui-soft); }
+@media (prefers-color-scheme: dark) { .p-shell .p-tabs a.p-tabs-sos { color: #F4A5A5; } }

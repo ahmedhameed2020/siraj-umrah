@@ -149,3 +149,24 @@ export async function logPush(db: Db, tripId: string, kind: string, title: strin
   await db.run('INSERT INTO push_log (id, trip_id, kind, title, body, sent, failed, staff_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     crypto.randomUUID(), tripId, kind, title, body, sent, failed, staffId, now.toISOString())
 }
+
+/**
+ * «جرّب إشعارًا»: one test notification to one of this booking's own subscriptions, in the booking's language.
+ * 'missing' when the endpoint is not saved for this booking (e.g. never turned on here).
+ */
+export async function sendTestPush(db: Db, bookingId: string, endpoint: string, fetcher?: Fetcher): Promise<'sent' | 'gone' | 'failed' | 'missing'> {
+  const s = await db.first<Sub & { lang: string }>(
+    `SELECT s.id, s.endpoint, s.p256dh, s.auth, b.lang FROM push_subscriptions s JOIN bookings b ON b.id = s.booking_id
+     WHERE s.endpoint = ? AND s.booking_id = ? AND s.staff_id IS NULL`, endpoint, bookingId)
+  if (!s) return 'missing'
+  const { locale, t } = pushT(s.lang)
+  const data = pushData({ title: t('portal.notify.testTitle'), body: t('portal.notify.testBody'), url: '/portal/help', lang: locale })
+  return pushOne(db, await getVapid(db), s, data, fetcher)
+}
+
+/** «إيقاف» on this phone: forget its subscription, only if it belongs to this booking (or to no one). */
+export async function removeSubscription(db: Db, bookingId: string | null, endpoint: string): Promise<boolean> {
+  const r = await db.run(
+    'DELETE FROM push_subscriptions WHERE endpoint = ? AND staff_id IS NULL AND (booking_id IS NULL OR booking_id = ?)', endpoint, bookingId ?? '')
+  return r.changes > 0
+}
