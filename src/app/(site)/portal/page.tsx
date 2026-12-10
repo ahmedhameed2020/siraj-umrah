@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { CalendarLink } from '@/components/CalendarLink'
 import { CompleteDetails } from '@/components/CompleteDetails'
 import { Countdown } from '@/components/Countdown'
 import { InviteCard } from '@/components/InviteCard'
 import { PushOptIn } from '@/components/PushOptIn'
 import { QuoteCard } from '@/components/QuoteCard'
 import { TripDayCard } from '@/components/TripDayCard'
+import { googleCalendarUrl } from '@/lib/calendar'
 import { afterResponse, getDb } from '@/lib/env'
 import { expireHolds } from '@/lib/expiry'
 import { canReportLost, cityToday, openAlertId } from '@/lib/lost'
@@ -34,7 +36,7 @@ const isQuoteNotice = (v: string | undefined): v is QuoteNotice => (QUOTE_NOTICE
 type DocKind = StageInput['missing'][number]['kind']
 
 /** The stage hero: the one card at the top of «حجزي», from stageOf(). */
-function StageHero({ stage, calendar }: { stage: Stage; calendar?: string }) {
+function StageHero({ stage, calendar }: { stage: Stage; calendar?: { label: string; google: string | null } }) {
   const go = (l: { label: string; href: string }, cls: string) => l.href.startsWith('/') && !l.href.startsWith('//')
     ? <Link className={cls} href={l.href}>{l.label}</Link>
     : <a className={cls} href={l.href} {...(/^https?:/.test(l.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
@@ -44,7 +46,7 @@ function StageHero({ stage, calendar }: { stage: Stage; calendar?: string }) {
       <h2 id="hero-h">{stage.title}</h2>
       <p>{stage.subtitle}</p>
       {stage.countdownTo && <p className="p-hero-count"><Countdown at={stage.countdownTo} /></p>}
-      {calendar && <a className="p-hero-cal" href="/portal/calendar.ics" download="siraj-trip.ics">{calendar}</a>}
+      {calendar && <CalendarLink label={calendar.label} google={calendar.google} />}
       {stage.facts.length > 0 && (
         <dl className="p-hero-facts">
           {stage.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd><bdi>{f.value}</bdi></dd></div>)}
@@ -111,6 +113,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   // The traveller holding the phone comes first everywhere; the lead for older sessions.
   const me = portal.pilgrims.find((p) => p.id === session.pilgrimId) ?? portal.pilgrims[0]
   const people = me ? [me, ...portal.pilgrims.filter((p) => p.id !== me.id)] : portal.pilgrims
+  const showCalendar = live && portal.service !== 'visa_only' && today <= portal.trip.depart_date
   const mine = wallet.pilgrims.find((p) => p.id === me?.id) ?? wallet.pilgrims[0]
 
   const [city, lostOpen, quoteOpen, referrer] = await Promise.all([
@@ -168,7 +171,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         {q.lost === 'closed' && <p className="p-lost-closed" role="status">{t('portal.home.lostClosed')}</p>}
         {lostOpen && <Link className="p-lost" href="/portal/lost"><b>{t('portal.home.lostOpen')}</b><small>{t('portal.home.lostOpenGo')}</small></Link>}
 
-        <StageHero stage={stage} calendar={live && portal.service !== 'visa_only' && today <= portal.trip.depart_date ? t('portal.calendar.add') : undefined} />
+        <StageHero stage={stage} calendar={showCalendar ? { label: t('portal.calendar.add'), google: await googleCalendarUrl(db, bookingId, tr.locale) } : undefined} />
 
         {live && !after && <TripDayCard view={dayView} compact />}
 

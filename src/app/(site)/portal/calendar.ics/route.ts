@@ -15,7 +15,8 @@ export async function GET() {
   return new Response(ics, {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="siraj-trip.ics"',
+      // inline: the iPhone opens it straight into «Add to Calendar» instead of saving a file.
+      'Content-Disposition': 'inline; filename="siraj-trip.ics"',
       'Cache-Control': 'private, no-store',
     },
   })
