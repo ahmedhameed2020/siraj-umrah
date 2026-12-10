@@ -26,6 +26,13 @@ export const portal = {
     plan: 'برنامج الرحلة',
   },
   /** «حجزي», the home. */
+  /** «أضف الرحلة لتقويم جوالك» (ADR-013): an .ics file the phone's own calendar reminds from, even with notices off. */
+  calendar: {
+    add: 'أضف الرحلة لتقويم جوالك',
+    trip: 'رحلة العمرة: {name}',
+    bus: 'تحرك الحافلة {bus}',
+    busNote: 'بطاقة الصعود في «حافظتي».',
+  },
   home: {
     hello: 'أهلًا {name}',
     booking: 'حجز رقم',

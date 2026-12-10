@@ -16,9 +16,13 @@ export async function featureState(db: Db) {
   return features(Object.fromEntries(rows.map((r) => [r.key, r.value])))
 }
 
-export async function setFeature(db: Db, key: 'visa_centre_enabled', on: boolean, actor: StaffMember): Promise<{ ok: true } | { ok: false; error: 'forbidden' | 'invalid' }> {
+/** Owner switches: the visa centre, and each automatic reminder (ADR-013, on unless switched off). */
+export const FEATURE_KEYS = ['visa_centre_enabled', 'remind_7d', 'remind_3d', 'remind_bus'] as const
+export type FeatureKey = (typeof FEATURE_KEYS)[number]
+
+export async function setFeature(db: Db, key: FeatureKey, on: boolean, actor: StaffMember): Promise<{ ok: true } | { ok: false; error: 'forbidden' | 'invalid' }> {
   if (actor.role !== 'admin') return { ok: false, error: 'forbidden' }
-  if (key !== 'visa_centre_enabled') return { ok: false, error: 'invalid' }
+  if (!(FEATURE_KEYS as readonly string[]).includes(key)) return { ok: false, error: 'invalid' }
   await db.batch([
     { sql: 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', params: [key, on ? '1' : '0'] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'feature', 'settings', ?, ?)`,

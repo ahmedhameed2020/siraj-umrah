@@ -24,4 +24,19 @@ export const push = {
     title: 'Welcome home, praise be to Allah',
     body: 'May Allah accept your Umrah. Tell us what you thought of the trip; it helps us, and helps others choose.',
   },
+  /** Automatic countdown (ADR-013): a week and three days before departure, and two hours before the bus. */
+  countdown: {
+    title7: 'One week until your trip',
+    title3: '3 days until your trip',
+    needs: 'Your booking still needs: {items}. Finish it in “Booking”.',
+    docs: 'documents',
+    pay: 'the remaining payment',
+    and: ' and ',
+    ready7: 'Your papers are complete. Check the packing list in “Guide”.',
+    ready3: 'Pack your bag: Ihram, medicines, a charger. Your card and documents are in “Wallet”.',
+  },
+  busSoon: {
+    title: 'Bus {bus} leaves at {time}',
+    body: 'About two hours to go. Your boarding card is in “Wallet”.',
+  },
 } satisfies Dict['push']

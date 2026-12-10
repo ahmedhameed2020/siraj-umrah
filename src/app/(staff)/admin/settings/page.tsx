@@ -7,6 +7,8 @@ import { SettingField, fieldError } from '@/components/settings/SettingsFields'
 import { ago } from '@/components/settings/words'
 import { getDb } from '@/lib/env'
 import { features } from '@/lib/features'
+import { busSoonText, countdownText, recentAutoSends, type ReminderKind } from '@/lib/reminders'
+import { qatarStamp } from '@/lib/format'
 import { requireStaff } from '@/lib/session'
 import { SECTIONS, lastChange, logoUrl, type SettingsSection } from '@/lib/settingsAdmin'
 import { MIN_PASSWORD_LENGTH, ROLE_NAMES } from '@/lib/staff'
@@ -108,7 +110,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </>
           )}
 
-          {current.id === 'features' && <FeaturesSection settings={settings} />}
+          {current.id === 'features' && <FeaturesSection settings={settings} sends={await recentAutoSends(db)} />}
 
           {current.id === 'account' && (
             <>
@@ -139,11 +141,53 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   )
 }
 
-function FeaturesSection({ settings }: { settings: Record<string, string> }) {
+const REMINDERS: { key: 'remind_7d' | 'remind_3d' | 'remind_bus'; kind: ReminderKind; title: string; when: string }[] = [
+  { key: 'remind_7d', kind: 'auto_7d', title: 'قبل السفر بأسبوع', when: 'بين 12 الظهر و9 مساءً، قبل موعد السفر بسبعة أيام' },
+  { key: 'remind_3d', kind: 'auto_3d', title: 'قبل السفر بثلاثة أيام', when: 'بين 12 الظهر و9 مساءً، قبل موعد السفر بثلاثة أيام' },
+  { key: 'remind_bus', kind: 'auto_bus', title: 'قبل تحرك الحافلة بساعتين', when: 'يوم السفر، لركاب كل حافلة لها موعد تحرك' },
+]
+const KIND_TITLE: Record<ReminderKind, string> = { auto_7d: 'قبل أسبوع', auto_3d: 'قبل 3 أيام', auto_bus: 'قبل الحافلة' }
+
+/** ADR-013: switch each automatic reminder, see what it says, and what went out lately. */
+function RemindersSection({ settings, sends }: { settings: Record<string, string>; sends: Awaited<ReturnType<typeof recentAutoSends>> }) {
+  const sample = (kind: ReminderKind) => kind === 'auto_bus' ? busSoonText('ar', 1, '06:00') : countdownText('ar', kind === 'auto_7d' ? 7 : 3, { docs: true, pay: false })
+  return (
+    <Section title="التذكيرات التلقائية" hint="تصل المعتمرين الذين فعّلوا التذكيرات، كلٌّ بلغته وبما ينقص حجزه، مرة واحدة لكل حجز. لا يُكتب المبلغ في التذكير.">
+      {REMINDERS.map((r) => {
+        const isOn = settings[r.key] !== '0'
+        const s = sample(r.kind)
+        return (
+          <div className="fx-list-item rem-item" key={r.key}>
+            <span>
+              <b>{r.title} · {isOn ? 'يعمل' : 'متوقف'}</b>
+              <small>{r.when}</small>
+              <small className="rem-sample">مثال: «{s.title}» {s.body}</small>
+            </span>
+            <form method="post" action="/admin/do/feature-remind">
+              <input type="hidden" name="key" value={r.key} />
+              <input type="hidden" name="on" value={isOn ? '0' : '1'} />
+              <button type="submit" className={`fx-btn ${isOn ? '' : 'primary'}`}>{isOn ? 'إيقاف' : 'تشغيل'}</button>
+            </form>
+          </div>
+        )
+      })}
+      <h3 className="rem-h">آخر ما أُرسل</h3>
+      {sends.length === 0
+        ? <p className="fx-note">لم يُرسل شيء بعد. أول تذكير يخرج قبل أقرب رحلة بأسبوع.</p>
+        : <ul className="rem-log">{sends.map((x, i) => (
+            <li key={i}><b>{KIND_TITLE[x.kind]}</b> · {x.trip_name} · وصل {x.sent}{x.failed ? `، تعذّر ${x.failed}` : ''} · <small>{qatarStamp(x.created_at)}</small></li>
+          ))}</ul>}
+      <p className="fx-note">تذكير ليلة السفر (8 مساءً) وطلب التقييم بعد الرجوع يعملان كما هما.</p>
+    </Section>
+  )
+}
+
+function FeaturesSection({ settings, sends }: { settings: Record<string, string>; sends: Awaited<ReturnType<typeof recentAutoSends>> }) {
   const f = features(settings)
   const back = '/admin/settings?s=features&done=feature'
   return (
     <>
+      <RemindersSection settings={settings} sends={sends} />
       <Section title="مركز التأشيرات" hint="الجاهزون للتقديم، الطابور، المقدَّم والصادر. يمكن إيقافه مؤقتًا دون أن يُحذف شيء.">
         <div className="fx-list-item">
           <span><b>{f.visaCentre ? 'المركز مفعّل' : 'المركز متوقف'}</b><small>{f.visaCentre ? 'يظهر في القائمة للموظفين المخوَّلين.' : 'لا يظهر للموظفين حتى تفعّله.'}</small></span>

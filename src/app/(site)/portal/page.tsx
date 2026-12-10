@@ -34,7 +34,7 @@ const isQuoteNotice = (v: string | undefined): v is QuoteNotice => (QUOTE_NOTICE
 type DocKind = StageInput['missing'][number]['kind']
 
 /** The stage hero: the one card at the top of «حجزي», from stageOf(). */
-function StageHero({ stage }: { stage: Stage }) {
+function StageHero({ stage, calendar }: { stage: Stage; calendar?: string }) {
   const go = (l: { label: string; href: string }, cls: string) => l.href.startsWith('/') && !l.href.startsWith('//')
     ? <Link className={cls} href={l.href}>{l.label}</Link>
     : <a className={cls} href={l.href} {...(/^https?:/.test(l.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
@@ -44,6 +44,7 @@ function StageHero({ stage }: { stage: Stage }) {
       <h2 id="hero-h">{stage.title}</h2>
       <p>{stage.subtitle}</p>
       {stage.countdownTo && <p className="p-hero-count"><Countdown at={stage.countdownTo} /></p>}
+      {calendar && <a className="p-hero-cal" href="/portal/calendar.ics" download="siraj-trip.ics">{calendar}</a>}
       {stage.facts.length > 0 && (
         <dl className="p-hero-facts">
           {stage.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd><bdi>{f.value}</bdi></dd></div>)}
@@ -167,7 +168,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         {q.lost === 'closed' && <p className="p-lost-closed" role="status">{t('portal.home.lostClosed')}</p>}
         {lostOpen && <Link className="p-lost" href="/portal/lost"><b>{t('portal.home.lostOpen')}</b><small>{t('portal.home.lostOpenGo')}</small></Link>}
 
-        <StageHero stage={stage} />
+        <StageHero stage={stage} calendar={live && portal.service !== 'visa_only' && today <= portal.trip.depart_date ? t('portal.calendar.add') : undefined} />
 
         {live && !after && <TripDayCard view={dayView} compact />}
 
