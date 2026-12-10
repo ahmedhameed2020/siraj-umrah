@@ -22,6 +22,8 @@ import { verifyUrl } from '@/lib/qr'
 import { groupReview } from '@/lib/discounts'
 import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 import { CLAIM_WORDS, claimsForBooking } from '@/lib/claims'
+import { DeviceMarks } from '@/components/DeviceMarks'
+import { deviceStatus } from '@/lib/device'
 
 export const dynamic = 'force-dynamic'
 const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
@@ -89,7 +91,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const toReview = docs.filter((d) => d.status !== 'accepted' && d.status !== 'unclear').length
   const missingDocs = pilgrims.reduce((n, p) => n + requiredKinds(!!p.resident, visaNeed(booking.service, p.nationality) === 'own').filter((kind) => !docs.some((d) => d.pilgrim_id === p.id && d.kind === kind)).length, 0)
   const wa = booking.lead_phone ? `https://wa.me/${booking.lead_phone.replace(/\D/g, '')}` : null
-  const [templates, settings] = await Promise.all([getTemplates(db), getSettings(db)])
+  const [templates, settings, devices] = await Promise.all([getTemplates(db), getSettings(db), deviceStatus(db, [booking.id])])
   const refunds = fin && tab === 'pay' ? await db.all<{ id: string; amount: number; method: string; note: string | null; created_at: string; staff_name: string | null }>(
     'SELECT r.id, r.amount, r.method, r.note, r.created_at, s.name AS staff_name FROM refunds r LEFT JOIN staff s ON s.id = r.staff_id WHERE r.booking_id = ? ORDER BY r.created_at, r.rowid', booking.id) : []
   const refunded = fin ? (await db.first<{ n: number }>('SELECT COALESCE(SUM(amount), 0) AS n FROM refunds WHERE booking_id = ?', booking.id))?.n ?? 0 : 0
@@ -154,6 +156,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <div><dt>المتبقي</dt><dd className={remaining ? 'due' : undefined}>{remaining != null ? money(remaining) : '—'}</dd></div>
         </dl>}
         <p className="reg-hint">{booking.people_count > 1 ? `${booking.people_count} أفراد` : 'فرد واحد'} · {booking.seats} {booking.seats === 1 ? 'مقعد' : 'مقاعد'}{booking.hold_until && paid === 0 ? <> · مهلة الدفع تنتهي {new Date(booking.hold_until).toLocaleString('ar-QA-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })}</> : null}</p>
+        {booking.service !== 'visa_only' && <p className="reg-hint"><DeviceMarks status={devices.get(booking.id)} long /></p>}
       </section>
       <nav className="adm-seg" aria-label="أقسام الحجز">
         <Link href={`/admin/bookings/${booking.id}`} replace scroll={false} aria-current={tab === 'info' ? 'page' : undefined}>البيانات</Link>

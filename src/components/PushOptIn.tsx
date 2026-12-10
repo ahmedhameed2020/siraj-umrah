@@ -35,6 +35,8 @@ export function PushOptIn() {
   const hide = () => { setHidden(true); try { localStorage.setItem(HIDE_KEY, '1') } catch { /* private mode */ } }
 
   useEffect(() => {
+    // On phones «جهّز جوالك للرحلة» (SetupGate, ADR-012) asks instead; this card stays for computers.
+    if (matchMedia('(pointer: coarse)').matches) { setHidden(true); return }
     try { if (localStorage.getItem(HIDE_KEY)) setHidden(true) } catch { /* private mode */ }
     const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
     const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true

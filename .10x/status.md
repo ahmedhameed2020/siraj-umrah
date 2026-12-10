@@ -4,3 +4,5 @@ Previous: guide/ads round — batch 1 guide-offline (no migration). Batch 2 ad s
 Done: staff-pages (#32, #33), customers (#34, 0031), discounts (#35, 0032).
 ## Open (owner)
 Cancellation policy; hotel distance wording vs contract; Madinah vs contract; offsite backup; real push test.
+
+- 2026-12-10: device-setup-gate (ADR-012) implemented on feat/setup-gate.
