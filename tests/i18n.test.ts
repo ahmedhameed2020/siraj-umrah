@@ -16,7 +16,7 @@ import { getLocale } from '@/i18n/locale'
 import { getT, trFor } from '@/i18n/server'
 import { choosePlural, interpolate, makeT, pluralCategory, type Plural } from '@/i18n/t'
 import { createDb, type Db } from '@/lib/db'
-import { handleLang, safeBack, setBookingLang } from '@/lib/lang'
+import { handleLang, handleLangGet, safeBack, setBookingLang } from '@/lib/lang'
 import { DEFAULTS_BY_LANG, MESSAGE_KEYS, PLACEHOLDERS, defaultBody, getTemplate, getTemplates, resetTemplate, saveTemplate } from '@/lib/messages'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
@@ -310,6 +310,21 @@ describe('POST /lang', () => {
       expect(r.headers.get('location'), back).toBe('https://sirajumrah.com/')
     }
     expect(safeBack('/guide#duas', 'https://sirajumrah.com/lang')).toBe('/guide#duas')
+  })
+
+  test('GET link: sets the cookie and the booking, goes back; a link from another site changes only this device', async () => {
+    const get = (q: string, site?: string) =>
+      new Request(`https://sirajumrah.com/lang?${q}`, { headers: site ? { 'sec-fetch-site': site } : {} })
+    const res = await handleLangGet(get(`to=en&back=${encodeURIComponent('/portal/help?x=1')}`, 'same-origin'), deps(true))
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toBe('https://sirajumrah.com/portal/help?x=1')
+    expect(cookie).toBe('en')
+    expect(await langOf()).toBe('en')
+    await handleLangGet(get('to=ur&back=/portal', 'cross-site'), deps(true))
+    expect(cookie).toBe('ur')
+    expect(await langOf()).toBe('en')
+    const bad = await handleLangGet(get('to=fr&back=//evil.example'), deps(true))
+    expect(bad.headers.get('location')).toBe('https://sirajumrah.com/')
   })
 
   test('a database failure still switches the screens', async () => {

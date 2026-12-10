@@ -21,10 +21,10 @@ span.ui-mirror { display: inline-block; }
 
 /* ── The switcher (src/components/LangSwitcher.tsx) ── */
 .lang-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ui-tonal, #EEF3EF); border: 1px solid var(--ui-tonal-line, #DCE5DF); }
-.lang-seg button { font: inherit; font-size: 15px; font-weight: 600; min-height: 40px; min-width: 52px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ui-ink, var(--text)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lang-seg button[lang="ar"] { font-family: var(--font-heading); font-size: 17px; }
-.lang-seg button[aria-pressed="true"] { background: var(--green); color: #fff; }
-.lang-seg button:focus-visible { outline: 3px solid var(--gold5, #C9A84C); outline-offset: 1px; }
+.lang-seg a, .lang-seg button { font: inherit; font-size: 15px; font-weight: 600; min-height: 40px; min-width: 52px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ui-ink, var(--text)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lang-seg a[lang="ar"], .lang-seg button[lang="ar"] { font-family: var(--font-heading); font-size: 17px; }
+.lang-seg a[aria-current="true"], .lang-seg button[aria-pressed="true"] { background: var(--green); color: #fff; }
+.lang-seg a:focus-visible, .lang-seg button:focus-visible { outline: 3px solid var(--gold5, #C9A84C); outline-offset: 1px; }
 .lang-top { display: flex; width: max-content; margin: 14px auto 0; }
 
 .lang-chip { position: relative; display: inline-block; }
@@ -34,8 +34,8 @@ span.ui-mirror { display: inline-block; }
 .lang-chip > summary:focus-visible { outline: 3px solid #E2CF9A; outline-offset: -3px; }
 .lang-menu { position: absolute; z-index: 60; inset-inline-end: 0; top: calc(100% + 6px); display: grid; min-width: 150px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 12px 34px rgba(20, 64, 47, .22), 0 0 0 1px rgba(20, 64, 47, .06); }
 .lang-menu input { display: none; }
-.lang-menu button { font: inherit; font-size: 16px; font-weight: 600; text-align: start; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
-.lang-menu button[aria-pressed="true"] { background: rgba(20, 64, 47, .1); color: var(--green); }
+.lang-menu a, .lang-menu button { font: inherit; font-size: 16px; font-weight: 600; text-align: start; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
+.lang-menu a[aria-current="true"], .lang-menu button[aria-pressed="true"] { background: rgba(20, 64, 47, .1); color: var(--green); }
 .p-bar-end .lang-chip > summary { min-height: var(--tap, 48px); color: var(--gold2, #E2CF9A); }
 .home .h-top .h-lang > summary { color: var(--gold2, #E2CF9A); }
 .site-header .lang-chip > summary { color: var(--green); }
@@ -47,3 +47,7 @@ span.ui-mirror { display: inline-block; }
 .p-help-settings li.p-help-lang > form { width: auto; min-height: 0; }
 
 @media print { .lang-seg, .lang-chip { display: none !important; } }
+
+/* Language links look like the old buttons (ADR-011 follow-up: links instead of form posts). */
+.lang-seg a, .lang-menu a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.lang-menu a { justify-content: flex-start; }

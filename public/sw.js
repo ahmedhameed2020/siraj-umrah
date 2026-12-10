@@ -19,7 +19,7 @@
 // different one (switched on another tab, or a booking's language applied at sign-in) also drops the other-language
 // copies. Clearing is more robust than keying copies by language: the worker cannot read the cookie (no cookie API in
 // Safari's worker), and a stale copy in the wrong language is worse than a page re-fetched on the next visit.
-const VERSION = 'v6'
+const VERSION = 'v7'
 const WALLET = 'wallet-v2'
 const GUIDE = 'guide-v2'
 const CACHE = `siraj-static-${VERSION}`
@@ -144,8 +144,8 @@ async function offlinePage(url) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  // The language switcher's form (POST /lang): let it through, and drop the pages saved in the old language.
-  if (request.method === 'POST' && new URL(request.url).pathname === '/lang') { event.waitUntil(forgetLanguage()); return }
+  // The language switcher (GET link or older POST form to /lang): let it through, and drop the pages saved in the old language.
+  if (new URL(request.url).pathname === '/lang') { event.waitUntil(forgetLanguage()); return }
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
