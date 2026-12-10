@@ -15,5 +15,5 @@ export default async function PortalRefund({ params }: { params: Promise<{ id: s
   if (!bookingId) redirect('/login')
   const [r, settings] = await Promise.all([refundReceipt(db, (await params).id), getSettings(db)])
   if (!r || r.booking_id !== bookingId) notFound()
-  return <PaperPage back={{ href: '/portal#papers', label: 'رجوع إلى حجزي' }}><RefundPaper r={r} settings={settings} /></PaperPage>
+  return <PaperPage back={{ href: '/portal/wallet#papers', label: 'رجوع إلى حافظتي' }}><RefundPaper r={r} settings={settings} /></PaperPage>
 }

@@ -231,7 +231,7 @@ describe('inbox', () => {
     })
     expect(tasks.some((t) => t.kind === 'doc')).toBe(true)
     expect((await listTasks(db, sup, NOW)).map((t) => t.kind)).toEqual(['lost'])
-    expect(await inboxCounts(db, sup, NOW)).toEqual({ tasks: 1, mine: 0, unread: 0, byKind: { lost: 1, doc: 0, hold: 0, quote: 0, passport: 0 } })
+    expect(await inboxCounts(db, sup, NOW)).toEqual({ tasks: 1, mine: 0, unread: 0, byKind: { lost: 1, doc: 0, hold: 0, quote: 0, passport: 0, receipt: 0 } })
     expect((await inboxCounts(db, clerk, NOW)).byKind.lost).toBe(1)
 
     await resolveLost(db, r.id, sup.id, '', LATER)

@@ -11,10 +11,14 @@ const TABS = [
   { href: '/pay', label: 'الدفع', icon: 'M3 7h18v11H3zM3 11h18M7 15h4' },
 ]
 
-/** Bottom navigation, shown only when the site runs as an installed app. */
+/**
+ * Bottom navigation of the public site, shown only when it runs as an installed app.
+ * Signed-in pilgrim screens use PilgrimTabs instead: /portal never shows this bar, and on /guide, /pay and /i
+ * the CSS hides it whenever the pilgrim shell has its own tabs (body:has(.p-shell.has-tabs)).
+ */
 export function TabBar() {
   const path = usePathname()
-  if (path.startsWith('/admin') || path.startsWith('/guide/umrah') || path.startsWith('/guide/duas')) return null
+  if (path.startsWith('/admin') || path.startsWith('/portal') || path.startsWith('/guide/umrah') || path.startsWith('/guide/duas')) return null
   return (
     <nav className="tabbar" aria-label="التنقل">
       {TABS.map((t) => {

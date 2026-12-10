@@ -3,6 +3,7 @@
 import qrcode from 'qrcode-generator'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { savedAt } from '@/lib/savedAt'
 import { AdmIcon } from './AdmIcon'
 
 /** The cache the wallet keeps on the phone for use without a connection. The service worker reads the same one. */
@@ -12,9 +13,12 @@ export const WALLET_CACHE = 'wallet-v1'
  * Keeps the wallet on the phone: the page itself is saved by the service worker when it loads;
  * this saves the documents and receipts behind it, and says when what is shown is the saved copy.
  */
-export function WalletOffline({ urls }: { urls: string[] }) {
+export function WalletOffline({ urls, stamp }: { urls: string[]; stamp?: string }) {
   const [offline, setOffline] = useState(false)
+  const [saved, setSaved] = useState<string | null>(null)
   useEffect(() => {
+    // The service worker stamps what it saved; without that, the time the page itself was made is the best guess.
+    savedAt().then((at) => { if (at) setSaved(at.toLocaleString('ar-QA-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })) }).catch(() => {})
     const update = () => setOffline(!navigator.onLine)
     update()
     window.addEventListener('online', update); window.addEventListener('offline', update)
@@ -28,7 +32,7 @@ export function WalletOffline({ urls }: { urls: string[] }) {
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
   }, [urls])
   if (!offline) return <p className="wallet-saved"><AdmIcon name="check" size={15} /> محفوظة على هذا الجوال، وتفتح حتى بدون إنترنت.</p>
-  return <p className="wallet-offline">أنت غير متصل الآن. هذه آخر نسخة محفوظة من حافظتك.</p>
+  return <p className="wallet-offline">أنت غير متصل الآن. هذه آخر نسخة محفوظة من حافظتك{saved ?? stamp ? <> · آخر تحديث: <bdi>{saved ?? stamp}</bdi></> : null}.</p>
 }
 
 /** Signing out of a shared phone also removes the saved wallet from it. */
@@ -40,33 +44,33 @@ export function PortalLogout() {
   )
 }
 
-const CHECKLIST = [
-  'جواز السفر الأصلي (ساري ستة أشهر على الأقل بعد السفر)',
-  'البطاقة الشخصية القطرية أو الإقامة الأصلية',
-  'صورة التأشيرة على الجوال أو مطبوعة',
-  'ملابس الإحرام للرجال',
-  'أدويتك الخاصة مع الوصفة',
-  'شاحن الجوال وبطارية متنقلة',
-]
+const QR_WORDS = { open: (name: string) => `كبّر رمز ${name}`, title: (name: string) => `رمز الصعود · ${name}`, hint: 'اعرضه على المشرف عند باب الحافلة. ارفع سطوع الشاشة إن لزم.', done: 'تم' }
 
-/** A short packing list the pilgrim ticks on their phone. The ticks stay on this phone only. */
-export function TripChecklist({ bookingId }: { bookingId: string }) {
-  const key = `siraj.checklist.${bookingId}`
-  const [done, setDone] = useState<number[]>([])
-  useEffect(() => { try { setDone(JSON.parse(localStorage.getItem(key) ?? '[]')) } catch { /* nothing saved */ } }, [key])
-  const toggle = (i: number) => setDone((cur) => {
-    const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]
-    try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* private mode */ }
-    return next
-  })
+/**
+ * The boarding code: small on the pass, full screen on a tap so the supervisor's scanner reads it at once.
+ * The code is drawn on the server (the same SVG), so it shows even before this script loads.
+ */
+export function QrZoom({ svg, name }: { svg: string; name: string }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [open])
   return (
-    <ul className="wcheck">
-      {CHECKLIST.map((item, i) => (
-        <li key={item}>
-          <label className="adm-check"><input type="checkbox" checked={done.includes(i)} onChange={() => toggle(i)} /> <span>{item}</span></label>
-        </li>
-      ))}
-    </ul>
+    <>
+      <button type="button" className="wpass-qr" onClick={() => setOpen(true)} aria-label={QR_WORDS.open(name)} dangerouslySetInnerHTML={{ __html: svg }} />
+      {open && createPortal(
+        <div className="wshow wqr-full" role="dialog" aria-modal="true" aria-label={QR_WORDS.title(name)}>
+          <p><b>{name}</b></p>
+          <span className="wqr-big" style={{ display: 'block', inlineSize: 'min(84vw, 70vh)', padding: 16, background: '#fff', borderRadius: 20 }} dangerouslySetInnerHTML={{ __html: svg }} />
+          <p>{QR_WORDS.hint}</p>
+          <button type="button" className="btn" onClick={() => setOpen(false)} autoFocus>{QR_WORDS.done}</button>
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }
 

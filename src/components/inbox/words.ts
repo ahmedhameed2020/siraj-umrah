@@ -45,6 +45,10 @@ const KINDS: Record<string, KindLook> = {
   'referral.booked': { icon: 'heart', tone: 'rose', one: 'حجز بدعوة', two: 'حجزان بدعوة', few: 'حجوزات بدعوة', many: 'حجزًا بدعوة' },
   'quote.submitted': { icon: 'quote', tone: 'violet', one: 'انطباع جديد', two: 'انطباعان جديدان', few: 'انطباعات جديدة', many: 'انطباعًا جديدًا' },
 }
+/** Task kinds that have their own look beyond TaskCard's table: a transfer receipt (ADR-010). */
+export const TASK_LOOK = {
+  receipt: { icon: 'money' as IconName, tone: 'gold', label: 'إيصال تحويل للمراجعة', open: 'افتح الإيصال', review: 'الحجز · الدفع' },
+}
 const FALLBACK: KindLook = { icon: 'bell', tone: 'green', one: 'إشعار', two: 'إشعاران', few: 'إشعارات', many: 'إشعارًا' }
 export const kindLook = (kind: string): KindLook => KINDS[kind] ?? FALLBACK
 

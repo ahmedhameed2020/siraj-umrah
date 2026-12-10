@@ -17,7 +17,7 @@ export default async function PortalReceiptPage({ params }: { params: Promise<{ 
   const [r, settings] = await Promise.all([walletReceipt(db, bookingId, (await params).id), getSettings(db)])
   if (!r) notFound()
   return (
-    <PaperPage back={{ href: '/portal#papers', label: 'رجوع إلى حجزي' }}>
+    <PaperPage back={{ href: '/portal/wallet#papers', label: 'رجوع إلى حافظتي' }}>
       <ReceiptCard r={r} settings={settings} />
     </PaperPage>
   )

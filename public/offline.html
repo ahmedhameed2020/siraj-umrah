@@ -2,27 +2,53 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14402F">
+<meta name="color-scheme" content="light dark">
 <title>لا يوجد اتصال · سراج الحرمين</title>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#1E2622;background:#fff;text-align:center;line-height:1.8}
-main{padding:24px;max-width:26em}
-img{width:96px;height:auto}
-h1{color:#14402F;font-size:26px;margin:12px 0 4px}
-p{color:#3C4A43;margin:0 0 20px}
-a,button{display:inline-block;font:inherit;font-weight:600;border-radius:10px;padding:13px 24px;min-height:44px;text-decoration:none;cursor:pointer}
-button{background:#6E1433;color:#fff;border:0}
-a{color:#14402F;border:1.5px solid #14402F;margin-inline-start:8px}
+:root{--bg:#fff;--text:#1E2622;--muted:#3C4A43;--green:#14402F;--maroon:#6E1433;--line:#E3E8E3}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1F18;--text:#ECEFEA;--muted:#C5CEC8;--green:#D8B871;--maroon:#9B2C4E;--line:#2A3F34}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--text);background:var(--bg);text-align:center;line-height:1.8}
+main{padding:24px;padding-block-end:calc(24px + env(safe-area-inset-bottom));max-width:26em}
+img{width:96px;height:auto;border-radius:20px}
+h1{color:var(--green);font-size:26px;margin:12px 0 4px}
+p{color:var(--muted);margin:0 0 20px}
+nav{display:grid;gap:10px;margin-block-end:16px}
+a,button{display:block;font:inherit;font-weight:600;border-radius:14px;padding:12px 20px;min-height:48px;box-sizing:border-box;text-decoration:none;cursor:pointer}
+nav a{color:var(--green);border:1.5px solid var(--line)}
+button{width:100%;background:var(--maroon);color:#fff;border:0}
+.call{color:var(--green);margin-block-start:10px}
+[hidden]{display:none}
 </style>
 </head>
 <body>
 <main>
 <img src="/media/emblem.jpg" alt="">
 <h1>لا يوجد اتصال بالإنترنت</h1>
-<p>تأكد من الشبكة ثم حاول مرة أخرى. وللحجز يمكنك الاتصال بنا مباشرة.</p>
-<button onclick="location.reload()">حاول مرة أخرى</button>
-<a href="tel:+97470350263" dir="ltr">+974 7035 0263</a>
+<p>ما حفظناه على جوالك يفتح الآن بلا إنترنت. وللمساعدة اتصل بنا.</p>
+<nav>
+<a href="/portal/wallet" data-saved="/portal/wallet" hidden>حافظتي: التأشيرة والبطاقة والفندق</a>
+<a href="/guide" data-saved="/guide" hidden>رفيق العمرة والأدعية</a>
+<a href="/portal/help" data-saved="/portal/help" hidden>المساعدة وأرقام المشرفين</a>
+</nav>
+<button type="button" onclick="location.reload()">حاول مرة أخرى</button>
+<a class="call" id="call" href="tel:" dir="ltr" hidden></a>
 </main>
+<script>
+// The phone comes from the settings, saved by the service worker from /api/contact; nothing is written here by hand.
+// Links show only for screens this phone has saved, so none leads to a dead end.
+(async () => {
+  if (!('caches' in window)) return
+  try {
+    const hit = await caches.match('/api/contact')
+    const c = hit && await hit.json()
+    if (c && c.phone) { const a = document.getElementById('call'); a.href = 'tel:' + c.tel; a.textContent = c.phone; a.hidden = false }
+  } catch (e) {}
+  for (const a of document.querySelectorAll('[data-saved]')) {
+    try { if (await caches.match(a.dataset.saved)) a.hidden = false } catch (e) {}
+  }
+})()
+</script>
 </body>
 </html>

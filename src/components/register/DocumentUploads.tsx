@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { prepareImage as prepare } from '@/components/prepareImage'
 import { KIND_NAMES, requiredKinds, type DocumentKind } from '@/lib/documents'
@@ -28,6 +29,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
   /** Staff remarks on documents that must be re-taken, keyed the same way. */
   notes?: Record<string, string>
 }) {
+  const router = useRouter()
   const storeKey = `siraj.docs.${bookingId}`
   const [states, setStates] = useState<Record<string, State>>({})
   useEffect(() => {
@@ -53,6 +55,8 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
       const response = await fetch('/api/documents', { method: 'POST', body: form })
       const result = (await response.json()) as { ok: boolean; error?: string }
       set(key, result.ok ? 'done' : ERRORS[result.error ?? ''] ?? ERRORS.invalid)
+      // The signed-in portal shows counts, the stage and the wallet from the server: fetch them again.
+      if (result.ok && !accessCode) router.refresh()
     } catch { set(key, 'انقطع الاتصال. حاول مرة أخرى.') }
   }
 

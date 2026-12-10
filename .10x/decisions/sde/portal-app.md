@@ -1,0 +1,7 @@
+# SDE — portal-app Phase 1 (2026-12-10)
+Three sub-agents (+ two follow-up styling rounds for A), lead integration.
+- A: tokens.css (ui-* system, dark mode inside .p-shell), PilgrimShell/AppBar/PilgrimTabs/routes.ts (+tests), layouts for portal/guide/pay/i, papers stacked rows, Pwa prompt in portal only, styling of B's p-* and C's pay/claim classes, view transitions.
+- B: portalStage.ts stageOf (+19 tests), session pid + getPilgrimSession, login stores pilgrim, home rewrite (one hero, status, people, visa timeline, one after-trip ask), /portal/wallet, /portal/help, GuardCard, documents same-tab + friendly redirect, DocumentUploads refresh, PushOptIn dismiss, guide «أنا تهت» → /portal/lost.
+- C: payment_claims (0037) + claims.ts (+12 tests), /api/receipt, /admin/claims/[id], /pay signed-in view with copyable reference + receipt upload + progress, inbox kind 'receipt' (admin), booking pay-tab claim block + claim-accept/claim-reject, /api/contact, sw.js v5 (portal tabs cached, '/' → /portal offline, X-Saved-At stamps, background warm), offline.html dynamic phone, manifest start_url /portal.
+- Lead: tab roots show campaign name in the bar (large title on page), help-card wording, hide «ادفع» while receipt is under review.
+Known gaps: tab labels 12.5px; «ارفع» pill 32px; /api/register session without pilgrim id (lead assumed); digest doesn't count receipts; local seed booking had status 'paid' with no payment rows (data quirk, not UI).

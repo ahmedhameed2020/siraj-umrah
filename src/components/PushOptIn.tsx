@@ -20,11 +20,21 @@ async function register(): Promise<boolean> {
   return res.ok
 }
 
-/** Lets a signed-in pilgrim turn on the trip reminders the staff send (night before, before the miqat). */
+const HIDE_KEY = 'siraj.push.hidden'
+const WORDS = { later: 'ليس الآن', close: 'إخفاء' }
+
+/**
+ * Lets a signed-in pilgrim turn on the trip reminders the staff send (night before, before the miqat). Asked once:
+ * «ليس الآن» hides it on this phone, and once reminders are on it says so only right after turning them on.
+ */
 export function PushOptIn() {
   const [state, setState] = useState<State>('loading')
+  const [justOn, setJustOn] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const hide = () => { setHidden(true); try { localStorage.setItem(HIDE_KEY, '1') } catch { /* private mode */ } }
 
   useEffect(() => {
+    try { if (localStorage.getItem(HIDE_KEY)) setHidden(true) } catch { /* private mode */ }
     const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
     const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
@@ -42,11 +52,12 @@ export function PushOptIn() {
     try {
       const p = await Notification.requestPermission()
       if (p !== 'granted') { setState(p === 'denied' ? 'blocked' : 'ask'); return }
-      setState((await register()) ? 'on' : 'error')
+      const ok = await register()
+      setState(ok ? 'on' : 'error'); setJustOn(ok)
     } catch { setState('error') }
   }
 
-  if (state === 'loading' || state === 'unsupported') return null
+  if (state === 'loading' || state === 'unsupported' || (state === 'on' && !justOn) || (hidden && !justOn)) return null
   return (
     <section className={`p-push ${state}`} aria-live="polite">
       {state === 'on' ? (
@@ -61,6 +72,7 @@ export function PushOptIn() {
           <button type="button" className="p-push-go" onClick={turnOn}>{state === 'error' ? 'حاول مرة أخرى' : 'فعّل التنبيهات'}</button>
         </>
       )}
+      {state !== 'on' && <button type="button" className="linkish p-push-later" onClick={hide}>{state === 'ask' || state === 'error' ? WORDS.later : WORDS.close}</button>}
     </section>
   )
 }

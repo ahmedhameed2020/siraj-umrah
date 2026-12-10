@@ -1,0 +1,2 @@
+# Security — portal-app Phase 1
+Receipt upload: signed-in pilgrim only, same-origin, type sniffed from bytes (jpeg/png/webp/heic/pdf), 5 MB, 10/day per booking; files served only to admin with no-store. Session pid is signed inside the existing token and validated against the booking. Documents never served to another booking (redirect instead of bare 404). SW caches only the signed-in pilgrim's own pages on their device.
