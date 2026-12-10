@@ -519,3 +519,12 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
 .p-notify-help { margin: 0; padding: 10px 12px; border-radius: var(--r-m, 12px); border: 1px solid var(--ui-warn-line); background: var(--ui-warn-bg); color: var(--ui-warn); font-size: var(--fs-small, 15px); line-height: 1.7; }
 .p-notify-note { margin: 0; font-size: var(--fs-small, 15px); color: var(--ui-soft); }
 @media (prefers-color-scheme: dark) { .p-shell .p-tabs a.p-tabs-sos { color: #F4A5A5; } }
+
+/* Visa card (dark green): its «عرض» button must stay light on dark, over the portal's general .back colours. */
+.acc-portal .wvisa:not(.waiting) .wvisa-row .back, .p-shell .wvisa:not(.waiting) .wvisa-row .back { background: rgba(255, 255, 255, .14); border: 1.5px solid rgba(255, 255, 255, .45); color: #fff; }
+.acc-portal .wvisa .wvisa-row a, .p-shell .wvisa .wvisa-row a { min-height: 44px; padding-inline: 18px; font-size: 15px; }
+.wvisa-head small { opacity: 1; color: rgba(255, 255, 255, .88); font-size: var(--fs-small, 15px); }
+/* «محفوظة على هذا الجوال» sits on the green band under the title: take the band's light text, not the card ink. */
+.p-shell .wallet-head .wallet-saved, .acc-portal .wallet-head .wallet-saved { color: rgba(255, 255, 255, .9); font-size: var(--fs-small, 15px); font-weight: 600; }
+.wallet-head .wallet-offline { color: #6B4B00; }
+@media (prefers-color-scheme: dark) { .p-shell .wallet-head .wallet-offline { color: var(--ui-warn); } }
