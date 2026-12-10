@@ -1,9 +1,14 @@
 import type { Metadata } from 'next'
 import { DuaReader } from '@/components/DuaReader'
-import { DUAS } from '@/lib/guide'
+import { getTr } from '@/i18n/server'
+import { guideFor } from '@/lib/guide'
 
-export const metadata: Metadata = { title: 'أذكار العمرة', description: 'أذكار العمرة الواردة في الصحيحين، بخط كبير وبمصادرها.' }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('guide.meta.duasTitle'), description: t('guide.meta.duasDescription') }
+}
 
-export default function DuasPage() {
-  return <DuaReader duas={DUAS} />
+export default async function DuasPage() {
+  const { locale } = await getTr()
+  return <DuaReader duas={guideFor(locale).duas} />
 }

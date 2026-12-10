@@ -72,7 +72,7 @@ export function downloadName(kind: DocumentKind, contentType: string): string {
 }
 
 /** The meeting point as words: the settings text carries the map link, which the page shows as a button. */
-export function meetingText(setting: string | undefined): string {
+export function meetingText(setting: string | undefined, fallback = 'مقر الحملة'): string {
   const text = (setting ?? '').replace(/\s*(الموقع:)?\s*https?:\/\/\S+/g, '').trim()
-  return text || 'مقر الحملة'
+  return text || fallback
 }

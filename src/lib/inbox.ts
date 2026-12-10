@@ -3,6 +3,7 @@ import type { Db, SqlStatement } from './db'
 import { KIND_NAMES, type DocumentKind } from './documents'
 import { NOTIFICATION_KINDS, type NotificationKind } from './notifications'
 import { money } from './format'
+import { gateName } from './lost'
 import { SEAT_HOLDING, qatarDate } from './trips'
 
 /*
@@ -92,7 +93,7 @@ async function tasksOf(db: Db, kind: TaskKind, now: Date, id?: string): Promise<
          WHERE x.resolved_at IS NULL${only}`, ...extra)
       return rows.map((r) => ({
         key: `lost:${r.id}`, kind, bookingId: r.booking_id, number: r.number, title: 'معتمر تائه',
-        detail: [r.name, r.bus_no ? `باص ${r.bus_no}` : '', r.gate ?? ''].filter(Boolean).join(' · '),
+        detail: [r.name, r.bus_no ? `باص ${r.bus_no}` : '', gateName(r.gate) ?? ''].filter(Boolean).join(' · '),
         at: r.created_at, href: '/admin/lost', phone: r.phone,
       }))
     }

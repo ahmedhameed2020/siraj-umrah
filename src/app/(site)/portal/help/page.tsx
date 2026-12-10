@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { GuardCard } from '@/components/GuardCard'
@@ -8,19 +9,13 @@ import { getDb } from '@/lib/env'
 import { canReportLost, guardCard, openAlertId, supervisorFor } from '@/lib/lost'
 import { getPilgrimSession } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
+import { getTr } from '@/i18n/server'
 
-export const metadata = { title: 'مساعدة' }
-export const dynamic = 'force-dynamic'
-
-/** Every word of the screen in one place (Phase 2 adds English and Urdu). */
-const WORDS = {
-  title: 'مساعدة', lead: 'نحن معك قبل الرحلة وفيها وبعدها.',
-  lost: 'تُهت؟ اضغط هنا', lostHint: 'نبلغ مشرف حافلتك بمكانك فورًا', lostOpen: 'بلاغك مفتوح', lostOpenHint: 'اضغط لترسل موقعك أو تختار الباب أو تغلق البلاغ',
-  contact: 'تواصل معنا', callSupervisor: (name: string) => `اتصل بالمشرف ${name}`, callOffice: 'اتصل بالمكتب', waOffice: 'راسل المكتب على واتساب',
-  waText: (number: string) => `السلام عليكم، أستفسر عن الحجز رقم ${number}`,
-  links: 'روابط مفيدة', guide: 'دليل المعتمر', checklist: 'قائمة التجهيز', companion: 'رفيق العمرة', duas: 'الأذكار والأدعية', numbers: 'أرقام مهمة', plan: 'برنامج الرحلة',
-  settings: 'الإعدادات', language: 'اللغة',
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('shell.titles.help') }
 }
+export const dynamic = 'force-dynamic'
 
 const telOf = (n: string) => n.replace(/[^\d+]/g, '')
 
@@ -30,6 +25,7 @@ const telOf = (n: string) => n.replace(/[^\d+]/g, '')
  */
 export default async function HelpPage() {
   const db = await getDb()
+  const { t } = await getTr()
   const session = await getPilgrimSession(db)
   if (!session) redirect('/login')
   const { bookingId, pilgrimId } = session
@@ -53,44 +49,44 @@ export default async function HelpPage() {
   return (
     <div className="home acc acc-portal">
       <div className="acc-head">
-        <h1>{WORDS.title}</h1>
-        <p>{WORDS.lead}</p>
+        <h1>{t('shell.titles.help')}</h1>
+        <p>{t('portal.help.lead')}</p>
       </div>
       <main className="reg done step portal p-help">
         {lost.ok && (
           <Link className="p-lost" href="/portal/lost">
-            <b>{alertId ? WORDS.lostOpen : WORDS.lost}</b>
-            <small>{alertId ? WORDS.lostOpenHint : WORDS.lostHint}</small>
+            <b>{alertId ? t('portal.help.lostOpen') : t('portal.help.lost')}</b>
+            <small>{alertId ? t('portal.help.lostOpenHint') : t('portal.help.lostHint')}</small>
           </Link>
         )}
 
         <section className="p-sum p-help-contact" aria-labelledby="contact-h">
-          <h2 id="contact-h">{WORDS.contact}</h2>
+          <h2 id="contact-h">{t('portal.help.contact')}</h2>
           <ul className="p-help-list">
-            {sup && <li><a className="btn" href={`tel:${telOf(sup.phone)}`}>{WORDS.callSupervisor(sup.name)}</a></li>}
-            {office && <li><a className={sup ? 'back wide' : 'btn'} href={`tel:${telOf(office)}`}>{WORDS.callOffice} <bdi dir="ltr">{office}</bdi></a></li>}
-            {wa && <li><a className="back wide" href={`https://wa.me/${wa}?text=${encodeURIComponent(WORDS.waText(booking.number))}`}>{WORDS.waOffice}</a></li>}
+            {sup && <li><a className="btn" href={`tel:${telOf(sup.phone)}`}>{t('portal.help.callSupervisor', { name: sup.name })}</a></li>}
+            {office && <li><a className={sup ? 'back wide' : 'btn'} href={`tel:${telOf(office)}`}>{t('portal.help.callOffice')} <bdi dir="ltr">{office}</bdi></a></li>}
+            {wa && <li><a className="back wide" href={`https://wa.me/${wa}?text=${encodeURIComponent(t('portal.help.waText', { number: booking.number }))}`}>{t('portal.help.waOffice')}</a></li>}
           </ul>
         </section>
 
         {live && booking.service !== 'visa_only' && <GuardCard card={card} id="help-guard" />}
 
         <nav className="p-sum p-help-links" aria-labelledby="links-h">
-          <h2 id="links-h">{WORDS.links}</h2>
+          <h2 id="links-h">{t('portal.help.links')}</h2>
           <ul className="p-help-list">
-            <li><Link href="/guide">{WORDS.guide}</Link></li>
-            <li><Link href="/guide#ready">{WORDS.checklist}</Link></li>
-            <li><Link href="/guide/umrah">{WORDS.companion}</Link></li>
-            <li><Link href="/guide#duas">{WORDS.duas}</Link></li>
-            <li><Link href="/guide#numbers">{WORDS.numbers}</Link></li>
-            {!!booking.show_schedule && <li><Link href="/portal/trip">{WORDS.plan}</Link></li>}
+            <li><Link href="/guide">{t('portal.help.guide')}</Link></li>
+            <li><Link href="/guide#ready">{t('portal.help.checklist')}</Link></li>
+            <li><Link href="/guide/umrah">{t('portal.help.companion')}</Link></li>
+            <li><Link href="/guide#duas">{t('portal.help.duas')}</Link></li>
+            <li><Link href="/guide#numbers">{t('portal.help.numbers')}</Link></li>
+            {!!booking.show_schedule && <li><Link href="/portal/trip">{t('portal.help.plan')}</Link></li>}
           </ul>
         </nav>
 
         <section className="p-sum p-help-settings" aria-labelledby="settings-h">
-          <h2 id="settings-h">{WORDS.settings}</h2>
+          <h2 id="settings-h">{t('portal.help.settings')}</h2>
           <ul className="p-help-list">
-            <li className="p-help-lang"><span className="p-help-row">{WORDS.language}</span><LangSwitcher back="/portal/help" /></li>
+            <li className="p-help-lang"><span className="p-help-row">{t('common.lang.label')}</span><LangSwitcher back="/portal/help" /></li>
             <li><PortalLogout /></li>
           </ul>
         </section>

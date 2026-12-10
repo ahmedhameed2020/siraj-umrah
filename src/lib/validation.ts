@@ -1,4 +1,5 @@
 import { ROOM_TYPES, normalizeDigits, toAsciiDigits, type RoomType, type Service } from './rules'
+import { site as arSite } from '@/i18n/dict/ar/site'
 
 export interface PersonInput {
   name_ar: string
@@ -32,7 +33,21 @@ export interface RegistrationInput {
   coupon?: string
 }
 
-const REQUIRED = 'هذه الخانة مطلوبة'
+/**
+ * Field problems are codes (ADR-011): the pilgrim form shows them with `t('site.validation.<code>')` in the visitor's
+ * language, createBooking turns them into text in the booking's language, and the staff screens use the Arabic
+ * through `personErrors`. `maxCompanions` takes `{max}`.
+ */
+export type ValidationCode = keyof typeof arSite.validation
+type Issues = Record<string, ValidationCode>
+
+/** The Arabic text of a code (staff screens and older callers). */
+export function arabicError(code: ValidationCode): string {
+  return arSite.validation[code].replace('{max}', String(MAX_COMPANIONS))
+}
+const toArabic = (issues: Issues): Record<string, string> =>
+  Object.fromEntries(Object.entries(issues).map(([k, code]) => [k, arabicError(code)]))
+
 const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
 export const MAX_COMPANIONS = 9
 
@@ -73,45 +88,55 @@ export function cleanPerson(person: PersonInput): PersonInput {
   }
 }
 
-/** Field errors for one cleaned person, keyed by field name. `today` is YYYY-MM-DD. */
-export function personErrors(p: PersonInput, isLead: boolean, today: string): Record<string, string> {
-  const errors: Record<string, string> = {}
-  const need = (key: keyof PersonInput) => { if (!p[key]) errors[key] = REQUIRED }
+/** Field problems (codes) for one cleaned person, keyed by field name. `today` is YYYY-MM-DD. */
+export function personIssues(p: PersonInput, isLead: boolean, today: string): Issues {
+  const errors: Issues = {}
+  const need = (key: keyof PersonInput) => { if (!p[key]) errors[key] = 'required' }
   need('name_ar'); need('name_en'); need('nationality'); need('passport_no')
-  if (p.name_en && !/^[A-Z][A-Z .'-]+$/.test(p.name_en)) errors.name_en = 'اكتب الاسم بالحروف الإنجليزية كما في الجواز'
-  if (p.gender !== 'male' && p.gender !== 'female') errors.gender = REQUIRED
-  if (!isDate(p.birth_date) || p.birth_date > today || p.birth_date < '1900-01-01') errors.birth_date = 'اكتب تاريخ الميلاد'
-  if (!isDate(p.passport_expiry)) errors.passport_expiry = 'اكتب تاريخ انتهاء الجواز'
-  else if (p.passport_expiry < today) errors.passport_expiry = 'هذا الجواز منتهي'
-  if (p.passport_no && !/^[A-Z0-9]{5,12}$/.test(p.passport_no)) errors.passport_no = 'رقم الجواز غير صحيح'
-  if (p.qid && !/^[23]\d{10}$/.test(p.qid)) errors.qid = 'رقم البطاقة 11 رقمًا'
-  else if (p.resident === true && !p.qid) errors.qid = 'اكتب رقم البطاقة، أو اختر «زائر» إن لم تكن لديك إقامة'
+  if (p.name_en && !/^[A-Z][A-Z .'-]+$/.test(p.name_en)) errors.name_en = 'nameEnLatin'
+  if (p.gender !== 'male' && p.gender !== 'female') errors.gender = 'required'
+  if (!isDate(p.birth_date) || p.birth_date > today || p.birth_date < '1900-01-01') errors.birth_date = 'birthDate'
+  if (!isDate(p.passport_expiry)) errors.passport_expiry = 'passportExpiry'
+  else if (p.passport_expiry < today) errors.passport_expiry = 'passportExpired'
+  if (p.passport_no && !/^[A-Z0-9]{5,12}$/.test(p.passport_no)) errors.passport_no = 'passportNo'
+  if (p.qid && !/^[23]\d{10}$/.test(p.qid)) errors.qid = 'qidDigits'
+  else if (p.resident === true && !p.qid) errors.qid = 'qidOrVisitor'
   const phoneOk = (v?: string) => !!v && v.replace(/\D/g, '').length >= 10
   if (isLead) {
-    if (!p.phone) errors.phone = REQUIRED
-    else if (!phoneOk(p.phone)) errors.phone = 'رقم الجوال غير مكتمل'
+    if (!p.phone) errors.phone = 'required'
+    else if (!phoneOk(p.phone)) errors.phone = 'phoneIncomplete'
     // The emergency contact is optional; a number, when given, must be usable.
-    if (p.emergency_phone && !phoneOk(p.emergency_phone)) errors.emergency_phone = 'رقم الجوال غير مكتمل'
+    if (p.emergency_phone && !phoneOk(p.emergency_phone)) errors.emergency_phone = 'phoneIncomplete'
   } else need('relation')
   return errors
 }
 
-/** Every field error in a registration; people must already be cleaned, lead first. */
-export function registrationErrors(input: RegistrationInput, people: PersonInput[], today: string): Record<string, string> {
-  const fields: Record<string, string> = {}
-  if (!SERVICES.includes(input.service)) fields.service = 'اختر الخدمة'
-  if (input.roomType != null && !ROOM_TYPES.includes(input.roomType)) fields.roomType = 'نوع الغرفة غير صحيح'
-  if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'اختر طريقة الدفع'
-  if (input.acceptedTerms !== true) fields.acceptedTerms = 'ضع علامة على الإقرار للمتابعة'
-  if (people.length - 1 > MAX_COMPANIONS) fields.companions = `أقصى عدد للمرافقين ${MAX_COMPANIONS}. للمجموعات الأكبر اتصل بنا.`
+/** Field errors for one cleaned person in Arabic (staff screens), keyed by field name. */
+export function personErrors(p: PersonInput, isLead: boolean, today: string): Record<string, string> {
+  return toArabic(personIssues(p, isLead, today))
+}
+
+/** Every field problem (codes) in a registration; people must already be cleaned, lead first. */
+export function registrationIssues(input: RegistrationInput, people: PersonInput[], today: string): Issues {
+  const fields: Issues = {}
+  if (!SERVICES.includes(input.service)) fields.service = 'service'
+  if (input.roomType != null && !ROOM_TYPES.includes(input.roomType)) fields.roomType = 'roomType'
+  if (input.payMethod !== 'fawran' && input.payMethod !== 'cash') fields.payMethod = 'payMethod'
+  if (input.acceptedTerms !== true) fields.acceptedTerms = 'acceptTerms'
+  if (people.length - 1 > MAX_COMPANIONS) fields.companions = 'maxCompanions'
   const prefix = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)
   people.forEach((p, i) => {
-    for (const [key, message] of Object.entries(personErrors(p, i === 0, today))) fields[prefix(i) + key] = message
+    for (const [key, code] of Object.entries(personIssues(p, i === 0, today))) fields[prefix(i) + key] = code
   })
   const seen = new Set<string>()
   people.forEach((p, i) => {
-    if (p.passport_no && seen.has(p.passport_no)) fields[prefix(i) + 'passport_no'] = 'رقم الجواز مكرر في هذا الطلب'
+    if (p.passport_no && seen.has(p.passport_no)) fields[prefix(i) + 'passport_no'] = 'passportDuplicate'
     seen.add(p.passport_no)
   })
   return fields
+}
+
+/** Every field error in a registration in Arabic; people must already be cleaned, lead first. */
+export function registrationErrors(input: RegistrationInput, people: PersonInput[], today: string): Record<string, string> {
+  return toArabic(registrationIssues(input, people, today))
 }

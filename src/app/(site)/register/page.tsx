@@ -1,26 +1,33 @@
 import { ComingSoon } from '@/components/ComingSoon'
 import { LangSwitcher } from '@/components/LangSwitcher'
 import { RegisterForm } from '@/components/register/RegisterForm'
+import type { Metadata } from 'next'
 import Link from 'next/link'
+import { I18nProvider } from '@/i18n/client'
+import { registerMessages } from '@/i18n/dict/slices'
+import { getTr } from '@/i18n/server'
 import { getDb } from '@/lib/env'
-import { dateRange } from '@/lib/format'
 import { capacity, type Service } from '@/lib/rules'
 import { issueFormToken } from '@/lib/guard'
 import { signingKey } from '@/lib/session'
 import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken } from '@/lib/trips'
 
-export const metadata = { title: 'التسجيل' }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('site.register.metaTitle') }
+}
 export const dynamic = 'force-dynamic'
 
 const SERVICES: Service[] = ['trip', 'trip_visa', 'visa_only']
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ service?: string; trip?: string; code?: string }> }) {
+  const { locale, t } = await getTr()
   const db = await getDb()
   const today = qatarDate(new Date())
   const [open, params] = await Promise.all([listOpenTrips(db, today), searchParams])
   const trip = open.find((t) => t.id === params.trip) ?? open[0]
   if (!trip) {
-    return <ComingSoon title="التسجيل مغلق الآن" text="لا توجد رحلة مفتوحة للتسجيل في هذه اللحظة. اتصل بنا أو راسلنا على واتساب." />
+    return <ComingSoon title={t('site.register.closedTitle')} text={t('site.register.closedText')} />
   }
   const [prices, settings, taken] = await Promise.all([getPriceTable(db, trip.id), getSettings(db), seatsTaken(db, trip.id)])
   const guard = await issueFormToken(await signingKey(db), new Date())
@@ -31,12 +38,13 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   return (
     <div className="home acc acc-reg">
       <header className="h-top">
-        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
-        <Link className="h-pill" href="/login">حجزي</Link>
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>{t('common.brand.name')}</span></Link>
+        <Link className="h-pill" href="/login">{t('shell.titles.portal')}</Link>
       </header>
       <LangSwitcher back={back} className="lang-top" />
+      <I18nProvider locale={locale} messages={registerMessages(locale)}>
       <RegisterForm
-        trip={{ id: trip.id, departDate: trip.depart_date, dates: dateRange(trip.depart_date, trip.return_date), holdHours: trip.hold_hours }}
+        trip={{ id: trip.id, departDate: trip.depart_date, returnDate: trip.return_date, dates: '', holdHours: trip.hold_hours }}
         key={trip.id}
         prices={prices}
         seatsLeft={Math.max(0, capacity(trip) - taken)}
@@ -47,6 +55,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         guard={guard}
         pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}
       />
+      </I18nProvider>
     </div>
   )
 }

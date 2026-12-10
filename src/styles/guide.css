@@ -255,3 +255,32 @@
 .guide .g-trip, .guide .g-prayer { max-width: 728px; margin-inline: auto; }
 @media (min-width: 760px) { .guide .g-prayer { margin-inline: auto; } }
 .guide .g-prayer { margin: 14px auto 0; width: calc(100% - 32px); }
+
+/* ── Languages (ADR-011) ── */
+/* «Translation under review»: a small note on English and Urdu guide pages. */
+.g-review { display: inline-block; margin: 10px 0 0; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.6; background: rgba(226, 207, 154, .18); color: var(--gold2, #E2CF9A); border: 1px solid rgba(226, 207, 154, .4); }
+.guide .g-head p.g-review { color: var(--gold2, #E2CF9A); }
+.r-review, .c-review { display: block; width: max-content; max-width: calc(100% - 32px); margin: 10px auto 0; background: var(--g50); color: var(--g700); border-color: var(--ui-tonal-line); }
+.companion.night .c-review { background: rgba(226, 207, 154, .1); color: var(--gold2); border-color: rgba(226, 207, 154, .3); }
+
+/* A dua's transliteration and meaning, under its Arabic words (English and Urdu only). */
+.g-gloss { margin: 8px 0 0; display: grid; gap: 6px; }
+.g-gloss div { margin: 0; }
+.g-gloss dt { font-size: 12px; font-weight: 600; color: var(--gold7); margin: 0; }
+.g-gloss dd { margin: 0; line-height: 1.7; color: var(--text, #1f2a24); }
+.g-gloss .g-translit { font-style: italic; color: var(--g700); text-align: start; }
+.r-gloss dd { font-size: 16px; }
+.c-gloss dd { font-size: 15px; }
+.r-card .r-gloss { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* The Arabic words of a dua keep their own face and weight on an Urdu page (the Urdu reading rule in i18n.css matches every p in .guide). */
+.guide .g-dua p[lang="ar"], .c-say p[lang="ar"], .r-card p[lang="ar"] { font-family: var(--font-heading); font-weight: 600; line-height: 1.9; }
+.r-card p[lang="ar"] { line-height: 2; }
+/* Each Arabic block carries its own dir="rtl", so it starts on the right inside an English page too. */
+
+/* Urdu reading text in the companion and the reader, which sit outside .guide. */
+:lang(ur) :is(.c-lead, .c-notes li, .c-cue > p, .c-small, .c-lap, .r-when, .g-gloss .g-meaning):not(:lang(ar)) { font-family: var(--font-urdu); line-height: 2.1; font-weight: 400; }
+:lang(ur) .c-lap { font-weight: 400; }
+
+/* Step numbers: Arabic-Indic in Arabic, Latin digits in English and Urdu (the site shows 1, 2, 3 everywhere else). */
+.guide:not(:lang(ar)) .g-steps li::before { content: counter(st); }

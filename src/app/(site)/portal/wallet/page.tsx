@@ -1,10 +1,10 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { GuardCard } from '@/components/GuardCard'
 import { PortalWallet } from '@/components/PortalWallet'
 import { DocumentUploads } from '@/components/register/DocumentUploads'
 import { getDb } from '@/lib/env'
-import { money } from '@/lib/format'
 import { guardCard } from '@/lib/lost'
 import { getPortal } from '@/lib/portal'
 import type { VisaStatus } from '@/lib/portalStage'
@@ -12,22 +12,13 @@ import { ORIGINAL_NAMES } from '@/lib/papers'
 import { getPilgrimSession } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
 import { getWallet } from '@/lib/wallet'
+import { getTr } from '@/i18n/server'
 
-export const metadata = { title: 'حافظتي' }
-export const dynamic = 'force-dynamic'
-
-/** Every word of the screen in one place (Phase 2 adds English and Urdu). */
-const WORDS = {
-  title: 'حافظتي', lead: 'كل ما تحتاجه في الرحلة في مكان واحد، ويفتح حتى بلا إنترنت.',
-  gone: 'لم نجد هذا المستند. ربما استبدله المكتب بنسخة أحدث: تجده في القائمة أدناه.',
-  docs: 'المستندات', docsDone: 'المستندات كاملة', docsLeft: (n: number) => `${n} ${n === 1 ? 'صورة باقية' : n === 2 ? 'صورتان باقيتان' : 'صور باقية'}`,
-  papers: 'أوراقي', papersHint: 'اطبعها أو احفظها PDF',
-  confirmation: 'تأكيد الحجز', statement: 'كشف الحساب', refund: (amount: number) => `إيصال استرداد ${money(amount)}`, originals: 'إيصال المستندات الأصلية',
-  held: 'عند المكتب الآن:',
-  closed: 'هذا الحجز مغلق. أوراقك المالية باقية هنا.',
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('shell.titles.wallet') }
 }
-
-const stampOf = (now: Date) => now.toLocaleString('ar-QA-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' })
+export const dynamic = 'force-dynamic'
 
 /**
  * «حافظتي» (ADR-010): the passes with their boarding codes, visa files, documents to upload, the trip sheet,
@@ -35,6 +26,7 @@ const stampOf = (now: Date) => now.toLocaleString('ar-QA-u-nu-latn', { weekday: 
  */
 export default async function WalletPage({ searchParams }: { searchParams: Promise<{ doc?: string }> }) {
   const db = await getDb()
+  const { t, fmt } = await getTr()
   const session = await getPilgrimSession(db)
   if (!session) redirect('/login')
   const { bookingId, pilgrimId } = session
@@ -62,39 +54,39 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
   for (const p of portal.pilgrims) for (const [kind, doc] of Object.entries(p.documents)) {
     if (doc && doc.status !== 'unclear') initial[`${p.id}.${kind}`] = 'done'
     else left++
-    if (doc?.status === 'unclear') notes[`${p.id}.${kind}`] = doc.note ?? 'الصورة غير واضحة'
+    if (doc?.status === 'unclear') notes[`${p.id}.${kind}`] = doc.note ?? t('portal.wallet.unclear')
   }
   const showPapers = live || portal.paid > 0 || refunds.length > 0 || everHeld
 
   return (
     <div className="home acc acc-portal">
       <div className="acc-head">
-        <h1>{WORDS.title}</h1>
-        <p>{WORDS.lead}</p>
+        <h1>{t('shell.titles.wallet')}</h1>
+        <p>{t('portal.wallet.lead')}</p>
       </div>
       <main className="reg done step portal">
-        {q.doc === 'gone' && <p className="reg-warn" role="status">{WORDS.gone}</p>}
-        {!live && <p className="p-closed">{WORDS.closed}</p>}
+        {q.doc === 'gone' && <p className="reg-warn" role="status">{t('portal.wallet.gone')}</p>}
+        {!live && <p className="p-closed">{t('portal.wallet.closed')}</p>}
 
-        {live && <PortalWallet wallet={ordered} number={portal.number} service={portal.service} trip={portal.trip} settings={settings} holderId={pilgrimId} visaOf={visaOf} stamp={stampOf(new Date())} />}
+        {live && <PortalWallet wallet={ordered} number={portal.number} service={portal.service} trip={portal.trip} settings={settings} holderId={pilgrimId} visaOf={visaOf} stamp={fmt.date(new Date(), { weekday: 'long', hour: 'numeric', minute: '2-digit' })} />}
 
         {live && (
           <details className="p-docs" id="docs" open={left > 0 || q.doc === 'gone'}>
-            <summary>{left === 0 ? <>{WORDS.docsDone} <span aria-hidden="true">✓</span></> : WORDS.docs}<small>{left === 0 ? 'عرض أو تغيير' : WORDS.docsLeft(left)}</small></summary>
+            <summary>{left === 0 ? <>{t('portal.wallet.docsDone')} <span aria-hidden="true">✓</span></> : t('portal.wallet.docs')}<small>{left === 0 ? t('portal.wallet.docsView') : t('portal.wallet.docsLeft', { count: left })}</small></summary>
             <DocumentUploads bookingId={portal.id} pilgrims={first(portal.pilgrims).map(({ id, name_ar, resident, ownVisa }) => ({ id, name_ar, resident, ownVisa }))} initial={initial} notes={notes} />
           </details>
         )}
 
         {showPapers && (
           <section className="p-papers" id="papers" aria-labelledby="papers-h">
-            <h2 id="papers-h">{WORDS.papers} <small>{WORDS.papersHint}</small></h2>
+            <h2 id="papers-h">{t('portal.wallet.papers')} <small>{t('portal.wallet.papersHint')}</small></h2>
             <div className="paper-links">
-              {live && <Link className="back" href="/portal/papers/confirmation">{WORDS.confirmation}</Link>}
-              {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/statement">{WORDS.statement}</Link>}
-              {refunds.map((r) => <Link key={r.id} className="back" href={`/portal/refunds/${r.id}`}>{WORDS.refund(r.amount)}</Link>)}
-              {everHeld && <Link className="back" href="/portal/papers/originals">{WORDS.originals}</Link>}
+              {live && <Link className="back" href="/portal/papers/confirmation">{t('portal.wallet.confirmation')}</Link>}
+              {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/statement">{t('portal.wallet.statement')}</Link>}
+              {refunds.map((r) => <Link key={r.id} className="back" href={`/portal/refunds/${r.id}`}>{t('portal.wallet.refund', { amount: fmt.number(r.amount) })}</Link>)}
+              {everHeld && <Link className="back" href="/portal/papers/originals">{t('portal.wallet.originals')}</Link>}
             </div>
-            {held.length > 0 && <p className="reg-hint">{WORDS.held} {held.map((h) => `${ORIGINAL_NAMES[h.kind]} ${h.name_ar}`).join('، ')}.</p>}
+            {held.length > 0 && <p className="reg-hint">{t('portal.wallet.held')} {held.map((h) => `${t(`portal.wallet.originalKind.${h.kind}`)} ${h.name_ar}`).join(t('portal.labels.listSep'))}.</p>}
           </section>
         )}
 

@@ -4,7 +4,8 @@ import { LangChip } from '@/components/LangSwitcher'
 import { SiteFooter } from '@/components/SiteFooter'
 import type { Db } from '@/lib/db'
 import { getDb } from '@/lib/env'
-import { dateRange, daysWord, money, tripDays } from '@/lib/format'
+import { getTr, type Tr } from '@/i18n/server'
+import { daysWord, tripDays } from '@/lib/format'
 import { capacity } from '@/lib/rules'
 import { publicQuotes } from '@/lib/quotes'
 import { getPriceTable, getSettings, listOpenTrips, qatarDate, seatsTaken, type TripRow } from '@/lib/trips'
@@ -32,28 +33,34 @@ const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
 
-function TripCard({ info, wa, tel }: { info: Info; wa: string; tel: string }) {
+/** «ثلاثة أيام» in Arabic as before; other languages count with their own plural. */
+const daysLabel = ({ locale, t }: Tr, n: number) => (locale === 'ar' ? daysWord(n) : t('common.count.days', { count: n }))
+
+function TripCard({ info, wa, tel, tr }: { info: Info; wa: string; tel: string; tr: Tr }) {
   const { trip, noVisa, withVisa, left } = info
+  const { t, fmt } = tr
   const full = left <= 0
   return (
     <div className="h-card" id="book">
       <div className="h-card-top">
         <h2>{trip.name}</h2>
-        {!full && left <= 15 && <span className="h-left">بقي {left} {left > 10 ? 'مقعدًا' : 'مقاعد'}</span>}
-        {full && <span className="h-left">اكتملت المقاعد</span>}
+        {!full && left <= 15 && <span className="h-left">{t('site.home.seatsLeft', { count: left })}</span>}
+        {full && <span className="h-left">{t('site.home.full')}</span>}
       </div>
-      <p className="h-date">{dateRange(trip.depart_date, trip.return_date)}</p>
-      <p className="h-sub">{daysWord(tripDays(trip.depart_date, trip.return_date) + 1)} · {trip.visits_madinah ? 'مكة المكرمة والمدينة المنورة' : 'مكة المكرمة'}</p>
-      <p className="h-from"><small>يبدأ من</small><b>{money(Math.min(noVisa, withVisa))}</b><span>ريال للفرد</span></p>
+      <p className="h-date">{fmt.range(trip.depart_date, trip.return_date)}</p>
+      <p className="h-sub">{daysLabel(tr, tripDays(trip.depart_date, trip.return_date) + 1)} · {trip.visits_madinah ? t('site.home.makkahMadinah') : t('site.home.makkah')}</p>
+      <p className="h-from"><small>{t('site.home.from')}</small><b>{fmt.number(Math.min(noVisa, withVisa))}</b><span>{t('site.home.perPerson')}</span></p>
       <div className="h-actions">
-        {full ? <a className="h-btn" href={tel}>اتصل بنا</a> : <Link className="h-btn" href={`/register?trip=${trip.id}`}>احجز مقعدك</Link>}
-        <WhatsApp href={wa} />
+        {full ? <a className="h-btn" href={tel}>{t('site.contact.callUs')}</a> : <Link className="h-btn" href={`/register?trip=${trip.id}`}>{t('site.home.bookSeat')}</Link>}
+        <WhatsApp href={wa} label={t('site.contact.whatsapp')} />
       </div>
     </div>
   )
 }
 
 export default async function HomePage() {
+  const tr = await getTr()
+  const { t, fmt } = tr
   const db = await getDb()
   const [trips, settings, quotes] = await Promise.all([listOpenTrips(db, qatarDate(new Date())), getSettings(db), publicQuotes(db, 3)])
   const infos = await Promise.all(trips.map((t) => tripInfo(db, t)))
@@ -63,65 +70,65 @@ export default async function HomePage() {
   const phone = settings.phone ?? ''
   const digits = phone.replace(/\D/g, '')
   const tel = `tel:+${digits}`
-  const wa = `https://wa.me/${digits}?text=${encodeURIComponent('السلام عليكم، أستفسر عن رحلة العمرة')}`
+  const wa = `https://wa.me/${digits}?text=${encodeURIComponent(t('site.home.waText'))}`
   const nextFull = !!next && next.left <= 0
   const book = next && !nextFull ? `/register?trip=${next.trip.id}` : next ? tel : '/register'
 
   return (
     <div className="home">
       <header className="h-top">
-        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>{t('common.brand.name')}</span></Link>
         <span id="h-clock" className="h-clock" aria-hidden="true" />
         <LangChip back="/" className="h-lang" />
-        <Link className="h-pill" href="/login">حجزي</Link>
+        <Link className="h-pill" href="/login">{t('shell.titles.portal')}</Link>
       </header>
 
-      <section className="h-hero" aria-label="حملة سراج الحرمين للعمرة">
+      <section className="h-hero" aria-label={t('common.brand.full')}>
         <picture>
           <source media="(min-width: 900px)" srcSet="/media/home/hero-wide.webp" type="image/webp" />
           <source srcSet="/media/home/hero-portrait.webp" type="image/webp" />
-          <img className="h-photo" src="/media/home/hero-portrait.jpg" alt="الكعبة المشرفة والمعتمرون يطوفون عند الفجر" fetchPriority="high" />
+          <img className="h-photo" src="/media/home/hero-portrait.jpg"  alt={t('site.home.heroAlt')} fetchPriority="high" />
         </picture>
         <HeroVideo />
         <div className="h-hero-text">
-          <h1>إلى بيت الله… نمضي معًا</h1>
-          <p>من الدوحة إلى رحاب الحرمين، نرافقك في رحلة اشتاق إليها قلبك، ونعتني بتفاصيلها لتتفرّغ لعبادتك.</p>
-          <p className="h-tags"><span>رفقة طيبة</span><span>رعاية واهتمام</span><span>راحة وطمأنينة</span></p>
+          <h1>{t('site.home.heroTitle')}</h1>
+          <p>{t('site.home.heroText')}</p>
+          <p className="h-tags"><span>{t('site.home.tags.company')}</span><span>{t('site.home.tags.care')}</span><span>{t('site.home.tags.peace')}</span></p>
         </div>
       </section>
 
       <main className="h-main">
         <div className="h-lead">
-          {next ? <TripCard info={next} wa={wa} tel={tel} /> : (
+          {next ? <TripCard info={next} wa={wa} tel={tel} tr={tr} /> : (
             <div className="h-card" id="book">
-              <h2>الرحلة القادمة تُعلن قريبًا</h2>
-              <p className="h-sub">راسلنا لنبلّغك أول ما يُفتح التسجيل.</p>
-              <div className="h-actions"><a className="h-btn" href={wa}>راسلنا على واتساب</a><a className="h-ghost" href={tel} dir="ltr">{phone}</a></div>
+              <h2>{t('site.home.soonTitle')}</h2>
+              <p className="h-sub">{t('site.home.soonText')}</p>
+              <div className="h-actions"><a className="h-btn" href={wa}>{t('site.contact.whatsapp')}</a><a className="h-ghost" href={tel} dir="ltr">{phone}</a></div>
             </div>
           )}
 
           <ul className="h-feat">
-            <li><Icon d={ICON.bus} />حافلة مكيّفة</li>
-            <li><Icon d={ICON.people} />مشرف معك</li>
-            <li><Icon d={ICON.hotel} />فندق قريب من الحرم</li>
-            <li><Icon d={ICON.visa} />نستخرج لك التأشيرة</li>
+            <li><Icon d={ICON.bus} />{t('site.home.features.bus')}</li>
+            <li><Icon d={ICON.people} />{t('site.home.features.supervisor')}</li>
+            <li><Icon d={ICON.hotel} />{t('site.home.features.hotel')}</li>
+            <li><Icon d={ICON.visa} />{t('site.home.features.visa')}</li>
           </ul>
 
           <div className="h-trust">
             <span className="h-trust-icon"><Icon d={ICON.shield} size={26} /></span>
-            <div><b>حملة مرخّصة من وزارة الأوقاف</b>{real(settings.license_no) && <small>رقم القيد {settings.license_no}</small>}</div>
-            {real(settings.verify_url) && <a href={settings.verify_url} target="_blank" rel="noopener noreferrer">تحقّق</a>}
+            <div><b>{t('site.home.licensed')}</b>{real(settings.license_no) && <small>{t('site.home.licenseNo', { no: settings.license_no })}</small>}</div>
+            {real(settings.verify_url) && <a href={settings.verify_url} target="_blank" rel="noopener noreferrer">{t('site.home.verify')}</a>}
           </div>
 
           {more.length > 0 && (
             <section className="h-sec" aria-labelledby="more-h">
-              <h2 id="more-h">رحلات أخرى</h2>
+              <h2 id="more-h">{t('site.home.moreTitle')}</h2>
               <ul className="h-more">
                 {more.map(({ trip, noVisa, withVisa, left }) => (
                   <li key={trip.id}>
                     <Link href={left > 0 ? `/register?trip=${trip.id}` : tel}>
-                      <span><b>{trip.name}</b><small>{dateRange(trip.depart_date, trip.return_date)}</small></span>
-                      <em>{left > 0 ? `من ${money(Math.min(noVisa, withVisa))} ريال` : 'اكتملت'}</em>
+                      <span><b>{trip.name}</b><small>{fmt.range(trip.depart_date, trip.return_date)}</small></span>
+                      <em>{left > 0 ? t('site.home.moreFrom', { amount: fmt.money(Math.min(noVisa, withVisa)) }) : t('site.home.moreFull')}</em>
                     </Link>
                   </li>
                 ))}
@@ -132,52 +139,52 @@ export default async function HomePage() {
 
         <div className="h-rest">
           <section className="h-sec h-journey-sec" aria-labelledby="journey-h">
-            <h2 id="journey-h">رحلتك معنا، محطة محطة</h2>
-            <p className="h-scrollhint" aria-hidden="true">مرّر الصفحة… والحافلة تسير معك</p>
+            <h2 id="journey-h">{t('site.home.journey.title')}</h2>
+            <p className="h-scrollhint" aria-hidden="true">{t('site.home.journey.scrollHint')}</p>
             <ol className="h-journey">
-              <li data-stop="اليوم الأول · الفجر · الدوحة">
-                <small className="h-when">اليوم الأول · الفجر · الدوحة</small>
-                <h3>«أين نجتمع؟»</h3>
-                <p>في مقر الحملة بالدوحة. نبلّغك بالموعد قبل السفر، والحافلة مكيّفة ومقعدك محجوز باسمك.</p>
-                <p className="h-mind"><b>تنبيه:</b> احتفظ بجوازك وبطاقة إقامتك في حقيبة اليد، لا في الحقيبة الكبيرة.</p>
+              <li data-stop={t('site.home.journey.gather.stop')}>
+                <small className="h-when">{t('site.home.journey.gather.stop')}</small>
+                <h3>{t('site.home.journey.gather.q')}</h3>
+                <p>{t('site.home.journey.gather.text')}</p>
+                <p className="h-mind"><b>{t('site.home.journey.mind')}</b> {t('site.home.journey.gather.mind')}</p>
               </li>
-              <li data-stop="اليوم الأول · على الطريق">
-                <small className="h-when">اليوم الأول · على الطريق</small>
-                <h3>«من يرافقنا في الطريق؟»</h3>
+              <li data-stop={t('site.home.journey.road.stop')}>
+                <small className="h-when">{t('site.home.journey.road.stop')}</small>
+                <h3>{t('site.home.journey.road.q')}</h3>
                 <div className="h-sup">
-                  <img src="/media/home/supervisor.webp" alt="مشرف الحملة يرشد المعتمرين إلى الفندق في مكة" loading="lazy" width={800} height={1000} />
-                  <div><b>مشرف من الحملة في كل حافلة</b><p>يرتّب السكن والتنقل في مكة والمدينة، ويتابع معك تفاصيل الرحلة من الدوحة حتى العودة.</p></div>
+                  <img src="/media/home/supervisor.webp" alt={t('site.home.journey.road.photoAlt')} loading="lazy" width={800} height={1000} />
+                  <div><b>{t('site.home.journey.road.supTitle')}</b><p>{t('site.home.journey.road.supText')}</p></div>
                 </div>
-                <p className="h-mind"><b>تنبيه:</b> الطريق بالحافلة طويل، فاحمل معك ماءً ووجبة خفيفة ووسادة صغيرة.</p>
+                <p className="h-mind"><b>{t('site.home.journey.mind')}</b> {t('site.home.journey.road.mind')}</p>
               </li>
-              <li data-stop="اليوم الأول · المنفذ الحدودي">
-                <small className="h-when">اليوم الأول · المنفذ الحدودي</small>
-                <h3>«والتأشيرة؟»</h3>
-                <p>في الرحلة الشاملة نستخرجها لك ونتابعها حتى تصدر، وتصلك صورتها قبل السفر.</p>
-                <p className="h-mind"><b>تنبيه:</b> يجب أن يكون الجواز صالحًا ستة أشهر على الأقل بعد تاريخ الوصول.</p>
+              <li data-stop={t('site.home.journey.border.stop')}>
+                <small className="h-when">{t('site.home.journey.border.stop')}</small>
+                <h3>{t('site.home.journey.border.q')}</h3>
+                <p>{t('site.home.journey.border.text')}</p>
+                <p className="h-mind"><b>{t('site.home.journey.mind')}</b> {t('site.home.journey.border.mind')}</p>
               </li>
-              <li data-stop="مكة المكرمة · العمرة والسكن">
-                <small className="h-when">مكة المكرمة</small>
-                <h3>«هل الفندق قريب من الحرم؟»</h3>
-                <div className="h-strip" tabIndex={0} aria-label="صور الفندق، اسحب لترى المزيد">
-                  <img src="/media/home/hotel_room1.webp" alt="غرفة في الفندق" loading="lazy" width={640} height={360} />
-                  <img src="/media/home/hotel_lobby.webp" alt="بهو الفندق" loading="lazy" width={640} height={360} />
-                  <img src="/media/home/hotel_room2.webp" alt="غرفة أخرى في الفندق" loading="lazy" width={640} height={360} />
-                  <img className="tall" src="/media/home/hotel_ext.webp" alt="واجهة الفندق" loading="lazy" width={360} height={640} />
+              <li data-stop={t('site.home.journey.makkah.stop')}>
+                <small className="h-when">{t('site.home.journey.makkah.when')}</small>
+                <h3>{t('site.home.journey.makkah.q')}</h3>
+                <div className="h-strip" tabIndex={0} aria-label={t('site.home.journey.makkah.photos')}>
+                  <img src="/media/home/hotel_room1.webp" alt={t('site.home.journey.makkah.room1')} loading="lazy" width={640} height={360} />
+                  <img src="/media/home/hotel_lobby.webp" alt={t('site.home.journey.makkah.lobby')} loading="lazy" width={640} height={360} />
+                  <img src="/media/home/hotel_room2.webp" alt={t('site.home.journey.makkah.room2')} loading="lazy" width={640} height={360} />
+                  <img className="tall" src="/media/home/hotel_ext.webp" alt={t('site.home.journey.makkah.front')} loading="lazy" width={360} height={640} />
                 </div>
-                <p>نسكن في فنادق مثل الأرض المتميزة والرابح، في غرف رباعية أو خماسية. نبلّغك بالفندق قبل السفر، ونسكّن العائلة معًا قدر الإمكان.</p>
+                <p>{t('site.home.journey.makkah.text')}</p>
               </li>
               {(!next || next.trip.visits_madinah) ? (
-                <li data-stop="المدينة المنورة">
-                  <small className="h-when">المدينة المنورة</small>
-                  <h3>«وهل نزور المدينة؟»</h3>
-                  <p>نعم، الحافلة تأخذكم إلى المدينة المنورة للصلاة في المسجد النبوي وزيارة قباء.</p>
+                <li data-stop={t('site.home.journey.madinah.stop')}>
+                  <small className="h-when">{t('site.home.journey.madinah.stop')}</small>
+                  <h3>{t('site.home.journey.madinah.q')}</h3>
+                  <p>{t('site.home.journey.madinah.text')}</p>
                 </li>
               ) : null}
-              <li data-stop="العودة إلى الدوحة">
-                <small className="h-when">اليوم الأخير · العودة</small>
-                <h3>«وكيف نعود؟»</h3>
-                <p>بالحافلة نفسها ومع المشرف نفسه، حتى مقر الحملة في الدوحة.</p>
+              <li data-stop={t('site.home.journey.home.stop')}>
+                <small className="h-when">{t('site.home.journey.home.when')}</small>
+                <h3>{t('site.home.journey.home.q')}</h3>
+                <p>{t('site.home.journey.home.text')}</p>
               </li>
             </ol>
             <JourneyProgress />
@@ -185,23 +192,23 @@ export default async function HomePage() {
 
           <section className="h-guide" aria-labelledby="guide-h">
             <ol className="h-guide-thread" aria-hidden="true"><li /><li /><li /><li /></ol>
-            <h2 id="guide-h">رفيق العمرة في جيبك</h2>
-            <p>يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر الوارد في موضعه، ومعه دليل كامل: الخطوات، والأذكار بمصادرها، وقائمة التجهيز. مجانًا لكل معتمر.</p>
+            <h2 id="guide-h">{t('site.home.guide.title')}</h2>
+            <p>{t('site.home.guide.text')}</p>
             <div className="h-guide-go">
-              <Link className="h-guide-main" href="/guide/umrah">جرّب رفيق العمرة</Link>
-              <Link className="h-guide-more" href="/guide">اقرأ الدليل</Link>
+              <Link className="h-guide-main" href="/guide/umrah">{t('site.home.guide.try')}</Link>
+              <Link className="h-guide-more" href="/guide">{t('site.home.guide.read')}</Link>
             </div>
           </section>
 
           {quotes.length > 0 && (
             <section className="h-sec" aria-labelledby="said-h">
-              <h2 id="said-h">من كلام المعتمرين</h2>
+              <h2 id="said-h">{t('site.home.quotes.title')}</h2>
               <ul className="h-quotes">
                 {quotes.map((q) => (
                   <li key={q.id}>
-                    <span className="h-quote-stars" aria-label={`${q.rating} من 5`}>{'★'.repeat(q.rating)}</span>
+                    <span className="h-quote-stars" aria-label={t('site.home.quotes.stars', { rating: q.rating })}>{'★'.repeat(q.rating)}</span>
                     <blockquote>{q.text}</blockquote>
-                    <small>{q.first_name} · معتمر في رحلة {q.month}</small>
+                    <small>{t('site.home.quotes.by', { name: q.first_name, month: fmt.date(q.depart_date, { month: 'long' }) })}</small>
                   </li>
                 ))}
               </ul>
@@ -209,24 +216,24 @@ export default async function HomePage() {
           )}
 
           <section className="h-sec" aria-labelledby="svc-h">
-            <h2 id="svc-h">اختر ما يناسبك</h2>
+            <h2 id="svc-h">{t('site.home.services.title')}</h2>
             <div className="h-svc">
               <Link href={next ? `/register?trip=${next.trip.id}&service=trip` : '/register?service=trip'}>
-                <span><b>رحلة بدون تأشيرة</b><small>لمن لديه تأشيرة سارية</small></span>{next && <em>{money(next.noVisa)} ريال</em>}
+                <span><b>{t('site.home.services.trip')}</b><small>{t('site.home.services.tripNote')}</small></span>{next && <em>{fmt.money(next.noVisa)}</em>}
               </Link>
               <Link className="main" href={next ? `/register?trip=${next.trip.id}&service=trip_visa` : '/register?service=trip_visa'}>
-                <span><b>رحلة شاملة التأشيرة</b><small>نستخرج لك تأشيرة العمرة</small></span>{next && <em>{money(next.withVisa)} ريال</em>}
+                <span><b>{t('site.home.services.tripVisa')}</b><small>{t('site.home.services.tripVisaNote')}</small></span>{next && <em>{fmt.money(next.withVisa)}</em>}
               </Link>
               <Link href="/register?service=visa_only">
-                <span><b>تأشيرة فقط</b><small>عمرة أو سياحة أو زيارة للسعودية</small></span><em>اسألنا</em>
+                <span><b>{t('site.home.services.visaOnly')}</b><small>{t('site.home.services.visaOnlyNote')}</small></span><em>{t('site.home.services.ask')}</em>
               </Link>
             </div>
-            <p className="h-note">السعر للفرد، وشامل الحافلة والسكن والإشراف. ادفع بتحويل «فورًا» أو نقدًا في المكتب. <Link className="tap-link" href="/pay">طرق الدفع <span className="ui-mirror" aria-hidden="true">←</span></Link></p>
+            <p className="h-note">{t('site.home.services.note')} <Link className="tap-link" href="/pay">{t('site.home.services.payLink')} <span className="ui-mirror" aria-hidden="true">←</span></Link></p>
           </section>
         </div>
       </main>
 
-      <StickyBook href={book} whatsapp={wa} label={!next ? 'سجّل اهتمامك' : nextFull ? 'اتصل بنا' : 'احجز مقعدك'} />
+      <StickyBook href={book} whatsapp={wa} waLabel={t('site.contact.whatsapp')} label={!next ? t('site.home.interest') : nextFull ? t('site.contact.callUs') : t('site.home.bookSeat')} />
       <SiteFooter settings={settings} />
     </div>
   )

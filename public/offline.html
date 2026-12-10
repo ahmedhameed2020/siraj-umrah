@@ -25,20 +25,40 @@ button{width:100%;background:var(--maroon);color:#fff;border:0}
 <body>
 <main>
 <img src="/media/emblem.jpg" alt="">
-<h1>لا يوجد اتصال بالإنترنت</h1>
-<p>ما حفظناه على جوالك يفتح الآن بلا إنترنت. وللمساعدة اتصل بنا.</p>
+<h1 data-t="h">لا يوجد اتصال بالإنترنت</h1>
+<p data-t="p">ما حفظناه على جوالك يفتح الآن بلا إنترنت. وللمساعدة اتصل بنا.</p>
 <nav>
-<a href="/portal/wallet" data-saved="/portal/wallet" hidden>حافظتي: التأشيرة والبطاقة والفندق</a>
-<a href="/guide" data-saved="/guide" hidden>رفيق العمرة والأدعية</a>
-<a href="/portal/help" data-saved="/portal/help" hidden>المساعدة وأرقام المشرفين</a>
+<a href="/portal/wallet" data-saved="/portal/wallet" data-t="wallet" hidden>حافظتي: التأشيرة والبطاقة والفندق</a>
+<a href="/guide" data-saved="/guide" data-t="guide" hidden>رفيق العمرة والأدعية</a>
+<a href="/portal/help" data-saved="/portal/help" data-t="help" hidden>المساعدة وأرقام المشرفين</a>
 </nav>
-<button type="button" onclick="location.reload()">حاول مرة أخرى</button>
+<button type="button" onclick="location.reload()" data-t="retry">حاول مرة أخرى</button>
 <a class="call" id="call" href="tel:" dir="ltr" hidden></a>
 </main>
 <script>
+// Language (ADR-011): the one of the pages saved last (the service worker notes it at /__lang), else the phone's.
+// Arabic is in the markup; English and Urdu are here because this page is static and cached as is.
+const T = {
+  en: { title: 'No connection · Siraj Al-Haramain', h: 'No internet connection', p: 'What we saved on your phone opens without internet. For help, call us.', wallet: 'Wallet: visa, card and hotel', guide: 'Umrah companion and supplications', help: 'Help and supervisor numbers', retry: 'Try again' },
+  ur: { title: 'کنکشن نہیں · سراج الحرمین', h: 'انٹرنیٹ کنکشن نہیں ہے', p: 'جو کچھ ہم نے آپ کے فون پر محفوظ کیا ہے وہ انٹرنیٹ کے بغیر کھلتا ہے۔ مدد کے لیے ہمیں کال کریں۔', wallet: 'والٹ: ویزا، کارڈ اور ہوٹل', guide: 'عمرہ کا ساتھی اور دعائیں', help: 'مدد اور نگرانوں کے نمبر', retry: 'دوبارہ کوشش کریں' },
+}
+T.ar = { title: document.title }
+for (const el of document.querySelectorAll('[data-t]')) T.ar[el.dataset.t] = el.textContent
+const apply = (lang) => {
+  const t = T[lang]
+  if (!t) return
+  document.documentElement.lang = lang
+  document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl'
+  document.title = t.title
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t]
+}
+apply((navigator.language || '').slice(0, 2).toLowerCase())
+;(async () => {
+  try { const hit = 'caches' in window && await caches.match('/__lang'); if (hit) apply((await hit.text()).trim()) } catch (e) {}
+})()
 // The phone comes from the settings, saved by the service worker from /api/contact; nothing is written here by hand.
 // Links show only for screens this phone has saved, so none leads to a dead end.
-(async () => {
+;(async () => {
   if (!('caches' in window)) return
   try {
     const hit = await caches.match('/api/contact')

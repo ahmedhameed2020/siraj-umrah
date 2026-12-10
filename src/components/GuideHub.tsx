@@ -2,12 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n/client'
 import { INITIAL, LAPS, STORAGE_KEY, milestones, reduce, resumeOf, type CompanionState } from '@/lib/companion'
 
+/** The same storage key as GuideChecklist: ticks saved on the phone (never rename). */
 const CHECK_KEY = 'siraj-guide-checklist'
-const STAGE_NAME: Record<string, string> = {
-  ihram: 'الإحرام', talbiyah: 'التلبية', tawaf: 'الطواف', rakatain: 'ركعتي الطواف', zamzam: 'زمزم', sai: 'السعي', halq: 'الحلق أو التقصير',
-}
 
 const ICON = {
   book: 'M4 5.5c3-1.5 5.5-1 8 1 2.5-2 5-2.5 8-1V19c-3-1.5-5.5-1-8 1-2.5-2-5-2.5-8-1zM12 6.5V20',
@@ -22,6 +21,7 @@ function Glyph({ d }: { d: string }) {
 
 /** Top of /guide: pick up the Umrah where you stopped, see the four milestones, and jump to a section. */
 export function GuideHub({ checklistTotal }: { checklistTotal: number }) {
+  const { t } = useT()
   const [s, setS] = useState<CompanionState>(INITIAL)
   const [ticked, setTicked] = useState(0)
 
@@ -49,26 +49,26 @@ export function GuideHub({ checklistTotal }: { checklistTotal: number }) {
             : <path d={r.kind === 'done' ? 'M20 29l6 6 12-12' : 'M25 20l12 9-12 9z'} fill={r.kind === 'done' ? 'none' : '#fff'} stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
         </svg>
         <span>
-          <b>{r.kind === 'start' ? 'ابدأ رفيق العمرة' : r.kind === 'done' ? 'تقبّل الله منك' : `تابِع ${STAGE_NAME[r.stage]}`}</b>
+          <b>{r.kind === 'start' ? t('guide.hub.start') : r.kind === 'done' ? t('guide.hub.done') : t('guide.hub.resume', { stage: t(`guide.stage.${r.stage as Exclude<typeof r.stage, 'start' | 'done'>}`) })}</b>
           <small>{r.kind === 'start'
-            ? 'يعدّ أشواطك ويذكّرك بالذكر في موضعه'
-            : r.kind === 'done' ? 'أتممت عمرتك. افتحه لتبدأ عمرة جديدة'
-            : r.stage === 'tawaf' || r.stage === 'sai' ? `أتممت ${r.laps} من ${LAPS} أشواط` : 'من حيث توقفت'}</small>
+            ? t('guide.hub.startHint')
+            : r.kind === 'done' ? t('guide.hub.doneHint')
+            : r.stage === 'tawaf' || r.stage === 'sai' ? t('guide.hub.laps', { done: r.laps, total: LAPS }) : t('guide.hub.whereStopped')}</small>
         </span>
       </Link>
 
-      <section className="g-thread" aria-label="عمرتك خطوة خطوة">
-        <h2>عمرتك خطوة خطوة</h2>
+      <section className="g-thread" aria-label={t('guide.hub.thread')}>
+        <h2>{t('guide.hub.thread')}</h2>
         <ol>
-          {milestones(s).map((m) => <li key={m.label} className={m.state}><i aria-hidden="true" /><span>{m.label}</span></li>)}
+          {milestones(s).map((m) => <li key={m.key} className={m.state}><i aria-hidden="true" /><span>{t(`guide.milestone.${m.key}`)}</span></li>)}
         </ol>
       </section>
 
-      <nav className="g-tiles" aria-label="أقسام الدليل">
-        <Link href="/guide/duas"><i><Glyph d={ICON.book} /></i><b>الأذكار</b><small>بخط كبير وبمصادرها</small></Link>
-        <a href="#ready"><i><Glyph d={ICON.bag} /></i><b>التجهيز</b><small>{ticked ? `جهّزت ${Math.min(ticked, checklistTotal)} من ${checklistTotal}` : `${checklistTotal} شيئًا تحتاجها`}</small></a>
-        <a href="#madinah"><i><Glyph d={ICON.dome} /></i><b>الروضة الشريفة</b><small>احجز موعدك من نسك</small></a>
-        <a href="#numbers" className="warn"><i><Glyph d={ICON.phone} /></i><b>الطوارئ</b><small>الحملة والإسعاف</small></a>
+      <nav className="g-tiles" aria-label={t('guide.nav.label')}>
+        <Link href="/guide/duas"><i><Glyph d={ICON.book} /></i><b>{t('guide.hub.duas')}</b><small>{t('guide.hub.duasHint')}</small></Link>
+        <a href="#ready"><i><Glyph d={ICON.bag} /></i><b>{t('guide.hub.ready')}</b><small>{ticked ? t('guide.hub.readyProgress', { done: Math.min(ticked, checklistTotal), total: checklistTotal }) : t('guide.hub.readyTotal', { count: checklistTotal })}</small></a>
+        <a href="#madinah"><i><Glyph d={ICON.dome} /></i><b>{t('guide.hub.rawdah')}</b><small>{t('guide.hub.rawdahHint')}</small></a>
+        <a href="#numbers" className="warn"><i><Glyph d={ICON.phone} /></i><b>{t('guide.hub.emergency')}</b><small>{t('guide.hub.emergencyHint')}</small></a>
       </nav>
     </div>
   )

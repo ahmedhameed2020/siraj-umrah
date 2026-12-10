@@ -17,7 +17,7 @@ import { getT, trFor } from '@/i18n/server'
 import { choosePlural, interpolate, makeT, pluralCategory, type Plural } from '@/i18n/t'
 import { createDb, type Db } from '@/lib/db'
 import { handleLang, safeBack, setBookingLang } from '@/lib/lang'
-import { getTemplate, getTemplates, resetTemplate, saveTemplate } from '@/lib/messages'
+import { DEFAULTS_BY_LANG, MESSAGE_KEYS, PLACEHOLDERS, defaultBody, getTemplate, getTemplates, resetTemplate, saveTemplate } from '@/lib/messages'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
 import { migratedD1 } from './helpers/d1'
@@ -231,20 +231,35 @@ describe('bookings and messages remember the language (0038)', () => {
     await expect(db.run("UPDATE bookings SET lang = 'fr' WHERE id = ?", a.bookingId)).rejects.toThrow()
   })
 
+  test('built-in English and Urdu messages keep the Arabic placeholders of the Arabic wording', () => {
+    const tokens = (text: string) => [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).sort()
+    for (const lang of ['en', 'ur'] as const) {
+      for (const key of MESSAGE_KEYS) {
+        const body = DEFAULTS_BY_LANG[lang]?.[key]
+        expect(body, `${lang} ${key}`).toBeTruthy()
+        expect(tokens(body!), `${lang} ${key}`).toEqual(tokens(defaultBody(key)))
+        for (const t of tokens(body!)) expect(PLACEHOLDERS as readonly string[]).toContain(t)
+      }
+    }
+    // Outside the placeholders, English has no Arabic letters.
+    for (const key of MESSAGE_KEYS) expect(DEFAULTS_BY_LANG.en![key]!.replace(/\{[^{}]+\}/g, ''), key).not.toMatch(/[\u0600-\u06FF]/)
+  })
+
   test('templates are kept per (key, lang) and fall back to Arabic', async () => {
     const admin = await createFirstAdmin(db, { name: 'أحمد', email: 'a@example.com', password: 'a-long-passphrase' })
     if (!admin.ok) throw new Error('admin')
-    const arabicDefault = (await getTemplate(db, 'confirm')).body
-    // No English wording yet: English readers get the Arabic one.
-    expect(await getTemplate(db, 'confirm', 'en')).toMatchObject({ body: arabicDefault, lang: 'ar', custom: false })
+    const englishDefault = defaultBody('confirm', 'en')
+    expect(englishDefault).toMatch(/^Assalamu alaikum \{الاسم\}/)
+    // The built-in English wording: English readers get it even after the campaign rewords the Arabic.
+    expect(await getTemplate(db, 'confirm', 'en')).toMatchObject({ body: englishDefault, lang: 'en', custom: false })
     await saveTemplate(db, 'confirm', 'نص عربي {الاسم}', admin.id)
-    expect(await getTemplate(db, 'confirm', 'en')).toMatchObject({ body: 'نص عربي {الاسم}', lang: 'ar' })
+    expect(await getTemplate(db, 'confirm', 'en')).toMatchObject({ body: englishDefault, lang: 'en', custom: false })
     await saveTemplate(db, 'confirm', 'Hello {الاسم}', admin.id, 'en')
     expect(await getTemplate(db, 'confirm', 'en')).toMatchObject({ body: 'Hello {الاسم}', lang: 'en', custom: true })
     expect(await getTemplate(db, 'confirm')).toMatchObject({ body: 'نص عربي {الاسم}', custom: true, lang: 'ar' })
     expect(await db.all('SELECT key, lang FROM message_templates ORDER BY lang')).toEqual([{ key: 'confirm', lang: 'ar' }, { key: 'confirm', lang: 'en' }])
     await resetTemplate(db, 'confirm', 'en')
-    expect((await getTemplates(db, 'en')).find((t) => t.key === 'confirm')).toMatchObject({ body: 'نص عربي {الاسم}', lang: 'ar' })
+    expect((await getTemplates(db, 'en')).find((t) => t.key === 'confirm')).toMatchObject({ body: englishDefault, lang: 'en', custom: false })
     expect(await saveTemplate(db, 'confirm', 'x', admin.id, 'fr' as never)).toEqual({ ok: false, error: 'invalid' })
   })
 })

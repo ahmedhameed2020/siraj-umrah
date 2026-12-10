@@ -1,4 +1,6 @@
 import type { MetadataRoute } from 'next'
+import { dirOf } from '@/i18n/config'
+import { getTr } from '@/i18n/server'
 import { getDb } from '@/lib/env'
 import { logoUrl } from '@/lib/settingsAdmin'
 
@@ -27,14 +29,16 @@ async function icons(): Promise<MetadataRoute.Manifest['icons']> {
   }
 }
 
+/** In the visitor's language (cookie → booking → Accept-Language), like the pages; Arabic by default. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { locale, t } = await getTr()
   return {
     id: '/',
-    name: 'حملة سراج الحرمين للعمرة',
-    short_name: 'سراج الحرمين',
-    description: 'سجّل في رحلة العمرة من الدوحة وتابع حجزك وتأشيرتك.',
-    lang: 'ar',
-    dir: 'rtl',
+    name: t('common.brand.full'),
+    short_name: t('common.brand.short'),
+    description: t('site.manifest.description'),
+    lang: locale,
+    dir: dirOf(locale),
     // The installed app opens on the pilgrim's own trip (ADR-010); a visitor who is not signed in is sent on to /login.
     start_url: '/portal',
     scope: '/',
@@ -44,8 +48,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: '#14402F',
     icons: await icons(),
     shortcuts: [
-      { name: 'سجّل في الرحلة', url: '/register' },
-      { name: 'متابعة حجزي', url: '/login' },
+      { name: t('site.manifest.register'), url: '/register' },
+      { name: t('site.manifest.myBooking'), url: '/login' },
     ],
   }
 }

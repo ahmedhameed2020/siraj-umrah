@@ -45,4 +45,38 @@ export const common = {
     people: { zero: 'لا أحد', one: 'فرد واحد', two: 'فردان', few: '{count} أفراد', many: '{count} فردًا', other: '{count} فرد' },
     days: { zero: '0 أيام', one: 'يوم واحد', two: 'يومان', few: '{count} أيام', many: '{count} يومًا', other: '{count} يوم' },
   },
+  /** Small tools shared by pilgrim pages and the staff panel (copy, print). */
+  tools: {
+    copy: 'نسخ',
+    copied: 'تم النسخ ✓',
+    print: 'طباعة / حفظ PDF',
+  },
+  /** Uploading documents: after registering and in «حافظتي». */
+  upload: {
+    title: 'ارفع المستندات',
+    done: 'اكتملت المستندات ✓',
+    count: '{done} من {all}',
+    hint: 'صوّرها بكاميرا الجوال الآن، أو ارجع لاحقًا من «متابعة حجزي». لا يراها إلا موظفو الحملة.',
+    kind: { passport: 'صورة الجواز', residence: 'صورة الإقامة', photo: 'صورة شخصية', visa: 'صورة التأشيرة' },
+    kindHint: {
+      passport: 'صفحة البيانات كاملة وواضحة',
+      residence: 'البطاقة الشخصية القطرية، الوجه الأمامي',
+      photo: 'خلفية بيضاء، الوجه واضح',
+      visa: 'تأشيرة العمرة كاملة: صورة أو ملف PDF',
+    },
+    errors: {
+      bad_file: 'هذا الملف ليس صورة ولا PDF. صوّر المستند بكاميرا الجوال.',
+      too_large: 'الملف أكبر من 8 ميجا. صوّره بالكاميرا بدل رفع ملف كبير.',
+      wrong_code: 'تعذّر التحقق من الحجز. أعد تحميل الصفحة وحاول مرة أخرى.',
+      locked: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.',
+      not_found: 'الحجز غير موجود.',
+      invalid: 'تعذّر رفع الملف.',
+      unreadable: 'تعذّر قراءة هذه الصورة. صوّر المستند بكاميرا الجوال مباشرة.',
+      offline: 'انقطع الاتصال. حاول مرة أخرى.',
+    },
+    busy: 'جارٍ الرفع…',
+    uploaded: '✓ تم · تغيير',
+    pick: 'التقط أو ارفع',
+    note: 'ملاحظة المكتب: {note}. أعد التصوير.',
+  },
 }

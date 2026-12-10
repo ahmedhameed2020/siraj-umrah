@@ -28,7 +28,28 @@ const DEFAULTS: Record<MessageKey, string> = {
  * tokens ({الاسم}…) in every language. A key missing here falls back to the Arabic wording.
  * DRAFT — machine translation, needs human review (Phase 3).
  */
-export const DEFAULTS_BY_LANG: Partial<Record<Exclude<Locale, 'ar'>, Partial<Record<MessageKey, string>>>> = { en: {}, ur: {} }
+export const DEFAULTS_BY_LANG: Partial<Record<Exclude<Locale, 'ar'>, Partial<Record<MessageKey, string>>>> = {
+  en: {
+    confirm: 'Assalamu alaikum {الاسم},\nYour booking on {الرحلة} with Siraj Al-Haramain has been registered.\nBooking number: {رقم_الحجز}\nTotal: QAR {المبلغ}\nWe ask Allah to accept it from you.',
+    pay_reminder: 'Assalamu alaikum {الاسم},\nA reminder to pay the balance of your booking {رقم_الحجز}: QAR {المتبقي}.\nWays to pay: sirajumrah.com/pay\nAfter the transfer, please send a photo of the receipt here. JazakAllahu khayran.',
+    docs_missing: 'Assalamu alaikum {الاسم},\nTo complete your booking {رقم_الحجز} we need photos of the documents: passport, residence card, and a personal photo with a white background for each person.\nYou can send them here directly.',
+    doc_unclear: 'Assalamu alaikum {الاسم},\nOne of the document photos in your booking {رقم_الحجز} is not clear. Please take it again in good light with all the edges showing, and send it here.',
+    visa_issued: 'Assalamu alaikum {الاسم},\nGood news: the Umrah visa for your booking {رقم_الحجز} has been issued. We will send you a copy, and the travel date is {تاريخ_السفر}, in sha Allah.',
+    bus_info: 'Assalamu alaikum {الاسم},\nYour travel details for {الرحلة} with Siraj Al-Haramain:\nCoach: number {رقم_الحافلة}\nSeats: {المقاعد}\nDeparture: {تاريخ_السفر} at {موعد_التحرك}\nMeeting point: {مكان_التجمع}\nCoach supervisor: {المشرف} {جوال_المشرف}\nPlease arrive half an hour early and bring your original passports.',
+    review: 'Assalamu alaikum {الاسم},\nPraise be to Allah for your safe return, and may Allah accept it from you.\nTell us what you thought of your trip with Siraj Al-Haramain; your opinion matters to us and helps us serve you better:\n{رابط_التقييم}\nTo follow the dates of our upcoming trips: {قناة_واتساب}',
+    gathering: 'Assalamu alaikum {الاسم},\nTravel date for {الرحلة}: {تاريخ_السفر}.\nMeeting point: {مكان_التجمع}\nPlease arrive half an hour early and bring your original passport. For questions: {رقم_المكتب}',
+  },
+  ur: {
+    confirm: 'السلام علیکم {الاسم}،\nسراج الحرمین کمپین کے ساتھ {الرحلة} میں آپ کی بکنگ درج ہو گئی ہے۔\nبکنگ نمبر: {رقم_الحجز}\nکل رقم: {المبلغ} ریال\nاللہ آپ سے قبول فرمائے۔',
+    pay_reminder: 'السلام علیکم {الاسم}،\nیاد دہانی: اپنی بکنگ نمبر {رقم_الحجز} کی باقی رقم ادا کریں: {المتبقي} ریال۔\nادائیگی کے طریقے: sirajumrah.com/pay\nٹرانسفر کے بعد رسید کی تصویر یہاں بھیج دیں۔ جزاکم اللہ خیراً۔',
+    docs_missing: 'السلام علیکم {الاسم}،\nآپ کی بکنگ نمبر {رقم_الحجز} مکمل کرنے کے لیے ہمیں دستاویزات کی تصاویر چاہییں: ہر فرد کا پاسپورٹ، اقامہ، اور سفید پس منظر والی ذاتی تصویر۔\nآپ انہیں براہِ راست یہاں بھیج سکتے ہیں۔',
+    doc_unclear: 'السلام علیکم {الاسم}،\nآپ کی بکنگ نمبر {رقم_الحجز} میں ایک دستاویز کی تصویر واضح نہیں ہے۔ براہِ کرم اچھی روشنی میں دوبارہ تصویر لیں کہ سب کنارے نظر آئیں، اور یہاں بھیج دیں۔',
+    visa_issued: 'السلام علیکم {الاسم}،\nخوشخبری: آپ کی بکنگ نمبر {رقم_الحجز} کا عمرہ ویزا جاری ہو گیا ہے۔ ہم اس کی کاپی آپ کو بھیج دیں گے، اور ان شاء اللہ سفر کی تاریخ {تاريخ_السفر} ہے۔',
+    bus_info: 'السلام علیکم {الاسم}،\nسراج الحرمین کمپین کے ساتھ {الرحلة} کے سفر کی تفصیلات:\nبس: نمبر {رقم_الحافلة}\nسیٹیں: {المقاعد}\nروانگی: {تاريخ_السفر}، وقت {موعد_التحرك}\nجمع ہونے کی جگہ: {مكان_التجمع}\nبس کے نگران: {المشرف} {جوال_المشرف}\nبراہِ کرم وقت سے آدھا گھنٹہ پہلے اصل پاسپورٹ کے ساتھ پہنچیں۔',
+    review: 'السلام علیکم {الاسم}،\nالحمدللہ آپ بخیریت واپس آ گئے، اللہ آپ سے قبول فرمائے۔\nسراج الحرمین کمپین کے ساتھ اپنے سفر کے بارے میں اپنی رائے دیں، آپ کی رائے ہمارے لیے اہم ہے اور ہمیں بہتر خدمت میں مدد دیتی ہے:\n{رابط_التقييم}\nہمارے آئندہ سفروں کی تاریخوں کے لیے: {قناة_واتساب}',
+    gathering: 'السلام علیکم {الاسم}،\n{الرحلة} کے سفر کی تاریخ: {تاريخ_السفر}۔\nجمع ہونے کی جگہ: {مكان_التجمع}\nبراہِ کرم وقت سے آدھا گھنٹہ پہلے اصل پاسپورٹ کے ساتھ پہنچیں۔ معلومات کے لیے: {رقم_المكتب}',
+  },
+}
 
 /** The built-in wording of a message in a language, falling back to Arabic. */
 export function defaultBody(key: MessageKey, lang: Locale = DEFAULT_LOCALE): string {

@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import { UmrahCompanion } from '@/components/UmrahCompanion'
-import { COMPANION, DUAS, quranExcerpt } from '@/lib/guide'
+import { getTr } from '@/i18n/server'
+import { COMPANION_QURAN, guideFor, quranExcerpt } from '@/lib/guide'
 
-export const metadata: Metadata = {
-  title: 'رفيق العمرة',
-  description: 'يسير معك خطوة بخطوة: يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر في موضعه.',
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('guide.meta.companionTitle'), description: t('guide.meta.companionDescription') }
 }
 
-export default function UmrahCompanionPage() {
-  const duas = Object.fromEntries(DUAS.map((d) => [d.key, d]))
-  const quran = Object.fromEntries(['rabbana', 'maqam', 'safa'].map((k) => [k, quranExcerpt(k)]))
-  return <UmrahCompanion text={COMPANION} duas={duas} quran={quran} />
+export default async function UmrahCompanionPage() {
+  const { locale } = await getTr()
+  const g = guideFor(locale)
+  const duas = Object.fromEntries(g.duas.map((d) => [d.key, d]))
+  const quran = Object.fromEntries(COMPANION_QURAN.map((k) => [k, quranExcerpt(k, locale)]))
+  return <UmrahCompanion text={g.companion} duas={duas} quran={quran} />
 }

@@ -1,4 +1,7 @@
 import { RegisterForm } from '@/components/register/RegisterForm'
+import { I18nProvider } from '@/i18n/client'
+import { pickMessages } from '@/i18n/dict'
+import { registerMessages } from '@/i18n/dict/slices'
 import { getDb } from '@/lib/env'
 import { dateRange } from '@/lib/format'
 import { issueFormToken } from '@/lib/guard'
@@ -30,6 +33,8 @@ export default async function OfficeBooking({ searchParams }: { searchParams: Pr
     <div className="adm-main office-booking" data-title="حجز جديد">
       <a className="adm-link adm-back" href={`/admin/bookings?trip=${trip.id}`}>→ المسجلون</a>
       <p className="office-note">تسجيل من المكتب · {trip.name} · {dateRange(trip.depart_date, trip.return_date)}</p>
+      {/* The form's words come from the dictionaries (ADR-011); the office always uses it in Arabic. */}
+      <I18nProvider locale="ar" messages={{ ...pickMessages('ar', ['common']), ...registerMessages('ar') }}>
       <RegisterForm
         office
         key={trip.id}
@@ -41,6 +46,7 @@ export default async function OfficeBooking({ searchParams }: { searchParams: Pr
         guard={await issueFormToken(await signingKey(db), new Date())}
         pay={{ phone: settings.phone ?? '', cr: settings.fawran_cr ?? '', companyEn: settings.company_name_en ?? '', channel: settings.whatsapp_channel ?? '' }}
       />
+      </I18nProvider>
     </div>
   )
 }

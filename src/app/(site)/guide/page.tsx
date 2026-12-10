@@ -2,90 +2,90 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { GuideChecklist } from '@/components/GuideChecklist'
 import { GuideHub } from '@/components/GuideHub'
+import { DuaArabic, DuaGloss, QuranAyah, rich } from '@/components/GuideText'
 import { GuideTrip } from '@/components/GuideTrip'
 import { PrayerTimes } from '@/components/PrayerTimes'
 import { SiteFooter } from '@/components/SiteFooter'
+import type { Locale } from '@/i18n/config'
+import { getTr } from '@/i18n/server'
 import { getDb } from '@/lib/env'
-import { APPS, CHECKLIST, DUAS, FORBIDDEN, MISTAKES, NUMBERS, quranExcerpt, STEPS } from '@/lib/guide'
+import { guideFor, quranExcerpt } from '@/lib/guide'
 import { getSettings } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = {
-  title: 'دليل المعتمر',
-  description: 'خطوات العمرة، والأدعية الواردة بمصادرها، وقائمة التجهيز، وتطبيقات المعتمر وأرقام الطوارئ.',
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('guide.meta.title'), description: t('guide.meta.description') }
 }
 
-const SECTIONS = [
-  ['steps', 'خطوات العمرة'],
-  ['duas', 'الأدعية'],
-  ['ready', 'قبل السفر'],
-  ['ihram', 'محظورات الإحرام'],
-  ['madinah', 'المدينة والروضة'],
-  ['apps', 'التطبيقات'],
-  ['numbers', 'أرقام مهمة'],
-] as const
+const SECTIONS = ['steps', 'duas', 'ready', 'ihram', 'madinah', 'apps', 'numbers'] as const
 
-function Ayah({ k }: { k: string }) {
-  const q = quranExcerpt(k)
-  return (
-    <figure className="g-ayah">
-      <blockquote lang="ar">﴿{q.text}﴾</blockquote>
-      <figcaption>[{q.ref}]</figcaption>
-    </figure>
-  )
+/** Quran stays in Arabic (Tanzil Uthmani) in every language; only the reference follows the page's language. */
+function Ayah({ k, locale }: { k: string; locale: Locale }) {
+  return <QuranAyah q={quranExcerpt(k, locale)} className="g-ayah" />
 }
 
 export default async function GuidePage() {
+  const { locale, t } = await getTr()
   const s = await getSettings(await getDb())
   const digits = (s.phone ?? '').replace(/\D/g, '')
-  const byKey = Object.fromEntries(DUAS.map((d) => [d.key, d]))
+  const g = guideFor(locale)
+  const byKey = Object.fromEntries(g.duas.map((d) => [d.key, d]))
+  const gloss = { translit: t('guide.duas.translit'), meaning: t('guide.duas.meaning') }
 
   return (
     <div className="home guide">
       <header className="h-top">
-        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
-        <Link className="h-pill" href="/login">حجزي</Link>
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>{t('common.brand.name')}</span></Link>
+        <Link className="h-pill" href="/login">{t('shell.header.booking')}</Link>
       </header>
 
       <div className="g-head">
-        <h1>دليل المعتمر</h1>
-        <p>ما تحتاجه من التجهيز حتى التحلل: الخطوات بترتيبها، والأذكار الواردة بمصادرها، والتطبيقات والأرقام. يعمل الدليل ورفيق العمرة بلا إنترنت بعد أول فتح.</p>
+        <h1>{t('guide.head.title')}</h1>
+        <p>{t('guide.head.lead')}</p>
+        {locale !== 'ar' && <p className="g-review">{t('guide.review')}</p>}
       </div>
 
-      <GuideHub checklistTotal={CHECKLIST.reduce((n, g) => n + g.items.length, 0)} />
+      <GuideHub checklistTotal={g.checklist.reduce((n, c) => n + c.items.length, 0)} />
       <GuideTrip officePhone={s.phone ?? ''} />
       <PrayerTimes />
 
-      <nav className="g-nav" aria-label="أقسام الدليل">
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+      <nav className="g-nav" aria-label={t('guide.nav.label')}>
+        {SECTIONS.map((id) => <a key={id} href={`#${id}`}>{t(`guide.nav.${id}`)}</a>)}
       </nav>
 
       <main className="g-body">
         <section id="steps" className="h-sec">
-          <h2>خطوات العمرة</h2>
+          <h2>{t('guide.steps.title')}</h2>
           <ol className="g-steps">
-            {STEPS.map((st) => (
-              <li key={st.title}>
+            {g.steps.map((st) => (
+              <li key={st.id}>
                 <h3>{st.title}</h3>
                 {st.body.map((p) => <p key={p}>{p}</p>)}
-                {st.quran && <Ayah k={st.quran} />}
+                {st.quran && <Ayah k={st.quran} locale={locale} />}
                 {st.say && byKey[st.say] && (
-                  <div className="g-say"><b>{byKey[st.say].text}</b><small>{byKey[st.say].source}</small></div>
+                  <div className="g-say">
+                    <DuaArabic as="b" text={byKey[st.say].text} />
+                    <DuaGloss dua={byKey[st.say]} labels={gloss} />
+                    <small>{byKey[st.say].source}</small>
+                  </div>
                 )}
               </li>
             ))}
           </ol>
-          <p className="h-note">العمرة أركانها: الإحرام، والطواف، والسعي. والحلق أو التقصير واجب. وإن أشكل عليك أمر فاسأل مشرف الحملة قبل أن تجتهد.</p>
+          <p className="h-note">{t('guide.steps.note')}</p>
         </section>
 
         <section id="duas" className="h-sec">
-          <h2>أدعية وأذكار واردة</h2>
-          <p className="h-note">اقتصرنا على ما ثبت بنصه في الصحيحين أو أحدهما، وما سوى ذلك فادعُ فيه بما شئت وبلغتك. <Link href="/guide/duas">افتحها بخط كبير</Link></p>
+          <h2>{t('guide.duas.title')}</h2>
+          <p className="h-note">{t('guide.duas.note')} <Link href="/guide/duas">{t('guide.duas.open')}</Link></p>
           <div className="g-duas">
-            {DUAS.map((d) => (
+            {g.duas.map((d) => (
               <article key={d.key} className="g-dua">
                 <span>{d.when}</span>
-                <p>{d.text}</p>
+                <DuaArabic text={d.text} />
+                <DuaGloss dua={d} labels={gloss} />
                 <small>{d.source}</small>
               </article>
             ))}
@@ -93,51 +93,51 @@ export default async function GuidePage() {
         </section>
 
         <section id="ready" className="h-sec">
-          <h2>قبل السفر: قائمة التجهيز</h2>
-          <p className="h-note">علّم على ما جهّزته، وتبقى العلامات محفوظة على جوالك.</p>
-          <GuideChecklist groups={CHECKLIST} />
+          <h2>{t('guide.ready.title')}</h2>
+          <p className="h-note">{t('guide.ready.note')}</p>
+          <GuideChecklist groups={g.checklist} />
         </section>
 
         <section id="ihram" className="h-sec">
-          <h2>محظورات الإحرام</h2>
-          <p className="h-note">تبدأ من نية الدخول في العمرة عند الميقات، وتنتهي بالحلق أو التقصير.</p>
-          <ul className="g-list">{FORBIDDEN.map((f) => <li key={f}>{f}</li>)}</ul>
-          <h3 className="g-sub">أخطاء شائعة نتجنبها</h3>
-          <ul className="g-list warn">{MISTAKES.map((m) => <li key={m}>{m}</li>)}</ul>
+          <h2>{t('guide.ihram.title')}</h2>
+          <p className="h-note">{t('guide.ihram.note')}</p>
+          <ul className="g-list">{g.forbidden.map((f) => <li key={f}>{f}</li>)}</ul>
+          <h3 className="g-sub">{t('guide.ihram.mistakes')}</h3>
+          <ul className="g-list warn">{g.mistakes.map((m) => <li key={m}>{m}</li>)}</ul>
         </section>
 
         <section id="madinah" className="h-sec">
-          <h2>المدينة المنورة والروضة الشريفة</h2>
+          <h2>{t('guide.madinah.title')}</h2>
           <div className="g-card">
-            <p>زيارة المسجد النبوي سنّة مستقلة، وليست من أعمال العمرة ولا شرطًا لصحتها. يدخل الزائر المسجد بدعاء دخول المسجد، ويصلي فيه، ثم يسلّم على النبي ﷺ وعلى صاحبيه رضي الله عنهما بأدب وسكينة.</p>
-            <p><b>الصلاة في الروضة الشريفة تحتاج إلى تصريح</b> يُحجز مجانًا من تطبيق نسك، وللرجال مواعيد وللنساء مواعيد أخرى. افتح التطبيق مبكرًا قبل وصولك إلى المدينة، فالمواعيد تنفد سريعًا، ولا تدفع لأحد مقابل حجزها.</p>
+            <p>{t('guide.madinah.visit')}</p>
+            <p>{rich(t('guide.madinah.rawdah'), { permit: <b>{t('guide.madinah.permit')}</b> })}</p>
           </div>
         </section>
 
         <section id="apps" className="h-sec">
-          <h2>تطبيقات تحتاجها</h2>
+          <h2>{t('guide.apps.title')}</h2>
           <div className="g-apps">
-            {APPS.map((a) => (
-              <article key={a.name} className="g-app">
-                <h3>{a.name}{a.official && <em>رسمي</em>}</h3>
+            {g.apps.map((a) => (
+              <article key={a.id} className="g-app">
+                <h3>{a.name}{a.official && <em>{t('guide.apps.official')}</em>}</h3>
                 <p>{a.what}</p>
-                <div>{a.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>)}</div>
+                <div>{a.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{t(`guide.apps.${l.store}`)}</a>)}</div>
               </article>
             ))}
           </div>
-          <p className="h-note">ثبّت «نسك» واربط تأشيرتك به فور صدورها، لا يوم الوصول. وإن لم تجد رابطًا لجوالك فابحث عن اسم التطبيق في متجره.</p>
+          <p className="h-note">{t('guide.apps.note')}</p>
         </section>
 
         <section id="numbers" className="h-sec">
-          <h2>أرقام مهمة</h2>
+          <h2>{t('guide.numbers.title')}</h2>
           <ul className="g-nums">
-            {digits && <li className="ours"><span>مكتب الحملة</span><a href={`tel:+${digits}`} dir="ltr">+{digits}</a></li>}
-            {NUMBERS.map((n) => <li key={n.number}><span>{n.label}</span><a href={`tel:${n.number}`} dir="ltr">{n.number}</a></li>)}
+            {digits && <li className="ours"><span>{t('guide.numbers.office')}</span><a href={`tel:+${digits}`} dir="ltr">+{digits}</a></li>}
+            {g.numbers.map((n) => <li key={n.id}><span>{n.label}</span><a href={`tel:${n.number}`} dir="ltr">{n.number}</a></li>)}
           </ul>
-          {digits && <a className="h-btn g-wa" href={`https://wa.me/${digits}?text=${encodeURIComponent('السلام عليكم، عندي سؤال عن العمرة')}`}>اسأل الحملة على واتساب</a>}
+          {digits && <a className="h-btn g-wa" href={`https://wa.me/${digits}?text=${encodeURIComponent(t('guide.numbers.askText'))}`}>{t('guide.numbers.ask')}</a>}
         </section>
 
-        <p className="g-src">مراجعنا: صحيحا البخاري ومسلم، و<a href="https://haj.gov.sa" target="_blank" rel="noopener noreferrer">دليل العمرة والزيارة من وزارة الحج والعمرة</a>. نص القرآن الكريم بالرسم العثماني من مشروع تنزيل.</p>
+        <p className="g-src">{rich(t('guide.sources'), { link: <a href="https://haj.gov.sa" target="_blank" rel="noopener noreferrer">{t('guide.sourcesLink')}</a> })}</p>
       </main>
 
       <SiteFooter settings={s} />

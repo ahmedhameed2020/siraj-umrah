@@ -1,26 +1,28 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LostLocate } from '@/components/LostLocate'
 import { GuardCard } from '@/components/GuardCard'
 import { waPhone } from '@/components/inbox/words'
 import { getDb } from '@/lib/env'
-import { GATES, canReportLost, cityToday, guardCard, openAlerts, supervisorFor } from '@/lib/lost'
+import { getTr } from '@/i18n/server'
+import { GATES, GATE_NAMES, canReportLost, cityToday, guardCard, isGateKey, openAlerts, supervisorFor, supervisorText } from '@/lib/lost'
 import { getPilgrimSession } from '@/lib/session'
 
-export const metadata = { title: 'تُهت؟' }
 export const dynamic = 'force-dynamic'
 
-const ERRORS: Record<string, string> = {
-  limit: 'أرسلت بلاغات كثيرة في وقت قصير. اتصل بالمشرف مباشرة من الزر أدناه.',
-  invalid: 'تعذّر إرسال البلاغ. حاول مرة أخرى، أو اتصل بالمشرف مباشرة.',
-  not_during: 'البلاغ متاح أيام الرحلة فقط.',
-  gate: 'تعذّر حفظ الباب. اختر بابًا من القائمة.',
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('shell.titles.lost') }
 }
+
+const ERRORS = ['limit', 'invalid', 'not_during', 'gate'] as const
 
 const telOf = (n?: string | null) => (n ? n.replace(/[^\d+]/g, '') : '')
 
 /** «تُهت؟»: one big button that tells the bus supervisor, then the ways to be found, and a card to show a guard. */
 export default async function LostPage({ searchParams }: { searchParams: Promise<{ sent?: string; gate?: string; error?: string }> }) {
+  const { locale, t } = await getTr()
   const db = await getDb()
   const session = await getPilgrimSession(db)
   if (!session) redirect('/login')
@@ -36,22 +38,27 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
   const who = open?.pilgrim_id ?? holder
   const [supervisor, card, city] = await Promise.all([supervisorFor(db, bookingId, who), guardCard(db, bookingId, who), cityToday(db, can.tripId, now)])
   const gates = GATES[city ?? 'makkah']
-  const error = q.error ? ERRORS[q.error] ?? ERRORS.invalid : null
+  const error = q.error ? t(`lost.errors.${ERRORS.find((e) => e === q.error) ?? 'invalid'}`) : null
+  /** A gate in the pilgrim's language; in English and Urdu the Arabic name follows, as signs and guards use it. */
+  const gateLabel = (key: string | null) => {
+    if (!key) return ''
+    if (!isGateKey(key)) return key
+    const own = t(`lost.gates.${key}`)
+    return locale === 'ar' ? own : `${own} · ${GATE_NAMES[key]}`
+  }
 
   const mapUrl = open && open.lat != null && open.lng != null ? `https://maps.google.com/?q=${open.lat},${open.lng}` : null
   const waTo = supervisor ? waPhone(supervisor.phone) : null
-  const waText = open ? [
-    `السلام عليكم، أنا ${open.name}${open.number ? ` (حجز ${open.number})` : ''}، تُهت عن المجموعة وأحتاج مساعدتك.`,
-    open.gate ? `أنا عند ${open.gate}.` : '',
-    mapUrl ? `موقعي: ${mapUrl}` : '',
-  ].filter(Boolean).join('\n') : ''
+  // To the supervisor, always in Arabic (src/lib/lost.ts).
+  const waText = open ? supervisorText({ name: open.name, number: open.number, gate: open.gate_key }, mapUrl) : ''
   const tel = telOf(supervisor?.phone)
+  const locate = { busy: t('lost.locate.busy'), ok: t('lost.locate.ok'), fail: t('lost.locate.fail') }
 
   return (
     <div className="home acc acc-portal lost-page">
       <div className="acc-head lost-head">
-        <h1>{open ? 'المشرف يعلم بمكانك' : 'لا تقلق، نحن معك'}</h1>
-        <p>{open ? 'ابقَ حيث أنت إن استطعت، واختر أقرب باب إليك ليسهل الوصول إليك.' : 'اضغط الزر الأحمر ليصل بلاغك إلى مشرف حافلتك فورًا، ثم ابقَ في مكانك.'}</p>
+        <h1>{open ? t('lost.headOpen') : t('lost.headIdle')}</h1>
+        <p>{open ? t('lost.leadOpen') : t('lost.leadIdle')}</p>
       </div>
       <main className="lost-main">
         {error && <p className="lost-error" role="alert">{error}</p>}
@@ -59,41 +66,43 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
         {open ? (
           <>
             <section className="lost-sent" role="status">
-              <b>{q.sent ? 'أُرسل بلاغك' : 'بلاغك مفتوح'}{supervisor ? ` إلى المشرف ${supervisor.name}` : ''}</b>
-              <p>{q.gate ? `حُفظ الباب: ${open.gate ?? ''}. ` : ''}سيتواصل معك قريبًا بإذن الله. أبقِ جوالك قريبًا وصوته مرتفعًا.</p>
+              <b>{q.sent ? t('lost.sent') : t('lost.isOpen')}{supervisor ? t('lost.toSupervisor', { name: supervisor.name }) : ''}</b>
+              <p>{q.gate ? t('lost.gateSaved', { gate: gateLabel(open.gate_key) }) : ''}{t('lost.soon')}</p>
             </section>
 
             <section className="lost-box" aria-labelledby="lost-gate-h">
-              <h2 id="lost-gate-h">أين أنت الآن؟</h2>
-              <p className="lost-hint">اختر أقرب باب تراه أمامك{city === 'madinah' ? ' في المسجد النبوي' : city === 'makkah' ? ' في المسجد الحرام' : ''}.</p>
+              <h2 id="lost-gate-h">{t('lost.whereTitle')}</h2>
+              <p className="lost-hint">{city === 'madinah' ? t('lost.pickGateMadinah') : city === 'makkah' ? t('lost.pickGateMakkah') : t('lost.pickGate')}</p>
               <div className="lost-gates">
                 {gates.map((g) => (
                   <form key={g} method="post" action="/portal/do/lost-gate">
                     <input type="hidden" name="gate" value={g} />
-                    <button type="submit" className={`lost-gate${open.gate === g ? ' on' : ''}`} aria-pressed={open.gate === g}>{g}</button>
+                    <button type="submit" className={`lost-gate${open.gate_key === g ? ' on' : ''}`} aria-pressed={open.gate_key === g}>
+                      {t(`lost.gates.${g}`)}{locale !== 'ar' && <small lang="ar" dir="rtl"> {GATE_NAMES[g]}</small>}
+                    </button>
                   </form>
                 ))}
               </div>
             </section>
 
-            <section className="lost-box" aria-label="تواصل مع المشرف">
-              {tel && <a className="lost-call" href={`tel:${tel}`}>اتصل بالمشرف{supervisor ? ` ${supervisor.name}` : ''}</a>}
-              {waTo && <a className="lost-wa" href={`https://wa.me/${waTo}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">أرسل موقعي للمشرف في واتساب</a>}
-              {!mapUrl && <p className="lost-hint">لم نتمكن من تحديد موقعك تلقائيًا. شارك موقعك من واتساب كما في الخطوات أدناه.</p>}
+            <section className="lost-box" aria-label={t('lost.contactLabel')}>
+              {tel && <a className="lost-call" href={`tel:${tel}`}>{supervisor ? t('lost.callNamed', { name: supervisor.name }) : t('lost.call')}</a>}
+              {waTo && <a className="lost-wa" href={`https://wa.me/${waTo}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">{t('lost.waSend')}</a>}
+              {!mapUrl && <p className="lost-hint">{t('lost.noLocation')}</p>}
               <div className="lost-howto">
-                <b>لمشاركة موقعك المباشر:</b>
-                <p>افتح محادثة المشرف ← 📎 ← الموقع ← مشاركة الموقع المباشر</p>
+                <b>{t('lost.howtoTitle')}</b>
+                <p>{t('lost.howto')}</p>
               </div>
               <form method="post" action="/portal/do/lost">
                 {open.pilgrim_id && <input type="hidden" name="pilgrimId" value={open.pilgrim_id} />}
-                <LostLocate />
-                <button type="submit" className="lost-again">أعد إرسال موقعي الحالي</button>
+                <LostLocate words={locate} />
+                <button type="submit" className="lost-again">{t('lost.again')}</button>
               </form>
             </section>
 
             <form method="post" action="/portal/do/lost-ok" className="lost-ok">
-              <button type="submit">وصلتُ / وجدتُ المجموعة</button>
-              <small>يُغلق البلاغ ويطمئن المشرف.</small>
+              <button type="submit">{t('lost.ok')}</button>
+              <small>{t('lost.okHint')}</small>
             </form>
           </>
         ) : (
@@ -101,22 +110,22 @@ export default async function LostPage({ searchParams }: { searchParams: Promise
             {can.pilgrims.length <= 1 && holder && <input type="hidden" name="pilgrimId" value={holder} />}
             {can.pilgrims.length > 1 && (
               <fieldset className="lost-who">
-                <legend>من التائه؟</legend>
+                <legend>{t('lost.who')}</legend>
                 {can.pilgrims.map((p) => (
                   <label key={p.id}><input type="radio" name="pilgrimId" value={p.id} defaultChecked={p.id === holder} /><span>{p.name}</span></label>
                 ))}
               </fieldset>
             )}
-            <LostLocate />
-            <button type="submit" className="lost-go">أبلغ مشرفي الآن</button>
-            <p className="lost-hint">يصل البلاغ إلى المشرف ومكتب الحملة مع موقعك إن أمكن تحديده.</p>
-            {tel && <a className="lost-call quiet" href={`tel:${tel}`}>أو اتصل بالمشرف مباشرة</a>}
+            <LostLocate words={locate} />
+            <button type="submit" className="lost-go">{t('lost.go')}</button>
+            <p className="lost-hint">{t('lost.goHint')}</p>
+            {tel && <a className="lost-call quiet" href={`tel:${tel}`}>{t('lost.callDirect')}</a>}
           </form>
         )}
 
         <GuardCard card={card} id="lost-guard" />
 
-        <Link className="back wide" href="/portal">العودة إلى حجزي</Link>
+        <Link className="back wide" href="/portal">{t('lost.back')}</Link>
       </main>
     </div>
   )

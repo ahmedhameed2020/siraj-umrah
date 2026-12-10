@@ -3,25 +3,17 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { prepareImage as prepare } from '@/components/prepareImage'
-import { KIND_NAMES, requiredKinds, type DocumentKind } from '@/lib/documents'
+import { useT } from '@/i18n/client'
+import { requiredKinds, type DocumentKind } from '@/lib/documents'
 
 interface Person { id: string; name_ar: string; resident: boolean; ownVisa?: boolean }
 type State = 'idle' | 'busy' | 'done' | string
 
-const HINTS: Record<DocumentKind, string> = {
-  passport: 'صفحة البيانات كاملة وواضحة',
-  residence: 'البطاقة الشخصية القطرية، الوجه الأمامي',
-  photo: 'خلفية بيضاء، الوجه واضح',
-  visa: 'تأشيرة العمرة كاملة: صورة أو ملف PDF',
-}
-const ERRORS: Record<string, string> = {
-  bad_file: 'هذا الملف ليس صورة ولا PDF. صوّر المستند بكاميرا الجوال.',
-  too_large: 'الملف أكبر من 8 ميجا. صوّره بالكاميرا بدل رفع ملف كبير.',
-  wrong_code: 'تعذّر التحقق من الحجز. أعد تحميل الصفحة وحاول مرة أخرى.',
-  locked: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.',
-  not_found: 'الحجز غير موجود.',
-  invalid: 'تعذّر رفع الملف.',
-}
+/** Upload errors the server answers with, by code (`common.upload.errors`). */
+const ERROR_CODES = ['bad_file', 'too_large', 'wrong_code', 'locked', 'not_found', 'invalid'] as const
+type ErrorCode = (typeof ERROR_CODES)[number]
+const isErrorCode = (v: string | undefined): v is ErrorCode => (ERROR_CODES as readonly string[]).includes(v ?? '')
+
 export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, notes = {} }: {
   bookingId: string; accessCode?: string; pilgrims: Person[]
   /** What the server already has, keyed `pilgrimId.kind`; overrides what this tab remembers. */
@@ -30,6 +22,7 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
   notes?: Record<string, string>
 }) {
   const router = useRouter()
+  const { t } = useT()
   const storeKey = `siraj.docs.${bookingId}`
   const [states, setStates] = useState<Record<string, State>>({})
   useEffect(() => {
@@ -48,16 +41,16 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
     const key = `${pilgrimId}.${kind}`
     set(key, 'busy')
     let blob: Blob
-    try { blob = await prepare(file) } catch { return set(key, 'تعذّر قراءة هذه الصورة. صوّر المستند بكاميرا الجوال مباشرة.') }
+    try { blob = await prepare(file) } catch { return set(key, t('common.upload.errors.unreadable')) }
     const form = new FormData()
     form.set('bookingId', bookingId); if (accessCode) form.set('accessCode', accessCode); form.set('pilgrimId', pilgrimId); form.set('kind', kind); form.set('file', blob, 'document')
     try {
       const response = await fetch('/api/documents', { method: 'POST', body: form })
       const result = (await response.json()) as { ok: boolean; error?: string }
-      set(key, result.ok ? 'done' : ERRORS[result.error ?? ''] ?? ERRORS.invalid)
+      set(key, result.ok ? 'done' : t(`common.upload.errors.${isErrorCode(result.error) ? result.error : 'invalid'}`))
       // The signed-in portal shows counts, the stage and the wallet from the server: fetch them again.
       if (result.ok && !accessCode) router.refresh()
-    } catch { set(key, 'انقطع الاتصال. حاول مرة أخرى.') }
+    } catch { set(key, t('common.upload.errors.offline')) }
   }
 
   const all = pilgrims.flatMap((p) => requiredKinds(p.resident, p.ownVisa).map((k) => `${p.id}.${k}`))
@@ -66,10 +59,10 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
   return (
     <section className="docs">
       <div className="docs-head">
-        <strong>ارفع المستندات</strong>
-        <span>{doneCount === all.length ? 'اكتملت المستندات ✓' : `${doneCount} من ${all.length}`}</span>
+        <strong>{t('common.upload.title')}</strong>
+        <span>{doneCount === all.length ? t('common.upload.done') : t('common.upload.count', { done: doneCount, all: all.length })}</span>
       </div>
-      <p className="reg-hint">صوّرها بكاميرا الجوال الآن، أو ارجع لاحقًا من «متابعة حجزي». لا يراها إلا موظفو الحملة.</p>
+      <p className="reg-hint">{t('common.upload.hint')}</p>
       {pilgrims.map((p) => (
         <div key={p.id} className="docs-person">
           {pilgrims.length > 1 && <div className="docs-name">{p.name_ar}</div>}
@@ -79,13 +72,13 @@ export function DocumentUploads({ bookingId, accessCode, pilgrims, initial, note
             return (
               <div key={kind}>
                 <label className={`up ${state === 'done' ? 'ok' : ''}`}>
-                  <span><strong>{KIND_NAMES[kind]}</strong><br /><small>{HINTS[kind]}</small></span>
-                  <span className="up-act">{state === 'busy' ? 'جارٍ الرفع…' : state === 'done' ? '✓ تم · تغيير' : 'التقط أو ارفع'}</span>
+                  <span><strong>{t(`common.upload.kind.${kind}`)}</strong><br /><small>{t(`common.upload.kindHint.${kind}`)}</small></span>
+                  <span className="up-act">{state === 'busy' ? t('common.upload.busy') : state === 'done' ? t('common.upload.uploaded') : t('common.upload.pick')}</span>
                   <input type="file" accept={kind === 'passport' || kind === 'visa' ? 'image/*,application/pdf' : 'image/*'} disabled={state === 'busy'}
                     onChange={(e) => { void send(p.id, kind, e.target.files?.[0]); e.target.value = '' }} />
                 </label>
                 {failed && <span className="field-error" role="alert">{state}</span>}
-                {state !== 'done' && state !== 'busy' && !failed && notes[`${p.id}.${kind}`] && <span className="field-error">ملاحظة المكتب: {notes[`${p.id}.${kind}`]}. أعد التصوير.</span>}
+                {state !== 'done' && state !== 'busy' && !failed && notes[`${p.id}.${kind}`] && <span className="field-error">{t('common.upload.note', { note: notes[`${p.id}.${kind}`] })}</span>}
               </div>
             )
           })}

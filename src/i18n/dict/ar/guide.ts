@@ -1,2 +1,197 @@
-/** «guide»: /guide/** — hub, umrah companion, duas (translit + meaning beside the Arabic), checklist, prayer times. Filled by the guide agent. */
-export const guide = {}
+/**
+ * «guide»: /guide/** — hub, umrah companion, duas reader, checklist, prayer times, «رحلتي» and «أنا تهت».
+ * UI words only: the guidance itself (steps, dua sources and meanings, lists, companion notes) is in
+ * ./guide-content.ts, and the Arabic of the Quran and the duas never goes through a dictionary.
+ */
+export const guide = {
+  /** The small note on English and Urdu guide pages (never shown in Arabic). */
+  review: 'الترجمة قيد المراجعة',
+  meta: {
+    title: 'دليل المعتمر',
+    description: 'خطوات العمرة، والأدعية الواردة بمصادرها، وقائمة التجهيز، وتطبيقات المعتمر وأرقام الطوارئ.',
+    companionTitle: 'رفيق العمرة',
+    companionDescription: 'يسير معك خطوة بخطوة: يعدّ أشواط الطواف والسعي، ويذكّرك بالذكر في موضعه.',
+    duasTitle: 'أذكار العمرة',
+    duasDescription: 'أذكار العمرة الواردة في الصحيحين، بخط كبير وبمصادرها.',
+  },
+  head: {
+    title: 'دليل المعتمر',
+    lead: 'ما تحتاجه من التجهيز حتى التحلل: الخطوات بترتيبها، والأذكار الواردة بمصادرها، والتطبيقات والأرقام. يعمل الدليل ورفيق العمرة بلا إنترنت بعد أول فتح.',
+  },
+  nav: {
+    label: 'أقسام الدليل',
+    steps: 'خطوات العمرة',
+    duas: 'الأدعية',
+    ready: 'قبل السفر',
+    ihram: 'محظورات الإحرام',
+    madinah: 'المدينة والروضة',
+    apps: 'التطبيقات',
+    numbers: 'أرقام مهمة',
+  },
+  steps: {
+    title: 'خطوات العمرة',
+    note: 'العمرة أركانها: الإحرام، والطواف، والسعي. والحلق أو التقصير واجب. وإن أشكل عليك أمر فاسأل مشرف الحملة قبل أن تجتهد.',
+  },
+  duas: {
+    title: 'أدعية وأذكار واردة',
+    note: 'اقتصرنا على ما ثبت بنصه في الصحيحين أو أحدهما، وما سوى ذلك فادعُ فيه بما شئت وبلغتك.',
+    open: 'افتحها بخط كبير',
+    /** Labels before the transliteration and meaning (shown on English and Urdu pages). */
+    translit: 'النطق',
+    meaning: 'المعنى',
+  },
+  ready: {
+    title: 'قبل السفر: قائمة التجهيز',
+    note: 'علّم على ما جهّزته، وتبقى العلامات محفوظة على جوالك.',
+    progress: 'جهّزت {done} من {total}',
+    complete: 'اكتملت القائمة، رحلة موفّقة بإذن الله',
+  },
+  ihram: {
+    title: 'محظورات الإحرام',
+    note: 'تبدأ من نية الدخول في العمرة عند الميقات، وتنتهي بالحلق أو التقصير.',
+    mistakes: 'أخطاء شائعة نتجنبها',
+  },
+  madinah: {
+    title: 'المدينة المنورة والروضة الشريفة',
+    visit: 'زيارة المسجد النبوي سنّة مستقلة، وليست من أعمال العمرة ولا شرطًا لصحتها. يدخل الزائر المسجد بدعاء دخول المسجد، ويصلي فيه، ثم يسلّم على النبي ﷺ وعلى صاحبيه رضي الله عنهما بأدب وسكينة.',
+    /** {permit} is replaced by the bold `permit` sentence. */
+    rawdah: '{permit} يُحجز مجانًا من تطبيق نسك، وللرجال مواعيد وللنساء مواعيد أخرى. افتح التطبيق مبكرًا قبل وصولك إلى المدينة، فالمواعيد تنفد سريعًا، ولا تدفع لأحد مقابل حجزها.',
+    permit: 'الصلاة في الروضة الشريفة تحتاج إلى تصريح',
+  },
+  apps: {
+    title: 'تطبيقات تحتاجها',
+    official: 'رسمي',
+    note: 'ثبّت «نسك» واربط تأشيرتك به فور صدورها، لا يوم الوصول. وإن لم تجد رابطًا لجوالك فابحث عن اسم التطبيق في متجره.',
+    appStore: 'آب ستور',
+    googlePlay: 'جوجل بلاي',
+  },
+  numbers: {
+    title: 'أرقام مهمة',
+    office: 'مكتب الحملة',
+    ask: 'اسأل الحملة على واتساب',
+    /** The ready WhatsApp text the pilgrim sends to the office. */
+    askText: 'السلام عليكم، عندي سؤال عن العمرة',
+  },
+  /** {link} is replaced by the `sourcesLink` link. */
+  sources: 'مراجعنا: صحيحا البخاري ومسلم، و{link}. نص القرآن الكريم بالرسم العثماني من مشروع تنزيل.',
+  sourcesLink: 'دليل العمرة والزيارة من وزارة الحج والعمرة',
+  hub: {
+    start: 'ابدأ رفيق العمرة',
+    startHint: 'يعدّ أشواطك ويذكّرك بالذكر في موضعه',
+    done: 'تقبّل الله منك',
+    doneHint: 'أتممت عمرتك. افتحه لتبدأ عمرة جديدة',
+    resume: 'تابِع {stage}',
+    laps: 'أتممت {done} من {total} أشواط',
+    whereStopped: 'من حيث توقفت',
+    thread: 'عمرتك خطوة خطوة',
+    duas: 'الأذكار',
+    duasHint: 'بخط كبير وبمصادرها',
+    ready: 'التجهيز',
+    readyProgress: 'جهّزت {done} من {total}',
+    readyTotal: { zero: 'لا شيء تحتاجه', one: 'شيء واحد تحتاجه', two: 'شيئان تحتاجهما', few: '{count} أشياء تحتاجها', many: '{count} شيئًا تحتاجها', other: '{count} شيء تحتاجه' },
+    rawdah: 'الروضة الشريفة',
+    rawdahHint: 'احجز موعدك من نسك',
+    emergency: 'الطوارئ',
+    emergencyHint: 'الحملة والإسعاف',
+  },
+  /** Stage names after «تابِع» on the hub's resume card. */
+  stage: {
+    ihram: 'الإحرام',
+    talbiyah: 'التلبية',
+    tawaf: 'الطواف',
+    rakatain: 'ركعتي الطواف',
+    zamzam: 'زمزم',
+    sai: 'السعي',
+    halq: 'الحلق أو التقصير',
+  },
+  /** The four milestones on the hub's gold thread (src/lib/companion.ts). */
+  milestone: {
+    ihram: 'الإحرام',
+    tawaf: 'الطواف',
+    sai: 'السعي',
+    tahallul: 'التحلل',
+  },
+  trip: {
+    title: 'رحلتي',
+    bus: 'الحافلة',
+    busNo: 'رقم {no}',
+    busSeat: 'رقم {no} · مقعد {seat}',
+    busLater: 'تُحدَّد يوم السفر',
+    makkah: 'مكة',
+    madinah: 'المدينة',
+    /** {hotel} is typed by staff and shown as is. */
+    room: '{hotel} · غرفة {room}',
+    makkahLater: 'عند الوصول',
+    supervisor: 'المشرف',
+    supervisorLater: 'يُحدَّد قبل السفر',
+    call: 'اتصال',
+    /** {link} is replaced by the `signInLink` link. */
+    signIn: 'سافرت معنا؟ {link} لتظهر هنا حافلتك وفندقك ورقم مشرفك، حتى بلا إنترنت.',
+    signInLink: 'ادخل لحجزك',
+    lost: 'أنا تهت',
+    lostPortalHint: 'نبلغ مشرف حافلتك بمكانك فورًا',
+    lostWaHint: 'يرسل موقعك على واتساب إلى {name}',
+    office: 'مكتب الحملة',
+    locating: 'نحدّد موقعك…',
+    /** First line of the WhatsApp text, in the pilgrim's language, above the Arabic text for the supervisor (never shown in Arabic). */
+    lostLine: 'أنا تائه وأحتاج مساعدة.',
+  },
+  prayer: {
+    title: 'مواقيت الصلاة',
+    city: 'المدينة',
+    makkah: 'مكة المكرمة',
+    madinah: 'المدينة المنورة',
+    fajr: 'الفجر',
+    sunrise: 'الشروق',
+    dhuhr: 'الظهر',
+    asr: 'العصر',
+    maghrib: 'المغرب',
+    isha: 'العشاء',
+    /** {left} is replaced by the bold time left. */
+    next: '{prayer} بعد {left}',
+    hoursMinutes: '{h} س {m} د',
+    minutes: { zero: 'أقل من دقيقة', one: 'دقيقة واحدة', two: 'دقيقتين', few: '{count} دقائق', many: '{count} دقيقة', other: '{count} دقيقة' },
+    note: 'بحساب أم القرى، وقد يختلف دقيقة أو دقيقتين عن أذان الحرم.',
+  },
+  companion: {
+    back: 'رجوع إلى الدليل',
+    prev: 'الخطوة السابقة',
+    step: 'الخطوة {n} من {total}',
+    guide: 'الدليل',
+    ringLabel: '{done} من {total} أشواط',
+    ringStart: 'ابدأ',
+    ringLaps: '{total} أشواط',
+    ringOf: 'من {total}',
+    /** Ordinal of the lap, used in `lap`, `saiLap` and `tapTawaf`. */
+    ord: { n1: 'الأول', n2: 'الثاني', n3: 'الثالث', n4: 'الرابع', n5: 'الخامس', n6: 'السادس', n7: 'السابع' },
+    lap: 'الشوط {ord}',
+    /** {from} and {to} are replaced by the bold hill names. */
+    saiLap: 'الشوط {ord}: من {from} إلى {to}',
+    finishedTawaf: 'أتممت سبعة أشواط',
+    finishedSai: 'أتممت سبعة أشواط، وانتهيت عند المروة',
+    tapTawaf: 'أتممتُ الشوط {ord}',
+    tapSai: 'وصلتُ إلى {place}',
+    tapTawafHint: 'اضغط في أي مكان هنا عند الحجر الأسود',
+    tapSaiHint: 'اضغط هنا حين تصل إلى {place}',
+    undo: 'تراجع عن آخر شوط',
+    atStone: 'عند الحجر الأسود',
+    beforeStart: 'قبل أن تبدأ',
+    onHill: 'على {place}',
+    safa: 'الصفا',
+    marwa: 'المروة',
+    track: 'من {from} إلى {to}',
+    madinahLink: 'إن كانت رحلتك تشمل المدينة: زيارة المسجد النبوي والروضة',
+    resetConfirm: 'نعم، ابدأ من جديد',
+  },
+  reader: {
+    title: 'الأذكار',
+    back: 'رجوع إلى الدليل',
+    smaller: 'تصغير الخط',
+    larger: 'تكبير الخط',
+    smallerGlyph: 'أ−',
+    largerGlyph: 'أ+',
+    count: '{n} من {total}',
+    prev: 'السابق',
+    next: 'التالي',
+  },
+}

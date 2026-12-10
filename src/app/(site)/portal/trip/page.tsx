@@ -1,17 +1,22 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getDb } from '@/lib/env'
-import { dayMonth } from '@/lib/format'
 import { getPilgrimBooking } from '@/lib/session'
 import { dayOf, tripLength, tripSchedule } from '@/lib/tripDay'
 import { qatarDate } from '@/lib/trips'
+import { getTr } from '@/i18n/server'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'برنامج الرحلة', robots: { index: false, follow: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTr()
+  return { title: t('shell.titles.trip'), robots: { index: false, follow: false } }
+}
 
 /** The signed-in pilgrim's trip, day by day, today marked. */
 export default async function TripPlanPage() {
   const db = await getDb()
+  const { t, fmt } = await getTr()
   const bookingId = await getPilgrimBooking(db)
   if (!bookingId) redirect('/login')
   const trip = await db.first<{ id: string; name: string; depart_date: string; return_date: string; visits_madinah: number; show_schedule: number }>(
@@ -26,12 +31,12 @@ export default async function TripPlanPage() {
   return (
     <div className="home acc acc-page">
       <header className="h-top">
-        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>حملة سراج الحرمين</span></Link>
-        <Link className="h-pill" href="/portal">حجزي</Link>
+        <Link href="/" className="h-brand"><img src="/media/emblem.jpg" alt="" width={34} height={35} /><span>{t('common.brand.name')}</span></Link>
+        <Link className="h-pill" href="/portal">{t('shell.titles.portal')}</Link>
       </header>
       <div className="acc-head">
-        <h1>برنامج الرحلة</h1>
-        <p>{trip.name}. قد يعدّل المشرف المواعيد حسب الطريق والزحام، ونبلغك بأي تغيير.</p>
+        <h1>{t('shell.titles.trip')}</h1>
+        <p>{t('portal.trip.note', { trip: trip.name })}</p>
       </div>
       <main className="page-narrow bare">
         <ol className="plan">
@@ -39,10 +44,10 @@ export default async function TripPlanPage() {
             const its = items.filter((i) => i.day === d)
             return (
               <li key={d} className={d === today ? 'today' : d < today ? 'past' : undefined} aria-current={d === today ? 'date' : undefined}>
-                <h2><span>اليوم {d}</span><small>{dayMonth(date(d))}{d === today ? ' · اليوم' : ''}</small></h2>
+                <h2><span>{t('portal.trip.day', { day: d })}</span><small>{fmt.date(date(d), { day: 'numeric', month: 'long' })}{d === today ? ` · ${t('portal.trip.today')}` : ''}</small></h2>
                 {its.length ? (
                   <ul>{its.map((i, k) => <li key={k}>{i.time && <time dir="ltr">{i.time}</time>}<span><b>{i.title}</b>{i.note && <small>{i.note}</small>}</span></li>)}</ul>
-                ) : <p>يوم في مكة المكرمة، والوقت لك.</p>}
+                ) : <p>{t('portal.trip.free')}</p>}
               </li>
             )
           })}

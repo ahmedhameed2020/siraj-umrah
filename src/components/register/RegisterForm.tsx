@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { money, roomsLabel } from '@/lib/format'
+import { rich } from '@/components/Rich'
+import { useT, type UseT } from '@/i18n/client'
 import { NATIONALITIES, readQid } from '@/lib/qid'
+import { RELATIONS, relationKey } from '@/lib/relations'
 import type { RegistrationResult } from '@/lib/registration'
-import { ageOn, passportOk, quote, type PriceTable, type Service } from '@/lib/rules'
-import { MAX_COMPANIONS, cleanPerson, personErrors, type PersonInput, type RegistrationInput } from '@/lib/validation'
+import { ROOM_TYPES, ageOn, passportOk, quote, type PriceTable, type RoomType, type Service } from '@/lib/rules'
+import { MAX_COMPANIONS, cleanPerson, personIssues, type PersonInput, type RegistrationInput, type ValidationCode } from '@/lib/validation'
 import { DateField, emptyDate, isoDate, type DateParts } from './DateField'
 import { DocumentUploads } from './DocumentUploads'
 import { PassportScan } from './PassportScan'
@@ -25,7 +27,8 @@ interface Draft {
   lead: PersonDraft; companions: PersonDraft[]; acceptedTerms: boolean
 }
 interface Props {
-  trip: { id: string; departDate: string; dates: string; holdHours: number | null }
+  /** `dates` is ignored when the form formats the range itself (kept for older callers). */
+  trip: { id: string; departDate: string; returnDate?: string; dates: string; holdHours: number | null }
   prices: PriceTable
   seatsLeft: number
   today: string
@@ -43,18 +46,22 @@ interface Props {
 type Errors = Record<string, string>
 type Done = Extract<RegistrationResult, { ok: true }> & { service: Service; holdHours: number | null; leadPhone?: string }
 
-/** "48 ساعة", "3 أيام": the payment deadline in words. */
-const holdWords = (hours: number) => (hours % 24 === 0 && hours > 48 ? (hours === 168 ? 'أسبوعًا' : `${hours / 24} أيام`) : `${hours} ساعة`)
+/** "48 hours", "3 days": the payment deadline in words. */
+const holdWords = (t: UseT['t'], hours: number) => (hours % 24 === 0 && hours > 48
+  ? (hours === 168 ? t('site.register.hold.week') : t('site.register.hold.days', { n: hours / 24 }))
+  : t('site.register.hold.hours', { n: hours }))
+
+/** «غرف ثنائية ورباعية» / «double / quad rooms». */
+function roomsLabel({ t }: UseT, rooms: RoomType[]): string {
+  const names = ROOM_TYPES.filter((r) => rooms.includes(r)).map((r) => t(`site.register.rooms.${r}`))
+  return t('site.register.rooms.label', { list: names.join(t('site.register.rooms.join')) })
+}
 
 const DRAFT_STORE = 'siraj.register.v1'
 const DONE_STORE = 'siraj.register.done'
 const ADULT_AGE = 18
-const RELATIONS: { label: string; gender: 'male' | 'female' }[] = [
-  { label: 'زوجة', gender: 'female' }, { label: 'زوج', gender: 'male' }, { label: 'ابن', gender: 'male' }, { label: 'ابنة', gender: 'female' },
-  { label: 'أب', gender: 'male' }, { label: 'أم', gender: 'female' }, { label: 'أخ', gender: 'male' }, { label: 'أخت', gender: 'female' },
-  { label: 'قريب', gender: 'male' }, { label: 'صديق', gender: 'male' },
-]
-const SERVICE_NAMES: Record<Service, string> = { trip: 'الرحلة بدون تأشيرة', trip_visa: 'الرحلة شاملة التأشيرة', visa_only: 'تأشيرة فقط' }
+/** A stored relation (Arabic word) in the pilgrim's language; free text shows as typed. */
+const relationLabel = (t: UseT['t'], stored: string) => { const key = relationKey(stored); return key ? t(`site.register.relations.${key}`) : stored }
 
 const emptyPerson = (): PersonDraft => ({
   name_ar: '', name_en: '', nationality: '', gender: '', birth: emptyDate(), resident: true, qid: '', passport_no: '', expiry: emptyDate(),
@@ -79,6 +86,9 @@ function load<T>(key: string, session = false): T | null {
 }
 
 export function RegisterForm({ trip, prices, seatsLeft, today, initialService, guard, pay, office, group, initialCode }: Props) {
+  const tr = useT()
+  const { t, fmt } = tr
+  const dates = trip.returnDate ? fmt.range(trip.departDate, trip.returnDate) : trip.dates
   const DRAFT_KEY = office ? `${DRAFT_STORE}.office` : DRAFT_STORE
   const DONE_KEY = office ? `${DONE_STORE}.office` : DONE_STORE
   const full = seatsLeft <= 0
@@ -155,14 +165,16 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
         setCoupon({ code: out.code, amount: out.amount, from: out.from })
         const g = priced?.total != null && group && priced.seats >= group.min ? Math.min(priced.seats * group.off, priced.total) : 0
         setCodeMsg(g >= out.amount
-          ? { text: `خصم المجموعة (${money(g)} ريال) يوفّر لك أكثر من الكود (${money(out.amount)} ريال)، فأبقيناه.` }
-          : { text: out.from !== undefined ? `دعوة من ${out.from || 'صديقك'}: خصم ${money(out.amount)} ريال.` : `طُبّق الكود ${out.code}: خصم ${money(out.amount)} ريال.` })
+          ? { text: t('site.register.code.groupBetter', { group: fmt.money(g), code: fmt.money(out.amount) }) }
+          : { text: out.from !== undefined
+            ? t('site.register.code.invite', { name: out.from || t('site.register.code.friend'), amount: fmt.money(out.amount) })
+            : t('site.register.code.applied', { code: out.code, amount: fmt.money(out.amount) }) })
       } else {
         setCoupon(null)
-        setCodeMsg({ bad: true, text: out.blocked ? `جرّبت أكوادًا كثيرة. حاول بعد ${out.retryMinutes ?? 15} دقيقة.` : 'الكود غير صالح لهذا الحجز.' })
+        setCodeMsg({ bad: true, text: out.blocked ? t('site.register.code.tooMany', { n: out.retryMinutes ?? 15 }) : t('site.register.code.bad') })
       }
     } catch {
-      setCodeMsg({ bad: true, text: 'تعذّر التحقق من الكود. تأكد من الإنترنت وحاول مرة أخرى.' })
+      setCodeMsg({ bad: true, text: t('site.register.code.network') })
     } finally { setChecking(false) }
   }
   // A code that came with the ad's link is checked as soon as the pilgrim reaches the review screen.
@@ -172,26 +184,27 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen.kind, priced?.total])
   const tooMany = !!priced && priced.seats > seatsLeft && !visaOnly
-  const who = (i: number) => (i === 0 ? 'أنت' : people[i]?.relation || `المرافق ${i}`)
+  const who = (i: number) => (i === 0 ? t('site.register.you') : people[i]?.relation ? relationLabel(t, people[i].relation) : t('site.register.companionN', { n: i }))
   const keyOf = (i: number) => (i === 0 ? '' : `companions.${i - 1}.`)
 
-  /** Every problem in the whole form, keyed as the server keys them. */
+  /** Every problem in the whole form, keyed as the server keys them, in the visitor's language. */
   function allErrors(): Errors {
     const found: Errors = {}
-    if (!draft.service) found.service = 'اختر الخدمة التي تريدها'
+    const say = (code: ValidationCode) => t(`site.validation.${code}`, { max: MAX_COMPANIONS })
+    if (!draft.service) found.service = t('site.register.errors.chooseService')
     const lead = toInput(draft.lead)
-    Object.assign(found, personErrors(lead, true, today))
-    if (!found.birth_date && ageOn(lead.birth_date, trip.departDate) < ADULT_AGE) found.birth_date = 'صاحب الحجز لازم يكون 18 سنة أو أكثر. سجّل باسم وليّ الأمر وأضف الصغير كمرافق.'
+    for (const [k, code] of Object.entries(personIssues(lead, true, today))) found[k] = say(code)
+    if (!found.birth_date && ageOn(lead.birth_date, trip.departDate) < ADULT_AGE) found.birth_date = t('site.register.errors.leadAdult')
     const seen = new Set([lead.passport_no])
     draft.companions.forEach((c, i) => {
       const input = toInput(c)
-      for (const [k, v] of Object.entries(personErrors(input, false, today))) found[`companions.${i}.${k}`] = v
-      if (input.passport_no && seen.has(input.passport_no)) found[`companions.${i}.passport_no`] = 'رقم الجواز مكرر في هذا الطلب'
+      for (const [k, code] of Object.entries(personIssues(input, false, today))) found[`companions.${i}.${k}`] = say(code)
+      if (input.passport_no && seen.has(input.passport_no)) found[`companions.${i}.passport_no`] = say('passportDuplicate')
       seen.add(input.passport_no)
     })
-    if (tooMany) found.companions = `المتبقي في الرحلة ${seatsLeft} مقعد فقط. اتصل بنا لنرتّب لكم.`
-    if (!draft.payMethod) found.payMethod = 'اختر طريقة الدفع'
-    if (!draft.acceptedTerms) found.acceptedTerms = 'يلزم الموافقة على الشروط لإتمام التسجيل'
+    if (tooMany) found.companions = t('site.register.errors.seatsLeft', { n: seatsLeft })
+    if (!draft.payMethod) found.payMethod = say('payMethod')
+    if (!draft.acceptedTerms) found.acceptedTerms = t('site.register.errors.acceptTerms')
     return found
   }
 
@@ -259,22 +272,22 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
       const result = (await response.json()) as RegistrationResult | { ok: false; error: 'blocked'; reason: 'rate' | 'reload' | 'retry'; retryMinutes?: number }
       if (!result.ok && result.error === 'blocked') {
         setProblem(
-          result.reason === 'rate' ? { text: `سُجّلت عدة حجوزات من هذا الجهاز خلال وقت قصير. حاول بعد ${result.retryMinutes && result.retryMinutes > 90 ? 'عدة ساعات' : `${result.retryMinutes ?? 60} دقيقة`}، أو اتصل بنا لنسجّل لك.` }
-          : result.reason === 'retry' ? { text: 'لحظة من فضلك، ثم اضغط «تأكيد الحجز» مرة أخرى.' }
-          : { text: 'مرّ وقت طويل على فتح الصفحة. حدّثها ثم أكّد الحجز؛ بياناتك محفوظة.', reload: true })
+          result.reason === 'rate' ? { text: t('site.register.errors.rate', { wait: result.retryMinutes && result.retryMinutes > 90 ? t('site.register.errors.waitHours') : t('site.register.errors.waitMinutes', { n: result.retryMinutes ?? 60 }) }) }
+          : result.reason === 'retry' ? { text: t('site.register.errors.retry') }
+          : { text: t('site.register.errors.reload'), reload: true })
       } else if (result.ok) {
         const finished = { ...result, service: body.service, holdHours: trip.holdHours, leadPhone: body.lead.phone ?? '' }
         store(DONE_KEY, finished, true); store(DRAFT_KEY, null)
         setDone(finished); window.scrollTo({ top: 0 })
       } else if (result.error === 'invalid') {
         const at = firstScreenWith(screens, result.fields)
-        if (at < 0) setProblem({ text: 'تعذّر إرسال الطلب. راجع البيانات وحاول مرة أخرى.' })
+        if (at < 0) setProblem({ text: t('site.register.errors.invalid') })
         else show(result.fields, at)
-      } else if (result.error === 'duplicate_passport') setProblem({ text: 'أحد أرقام الجوازات مسجّل في هذه الرحلة من قبل. إن كان حجزك، ادخل لمتابعته.', login: true })
-      else if (result.error === 'trip_full') setProblem({ text: 'اكتملت مقاعد هذه الرحلة قبل إتمام حجزك. اتصل بنا لنرى ما يمكن ترتيبه.' })
-      else setProblem({ text: 'أُغلق التسجيل في هذه الرحلة. اتصل بنا للاستفسار.' })
+      } else if (result.error === 'duplicate_passport') setProblem({ text: t('site.register.errors.duplicate'), login: true })
+      else if (result.error === 'trip_full') setProblem({ text: t('site.register.errors.full') })
+      else setProblem({ text: t('site.register.errors.closed') })
     } catch {
-      setProblem({ text: 'لم نستطع الوصول إلى الخادم. تأكد من الإنترنت ثم اضغط «تأكيد الحجز» مرة أخرى؛ بياناتك محفوظة.' })
+      setProblem({ text: t('site.register.errors.network') })
     } finally { setSending(false) }
   }
 
@@ -286,21 +299,21 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
   const perPerson = (i: number) => priced?.people[i]
   const person = 'person' in screen ? screen.person : -1
   const p = person >= 0 ? people[person] : null
-  const title = screen.kind === 'service' ? 'اختر خدمتك'
-    : screen.kind === 'review' ? 'راجع وأكّد'
-    : screen.kind === 'contact' ? 'كيف نتواصل معك؟'
-    : screen.kind === 'passport' ? (person === 0 ? 'جواز سفرك' : `جواز ${who(person)}`)
-    : person === 0 ? 'بياناتك' : `بيانات ${p?.name_ar.split(' ')[0] || who(person)}`
+  const title = screen.kind === 'service' ? t('site.register.titles.service')
+    : screen.kind === 'review' ? t('site.register.titles.review')
+    : screen.kind === 'contact' ? t('site.register.titles.contact')
+    : screen.kind === 'passport' ? (person === 0 ? t('site.register.titles.passportYou') : t('site.register.titles.passportOf', { who: who(person) }))
+    : person === 0 ? t('site.register.titles.identityYou') : t('site.register.titles.identityOf', { name: p?.name_ar.split(' ')[0] || who(person) })
   const pct = Math.round((step / (screens.length - 1)) * 100)
   const beforeReview = screens[step + 1]?.kind === 'review'
 
   return (
     <main className="reg" ref={top}>
       <div className="reg-top">
-        <p className="reg-kicker">رحلة {trip.dates}</p>
-        <div className="reg-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="تقدّم التسجيل"><span style={{ width: `${Math.max(4, pct)}%` }} /></div>
+        <p className="reg-kicker">{t('site.register.kicker', { dates })}</p>
+        <div className="reg-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('site.register.progress')}><span style={{ width: `${Math.max(4, pct)}%` }} /></div>
         {person >= 0 && people.length > 1 && (
-          <div className="reg-people" aria-label="المسافرون">
+          <div className="reg-people" aria-label={t('site.register.travellers')}>
             {people.map((_, i) => <span key={i} className={i === person ? 'on' : i < person ? 'past' : ''}>{i < person && '✓ '}{who(i)}</span>)}
           </div>
         )}
@@ -308,38 +321,39 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
       </div>
 
       {resumed && screen.kind !== 'review' && (
-        <p className="reg-resume">أكملنا من حيث توقفت. <button type="button" onClick={restart}>ابدأ من جديد</button></p>
+        <p className="reg-resume">{t('site.register.resumed')} <button type="button" onClick={restart}>{t('site.register.restart')}</button></p>
       )}
 
       <div className={`step ${dir}`} key={screen.id}>
         {screen.kind === 'service' && (
           <>
-            {full && <p className="reg-warn" role="status">اكتملت مقاعد هذه الرحلة. يمكنك طلب «تأشيرة فقط»، أو الاتصال بنا.</p>}
+            {full && <p className="reg-warn" role="status">{t('site.register.full')}</p>}
             {(['trip', 'trip_visa', 'visa_only'] as Service[]).map((s) => {
               const cheapest = prices.rooms[0]
-              const price = s === 'visa_only' ? 'السعر عند التواصل' : cheapest ? `${new Set(prices.rooms.map((r) => r.price_no_visa)).size > 1 ? 'من ' : ''}${money(s === 'trip' ? cheapest.price_no_visa : cheapest.price_with_visa)} ريال` : ''
-              const note = s === 'trip' ? 'الحافلة والسكن، لمن معه تأشيرة أو لا يحتاجها' : s === 'trip_visa' ? 'الحافلة والسكن، ونستخرج لك التأشيرة' : 'نستخرج لك التأشيرة فقط: عمرة أو سياحة أو زيارة'
+              const amount = cheapest ? fmt.money(s === 'trip' ? cheapest.price_no_visa : cheapest.price_with_visa) : ''
+              const price = s === 'visa_only' ? t('site.register.priceOnContact') : cheapest ? (new Set(prices.rooms.map((r) => r.price_no_visa)).size > 1 ? t('site.register.priceFrom', { amount }) : amount) : ''
+              const note = t(`site.register.serviceNotes.${s}`)
               const off = full && s !== 'visa_only'
               return (
                 <button key={s} type="button" className="opt" disabled={off} aria-pressed={draft.service === s} onClick={() => { set({ service: s }); clearError('service') }}>
-                  <span className="opt-row"><strong>{SERVICE_NAMES[s]}</strong><span className="opt-price">{price}</span></span>
+                  <span className="opt-row"><strong>{t(`site.register.services.${s}`)}</strong><span className="opt-price">{price}</span></span>
                   <span className="opt-note">{note}</span>
                 </button>
               )
             })}
             <FieldError text={errors.service} />
             <div className="count">
-              <div><strong>{visaOnly ? 'كم شخصًا يحتاج التأشيرة؟' : 'كم شخصًا سيسافر؟'}</strong><span>أنت ومن معك من أهلك، والأطفال أيضًا</span></div>
+              <div><strong>{visaOnly ? t('site.register.countVisa') : t('site.register.countTrip')}</strong><span>{t('site.register.countHint')}</span></div>
               <div className="stepper">
-                <button type="button" aria-label="أقل" disabled={people.length <= 1} onClick={() => setCount(people.length - 1)}>−</button>
+                <button type="button" aria-label={t('site.register.less')} disabled={people.length <= 1} onClick={() => setCount(people.length - 1)}>−</button>
                 <output aria-live="polite">{people.length}</output>
-                <button type="button" aria-label="أكثر" disabled={people.length >= 1 + MAX_COMPANIONS} onClick={() => setCount(people.length + 1)}>+</button>
+                <button type="button" aria-label={t('site.register.more')} disabled={people.length >= 1 + MAX_COMPANIONS} onClick={() => setCount(people.length + 1)}>+</button>
               </div>
             </div>
-            {removed && <p className="reg-resume">حذفنا بيانات {removed.name_ar || 'المرافق'}. <button type="button" onClick={() => setCount(people.length + 1)}>تراجع</button></p>}
+            {removed && <p className="reg-resume">{t('site.register.removed', { name: removed.name_ar || t('site.register.companion') })} <button type="button" onClick={() => setCount(people.length + 1)}>{t('site.register.undo')}</button></p>}
             <FieldError text={errors.companions} />
-            {draft.service && !visaOnly && <p className="reg-hint">السعر شامل الحافلة والسكن في {roomsLabel(prices.rooms.map((r) => r.room_type))} مشتركة، ويحدد مكتب الحملة غرفتك. الأطفال لهم سعر خاص.</p>}
-            {visaOnly && <p className="reg-hint">لا تشمل الحافلة ولا السكن. نرسل لك التأشيرة على واتساب، ونؤكد السعر عند التواصل.</p>}
+            {draft.service && !visaOnly && <p className="reg-hint">{t('site.register.hintTrip', { rooms: roomsLabel(tr, prices.rooms.map((r) => r.room_type)) })}</p>}
+            {visaOnly && <p className="reg-hint">{t('site.register.hintVisa')}</p>}
           </>
         )}
 
@@ -357,45 +371,45 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
         {screen.kind === 'review' && (
           <>
             <div className="summary">
-              <div><span>الخدمة</span><strong>{SERVICE_NAMES[draft.service as Service]}</strong></div>
+              <div><span>{t('site.register.summary.service')}</span><strong>{t(`site.register.services.${draft.service as Service}`)}</strong></div>
               {people.map((pp, i) => (
                 <div key={i} className="sum-person">
-                  <span><b>{pp.name_ar || who(i)}</b><small>{i === 0 ? 'صاحب الحجز' : pp.relation || `مرافق ${i}`}{perPerson(i) && !perPerson(i)!.takesSeat && !visaOnly ? ' · بدون مقعد' : ''}</small></span>
-                  <strong>{perPerson(i)?.price != null ? `${money(perPerson(i)!.price!)} ريال` : '—'}</strong>
-                  <button type="button" className="linkish" onClick={() => go(screens.findIndex((s) => s.id === `passport.${i}`))}>تعديل</button>
+                  <span><b>{pp.name_ar || who(i)}</b><small>{i === 0 ? t('site.register.summary.lead') : pp.relation ? relationLabel(t, pp.relation) : t('site.register.summary.companionN', { n: i })}{perPerson(i) && !perPerson(i)!.takesSeat && !visaOnly ? t('site.register.summary.noSeat') : ''}</small></span>
+                  <strong>{perPerson(i)?.price != null ? fmt.money(perPerson(i)!.price!) : '—'}</strong>
+                  <button type="button" className="linkish" onClick={() => go(screens.findIndex((s) => s.id === `passport.${i}`))}>{t('site.register.summary.edit')}</button>
                 </div>
               ))}
               {discount && priced?.total != null && (
-                <div className="sum-discount"><span>{discount.kind === 'group' ? `خصم المجموعة (${priced.seats} × ${group!.off})` : coupon!.from !== undefined ? `خصم الدعوة` : `كود ${coupon!.code}`}</span><strong>− {money(discount.amount)} ريال</strong></div>
+                <div className="sum-discount"><span>{discount.kind === 'group' ? t('site.register.summary.groupDiscount', { seats: priced.seats, off: group!.off }) : coupon!.from !== undefined ? t('site.register.summary.inviteDiscount') : t('site.register.summary.code', { code: coupon!.code })}</span><strong>− {fmt.money(discount.amount)}</strong></div>
               )}
-              <div className="total"><span>الإجمالي</span><strong className="h">{finalTotal != null ? `${money(finalTotal)} ريال` : 'يُؤكَّد عند التواصل'}</strong></div>
+              <div className="total"><span>{t('site.register.summary.total')}</span><strong className="h">{finalTotal != null ? fmt.money(finalTotal) : t('site.register.summary.confirmLater')}</strong></div>
             </div>
             {priced?.total != null && (
               <div className="reg-code">
-                <label className="reg-label" htmlFor="reg-code">عندك كود خصم؟ <small>اختياري</small></label>
+                <label className="reg-label" htmlFor="reg-code">{t('site.register.code.label')} <small>{t('site.register.code.optional')}</small></label>
                 <div className="reg-code-row">
                   <input id="reg-code" type="text" dir="ltr" inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={24}
                     value={codeText} onChange={(e) => { setCodeText(e.target.value); if (coupon) { setCoupon(null); setCodeMsg(null) } }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); tryCode() } }} />
-                  <button type="button" className="back" onClick={tryCode} disabled={checking || !codeText.trim()}>{checking ? '…' : 'تطبيق'}</button>
+                  <button type="button" className="back" onClick={tryCode} disabled={checking || !codeText.trim()}>{checking ? '…' : t('site.register.code.apply')}</button>
                 </div>
                 {codeMsg && <p className={codeMsg.bad ? 'reg-warn' : 'reg-hint'} role="status">{codeMsg.text}</p>}
               </div>
             )}
-            <div className="reg-label">طريقة الدفع</div>
+            <div className="reg-label">{t('site.register.pay.title')}</div>
             <button type="button" className="opt" aria-pressed={draft.payMethod === 'fawran'} onClick={() => { set({ payMethod: 'fawran' }); clearError('payMethod') }}>
-              <strong>تحويل «فورًا»</strong><span className="opt-note">من تطبيق بنكك، ثم أرسل صورة الإيصال</span>
+              <strong>{t('site.register.pay.fawran')}</strong><span className="opt-note">{t('site.register.pay.fawranNote')}</span>
             </button>
             <button type="button" className="opt" aria-pressed={draft.payMethod === 'cash'} onClick={() => { set({ payMethod: 'cash' }); clearError('payMethod') }}>
-              <strong>نقدًا في مكتب الحملة</strong><span className="opt-note">{visaOnly ? 'تدفع عند تأكيد السعر' : trip.holdHours ? `نحجز مقعدك ${holdWords(trip.holdHours)} حتى تدفع` : 'تدفع في المكتب، وننسّق معك الموعد'}</span>
+              <strong>{t('site.register.pay.cash')}</strong><span className="opt-note">{visaOnly ? t('site.register.pay.cashVisa') : trip.holdHours ? t('site.register.pay.cashHold', { hold: holdWords(t, trip.holdHours) }) : t('site.register.pay.cashOffice')}</span>
             </button>
             <FieldError text={errors.payMethod} />
             <label className="check">
               <input type="checkbox" checked={draft.acceptedTerms} aria-invalid={!!errors.acceptedTerms} onChange={(e) => { set({ acceptedTerms: e.target.checked }); clearError('acceptedTerms') }} />
-              <span>أقرّ بصحة بياناتي، وأعلم أن شروط الإلغاء والاسترداد يبلّغني بها مكتب الحملة وتُكتب في عقد الرحلة.</span>
+              <span>{t('site.register.accept')}</span>
             </label>
             <FieldError text={errors.acceptedTerms} />
-            {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">متابعة حجزي</Link>}{problem.reload && <button type="button" className="linkish" onClick={() => location.reload()}>تحديث الصفحة</button>}</p>}
+            {problem && <p className="reg-warn" role="alert">{problem.text} {problem.login && <Link href="/login">{t('common.actions.myBooking')}</Link>}{problem.reload && <button type="button" className="linkish" onClick={() => location.reload()}>{t('site.register.reloadPage')}</button>}</p>}
             <div className="hp" aria-hidden="true"><label>Website<input ref={trap} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label></div>
           </>
         )}
@@ -404,14 +418,14 @@ export function RegisterForm({ trip, prices, seatsLeft, today, initialService, g
       <div className="reg-actions">
         {draft.service && screen.kind !== 'review' && (
           <div className="reg-total" aria-live="polite">
-            <span>{people.length > 1 ? `${people.length} أشخاص` : 'شخص واحد'}</span>
-            <strong>{finalTotal != null ? `${money(finalTotal)} ريال` : visaOnly ? 'السعر عند التواصل' : ''}</strong>
+            <span>{t('site.register.people', { count: people.length })}</span>
+            <strong>{finalTotal != null ? fmt.money(finalTotal) : visaOnly ? t('site.register.priceOnContact') : ''}</strong>
           </div>
         )}
         <div className="reg-buttons">
-          {step > 0 && <button type="button" className="back" onClick={() => go(step - 1)} disabled={sending}>السابق</button>}
+          {step > 0 && <button type="button" className="back" onClick={() => go(step - 1)} disabled={sending}>{t('site.register.buttons.prev')}</button>}
           <button type="button" className="btn" onClick={next} disabled={sending}>
-            {sending ? 'جارٍ الإرسال…' : screen.kind === 'review' ? 'تأكيد الحجز' : beforeReview ? 'راجع الطلب' : 'التالي'}
+            {sending ? t('site.register.buttons.sending') : screen.kind === 'review' ? t('site.register.buttons.confirm') : beforeReview ? t('site.register.buttons.reviewOrder') : t('site.register.buttons.next')}
           </button>
         </div>
       </div>
@@ -431,38 +445,39 @@ function useField({ person, onChange, errors, prefix, clearError }: FieldProps) 
     value: person[key] as string, 'aria-invalid': !!err(key),
     onChange: (e: { target: { value: string } }) => { onChange({ [key]: e.target.value } as Partial<PersonDraft>); clearError(prefix + key) },
   })
-  const scanned = (key: string) => (person.scanned?.includes(key) ? <span className="smart">✓ من الجواز</span> : null)
-  return { err, field, scanned }
+  const { t } = useT()
+  const scanned = (key: string) => (person.scanned?.includes(key) ? <span className="smart">{t('site.register.fields.fromPassport')}</span> : null)
+  return { err, field, scanned, t }
 }
 
 function PassportFields(props: FieldProps & { index: number; departDate: string; today: string; onScan: (r: MrzRead) => number }) {
   const { person, onChange, prefix, clearError, departDate, today, onScan } = props
-  const { err, field, scanned } = useField(props)
+  const { err, field, scanned, t } = useField(props)
   const expiry = isoDate(person.expiry)
   const expiryShort = !!expiry && !passportOk(expiry, departDate)
   return (
     <div className="person">
       <PassportScan today={today} onRead={onScan} />
-      <div className="or"><span>أو اكتب البيانات</span></div>
-      <label className="f"><span className="lbl">الاسم بالإنجليزية كما في الجواز {scanned('name_en')}</span>
+      <div className="or"><span>{t('site.register.fields.orType')}</span></div>
+      <label className="f"><span className="lbl">{t('site.register.fields.nameEn')} {scanned('name_en')}</span>
         <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="FULL NAME AS IN PASSPORT" className="upper" {...field('name_en')} />
         <FieldError text={err('name_en')} />
       </label>
-      <label className="f"><span className="lbl">رقم الجواز {scanned('passport_no')}</span>
+      <label className="f"><span className="lbl">{t('site.register.fields.passportNo')} {scanned('passport_no')}</span>
         <input type="text" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} className="upper" {...field('passport_no')} />
         <FieldError text={err('passport_no')} />
       </label>
-      <DateField label="تاريخ انتهاء الجواز" badge={scanned('expiry')} value={person.expiry} onChange={(next) => { onChange({ expiry: next }); clearError(prefix + 'passport_expiry') }} fromYear={Number(departDate.slice(0, 4))} toYear={Number(departDate.slice(0, 4)) + 11} error={err('passport_expiry')} />
+      <DateField label={t('site.register.fields.expiry')} badge={scanned('expiry')} value={person.expiry} onChange={(next) => { onChange({ expiry: next }); clearError(prefix + 'passport_expiry') }} fromYear={Number(departDate.slice(0, 4))} toYear={Number(departDate.slice(0, 4)) + 11} error={err('passport_expiry')} />
       {expiryShort
-        ? <p className="reg-warn" role="alert">هذا الجواز ينتهي قبل مرور 6 أشهر على موعد السفر، وقد لا تُقبل به تأشيرة العمرة. جدّد الجواز أولًا، أو أكمل التسجيل وسنتواصل معك.</p>
-        : !expiry && <p className="reg-hint">يجب أن يكون الجواز ساريًا 6 أشهر على الأقل من تاريخ السفر.</p>}
+        ? <p className="reg-warn" role="alert">{t('site.register.fields.expiryShort')}</p>
+        : !expiry && <p className="reg-hint">{t('site.register.fields.expiryHint')}</p>}
     </div>
   )
 }
 
 function IdentityFields(props: FieldProps & { isLead: boolean; departDate: string }) {
   const { person, onChange, prefix, clearError, isLead, departDate } = props
-  const { err, field, scanned } = useField(props)
+  const { err, field, scanned, t } = useField(props)
   const [fromQid, setFromQid] = useState<string | null>(null)
   const visitor = person.resident === false
 
@@ -473,7 +488,7 @@ function IdentityFields(props: FieldProps & { isLead: boolean; departDate: strin
     if (!read) return setFromQid(null)
     const patch: Partial<PersonDraft> = {}
     const filled: string[] = []
-    if (!person.birth.y) { patch.birth = { ...person.birth, y: String(read.birthYear) }; filled.push(`مواليد ${read.birthYear}`) }
+    if (!person.birth.y) { patch.birth = { ...person.birth, y: String(read.birthYear) }; filled.push(t('site.register.fields.bornIn', { year: String(read.birthYear) })) }
     if (read.nationality && !person.nationality) { patch.nationality = read.nationality; filled.push(read.nationality) }
     if (filled.length) { onChange({ qid: value, ...patch }); setFromQid(filled.join(' · ')); clearError(prefix + 'nationality') }
   }
@@ -481,74 +496,74 @@ function IdentityFields(props: FieldProps & { isLead: boolean; departDate: strin
   return (
     <div className="person">
       {!isLead && (
-        <div className="f" role="group" aria-label="صلة القرابة">
-          صلة القرابة
+        <div className="f" role="group" aria-label={t('site.register.fields.relation')}>
+          {t('site.register.fields.relation')}
           <div className="chips">
             {RELATIONS.map((r) => (
-              <button key={r.label} type="button" className="chip" aria-pressed={person.relation === r.label}
-                onClick={() => { onChange({ relation: r.label, gender: r.gender }); clearError(prefix + 'relation'); clearError(prefix + 'gender') }}>{r.label}</button>
+              <button key={r.key} type="button" className="chip" aria-pressed={person.relation === r.ar}
+                onClick={() => { onChange({ relation: r.ar, gender: r.gender }); clearError(prefix + 'relation'); clearError(prefix + 'gender') }}>{t(`site.register.relations.${r.key}`)}</button>
             ))}
           </div>
           <FieldError text={err('relation')} />
         </div>
       )}
-      <label className="f">الاسم الكامل بالعربية
-        <input type="text" autoComplete={isLead ? 'name' : 'off'} placeholder="كما في البطاقة الشخصية" {...field('name_ar')} />
+      <label className="f">{t('site.register.fields.nameAr')}
+        <input type="text" autoComplete={isLead ? 'name' : 'off'} placeholder={t('site.register.fields.nameArPlaceholder')} {...field('name_ar')} />
         <FieldError text={err('name_ar')} />
       </label>
-      <div className="f" role="group" aria-label="الإقامة">
+      <div className="f" role="group" aria-label={t('site.register.fields.residence')}>
         <div className="seg">
-          <button type="button" aria-pressed={!visitor} onClick={() => onChange({ resident: true })}>مقيم في قطر</button>
-          <button type="button" aria-pressed={visitor} onClick={() => { onChange({ resident: false, qid: '' }); clearError(prefix + 'qid'); setFromQid(null) }}>زائر بدون إقامة</button>
+          <button type="button" aria-pressed={!visitor} onClick={() => onChange({ resident: true })}>{t('site.register.fields.resident')}</button>
+          <button type="button" aria-pressed={visitor} onClick={() => { onChange({ resident: false, qid: '' }); clearError(prefix + 'qid'); setFromQid(null) }}>{t('site.register.fields.visitor')}</button>
         </div>
       </div>
       {!visitor && (
-        <label className="f">رقم البطاقة الشخصية القطرية
-          <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={14} placeholder="11 رقمًا" value={person.qid} aria-invalid={!!err('qid')} onChange={(e) => onQid(e.target.value)} />
-          {fromQid && <span className="smart" role="status">✓ قرأنا من رقم البطاقة: {fromQid}</span>}
+        <label className="f">{t('site.register.fields.qid')}
+          <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={14} placeholder={t('site.register.fields.qidPlaceholder')} value={person.qid} aria-invalid={!!err('qid')} onChange={(e) => onQid(e.target.value)} />
+          {fromQid && <span className="smart" role="status">{t('site.register.fields.qidRead', { what: fromQid })}</span>}
           <FieldError text={err('qid')} />
         </label>
       )}
       <div className="pair">
-        <label className="f"><span className="lbl">الجنسية {scanned('nationality')}</span>
-          <input type="text" list="nationalities" autoComplete="off" placeholder="اكتب أو اختر" {...field('nationality')} />
+        <label className="f"><span className="lbl">{t('site.register.fields.nationality')} {scanned('nationality')}</span>
+          <input type="text" list="nationalities" autoComplete="off" placeholder={t('site.register.fields.nationalityPlaceholder')} {...field('nationality')} />
           <FieldError text={err('nationality')} />
         </label>
-        <div className="f" role="group" aria-label="الجنس">الجنس
+        <div className="f" role="group" aria-label={t('site.register.fields.gender')}>{t('site.register.fields.gender')}
           <div className="seg">
-            <button type="button" aria-pressed={person.gender === 'male'} onClick={() => { onChange({ gender: 'male' }); clearError(prefix + 'gender') }}>ذكر</button>
-            <button type="button" aria-pressed={person.gender === 'female'} onClick={() => { onChange({ gender: 'female' }); clearError(prefix + 'gender') }}>أنثى</button>
+            <button type="button" aria-pressed={person.gender === 'male'} onClick={() => { onChange({ gender: 'male' }); clearError(prefix + 'gender') }}>{t('site.register.fields.male')}</button>
+            <button type="button" aria-pressed={person.gender === 'female'} onClick={() => { onChange({ gender: 'female' }); clearError(prefix + 'gender') }}>{t('site.register.fields.female')}</button>
           </div>
           <FieldError text={err('gender')} />
         </div>
       </div>
       <datalist id="nationalities">{NATIONALITIES.map((n) => <option key={n} value={n} />)}</datalist>
-      <DateField label="تاريخ الميلاد" badge={scanned('birth')} value={person.birth} onChange={(birth) => { onChange({ birth }); clearError(prefix + 'birth_date') }} fromYear={1930} toYear={Number(departDate.slice(0, 4))} newestFirst error={err('birth_date')} />
-      <label className="check"><input type="checkbox" checked={person.needs_assistance} onChange={(e) => onChange({ needs_assistance: e.target.checked })} /><span>{isLead ? 'أحتاج' : 'يحتاج'} كرسيًّا متحركًا أو مساعدة في التنقل</span></label>
+      <DateField label={t('site.register.fields.birth')} badge={scanned('birth')} value={person.birth} onChange={(birth) => { onChange({ birth }); clearError(prefix + 'birth_date') }} fromYear={1930} toYear={Number(departDate.slice(0, 4))} newestFirst error={err('birth_date')} />
+      <label className="check"><input type="checkbox" checked={person.needs_assistance} onChange={(e) => onChange({ needs_assistance: e.target.checked })} /><span>{isLead ? t('site.register.fields.assistLead') : t('site.register.fields.assistOther')}</span></label>
     </div>
   )
 }
 
 function ContactFields(props: Omit<FieldProps, 'prefix'>) {
   const { person, onChange } = props
-  const { err, field } = useField({ ...props, prefix: '' })
+  const { err, field, t } = useField({ ...props, prefix: '' })
   const visitor = person.resident === false
   return (
     <div className="person">
-      <label className="f">{visitor ? 'رقم للتواصل' : 'رقم الجوال'}
+      <label className="f">{visitor ? t('site.register.fields.phoneVisitor') : t('site.register.fields.phone')}
         {visitor
           ? <input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="+20 100 123 4567" {...field('phone')} />
           : <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="5550 0147" {...field('phone')} /><i dir="ltr">+974</i></span>}
-        {visitor ? <span className="reg-hint">رقمك مع مفتاح الدولة، أو رقم قريبك في قطر (8 أرقام).</span> : <span className="reg-hint">به وبرقم بطاقتك أو جوازك تتابع حجزك لاحقًا.</span>}
+        <span className="reg-hint">{visitor ? t('site.register.fields.phoneVisitorHint') : t('site.register.fields.phoneHint')}</span>
         <FieldError text={err('phone')} />
       </label>
-      <label className="check"><input type="checkbox" checked={person.has_whatsapp} onChange={(e) => onChange({ has_whatsapp: e.target.checked })} /><span>هذا الرقم عليه واتساب</span></label>
-      <div className="reg-label">شخص نتصل به عند الطوارئ <small>اختياري</small></div>
-      <label className="f">اسمه وصلة القرابة
-        <input type="text" autoComplete="off" placeholder="مثال: أحمد (أخي)" {...field('emergency_name')} />
+      <label className="check"><input type="checkbox" checked={person.has_whatsapp} onChange={(e) => onChange({ has_whatsapp: e.target.checked })} /><span>{t('site.register.fields.whatsapp')}</span></label>
+      <div className="reg-label">{t('site.register.fields.emergency')} <small>{t('site.register.fields.optional')}</small></div>
+      <label className="f">{t('site.register.fields.emergencyName')}
+        <input type="text" autoComplete="off" placeholder={t('site.register.fields.emergencyNamePlaceholder')} {...field('emergency_name')} />
         <FieldError text={err('emergency_name')} />
       </label>
-      <label className="f">رقم جواله
+      <label className="f">{t('site.register.fields.emergencyPhone')}
         <span className="tel"><input type="tel" dir="ltr" inputMode="tel" autoComplete="off" placeholder="5550 0148" {...field('emergency_phone')} /><i dir="ltr">+974</i></span>
         <FieldError text={err('emergency_phone')} />
       </label>
@@ -557,65 +572,67 @@ function ContactFields(props: Omit<FieldProps, 'prefix'>) {
 }
 
 function Success({ done, pay, onNew }: { done: Done; pay: Props['pay']; onNew: () => void }) {
-  const wa = `https://wa.me/${pay.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`السلام عليكم، سجّلت في حملة سراج الحرمين. رقم الحجز: ${done.number}`)}`
+  const { t, fmt } = useT()
+  const wa = `https://wa.me/${pay.phone.replace(/\D/g, '')}?text=${encodeURIComponent(t('site.register.done.waText', { number: done.number }))}`
   return (
     <main className="reg done step">
       <div className="done-head">
         <span className="done-tick" aria-hidden><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 23l7 7 14-16" /></svg></span>
-        <h1 className="h">تقبّل الله منك</h1>
-        <p>حجزك مسجّل، ورقمه</p>
+        <h1 className="h">{t('site.register.done.title')}</h1>
+        <p>{t('site.register.done.numberIs')}</p>
         <div className="h done-number" dir="ltr">{done.number}</div>
-        {done.discount && <p className="reg-hint">{done.discount.kind === 'group' ? 'طُبّق خصم المجموعة' : 'طُبّق كود الخصم'}: {money(done.discount.amount)} ريال.</p>}
-        {done.coupon === 'refused' && <p className="reg-hint">لم يُطبَّق كود الخصم على هذا الحجز.</p>}
-        {!!done.credit && <p className="reg-hint">خُصم من رصيد «ادعُ أهلك»: {money(done.credit)} ريال.</p>}
+        {done.discount && <p className="reg-hint">{t(done.discount.kind === 'group' ? 'site.register.done.groupApplied' : 'site.register.done.codeApplied', { amount: fmt.money(done.discount.amount) })}</p>}
+        {done.coupon === 'refused' && <p className="reg-hint">{t('site.register.done.codeRefused')}</p>}
+        {!!done.credit && <p className="reg-hint">{t('site.register.done.credit', { amount: fmt.money(done.credit) })}</p>}
       </div>
       {done.amount != null ? (
         <div className="next-card">
-          <small>خطوتك التالية</small>
-          <strong className="h">ادفع لتثبيت مقعدك</strong>
+          <small>{t('site.register.done.next')}</small>
+          <strong className="h">{t('site.register.done.payToHold')}</strong>
           <ol>
-            <li>افتح «فورًا» في تطبيق بنكك واختر <b>الأعمال أو الشركات</b>.</li>
-            <li>حوّل <b>{money(done.amount)} ريال</b> إلى السجل التجاري <b dir="ltr">{pay.cr}</b>.</li>
-            <li>تأكد أن الاسم الظاهر: <b dir="ltr">{pay.companyEn}</b></li>
-            <li>أرسل صورة الإيصال مع رقم الحجز على واتساب.</li>
+            <li>{rich(t('site.register.done.step1'))}</li>
+            <li>{rich(t('site.register.done.step2', { amount: fmt.money(done.amount), cr: pay.cr }))}</li>
+            <li>{rich(t('site.register.done.step3', { company: pay.companyEn }))}</li>
+            <li>{t('site.register.done.step4')}</li>
           </ol>
-          <p>أو ادفع نقدًا في مكتب الحملة. {done.holdHours ? `المقعد محجوز لك ${holdWords(done.holdHours)}، ودفع عربون يثبّته.` : 'سنتواصل معك لتنسيق موعد الدفع.'}</p>
-          <Link className="btn gold" href="/pay">كل طرق الدفع</Link>
+          <p>{t('site.register.done.orCash')} {done.holdHours ? t('site.register.done.held', { hold: holdWords(t, done.holdHours) }) : t('site.register.done.coordinate')}</p>
+          <Link className="btn gold" href="/pay">{t('site.register.done.allPay')}</Link>
         </div>
       ) : (
-        <div className="next-card"><small>خطوتك التالية</small><strong className="h">ننتظر تواصلنا معك</strong><p>سنتواصل معك على واتساب لتأكيد سعر التأشيرة وموعد استلامها.</p></div>
+        <div className="next-card"><small>{t('site.register.done.next')}</small><strong className="h">{t('site.register.done.waitTitle')}</strong><p>{t('site.register.done.waitText')}</p></div>
       )}
       <div className="done-pair">
-        {done.pilgrims?.length ? <a className="back" href="#docs">ارفع المستندات</a> : null}
-        <Link className="back" href="/portal">متابعة حجزي</Link>
+        {done.pilgrims?.length ? <a className="back" href="#docs">{t('site.register.done.uploadDocs')}</a> : null}
+        <Link className="back" href="/portal">{t('common.actions.myBooking')}</Link>
       </div>
-      <Link className="back wide" href="/portal/papers/confirmation">تأكيد الحجز للطباعة أو الحفظ</Link>
-      <a className="back wide" href={wa}>أرسل رقم الحجز على واتساب</a>
-      {pay.channel && <a className="channel-link" href={pay.channel} target="_blank" rel="noopener noreferrer">تابع قناتنا على واتساب لمواعيد الرحلات القادمة</a>}
-      <p className="reg-hint center">تتابع حجزك في أي وقت برقم بطاقتك أو جوازك مع رقم جوالك، بلا أي رمز. صوّر هذه الشاشة لتحتفظ برقم الحجز.</p>
+      <Link className="back wide" href="/portal/papers/confirmation">{t('site.register.done.confirmPrint')}</Link>
+      <a className="back wide" href={wa}>{t('site.register.done.sendNumber')}</a>
+      {pay.channel && <a className="channel-link" href={pay.channel} target="_blank" rel="noopener noreferrer">{t('site.register.done.channel')}</a>}
+      <p className="reg-hint center">{t('site.register.done.followHint')}</p>
       {done.pilgrims?.length ? <div id="docs"><DocumentUploads bookingId={done.bookingId} accessCode={done.accessCode} pilgrims={done.pilgrims} /></div> : null}
-      <button type="button" className="linkish" onClick={onNew}>تسجيل حجز آخر</button>
+      <button type="button" className="linkish" onClick={onNew}>{t('site.register.done.another')}</button>
     </main>
   )
 }
 
 /** What staff see after entering a booking at the office: the number to pass on, and where to go next. */
 function OfficeSuccess({ done, phone, onNew }: { done: Done; phone: string; onNew: () => void }) {
+  const { t, fmt } = useT()
   const raw = (phone ?? '').replace(/\D/g, '')
   const digits = raw.length === 8 ? `974${raw}` : raw
-  const text = `السلام عليكم، تم تسجيل حجزكم في حملة سراج الحرمين.\nرقم الحجز: ${done.number}\nتابعوا حجزكم من sirajumrah.com/login برقم البطاقة أو الجواز مع رقم الجوال.${done.amount != null ? `\nالمبلغ: ${money(done.amount)} ريال.` : ''}`
+  const text = t('site.register.office.text', { number: done.number }) + (done.amount != null ? t('site.register.office.amount', { amount: fmt.money(done.amount) }) : '')
   return (
     <main className="reg done step">
       <div className="done-head">
         <svg aria-hidden width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#14402F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="32" cy="32" r="28" /><path d="M20 33l8 8 16-18" /></svg>
-        <h1 className="h">تم تسجيل الحجز</h1>
+        <h1 className="h">{t('site.register.office.title')}</h1>
         <div className="h done-number" dir="ltr">{done.number}</div>
       </div>
-      <p className="reg-hint center">يتابع المعتمر حجزه برقم بطاقته أو جوازه مع رقم جواله، من غير أي رمز.</p>
-      {digits && <a className="btn wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">أرسل رقم الحجز على واتساب</a>}
-      <Link className="back wide" href={`/admin/papers/${done.bookingId}/confirmation`}>اطبع تأكيد الحجز</Link>
-      <Link className="back wide" href={`/admin/bookings/${done.bookingId}`}>افتح الحجز</Link>
-      <button type="button" className="back wide" onClick={onNew}>تسجيل حجز آخر</button>
+      <p className="reg-hint center">{t('site.register.office.hint')}</p>
+      {digits && <a className="btn wide" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{t('site.register.office.send')}</a>}
+      <Link className="back wide" href={`/admin/papers/${done.bookingId}/confirmation`}>{t('site.register.office.print')}</Link>
+      <Link className="back wide" href={`/admin/bookings/${done.bookingId}`}>{t('site.register.office.open')}</Link>
+      <button type="button" className="back wide" onClick={onNew}>{t('site.register.done.another')}</button>
     </main>
   )
 }
