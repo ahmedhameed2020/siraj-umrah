@@ -31,13 +31,45 @@ function fold(line: string): string {
   return out.join('\r\n ')
 }
 
-export async function tripCalendar(db: Db, bookingId: string, locale: Locale, now: Date): Promise<string | null> {
-  const r = await db.first<{ number: string; name: string; depart_date: string; return_date: string; bus_no: number | null; depart_time: string | null }>(
+type Facts = { number: string; name: string; depart_date: string; return_date: string; bus_no: number | null; depart_time: string | null }
+
+async function factsOf(db: Db, bookingId: string): Promise<Facts | null> {
+  return db.first<{ number: string; name: string; depart_date: string; return_date: string; bus_no: number | null; depart_time: string | null }>(
     `SELECT b.number, t.name, t.depart_date, t.return_date, p.bus_no, bu.depart_time
      FROM bookings b JOIN trips t ON t.id = b.trip_id
      LEFT JOIN pilgrims p ON p.booking_id = b.id AND p.is_lead = 1
      LEFT JOIN buses bu ON bu.trip_id = b.trip_id AND bu.no = p.bus_no
      WHERE b.id = ? AND b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only'`, bookingId)
+}
+
+/**
+ * Android browsers only download an .ics file; Google Calendar's "add event" link opens the calendar app instead.
+ * One event: the bus departure when it has a time (the moment that matters, in Qatar time), else the whole trip.
+ */
+export async function googleCalendarUrl(db: Db, bookingId: string, locale: Locale): Promise<string | null> {
+  const r = await factsOf(db, bookingId)
+  if (!r) return null
+  const { t } = pushT(locale)
+  const trip = t('portal.calendar.trip', { name: r.name })
+  const m = r.bus_no && r.depart_time ? TIME.exec(r.depart_time.trim()) : null
+  const q = new URLSearchParams({ action: 'TEMPLATE', ctz: 'Asia/Qatar' })
+  if (m) {
+    const start = `${ymd(r.depart_date)}T${m[1]}${m[2]}00`
+    const endMin = Number(m[1]) * 60 + Number(m[2]) + 30
+    const end = endMin < 24 * 60 ? `${ymd(r.depart_date)}T${String(Math.floor(endMin / 60)).padStart(2, '0')}${String(endMin % 60).padStart(2, '0')}00` : `${ymd(r.depart_date)}T235900`
+    q.set('text', `${t('portal.calendar.bus', { bus: String(r.bus_no) })} · ${trip}`)
+    q.set('dates', `${start}/${end}`)
+    q.set('details', `${t('portal.calendar.busNote')}\nhttps://sirajumrah.com/portal/wallet`)
+  } else {
+    q.set('text', trip)
+    q.set('dates', `${ymd(r.depart_date)}/${ymd(nextDay(r.return_date))}`)
+    q.set('details', 'https://sirajumrah.com/portal')
+  }
+  return `https://calendar.google.com/calendar/render?${q.toString()}`
+}
+
+export async function tripCalendar(db: Db, bookingId: string, locale: Locale, now: Date): Promise<string | null> {
+  const r = await factsOf(db, bookingId)
   if (!r) return null
   const { t } = pushT(locale)
   const lines = [

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { tripCalendar } from '@/lib/calendar'
+import { googleCalendarUrl, tripCalendar } from '@/lib/calendar'
 import { createDb, type Db } from '@/lib/db'
 import { saveSubscription, type PushSub } from '@/lib/push'
 import { createBooking } from '@/lib/registration'
@@ -120,5 +120,17 @@ describe('trip calendar', () => {
     expect(withBus).toContain('SUMMARY:Bus 1 leaves')
     await db.run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", bookingId)
     expect(await tripCalendar(db, bookingId, 'ar', BOOKED)).toBeNull()
+  })
+
+  test('Android gets a Google Calendar link: the bus time when set, else the whole trip', async () => {
+    const trip = new URL((await googleCalendarUrl(db, bookingId, 'ar'))!)
+    expect(trip.host).toBe('calendar.google.com')
+    expect(trip.searchParams.get('dates')).toBe('20261218/20261229')
+    expect(trip.searchParams.get('ctz')).toBe('Asia/Qatar')
+    await db.run("INSERT INTO buses (trip_id, no, depart_time) VALUES (?, 1, '06:00')", TRIP)
+    await db.run('UPDATE pilgrims SET bus_no = 1 WHERE booking_id = ?', bookingId)
+    const bus = new URL((await googleCalendarUrl(db, bookingId, 'en'))!)
+    expect(bus.searchParams.get('dates')).toBe('20261218T060000/20261218T063000')
+    expect(bus.searchParams.get('text')).toContain('Bus 1 leaves')
   })
 })
