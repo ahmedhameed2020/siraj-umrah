@@ -114,7 +114,7 @@ export interface Contract {
  * The contract of one pilgrim, or null when the pilgrim is not on that booking, the booking is visa only,
  * or the trip has no contract details yet (so nobody sees a half-empty contract).
  */
-export async function contract(db: Db, bookingId: string, pilgrimId: string): Promise<Contract | null> {
+export async function contract(db: Db, bookingId: string, pilgrimId: string, override?: ContractDetails): Promise<Contract | null> {
   const p = await db.first<Contract['pilgrim'] & { seq: number }>(
     `SELECT p.id, p.name_ar, p.name_en, p.nationality, p.gender, p.qid, p.passport_no, COALESCE(p.phone, l.phone) AS phone, p.is_lead,
             NULLIF(TRIM(COALESCE(v.address, '') || CASE WHEN v.city IS NOT NULL AND v.city <> '' THEN ' ' || v.city ELSE '' END), '') AS address,
@@ -129,8 +129,9 @@ export async function contract(db: Db, bookingId: string, pilgrimId: string): Pr
             t.id AS t_id, t.name AS t_name, t.depart_date, t.return_date, (SELECT price FROM pilgrims WHERE id = ?) AS price
      FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?`, pilgrimId, bookingId)
   if (!b || b.service === 'visa_only') return null
-  const tc = await getTripContract(db, b.t_id)
-  if (!tc) return null
+  // A preview passes the details being typed; everything else reads the saved ones.
+  const details = override ?? (await getTripContract(db, b.t_id))?.details
+  if (!details) return null
   const m = money(b.amount, b.adjusted, b.paid_sum, b.refunded)
   const acc = await db.first<{ accepted_at: string; by: string | null }>(
     'SELECT a.accepted_at, q.name_ar AS by FROM contract_accepts a LEFT JOIN pilgrims q ON q.id = a.by_pilgrim_id WHERE a.pilgrim_id = ?', pilgrimId)
@@ -139,7 +140,7 @@ export async function contract(db: Db, bookingId: string, pilgrimId: string): Pr
     number: `${b.number}-${seq}`, pilgrim,
     booking: { id: b.id, number: b.number, service: b.service, room_type: b.room_type, status: b.status, created_at: b.created_at },
     trip: { id: b.t_id, name: b.t_name, depart_date: b.depart_date, return_date: b.return_date },
-    details: tc.details, price: b.price,
+    details, price: b.price,
     paid: m.final != null && m.final > 0 && m.balance === 0 ? 'full' : m.net > 0 ? 'part' : 'none',
     accepted: acc ? { at: acc.accepted_at, by: acc.by && acc.by !== p.name_ar ? acc.by : null } : null,
   }
@@ -162,4 +163,25 @@ export async function acceptContract(db: Db, bookingId: string, pilgrimId: strin
   if (!(await contract(db, bookingId, pilgrimId))) return false
   await db.run('INSERT OR IGNORE INTO contract_accepts (pilgrim_id, accepted_at, by_pilgrim_id) VALUES (?, ?, ?)', pilgrimId, now.toISOString(), byPilgrimId)
   return true
+}
+
+/** A contract with nobody's details yet: what the trip's contract looks like before anyone has booked. */
+export function sampleContract(trip: Contract['trip'], details: ContractDetails): Contract {
+  return {
+    number: '', details, trip, price: null, paid: 'none', accepted: null,
+    pilgrim: { id: '', name_ar: '', name_en: '', nationality: '', gender: '', qid: null, passport_no: '', phone: null, address: null, is_lead: 1 },
+    booking: { id: '', number: '', service: 'trip', room_type: null, status: 'pending', created_at: new Date().toISOString() },
+  }
+}
+
+export interface TripContractRow { booking_id: string; booking_number: string; pilgrim_id: string; name_ar: string; phone: string | null; is_lead: number; accepted_at: string | null }
+
+/** Every contract of a trip, one row per pilgrim on its live bookings (visa only has none), booking by booking. */
+export async function tripContracts(db: Db, tripId: string): Promise<TripContractRow[]> {
+  return orNone(() => db.all<TripContractRow>(
+    `SELECT b.id AS booking_id, b.number AS booking_number, p.id AS pilgrim_id, p.name_ar, COALESCE(p.phone, l.phone) AS phone, p.is_lead, a.accepted_at
+     FROM bookings b JOIN pilgrims p ON p.booking_id = b.id LEFT JOIN pilgrims l ON l.booking_id = b.id AND l.is_lead = 1
+     LEFT JOIN contract_accepts a ON a.pilgrim_id = p.id
+     WHERE b.trip_id = ? AND b.service <> 'visa_only' AND b.status NOT IN ('expired', 'cancelled')
+     ORDER BY b.created_at, b.id, p.is_lead DESC, p.created_at, p.rowid`, tripId), [])
 }

@@ -8,7 +8,11 @@ import { Wizard } from '@/components/form/Wizard'
 import { ROOM_TYPES, capacity, type RoomType } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
 import { listChildBands } from '@/lib/tripAdmin'
-import { defaultDetails, getTripContract, nights, type Stay } from '@/lib/contracts'
+import { contract, defaultDetails, detailsFromForm, getTripContract, nights, sampleContract, tripContracts, type Contract, type ContractDetails, type Stay, type TripContractRow } from '@/lib/contracts'
+import { ContractPaper } from '@/components/papers/ContractPaper'
+import { ContractLive } from '@/components/ContractLive'
+import { whatsappLink } from '@/lib/messages'
+import { getSettings } from '@/lib/trips'
 import { getPriceTable, getTrip, seatsTaken } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
@@ -42,12 +46,6 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const errors = (q.error ?? '').split(',').filter((e) => FIELD_ERRORS[e])
   const bad = (name: string) => (errors.includes(name) ? true : undefined)
 
-  // «معاينة العقد»: the first live booking's lead pilgrim, as the contract will really print.
-  const sample = trip && saved ? await db.first<{ booking_id: string; pilgrim_id: string }>(
-    `SELECT b.id AS booking_id, p.id AS pilgrim_id FROM bookings b JOIN pilgrims p ON p.booking_id = b.id
-     WHERE b.trip_id = ? AND b.service <> 'visa_only' AND b.status NOT IN ('expired', 'cancelled')
-     ORDER BY b.created_at, p.is_lead DESC, p.created_at LIMIT 1`, trip.id) : null
-
   const tab = !trip ? 'info' : q.tab === 'contract' ? 'contract' : q.tab === 'bands' || q.done === 'band' || q.done === 'band-removed' || q.error === 'band' ? 'bands' : q.tab === 'group' || q.done === 'group' || q.error === 'group' ? 'group' : 'info'
   // A refused save opens the step that holds the first field to fix.
   const STEP_OF: Record<string, number> = { name: 0, depart_date: 0, return_date: 0, register_until: 0, hotel: 0, date_taken: 0, price_no_visa: 1, price_with_visa: 1, rooms: 1, buses: 2, seats_per_bus: 2, capacity: 2, hold_hours: 3, pay_timing: 3, status: 3 }
@@ -69,7 +67,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
         { id: 'info', label: 'بيانات الرحلة', href: `/admin/trips/${trip.id}` },
         { id: 'bands', label: 'أسعار الأطفال', href: `/admin/trips/${trip.id}?tab=bands`, badge: bands.length ? String(bands.length) : undefined },
         { id: 'group', label: 'خصم المجموعات', href: `/admin/trips/${trip.id}?tab=group`, badge: trip.group_min ? 'مفعّل' : undefined },
-        { id: 'contract', label: 'بيانات العقد', href: `/admin/trips/${trip.id}?tab=contract`, badge: saved ? undefined : 'غير معبأة' },
+        { id: 'contract', label: 'العقود', href: `/admin/trips/${trip.id}?tab=contract`, badge: saved ? undefined : 'غير معبأة' },
       ]} />}
 
       {tab === 'info' && (
@@ -162,7 +160,31 @@ export default async function TripPage({ params, searchParams }: { params: Promi
           <SaveBar label="حفظ خصم المجموعات" />
         </form>
       )}
-      {trip && tab === 'contract' && <ContractForm tripId={trip.id} saved={saved} d={saved?.details ?? defaultDetails(trip)} sample={sample} />}
+      {trip && tab === 'contract' && await (async () => {
+        // The details being typed (?d=) win over the saved ones, so the preview follows the form.
+        let typedDetails: ContractDetails | null = null
+        if (q.d) { try { const o = JSON.parse(q.d) as Record<string, string>; typedDetails = detailsFromForm({ get: (k) => o[k] ?? null }) } catch { /* a mangled address shows the saved details */ } }
+        const details = typedDetails ?? saved?.details ?? defaultDetails(trip)
+        const rows = await tripContracts(db, trip.id)
+        const pick = rows.find((r) => r.pilgrim_id === q.p) ?? rows[0]
+        const shown: Contract = (pick && await contract(db, pick.booking_id, pick.pilgrim_id, details)) || sampleContract({ id: trip.id, name: trip.name, depart_date: trip.depart_date, return_date: trip.return_date }, details)
+        const settings = await getSettings(db)
+        const form = <ContractForm tripId={trip.id} saved={saved} d={saved?.details ?? defaultDetails(trip)} />
+        const preview = (
+          <aside className="ctl-preview" id="preview" aria-label="معاينة العقد">
+            <div className="ctl-preview-head"><b>معاينة مباشرة</b><span>{pick ? <>على عقد <b>{pick.name_ar}</b></> : 'بدون بيانات معتمر'}{typedDetails && ' · غير محفوظة بعد'}</span></div>
+            <div className="ctl-paper"><ContractPaper c={shown} settings={settings} withMoney /></div>
+          </aside>
+        )
+        const editor = <div className="ctl-grid">{form}{preview}</div>
+        const list = <ContractList tripId={trip.id} rows={rows} filter={q.f} saved={!!saved} picked={pick?.pilgrim_id} />
+        return (
+          <section className="ctl">
+            <ContractLive formId="contract" />
+            {saved ? <>{list}<h2 className="ctl-h">بيانات العقد <small>تعبّى مرة وحدة للرحلة</small></h2>{editor}</> : <>{editor}{list}</>}
+          </section>
+        )
+      })()}
     </main>
   )
 }
@@ -187,14 +209,55 @@ function StayFields({ prefix, s }: { prefix: string; s: Stay }) {
 }
 
 /** The trip's travel and lodging, filled once and printed on every pilgrim's contract. */
-function ContractForm({ tripId, saved, d, sample }: { tripId: string; saved: { updated_at: string } | null; d: ReturnType<typeof defaultDetails>; sample: { booking_id: string; pilgrim_id: string } | null }) {
+const qatarDay = (iso: string) => new Date(new Date(iso).getTime() + 3 * 3600_000).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/')
+
+/** Every pilgrim's contract on the trip: who agreed, and preview, print or send each one. */
+function ContractList({ tripId, rows, filter, saved, picked }: { tripId: string; rows: TripContractRow[]; filter?: string; saved: boolean; picked?: string }) {
+  const done = rows.filter((r) => r.accepted_at).length
+  const shown = filter === 'pending' ? rows.filter((r) => !r.accepted_at) : filter === 'done' ? rows.filter((r) => r.accepted_at) : rows
+  const base = `/admin/trips/${tripId}?tab=contract`
+  const text = (name: string) => `السلام عليكم ${name}،\nعقد العمرة مع حملة سراج الحرمين للعمرة جاهز.\nاطّلع عليه ووافق من «متابعة حجزي»: https://sirajumrah.com/login`
+  return (
+    <>
+      <div className="ctl-stats">
+        <div><small>المعتمرون</small><b>{rows.length}</b></div>
+        <div className="ok"><small>وافقوا</small><b>{done}</b></div>
+        <div className="wait"><small>بانتظار الموافقة</small><b>{rows.length - done}</b></div>
+      </div>
+      <section className="ctl-list">
+        <div className="ctl-list-head">
+          <nav className="ctl-chips">
+            <Link href={base} aria-current={!filter ? 'page' : undefined}>الكل</Link>
+            <Link href={`${base}&f=pending`} aria-current={filter === 'pending' ? 'page' : undefined}>ما وافقوا</Link>
+            <Link href={`${base}&f=done`} aria-current={filter === 'done' ? 'page' : undefined}>وافقوا</Link>
+          </nav>
+          {!saved && <span className="ctl-warn">العقود ما تطلع للمعتمرين قبل حفظ بيانات العقد.</span>}
+        </div>
+        {shown.length === 0 ? <p className="ctl-empty">{rows.length ? 'لا أحد هنا.' : 'ما فيه حجوزات في الرحلة بعد.'}</p> : (
+          <ul>
+            {shown.map((r) => (
+              <li key={r.pilgrim_id} className={r.pilgrim_id === picked ? 'on' : undefined}>
+                <div className="ctl-who"><b>{r.name_ar}</b><small>حجز {r.booking_number}</small></div>
+                <span className={`ctl-pill ${r.accepted_at ? 'ok' : 'wait'}`}>{r.accepted_at ? `✓ وافق ${qatarDay(r.accepted_at)}` : 'لم يوافق بعد'}</span>
+                <div className="ctl-acts">
+                  <Link href={`${base}${filter ? `&f=${filter}` : ''}&p=${r.pilgrim_id}#preview`} scroll={false}>معاينة</Link>
+                  {saved && <Link href={`/admin/papers/${r.booking_id}/contract?p=${r.pilgrim_id}`}>طباعة</Link>}
+                  {saved && r.phone && <a className="wa" href={whatsappLink(r.phone, text(r.name_ar))} target="_blank" rel="noreferrer">واتساب</a>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
+
+function ContractForm({ tripId, saved, d }: { tripId: string; saved: { updated_at: string } | null; d: ReturnType<typeof defaultDetails> }) {
   return (
     <form method="post" action="/admin/do/trip-contract" className="fx-form" id="contract">
       <input type="hidden" name="tripId" value={tripId} />
-      {!saved && <p className="fx-note">لن يظهر العقد للمعتمرين حتى تحفظ هذه البيانات مرة واحدة. الاسم والجنسية والسعر تُؤخذ من كل حجز تلقائيًا. بعد الحفظ يظهر هنا زر «معاينة العقد».</p>}
-      {saved && (sample
-        ? <p className="fx-note">محفوظة. <Link href={`/admin/papers/${sample.booking_id}/contract?p=${sample.pilgrim_id}`}>معاينة العقد</Link> على أول معتمر في الرحلة، كما سيطبع ويظهر له.</p>
-        : <p className="fx-note">محفوظة. تظهر «معاينة العقد» هنا بعد أول حجز في الرحلة.</p>)}
+      {!saved && <p className="fx-note">لن يظهر العقد للمعتمرين حتى تحفظ هذه البيانات مرة واحدة. الاسم والجنسية والسعر تُؤخذ من كل حجز تلقائيًا، والمعاينة بجانبك تتحدّث وأنت تكتب.</p>}
       <Section title="رحلة الذهاب" hint="اترك رقم الرحلة فارغًا إن كان السفر برًّا.">
         <Row>
           <Field as="div" label="تاريخ الذهاب"><DateField name="go_date" defaultValue={d.go.date} /></Field>

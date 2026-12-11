@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { cancelBooking, recordPayment } from '@/lib/admin'
-import { acceptContract, bookingContracts, contract, defaultDetails, detailsFromForm, nights, normalizeDetails, saveTripContract } from '@/lib/contracts'
+import { acceptContract, bookingContracts, contract, defaultDetails, detailsFromForm, nights, normalizeDetails, sampleContract, saveTripContract, tripContracts } from '@/lib/contracts'
 import { createDb, type Db } from '@/lib/db'
 import { verifyPaper } from '@/lib/papers'
 import { createBooking } from '@/lib/registration'
@@ -116,5 +116,34 @@ describe('contracts', () => {
     expect(v.state).toBe('valid')
     await cancelBooking(db, bookingId, staff, 'ظرف')
     expect((await verifyPaper(db, 'k', pilgrims[0].id))!.state).toBe('cancelled')
+  })
+})
+
+describe('the trip «العقود» page', () => {
+  test('lists every pilgrim of the trip with who agreed', async () => {
+    await saveTripContract(db, TRIP_ID, details(), staff, NOW)
+    await acceptContract(db, bookingId, pilgrims[0].id, pilgrims[0].id, NOW)
+    const rows = await tripContracts(db, TRIP_ID)
+    expect(rows.map((r) => r.pilgrim_id)).toEqual([pilgrims[0].id, pilgrims[1].id])
+    expect(rows[0].accepted_at).toBe(NOW.toISOString())
+    expect(rows[1].accepted_at).toBeNull()
+    // A companion without a phone is reached on the lead's.
+    expect(rows[1].phone).toBe(rows[0].phone)
+  })
+
+  test('a cancelled booking drops off the list', async () => {
+    await cancelBooking(db, bookingId, staff, 'ظرف')
+    expect(await tripContracts(db, TRIP_ID)).toEqual([])
+  })
+
+  test('the preview draws typed details before anything is saved', async () => {
+    const typed = details({ go: { date: '2026-12-18', time: 'الواحدة ظهرًا' } })
+    const c = await contract(db, bookingId, pilgrims[0].id, typed)
+    expect(c?.details.go.time).toBe('الواحدة ظهرًا')
+    expect(await contract(db, bookingId, pilgrims[0].id)).toBeNull()
+    const trip = (await getTrip(db, TRIP_ID))!
+    const blank = sampleContract({ id: trip.id, name: trip.name, depart_date: trip.depart_date, return_date: trip.return_date }, typed)
+    expect(blank.pilgrim.name_ar).toBe('')
+    expect(blank.details.go.time).toBe('الواحدة ظهرًا')
   })
 })

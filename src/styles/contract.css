@@ -81,3 +81,42 @@
 /* A wide handwritten signature reads at a proper size; the stamp sits beside it, half over the line. */
 .paper:has(.ct-title) .mark-sig { max-width: 190px; max-height: 50px; }
 .paper:has(.ct-title) .office-mark:has(.mark-sig) .mark-stamp { inset-inline-start: auto; left: 0; bottom: -2px; transform: rotate(-8deg); max-height: 62px; max-width: 110px; }
+
+/* The trip's «العقود» tab: who agreed, then the details form beside a live preview of the real contract. */
+.ctl { display: grid; gap: 18px; }
+.ctl-h { margin: 8px 0 -4px; font-family: var(--font-heading); color: var(--maroon); font-size: 20px; }
+.ctl-h small { font-family: inherit; font-size: 13px; color: var(--muted); font-weight: 400; margin-inline-start: 6px; }
+.ctl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ctl-stats div { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; }
+.ctl-stats small { display: block; color: var(--muted); font-size: 13px; }
+.ctl-stats b { font-family: var(--font-heading); font-size: 28px; color: var(--maroon); line-height: 1.3; }
+.ctl-stats .ok b { color: #1d6b3f; } .ctl-stats .wait b { color: #8a5a00; }
+.ctl-list { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.ctl-list-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.ctl-chips { display: flex; gap: 6px; }
+.ctl-chips a { padding: 4px 12px; border-radius: 99px; background: #F1F1EE; color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
+.ctl-chips a[aria-current] { background: var(--green); color: #fff; }
+.ctl-warn { color: #8a5a00; font-size: 13.5px; }
+.ctl-empty { padding: 16px; color: var(--muted); margin: 0; }
+.ctl-list ul { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.ctl-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.ctl-list li:last-child { border-bottom: 0; }
+.ctl-list li.on { background: #FBF6E9; }
+.ctl-who b { display: block; } .ctl-who small { color: var(--muted); }
+.ctl-pill { padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ctl-pill.ok { background: #e3f1e8; color: #1d6b3f; } .ctl-pill.wait { background: #fbf0d9; color: #8a5a00; }
+.ctl-acts { display: flex; gap: 6px; }
+.ctl-acts a { padding: 5px 12px; border: 1px solid var(--border); border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; background: #fff; }
+.ctl-acts a.wa { color: #1d6b3f; }
+.ctl-grid { display: grid; grid-template-columns: minmax(340px, 440px) 1fr; gap: 20px; align-items: start; }
+.ctl-preview { position: sticky; top: 12px; }
+.ctl-preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.ctl-preview-head > b { font-family: var(--font-heading); color: var(--maroon); font-size: 18px; }
+.ctl-preview-head span { color: var(--muted); font-size: 13.5px; }
+.ctl-paper { max-height: calc(100vh - 80px); overflow: auto; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+.ctl-paper .paper { zoom: .85; }
+@media (max-width: 1100px) { .ctl-grid { grid-template-columns: 1fr; } .ctl-preview { position: static; } .ctl-paper .paper { zoom: 1; } }
+@media (max-width: 640px) { .ctl-list li { grid-template-columns: 1fr; } .ctl-stats b { font-size: 22px; } }
+/* Beside the preview the form is narrow: titles sit above the fields, and the contract keeps its own heading colours. */
+.ctl-grid .fx-sec { grid-template-columns: 1fr; gap: 12px; padding: 18px 18px; }
+.ctl-paper .ct-part h3 { color: #fff; }
