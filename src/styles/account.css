@@ -596,3 +596,32 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
   html.print-guard #print-root .lc-phone { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 #print-root { display: none; }
+
+/* Pilgrim sign-in: one question per screen on a white page, maroon titles (concept «عصري», Dec 2026). */
+.acc:has(.lg-body) { background: var(--ui-card); }
+.lg-body { margin-top: 0; padding-top: 22px; gap: 18px; }
+.lg-title { margin: 0; font-family: var(--font-heading); font-size: 22px; color: var(--maroon); }
+.lg-form { display: grid; gap: 18px; }
+.lg-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; }
+.lg-steps li:not(.lg-thread) { display: grid; justify-items: center; gap: 4px; flex: none; font-size: 13px; color: var(--muted); }
+.lg-steps i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 15px; border: 2px solid var(--gold2); color: var(--gold7); background: var(--ui-card); }
+.lg-steps .on i { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+.lg-steps .on span { color: var(--maroon); font-weight: 600; }
+.lg-steps .done i { background: var(--gold1); border-color: var(--gold5); color: var(--g900); }
+.lg-thread { flex: 1; height: 2px; margin: 15px 8px 0; background: repeating-linear-gradient(90deg, var(--gold5) 0 6px, transparent 6px 12px); }
+.lg-q { display: grid; gap: 10px; }
+.lg-q[hidden] { display: none; }
+.lg-q label { font-family: var(--font-heading); font-weight: 700; font-size: 30px; line-height: 1.3; color: var(--maroon); }
+.lg-q > p { margin: -4px 0 4px; font-size: 16px; line-height: 1.7; color: var(--text-soft); }
+.lg-q input { min-height: 68px; width: 100%; box-sizing: border-box; padding: 0 16px; border: 2px solid var(--field); border-radius: 16px; background: var(--ui-card); font: inherit; font-size: 26px; font-weight: 600; letter-spacing: .08em; text-align: center; color: var(--g900); }
+.lg-q input:focus { outline: none; border-color: var(--gold7); box-shadow: 0 0 0 4px rgba(168, 132, 44, .22); }
+.lg-q input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--ui-card) inset; -webkit-text-fill-color: var(--g900); }
+.lg-alt { justify-self: center; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--g700); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.lg-go { margin-top: 6px; min-height: 60px; border: 0; border-radius: 16px; background: var(--maroon); color: #fff; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; }
+.lg-go:hover { background: var(--maroon-dark); }
+.lg-chosen { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; padding: 8px 8px 8px 14px; padding-inline-start: 14px; border-radius: 14px; background: var(--gold1); font-size: 15px; color: var(--g900); }
+.lg-chosen b { letter-spacing: .05em; }
+.lg-chosen button { min-height: 40px; padding: 0 14px; border: 1px solid var(--gold5); border-radius: 10px; background: var(--ui-card); font: inherit; font-size: 15px; font-weight: 600; color: var(--g700); cursor: pointer; }
+.lg-error { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--ui-bad-bg); border: 1px solid var(--ui-bad-line); color: var(--ui-bad); font-size: 16px; line-height: 1.7; }
+.lg-form :is(.lg-alt, .lg-go, .lg-chosen button):focus-visible { outline: 3px solid var(--gold7); outline-offset: 2px; }
+.lg-body .acc-inside { margin-top: 18px; }

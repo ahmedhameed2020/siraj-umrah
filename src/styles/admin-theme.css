@@ -492,3 +492,34 @@ html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm-side-bell b { background: var(--ds-gold-500); color: var(--ds-green); }
 .adm-side-foot .adm-side-bell.on { background: rgba(255, 255, 255, .12); color: var(--ds-gold-200); }
 .adm-side-foot a.adm-side-who:hover { background: rgba(255, 255, 255, .06); }
+
+/* ---------- Sign-in, setup and password pages: an ivory sheet in a double gold frame on the green star pattern (concept «فخم», Dec 2026) ---------- */
+html:has(.adm-auth), html:has(.adm-auth) body, .adm:has(.adm-auth) {
+  background-color: #123A2B;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23A8842C' stroke-opacity='.45' stroke-width='1'%3E%3Cpath d='M32 8l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='20' y='20' width='24' height='24' transform='rotate(45 32 32)'/%3E%3Cpath d='M0 0l8 8M64 0l-8 8M0 64l8-8M64 64l-8-8'/%3E%3C/g%3E%3C/svg%3E");
+}
+.adm:has(.adm-auth) { display: grid; place-items: center; padding: 72px 16px 40px; }
+.adm .adm-auth {
+  width: 100%; max-width: 460px; margin: 0; padding: 0 40px 30px; gap: 16px;
+  background: #FFFDF8; border: 1.5px solid var(--ds-gold); border-radius: 4px;
+  outline: 1px solid var(--ds-gold-200); outline-offset: -8px;
+  box-shadow: 0 0 0 10px #FFFDF8, 0 0 0 11px rgba(226, 207, 154, .6), 0 34px 70px -24px rgba(0, 0, 0, .55);
+}
+.adm .adm-auth > img:first-child {
+  width: 92px; height: 92px; margin-top: -46px; padding: 10px; box-sizing: border-box; object-fit: contain;
+  border-radius: 50%; background: #fff; border: 1.5px solid var(--ds-gold);
+  box-shadow: 0 0 0 5px #FFFDF8, 0 0 0 6px var(--ds-gold-200);
+}
+.adm .adm-auth h1 { color: var(--ds-maroon); font-size: 36px; line-height: 1.2; margin-top: 2px; }
+.adm-auth-sub { display: flex; align-items: center; gap: 12px; justify-content: center; margin: -10px 0 6px; font-size: 14px; color: #8A7440; }
+.adm-auth-sub::before, .adm-auth-sub::after { content: ""; height: 1px; width: 64px; background: linear-gradient(90deg, transparent, var(--ds-gold)); }
+.adm-auth-sub::after { transform: scaleX(-1); }
+.adm .adm-auth .f input { background: #fff; border-color: #E3D9BE; }
+.adm .adm-auth .f input:focus { outline: none; border-color: var(--ds-gold); box-shadow: 0 0 0 3px rgba(168, 132, 44, .22); }
+.adm .adm-auth .btn { background: linear-gradient(180deg, #7A1739, #5E1029); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 0 0 1px #4A0C20; }
+.adm .adm-auth .adm-install { text-align: center; color: var(--ds-green-700); }
+@media (max-width: 480px) {
+  .adm:has(.adm-auth) { padding: 64px 22px 28px; }
+  .adm .adm-auth { padding: 0 22px 24px; }
+  .adm .adm-auth h1 { font-size: 30px; }
+}

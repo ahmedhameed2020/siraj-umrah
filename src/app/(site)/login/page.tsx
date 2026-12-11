@@ -3,6 +3,7 @@ import { KeepFields } from '@/components/KeepFields'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LangSwitcher } from '@/components/LangSwitcher'
+import { LoginSteps } from '@/components/LoginSteps'
 import { SiteFooter } from '@/components/SiteFooter'
 import { getDb } from '@/lib/env'
 import { getPilgrimBooking } from '@/lib/session'
@@ -39,25 +40,21 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </header>
       <LangSwitcher back="/login" className="lang-top" />
 
-      <div className="acc-head">
-        <h1>{t('site.login.title')}</h1>
-        <p>{t('site.login.lead')}</p>
-      </div>
-
-      <main className="acc-body">
-        <form id="login-form" method="post" action="/portal/do/login" className="acc-card">
-          <KeepFields formId="login-form" names={KEEP} restore={!!error} />
-          {error && <p className="acc-error" role="alert">{error}</p>}
-          <label className="acc-field">
-            <span>{t('site.login.idLabel')} <small>{t('site.login.idHint')}</small></span>
-            <input name="id" type="text" dir="ltr" autoComplete="off" autoCapitalize="characters" required />
-          </label>
-          <label className="acc-field">
-            <span>{t('site.login.phoneLabel')} <small>{t('site.login.phoneHint')}</small></span>
-            <input name="phone" type="tel" dir="ltr" inputMode="tel" autoComplete="tel" maxLength={20} required />
-          </label>
-          <button className="acc-go" type="submit">{t('site.login.go')}</button>
-        </form>
+      <main className="acc-body lg-body">
+        <h1 className="lg-title">{t('site.login.title')}</h1>
+        <KeepFields formId="login-form" names={KEEP} restore={!!error} />
+        <LoginSteps
+          formId="login-form"
+          error={error}
+          text={{
+            stepId: t('site.login.steps.id'), stepPhone: t('site.login.steps.phone'),
+            qidQ: t('site.login.qidQ'), qidHint: t('site.login.qidHint'),
+            passQ: t('site.login.passQ'), passHint: t('site.login.passHint'),
+            usePass: t('site.login.usePass'), useQid: t('site.login.useQid'),
+            next: t('site.login.next'), phoneQ: t('site.login.phoneQ'), phoneHint: t('site.login.phoneHint'),
+            yourId: t('site.login.yourId'), edit: t('site.login.edit'), go: t('site.login.go'),
+          }}
+        />
 
         <section className="acc-inside" aria-labelledby="inside-h">
           <h2 id="inside-h">{t('site.login.insideTitle')}</h2>

@@ -1641,9 +1641,13 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 }
 
 /* Keyboard users always see where they are. */
-.adm a:focus-visible, .adm button:focus-visible, .adm summary:focus-visible, .adm select:focus-visible, .adm [role="radio"]:focus-visible, .adm label:has(> input:focus-visible) {
+.adm a:focus-visible, .adm button:focus-visible, .adm summary:focus-visible, .adm select:focus-visible, .adm [role="radio"]:focus-visible, .adm label:has(> input:is([type="checkbox"], [type="radio"]):focus-visible) {
   outline: 3px solid var(--gold-deep); outline-offset: 2px;
 }
+/* Text fields ring themselves (admin-theme.css): ringing their label too drew a square box round label and field.
+   Browsers treat a focused text field as focus-visible even after a mouse click, so that box showed on every click. */
+/* Autofilled fields keep the white field, not the browser's blue. */
+.adm .f input:-webkit-autofill, .adm .f input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #fff inset; -webkit-text-fill-color: var(--text); caret-color: var(--text); }
 .adm input[type="checkbox"]:focus-visible, .adm input[type="radio"]:focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
 
 /* Booking page: the people first; contact, room and links beside them on wide screens. */

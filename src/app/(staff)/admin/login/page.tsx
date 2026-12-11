@@ -18,6 +18,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
     <main className="adm-auth">
       <img src="/media/emblem.jpg" alt="" width={72} height={75} />
       <h1 className="h">دخول الموظفين</h1>
+      <p className="adm-auth-sub">حملة سراج الحرمين</p>
       {error && <p className="reg-warn" role="alert">{error}</p>}
       <form method="post" action="/admin/do/login" className="step">
         <label className="f">البريد الإلكتروني<input name="email" type="email" dir="ltr" autoComplete="username" required /></label>
