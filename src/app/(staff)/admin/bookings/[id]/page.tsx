@@ -280,6 +280,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 {contracts.map((c) => <Link key={c.pilgrim_id} className="back" href={`/admin/papers/${booking.id}/contract?p=${c.pilgrim_id}`}>عقد {c.name_ar}{c.accepted_at ? ' ✓' : ''}</Link>)}
               </div>
             </>}
+            {contracts.length === 0 && booking.service !== 'visa_only' && (
+              <p className="reg-hint">العقود تظهر هنا بعد تعبئة «بيانات العقد» للرحلة مرة واحدة.{fin && <> <Link href={`/admin/trips/${booking.trip_id}?tab=contract`}>عبّها الآن</Link></>}</p>
+            )}
             {fin && payments.length > 0 && <p className="reg-hint">إيصالات الدفعات في قسم «الدفع».</p>}
           </section>
         )}
