@@ -38,6 +38,7 @@ export const SECTIONS: Record<SettingsSection, { title: string; fields: FieldDef
       { key: 'phone', label: 'الهاتف الرئيسي', hint: 'يظهر للمعتمرين وفي رسائل واتساب. يكفي كتابة الأرقام الثمانية.', kind: 'phone', required: true, dir: 'ltr' },
       { key: 'phone_2', label: 'هاتف إضافي', kind: 'phone', dir: 'ltr' },
       { key: 'phone_3', label: 'هاتف إضافي آخر', kind: 'phone', dir: 'ltr' },
+      { key: 'phone_4', label: 'هاتف إضافي رابع', hint: 'الأرقام الأربعة تُطبع على سند القبض وسند الصرف.', kind: 'phone', dir: 'ltr' },
       { key: 'email', label: 'البريد الإلكتروني', hint: 'يُطبع على الأوراق للتواصل الرسمي.', kind: 'email', dir: 'ltr' },
       { key: 'office_address', label: 'عنوان المكتب', hint: 'وصف مختصر يفهمه المعتمر، مثل: أبو هامور، بجوار المركز الصحي.', kind: 'text' },
       { key: 'address_national', label: 'العنوان الوطني', hint: 'رقم المبنى والشارع والمنطقة.', kind: 'text' },

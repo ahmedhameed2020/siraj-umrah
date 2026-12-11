@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { PaperPage } from '@/components/papers/PaperPage'
-import { RefundPaper } from '@/components/papers/Papers'
+import { PaymentVoucher } from '@/components/ReceiptCard'
 import { getDb } from '@/lib/env'
 import { refundReceipt } from '@/lib/papers'
 import { getPilgrimBooking } from '@/lib/session'
@@ -22,5 +22,5 @@ export default async function PortalRefund({ params }: { params: Promise<{ id: s
   if (!bookingId) redirect('/login')
   const [r, settings] = await Promise.all([refundReceipt(db, (await params).id), getSettings(db)])
   if (!r || r.booking_id !== bookingId) notFound()
-  return <PaperPage back={{ href: '/portal/wallet#papers', label: t('portal.papers.back') }} labels={labels}><RefundPaper r={r} settings={settings} /></PaperPage>
+  return <PaperPage back={{ href: '/portal/wallet#papers', label: t('portal.papers.back') }} labels={labels}><PaymentVoucher r={r} settings={settings} /></PaperPage>
 }
