@@ -27,6 +27,7 @@ export async function SiteFooter({ settings }: { settings: Record<string, string
   const others = [
     { label: t('shell.footer.officePhone'), value: settings.phone_3 },
     { label: t('shell.footer.mobile'), value: settings.phone_2 },
+    { label: t('shell.footer.mobile'), value: settings.phone_4 },
   ].filter((p) => p.value)
   const year = new Date().getFullYear()
   return (

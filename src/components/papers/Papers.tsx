@@ -1,6 +1,6 @@
 import { roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
 import { dateRange, money } from '@/lib/format'
-import { ORIGINAL_NAMES, type Confirmation, type OriginalItem, type PaperBooking, type PaperTrip, type RefundReceipt, type Statement } from '@/lib/papers'
+import { ORIGINAL_NAMES, type Confirmation, type OriginalItem, type PaperBooking, type PaperTrip, type Statement } from '@/lib/papers'
 import { verifyUrl } from '@/lib/qr'
 import type { RoomType } from '@/lib/rules'
 import { qatarDate } from '@/lib/trips'
@@ -92,27 +92,6 @@ export function StatementPaper({ s, settings }: { s: Statement; settings: Settin
           {s.remaining != null && b.status !== 'cancelled' && <tr className="strong"><th>المتبقي</th><td>{s.remaining === 0 ? 'لا شيء · سُدِّد كاملًا' : riyal(s.remaining)}</td></tr>}
         </tbody>
       </table>
-    </Paper>
-  )
-}
-
-export function RefundPaper({ r, settings }: { r: RefundReceipt; settings: Settings }) {
-  return (
-    <Paper title="إيصال استرداد" number={r.number} date={day(r.at)} verify={verifyUrl('f', r.id)} settings={settings} sign={{ label: 'سلّمه', name: r.staff_name }}>
-      <Facts rows={[
-        ['دفعنا إلى', r.lead_name],
-        ['مبلغًا وقدره', <span key="a" className="big">{riyal(r.amount)} قطري</span>],
-        ['طريقة الرد', r.method === 'cash' ? 'نقدًا' : 'تحويل بنكي'],
-        ['وذلك عن', <>استرداد من حجز <span dir="ltr">{r.booking_number}</span> · {r.trip_name} · {dateRange(r.depart_date, r.return_date)}</>],
-        ...(r.note ? [['ملاحظة', r.note] as [string, string]] : []),
-      ]} />
-      <table className="paper-sum">
-        <tbody>
-          <tr><th>مجموع ما دُفع للحجز</th><td>{riyal(r.paid)}</td></tr>
-          <tr><th>مجموع المسترد حتى هذا الإيصال</th><td>{riyal(r.refunded_so_far)}</td></tr>
-        </tbody>
-      </table>
-      <div className="paper-sign two"><div><small>توقيع المستلم</small><span className="sign-line" /></div></div>
     </Paper>
   )
 }
