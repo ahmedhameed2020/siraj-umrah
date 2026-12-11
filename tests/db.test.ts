@@ -22,6 +22,8 @@ describe('schema and seed', () => {
     )
     expect(settings.phone).toBe('+974 7035 0263')
     expect(settings.office_address).toBe('أبو هامور، بجوار مركز مسيمير الصحي')
+    expect(settings.email).toBe('sirajalharamayn@gmail.com')
+    expect(settings.phone_4).toBe('+974 7797 7624')
     expect(settings.license_no).toBe('35')
     expect(settings.meeting_point).toContain('مقر الحملة')
     expect(Object.values(settings).some((v) => v.includes('['))).toBe(false)
