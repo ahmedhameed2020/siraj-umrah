@@ -1,6 +1,6 @@
 import { checkCoupon } from '@/lib/discounts'
 import { getDb } from '@/lib/env'
-import { COUPON_LIMITS, rateLimit } from '@/lib/guard'
+import { COUPON_LIMITS, forgiveHit, rateLimit } from '@/lib/guard'
 import { signingKey } from '@/lib/session'
 import { qatarDate } from '@/lib/trips'
 
@@ -18,13 +18,11 @@ export async function POST(request: Request) {
   const now = new Date()
   const key = await signingKey(db)
   const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
-  const allowed = await rateLimit(db, 'coupon', visitor, key, now, COUPON_LIMITS, false)
+  const allowed = await rateLimit(db, 'coupon', visitor, key, now, COUPON_LIMITS)
   if (!allowed.ok) return json({ ok: false, blocked: true, retryMinutes: allowed.retryMinutes }, 429)
   const total = typeof body.total === 'number' && Number.isFinite(body.total) ? Math.max(0, Math.round(body.total)) : null
-  const r = await checkCoupon(db, body.code.slice(0, 40), { tripId: body.tripId, phone: typeof body.phone === 'string' ? body.phone : null, total, today: qatarDate(now) })
-  if (!r.ok) {
-    await rateLimit(db, 'coupon', visitor, key, now, COUPON_LIMITS)
-    return json({ ok: false })
-  }
+  const r = await checkCoupon(db, body.code.slice(0, 40), { tripId: body.tripId, phone: null, total, today: qatarDate(now), skipPhone: true })
+  if (!r.ok) return json({ ok: false })
+  await forgiveHit(db, 'coupon', visitor, key, now)
   return json({ ok: true, code: r.coupon.code, amount: r.amount, from: r.coupon.kind === 'referral' ? r.coupon.referrer_name ?? '' : undefined })
 }

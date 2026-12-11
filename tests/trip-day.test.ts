@@ -142,19 +142,19 @@ describe('bus details', () => {
 
 describe('notices', () => {
   test('a changed bus time is pushed to that bus only', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example.com/b2'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/b2'), bookingId, NOW)
     const other = await createBooking(db, registration({ lead: { ...registration().lead, passport_no: 'B99999999', qid: '28481800999', phone: '+97455500777' } }), NOW)
     if (!other.ok) throw new Error('other')
     await db.run('UPDATE pilgrims SET bus_no = 1 WHERE booking_id = ?', other.bookingId)
-    await saveSubscription(db, await fakeSub('https://push.example.com/b1'), other.bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/b1'), other.bookingId, NOW)
     const calls: string[] = []
     const r = await notifyBusChange(db, TRIP_ID, 2, NOW, okFetch(calls))
     expect(r.sent).toBe(1)
-    expect(calls).toEqual(['https://push.example.com/b2'])
+    expect(calls).toEqual(['https://fcm.googleapis.com/fcm/send/b2'])
   })
 
   test('the night-before reminder goes at 20:00 Qatar the day before, once per trip', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example.com/b2'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/b2'), bookingId, NOW)
     expect(nightBeforeDue(new Date('2026-12-17T17:00:00Z'))).toBe(true)
     expect(nightBeforeDue(new Date('2026-12-17T16:00:00Z'))).toBe(false)
     const calls: string[] = []
@@ -166,7 +166,7 @@ describe('notices', () => {
   })
 
   test('the day after return, at 20:00 Qatar, the review ask goes once per trip, only when a review link is set', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example.com/r1'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/r1'), bookingId, NOW)
     const calls: string[] = []
     const evening = new Date('2026-12-29T17:05:00Z')
     await db.run("UPDATE settings SET value = '' WHERE key = 'review_url'")
@@ -180,7 +180,7 @@ describe('notices', () => {
   })
 
   test('cancelled bookings are not asked for a review', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example.com/r2'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/r2'), bookingId, NOW)
     await db.run("INSERT INTO settings (key, value) VALUES ('review_url', 'https://g.page/r/example/review') ON CONFLICT(key) DO UPDATE SET value = excluded.value")
     await db.run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", bookingId)
     const calls: string[] = []

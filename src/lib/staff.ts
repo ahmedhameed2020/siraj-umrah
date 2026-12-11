@@ -1,6 +1,6 @@
 import { hashSecret, verifySecret, type Role } from './auth'
 import type { Db } from './db'
-import { isLocked as lockedNow, reserveAttempt } from './lockout'
+import { clearAttempts, isLocked as lockedNow, reserveAttempt } from './lockout'
 import { cleanPhone } from './validation'
 import { grantedTo, roleDefaults, setPermissions, type Perm } from './permissions'
 
@@ -46,12 +46,24 @@ export async function createFirstAdmin(db: Db, input: { name: string; email: str
 
 interface StaffRow extends StaffMember { pass_hash: string; pass_salt: string; failed_logins: number; locked_until: string | null }
 
+let dummy: Promise<{ hash: string; salt: string }> | null = null
+/** A hash of nothing in particular, made once, for checking a password against when the email is unknown. */
+function dummySecret() {
+  dummy ??= hashSecret(crypto.randomUUID())
+  return dummy
+}
+
 export async function staffLogin(db: Db, email: string, password: string, now: Date): Promise<StaffLoginResult> {
   const row = await db.first<StaffRow>(
     'SELECT id, name, role, must_change, pass_hash, pass_salt, failed_logins, locked_until FROM staff WHERE email = ? AND active = 1',
     cleanEmail(email),
   )
-  if (!row) return { ok: false, error: 'wrong' }
+  if (!row) {
+    // An unknown email takes as long as a wrong password, so timing does not tell which emails are staff.
+    const dummy = await dummySecret()
+    await verifySecret(password ?? '', dummy.hash, dummy.salt)
+    return { ok: false, error: 'wrong' }
+  }
   // The attempt is counted before the slow password check, in one statement, so parallel guesses cannot share a count.
   if (!(await reserveAttempt(db, 'staff', row.id, now))) return { ok: false, error: 'locked' }
 
@@ -78,7 +90,7 @@ export interface StaffListRow {
   id: string; name: string; email: string; phone: string | null; role: Role; active: number; must_change: number
   created_at: string; last_login_at: string | null; locked_until: string | null; failed_logins: number
 }
-export type StaffActionResult = { ok: true } | { ok: false; error: 'not_found' | 'self' | 'last_admin' | 'invalid' | 'wrong' | 'email_taken' | 'name' | 'email' | 'phone' }
+export type StaffActionResult = { ok: true } | { ok: false; error: 'not_found' | 'self' | 'last_admin' | 'invalid' | 'wrong' | 'locked' | 'email_taken' | 'name' | 'email' | 'phone' }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -134,8 +146,10 @@ export async function addStaff(
 export async function changePassword(db: Db, staffId: string, current: string, next: string): Promise<StaffActionResult> {
   const row = await db.first<{ pass_hash: string; pass_salt: string }>('SELECT pass_hash, pass_salt FROM staff WHERE id = ? AND active = 1', staffId)
   if (!row) return { ok: false, error: 'not_found' }
-  if (!(await verifySecret(current ?? '', row.pass_hash, row.pass_salt))) return { ok: false, error: 'wrong' }
-  if ((next ?? '').length < MIN_PASSWORD_LENGTH || next === current) return { ok: false, error: 'invalid' }
+  // Guessing the current password here counts against the same lock as the login form.
+  if (!(await reserveAttempt(db, 'staff', staffId, new Date()))) return { ok: false, error: 'locked' }
+  if (!(await verifySecret(current ?? '', row.pass_hash, row.pass_salt))) return { ok: false, error: (await lockedNow(db, 'staff', staffId, new Date())) ? 'locked' : 'wrong' }
+  if ((next ?? '').length < MIN_PASSWORD_LENGTH || next === current) { await clearAttempts(db, 'staff', staffId); return { ok: false, error: 'invalid' } }
   const { hash, salt } = await hashSecret(next)
   await db.batch([
     { sql: 'UPDATE staff SET pass_hash = ?, pass_salt = ?, must_change = 0, failed_logins = 0, locked_until = NULL WHERE id = ?', params: [hash, salt, staffId] },

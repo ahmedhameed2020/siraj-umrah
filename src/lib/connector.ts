@@ -84,7 +84,8 @@ export async function redeemToken(db: Db, key: string, token: string, op: Op, no
   if (row.revoked_at) return { ok: false, error: 'revoked' }
   if (row.used_at) return { ok: false, error: 'used' }
   const staff = await db.first<StaffMember>('SELECT id, name, role, must_change FROM staff WHERE id = ? AND active = 1', row.staff_id)
-  if (!staff || !(await can(db, staff, 'visa.submit'))) return { ok: false, error: 'forbidden' }
+  // An account waiting for a new password (a reset by the admin) is not trusted with a submission until it has one.
+  if (!staff || staff.must_change || !(await can(db, staff, 'visa.submit'))) return { ok: false, error: 'forbidden' }
   const app = await db.first<{ status: string; lock_by: string | null }>('SELECT status, lock_by FROM visa_applications WHERE id = ?', row.application_id)
   // A result may still arrive after the claim ran out: it is recorded as evidence, never as a fresh submission.
   const late = op === 'result' && app?.status === 'uncertain'

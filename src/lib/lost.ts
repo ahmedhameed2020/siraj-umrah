@@ -132,6 +132,8 @@ export async function openAlertId(db: Db, bookingId: string): Promise<string | n
 export async function setGate(db: Db, bookingId: string, gate: string, now: Date): Promise<boolean> {
   const g = toGateKey(String(gate ?? '').trim())
   if (!g) return false
+  // Like a new report: only a live booking on a trip under way, so an old open alert cannot raise staff again.
+  if (!(await canReportLost(db, bookingId, now)).ok) return false
   const id = await openAlertId(db, bookingId)
   if (!id) return false
   return (await db.run('UPDATE lost_alerts SET gate = ?, updated_at = ? WHERE id = ? AND resolved_at IS NULL', g, now.toISOString(), id)).changes > 0
@@ -296,11 +298,12 @@ export function lostText(a: Pick<LostAlert, 'name' | 'bus_no' | 'gate'>): string
  * Pilgrim phones never. Never throws.
  */
 export async function pushLost(db: Db, alertId: string, now: Date, fetcher?: Fetcher): Promise<SendResult> {
-  void now
   const out: SendResult = { sent: 0, failed: 0, gone: 0 }
   try {
     const alert = await getAlert(db, alertId)
     if (!alert || alert.resolved_at) return out
+    // A booking no longer live, or a trip that has ended, raises no one.
+    if (!(await canReportLost(db, alert.booking_id, now)).ok) return out
     const subs = await db.all<{ id: string; endpoint: string; p256dh: string; auth: string }>(
       `SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s JOIN staff st ON st.id = s.staff_id
        WHERE s.staff_id IS NOT NULL AND st.active = 1 ORDER BY s.created_at`)

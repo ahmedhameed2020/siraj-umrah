@@ -47,7 +47,7 @@ describe('device status for staff', () => {
   test('nothing set up at first; the app shows once opened installed, reminders once subscribed', async () => {
     expect((await deviceStatus(db, [bookingId])).get(bookingId)).toEqual({ app: false, push: false, seenAt: null })
     expect(await markAppSeen(db, bookingId, BOOKED)).toBe(true)
-    await saveSubscription(db, await fakeSub('https://push.example/1'), bookingId, BOOKED)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/1'), bookingId, BOOKED)
     const s = (await deviceStatus(db, [bookingId, 'missing'])).get(bookingId)!
     expect(s).toEqual({ app: true, push: true, seenAt: BOOKED.toISOString() })
     expect((await deviceStatus(db, ['missing'])).get('missing')).toEqual({ app: false, push: false, seenAt: null })

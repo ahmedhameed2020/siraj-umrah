@@ -41,9 +41,9 @@ beforeEach(async () => {
   const r = await createBooking(db, registration(), EIGHT)
   if (!r.ok) throw new Error('booking')
   bookingId = r.bookingId
-  await saveStaffSubscription(db, await fakeSub('https://push.example.com/admin'), adminId, EIGHT)
-  await saveStaffSubscription(db, await fakeSub('https://push.example.com/desk'), desk, EIGHT)
-  await saveStaffSubscription(db, await fakeSub('https://push.example.com/sup'), s.id, EIGHT)
+  await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/admin'), adminId, EIGHT)
+  await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/desk'), desk, EIGHT)
+  await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/sup'), s.id, EIGHT)
 })
 
 const sentOn = async (id: string) => (await db.first<{ d: string | null }>('SELECT digest_sent_on AS d FROM staff WHERE id = ?', id))!.d
@@ -69,7 +69,7 @@ describe('sendMorningDigest', () => {
   test('one push to each office member with something waiting; never the supervisor', async () => {
     const { urls, fetcher } = recorder()
     const out = (await sendMorningDigest(db, EIGHT, fetcher))!
-    expect(urls.sort()).toEqual(['https://push.example.com/admin', 'https://push.example.com/desk'])
+    expect(urls.sort()).toEqual(['https://fcm.googleapis.com/fcm/send/admin', 'https://fcm.googleapis.com/fcm/send/desk'])
     expect(out.sent.map((s) => s.text)).toEqual(['صباح الخير — إشعار واحد جديد', 'صباح الخير — إشعار واحد جديد'])
     expect(await sentOn(adminId)).toBe('2026-12-07')
     expect(await sentOn(desk)).toBe('2026-12-07')
@@ -90,7 +90,7 @@ describe('sendMorningDigest', () => {
     await savePrefs(db, desk, { ...DEFAULT_PREFS, digest: false })
     const { urls, fetcher } = recorder()
     const out = (await sendMorningDigest(db, EIGHT, fetcher))!
-    expect(urls).toEqual(['https://push.example.com/admin'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/admin'])
     expect(out.skipped).toContain(desk)
   })
 
@@ -98,7 +98,7 @@ describe('sendMorningDigest', () => {
     await markAllRead(db, { id: adminId, role: 'admin' }, EIGHT)
     const { urls, fetcher } = recorder()
     const out = (await sendMorningDigest(db, EIGHT, fetcher))!
-    expect(urls).toEqual(['https://push.example.com/desk'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/desk'])
     expect(out.skipped).toContain(adminId)
     expect(await sentOn(adminId)).toBe('2026-12-07')
   })

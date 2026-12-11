@@ -59,7 +59,9 @@ export default async function NotificationsPage({ searchParams }: { searchParams
        WHERE b.id IN (${holdIds.map(() => '?').join(', ')})`, ...holdIds),
     getTemplates(db), getSettings(db),
   ]) : [[], [], {} as Record<string, string>]
-  const reminder = templates.find((t) => t.key === 'pay_reminder')?.body
+  // A message that carries amounts is the owner's to send, as on the booking page.
+  const reminderBody = templates.find((t) => t.key === 'pay_reminder')?.body
+  const reminder = reminderBody && (staff.role === 'admin' || !/\{(المبلغ|المدفوع|المتبقي)\}/.test(reminderBody)) ? reminderBody : undefined
   const whatsappFor = (bookingId: string, phone: string | null): string | null => {
     const h = holds.find((x) => x.id === bookingId)
     const to = phone ? waPhone(phone) : null

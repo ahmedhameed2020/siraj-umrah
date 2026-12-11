@@ -17,6 +17,8 @@ export function safeBack(back: unknown, base: string): string {
   try {
     const url = new URL(back, base)
     if (url.origin !== new URL(base).origin) return '/'
+    // Dot segments are only resolved here (`/.//host` becomes `//host`), so the result is checked again.
+    if (url.pathname.startsWith('//') || url.pathname.startsWith('/\\')) return '/'
     return `${url.pathname}${url.search}${url.hash}`
   } catch {
     return '/'

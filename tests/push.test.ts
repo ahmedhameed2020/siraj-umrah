@@ -43,7 +43,7 @@ describe('VAPID keys', () => {
 
 describe('saving a subscription', () => {
   test('keeps one row per endpoint and ties it to the booking when signed in', async () => {
-    const sub = await fakeSub('https://push.example.com/a')
+    const sub = await fakeSub('https://fcm.googleapis.com/fcm/send/a')
     expect(await saveSubscription(db, sub, null, NOW)).toBe(true)
     expect(await saveSubscription(db, sub, bookingId, NOW)).toBe(true)
     const rows = await db.all<{ booking_id: string | null }>('SELECT booking_id FROM push_subscriptions')
@@ -59,16 +59,16 @@ describe('saving a subscription', () => {
 
 describe('sending to a trip', () => {
   test('only live bookings of that trip receive it', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example.com/live'), bookingId, NOW)
-    await saveSubscription(db, await fakeSub('https://push.example.com/anon'), null, NOW)
-    expect((await pushRecipients(db, tripId)).map((r) => r.endpoint)).toEqual(['https://push.example.com/live'])
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/live'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/anon'), null, NOW)
+    expect((await pushRecipients(db, tripId)).map((r) => r.endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/live'])
     await db.run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", bookingId)
     expect(await pushRecipients(db, tripId)).toEqual([])
   })
 
   test('sends an encrypted message, drops a gone subscription, and logs the send', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example.com/ok'), bookingId, NOW)
-    await saveSubscription(db, await fakeSub('https://push.example.com/gone'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/ok'), bookingId, NOW)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/gone'), bookingId, NOW)
     const calls: { url: string; init: RequestInit }[] = []
     const fetcher = async (url: string, init: RequestInit) => {
       calls.push({ url, init })
@@ -79,7 +79,7 @@ describe('sending to a trip', () => {
     expect(calls).toHaveLength(2)
     expect(new Headers(calls[0].init.headers).get('content-encoding')).toBe('aes128gcm')
     expect(String(new Headers(calls[0].init.headers).get('authorization'))).toMatch(/^vapid t=/)
-    expect(await db.all('SELECT endpoint FROM push_subscriptions')).toEqual([{ endpoint: 'https://push.example.com/ok' }])
+    expect(await db.all('SELECT endpoint FROM push_subscriptions')).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/ok' }])
     expect(await db.first('SELECT kind, sent, failed FROM push_log')).toEqual({ kind: 'miqat', sent: 1, failed: 0 })
   })
 
@@ -112,7 +112,7 @@ describe('test notification and turning off (مساعدة ← الإعدادات
     const r = await createBooking(db, registration(), new Date('2026-12-01T10:00:00Z'))
     if (!r.ok) throw new Error(r.error)
     const { sendTestPush, removeSubscription, saveSubscription } = await import('@/lib/push')
-    const sub = await fakeSub('https://push.example.com/me')
+    const sub = await fakeSub('https://fcm.googleapis.com/fcm/send/me')
     expect(await saveSubscription(db, sub, r.bookingId, new Date())).toBe(true)
     const sent: string[] = []
     const fetcher = async (u: string) => { sent.push(u); return new Response(null, { status: 201 }) }

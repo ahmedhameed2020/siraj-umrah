@@ -30,6 +30,8 @@ export const REGISTER_LIMITS: Limit[] = [{ minutes: 60, max: 5 }, { minutes: 24 
 /** Wrong discount codes one device may try: five in a quarter hour. */
 export const COUPON_LIMITS: Limit[] = [{ minutes: 15, max: 5 }, { minutes: 24 * 60, max: 30 }]
 export const LOGIN_LIMITS: Limit[] = [{ minutes: 15, max: 20 }, { minutes: 24 * 60, max: 100 }]
+/** Files one pilgrim may send for one kind of document: plenty for retakes, not a flood of stored copies. */
+export const UPLOAD_LIMITS: Limit[] = [{ minutes: 60, max: 10 }, { minutes: 24 * 60, max: 30 }]
 /** Wrong access codes one device may send with document uploads, across all bookings. */
 export const DOCUMENT_CODE_LIMITS: Limit[] = [{ minutes: 15, max: 10 }, { minutes: 24 * 60, max: 40 }]
 
@@ -56,4 +58,14 @@ export async function rateLimit(db: Db, scope: string, visitor: string, key: str
     }
   }
   return { ok: true }
+}
+
+/**
+ * Takes back the hit rateLimit recorded for this attempt (same scope, visitor and moment), for a caller that counts
+ * only some outcomes: it records every attempt up front, so a burst cannot slip past the count, then forgives
+ * the ones that should not count.
+ */
+export async function forgiveHit(db: Db, scope: string, visitor: string, key: string, now: Date): Promise<void> {
+  const who = await hmac(`rate:${scope}:${visitor}`, key)
+  await db.run('DELETE FROM rate_hits WHERE rowid = (SELECT rowid FROM rate_hits WHERE scope = ? AND who = ? AND at = ? LIMIT 1)', scope, who, now.toISOString())
 }

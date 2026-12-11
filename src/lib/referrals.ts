@@ -53,17 +53,23 @@ const TRAVELLED = (b: string, t: string, today: string) => `${b}.status = 'paid'
 
 export interface Referrer { key: string; nameAr: string; nameEn: string }
 
-/** The lead of this booking, if they have travelled with us (on this booking or an earlier one) and have a phone. */
+/**
+ * The lead of this booking, if they have travelled with us (on this booking or an earlier one) and have a phone.
+ * An earlier booking counts only when its lead is the same person by ID or passport, not merely the same typed phone:
+ * otherwise anyone who typed a traveller's number on a booking would be handed that traveller's invite code.
+ */
 export async function referrerFor(db: Db, bookingId: string, now: Date): Promise<Referrer | null> {
-  const lead = await db.first<{ phone: string | null; name_ar: string; name_en: string }>(
-    `SELECT phone, name_ar, name_en FROM pilgrims WHERE booking_id = ? AND is_lead = 1`, bookingId)
+  const lead = await db.first<{ phone: string | null; name_ar: string; name_en: string; qid: string | null; passport_no: string | null }>(
+    `SELECT phone, name_ar, name_en, qid, passport_no FROM pilgrims WHERE booking_id = ? AND is_lead = 1`, bookingId)
   const key = phoneKey(lead?.phone)
   if (!lead || !key) return null
   const today = qatarDate(now)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return null
   const travelled = await db.first(
     `SELECT 1 AS one FROM bookings b JOIN trips t ON t.id = b.trip_id JOIN pilgrims p ON p.booking_id = b.id
-      WHERE p.is_lead = 1 AND ${KEY_OF('p.phone')} = ? AND ${TRAVELLED('b', 't', today)}`, key)
+      WHERE p.is_lead = 1 AND ${KEY_OF('p.phone')} = ? AND ${TRAVELLED('b', 't', today)}
+        AND (b.id = ? OR (? != '' AND p.qid = ?) OR (? != '' AND p.passport_no = ?))`,
+    key, bookingId, lead.qid ?? '', lead.qid ?? '', lead.passport_no ?? '', lead.passport_no ?? '')
   return travelled ? { key, nameAr: lead.name_ar, nameEn: lead.name_en } : null
 }
 

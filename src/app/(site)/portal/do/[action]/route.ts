@@ -2,7 +2,7 @@ import { afterResponse } from '@/lib/env'
 import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { getDb } from '@/lib/env'
 import { loginPilgrimId, pilgrimLogin } from '@/lib/portal'
-import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
+import { LOGIN_LIMITS, forgiveHit, rateLimit } from '@/lib/guard'
 import { endPilgrimSession, getPilgrimBooking, getPilgrimSession, signingKey, startPilgrimSession } from '@/lib/session'
 import { saveQuote, withdrawConsent } from '@/lib/quotes'
 import { closeByPilgrim, openAlertId, pushLost, reportLost, setGate } from '@/lib/lost'
@@ -10,6 +10,7 @@ import type { Limit } from '@/lib/guard'
 import { cookieLocale } from '@/i18n/locale'
 import { setBookingLang } from '@/lib/lang'
 import { acceptContract } from '@/lib/contracts'
+import { removeSubscription } from '@/lib/push'
 
 /** Ten «تُهت؟» presses an hour per booking: enough to resend a position, not enough to flood every phone. */
 const LOST_LIMITS: Limit[] = [{ minutes: 60, max: 10 }]
@@ -20,6 +21,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (origin && new URL(origin).host !== new URL(request.url).host) return new Response('Forbidden', { status: 403 })
   const { action } = await params
   if (action === 'logout') {
+    // The phone's push subscription goes with the session, so the trip's notices stop reaching a phone signed out of it.
+    const form = await request.formData().catch(() => new FormData())
+    const endpoint = String(form.get('endpoint') ?? '')
+    if (endpoint && endpoint.length <= 1000) {
+      const db = await getDb()
+      const bookingId = await getPilgrimBooking(db)
+      if (bookingId) await removeSubscription(db, bookingId, endpoint)
+    }
     await endPilgrimSession()
     return to('/login')
   }
@@ -92,11 +101,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const now = new Date()
   const key = await signingKey(db)
   const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
-  if (!(await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS, false)).ok) return to('/login?error=locked')
+  // Every attempt is counted before it is checked, so a burst cannot share one count; a right one is forgiven after.
+  if (!(await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS)).ok) return to('/login?error=locked')
   const idNumber = String(form.get('id') ?? '')
   const phone = String(form.get('phone') ?? '')
   const result = await pilgrimLogin(db, idNumber, phone, now)
-  if (!result.ok) { await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS); return to(`/login?error=${result.error}`) }
+  if (!result.ok) return to(`/login?error=${result.error}`)
+  await forgiveHit(db, 'login', visitor, key, now)
   // The ID number typed tells which traveller is holding this phone: the portal greets and serves them first.
   await startPilgrimSession(db, result.bookingId, await loginPilgrimId(db, result.bookingId, idNumber), idNumber, phone)
   // A language chosen on this device (the switcher on /login) becomes the booking's; with none, the booking's own wins.

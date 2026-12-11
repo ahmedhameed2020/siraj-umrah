@@ -29,7 +29,7 @@ import { deviceStatus } from '@/lib/device'
 
 export const dynamic = 'force-dynamic'
 const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
-const DONE: Record<string, string> = { coupon: 'طُبّق كود الخصم على الحجز.', credit: 'خُصم رصيد «ادعُ أهلك» من الحجز.', regroup: 'أُعيد حساب خصم المجموعة.', reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.', 'claim-accepted': 'اعتُمد الإيصال.', 'claim-rejected': 'رُفض الإيصال، وعاد الحجز بانتظار الدفع.' }
+const DONE: Record<string, string> = { coupon: 'طُبّق كود الخصم على الحجز.', credit: 'خُصم رصيد «ادعُ أهلك» من الحجز.', 'signed-out': 'خرجت كل الأجهزة من حجز المعتمر، وتوقفت تنبيهاتها. يدخل من جديد ببطاقته وجواله.', regroup: 'أُعيد حساب خصم المجموعة.', reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.', 'claim-accepted': 'اعتُمد الإيصال.', 'claim-rejected': 'رُفض الإيصال، وعاد الحجز بانتظار الدفع.' }
 const ERRORS: Record<string, string> = {
   'visa-visa_no': 'لتسجيل «صدرت» اكتب رقم التأشيرة، لمعتمر واحد في كل مرة. للمجموعة استخدم مركز التأشيرات.',
   'visa-forbidden': 'ليست لديك صلاحية هذه الخطوة في التأشيرات. يمنحها المدير من صفحة الموظفين.',
@@ -42,7 +42,7 @@ const ERRORS: Record<string, string> = {
   no_amount: 'حدّد المبلغ أولًا ثم أكّد الدفع.',
   invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي ولا يقل عن المدفوع، ومع السبب عند تعديل الإجمالي.',
   doc: 'اكتب سبب عدم وضوح المستند.',
-  'visa-no_image': 'ارفع صورة التأشيرة أولًا ثم طابقها.', 'visa-invalid': 'اكتب تاريخي بداية التأشيرة ونهايتها، والنهاية بعد البداية.', 'visa-not_found': 'المعتمر غير موجود.',
+  'doc-changed': 'رُفع ملف جديد بعد فتحك الصفحة، فلم يُعتمد القرار. افتح الملف الجديد وراجعه.', 'visa-changed': 'رُفعت صورة تأشيرة جديدة بعد فتحك الصفحة، فلم تُسجّل المطابقة. راجع الصورة الجديدة.', 'visa-no_image': 'ارفع صورة التأشيرة أولًا ثم طابقها.', 'visa-invalid': 'اكتب تاريخي بداية التأشيرة ونهايتها، والنهاية بعد البداية.', 'visa-not_found': 'المعتمر غير موجود.',
   not_found: 'الحجز غير موجود.',
   note: 'اكتب الملاحظة (حتى 500 حرف).', lead: 'صاحب الحجز لا يُحذف. ألغِ الحجز كله إن لزم.', reason: 'اكتب سبب الحذف.',
   trip_full: 'لا توجد مقاعد كافية في الرحلة لإعادة فتح الحجز.', duplicate_passport: 'أحد جوازات هذا الحجز مسجّل في حجز آخر الآن.',
@@ -68,7 +68,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   // Money is for the owner only: booking staff and supervisors never see amounts or payments.
   const fin = staff.role === 'admin'
   // Results of actions taken on the «الإجراءات» tab come back to it.
-  const MANAGE_DONE = ['coupon', 'credit', 'regroup', 'room', 'unlocked', 'reopen', 'cancelled']
+  const MANAGE_DONE = ['coupon', 'credit', 'signed-out', 'regroup', 'room', 'unlocked', 'reopen', 'cancelled']
   const tab = flash.tab === 'docs' || (fin && flash.tab === 'pay') || flash.tab === 'log' || flash.tab === 'manage' ? flash.tab
     : (flash.done && MANAGE_DONE.includes(flash.done)) || (flash.error ?? '').startsWith('coupon-') || flash.error === 'credit-none' || flash.error === 'not_sure' ? 'manage' : 'info'
   const activity = tab === 'log' ? (await bookingActivity(db, booking.id)).filter((e) => fin || !MONEY_LOG.includes(e.action)) : []
@@ -243,13 +243,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                         <div>
                           {doc.status !== 'accepted' && kind !== 'visa' && (
                             <form method="post" action="/admin/do/doc-accepted">
-                              <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
+                              <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} /><input type="hidden" name="version" value={doc.created_at} />
                               <button className="menu-item ok" type="submit">قبول المستند<small>الصورة واضحة وصحيحة</small></button>
                             </form>
                           )}
                           <StaffDocUpload pilgrimId={p.id} kind={kind} label="استبدال الصورة" className="menu-item" />
                           <form method="post" action="/admin/do/doc-unclear" className="menu-form">
-                            <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} />
+                            <input type="hidden" name="bookingId" value={booking.id} /><input type="hidden" name="documentId" value={doc.id} /><input type="hidden" name="version" value={doc.created_at} />
                             <label>غير واضحة؟ اكتب السبب<input name="note" type="text" placeholder="مثل: الصورة مقطوعة" required /></label>
                             <button className="back danger" type="submit">طلب صورة أوضح</button>
                           </form>
@@ -258,7 +258,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                     )}
                   </span>
                   {doc.note && <small>{doc.note}</small>}
-                  {kind === 'visa' && <VisaMatch p={p} docId={doc.id} check={checks.find((c) => c.pilgrim_id === p.id)} bookingId={booking.id} depart={trip?.depart_date ?? ''} back={trip?.return_date ?? ''} canEdit={staff.role !== 'supervisor'} />}
+                  {kind === 'visa' && <VisaMatch p={p} docId={doc.id} docVersion={doc.created_at} check={checks.find((c) => c.pilgrim_id === p.id)} bookingId={booking.id} depart={trip?.depart_date ?? ''} back={trip?.return_date ?? ''} canEdit={staff.role !== 'supervisor'} />}
                 </div>
               )
             })}
@@ -415,6 +415,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <input type="hidden" name="bookingId" value={booking.id} />
             <Section title="دخول المعتمر" hint="يدخل إلى «حجزي» برقم بطاقته أو جوازه مع جوال أي فرد في الحجز. بعد خمس محاولات خاطئة يُقفل الدخول ربع ساعة.">
               <div><button className="fx-btn" type="submit">فتح الدخول الآن</button></div>
+            </Section>
+          </form>
+          <form method="post" action="/admin/do/signout-all">
+            <input type="hidden" name="bookingId" value={booking.id} />
+            <Section title="إخراج كل الأجهزة" hint="لجوال ضاع، أو شخص لم يعد له أن يرى الحجز: يخرج كل جهاز دخل إلى «حجزي» وتتوقف تنبيهاته، ويتغيّر رمز رفع المستندات. يدخل المعتمر من جديد ببطاقته وجواله.">
+              <div><button className="fx-btn" type="submit">أخرج كل الأجهزة</button></div>
             </Section>
           </form>
 
@@ -576,9 +582,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 }
 
 /** Staff compare the visa image with the pilgrim's own details and record the result; dates and passport validity are checked by the system. */
-function VisaMatch({ p, docId, check, bookingId, depart, back, canEdit }: {
+function VisaMatch({ p, docId, docVersion, check, bookingId, depart, back, canEdit }: {
   p: { id: string; name_en: string; passport_no: string; passport_expiry: string; nationality: string; birth_date: string }
-  docId: string; check?: Awaited<ReturnType<typeof visaChecks>>[number]; bookingId: string; depart: string; back: string; canEdit: boolean
+  docId: string; docVersion: string; check?: Awaited<ReturnType<typeof visaChecks>>[number]; bookingId: string; depart: string; back: string; canEdit: boolean
 }) {
   const passportFine = depart ? passportOk(p.passport_expiry, depart) : true
   const points: [string, string, string, number | undefined][] = [
@@ -597,7 +603,7 @@ function VisaMatch({ p, docId, check, bookingId, depart, back, canEdit }: {
       {check?.result === 'mismatch' && <ul className="vm-problems">{check.problems.map((x) => <li key={x}>{PROBLEM_NAMES[x]}</li>)}</ul>}
       {canEdit ? (
         <form method="post" action="/admin/do/visa-check">
-          <input type="hidden" name="bookingId" value={bookingId} /><input type="hidden" name="pilgrimId" value={p.id} />
+          <input type="hidden" name="bookingId" value={bookingId} /><input type="hidden" name="pilgrimId" value={p.id} /><input type="hidden" name="version" value={docVersion} />
           <p className="reg-hint">اقرأ التأشيرة تلقائيًا أو افتح صورتها، وعلِّم على كل بند يطابق بيانات المعتمر.</p>
           <VisaAutoRead docId={docId} pilgrim={{ name_en: p.name_en, passport_no: p.passport_no, nationality: p.nationality, birth_date: p.birth_date }} />
           <div className="vm-points">

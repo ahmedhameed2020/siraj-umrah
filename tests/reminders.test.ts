@@ -58,9 +58,9 @@ describe('sendCountdown (ADR-013)', () => {
     const { urls, fetcher } = recorder()
     expect(await sendCountdown(db, WEEK_NOON, fetcher)).toEqual([]) // no phone yet: nothing sent, nothing marked
     expect(await sentRows('auto_7d')).toBe(0)
-    await saveSubscription(db, await fakeSub('https://push.example/a'), bookingId, BOOKED)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/a'), bookingId, BOOKED)
     expect(await sendCountdown(db, WEEK_NOON, fetcher)).toEqual([{ tripId: TRIP, kind: 'auto_7d', sent: 1, failed: 0 }])
-    expect(urls).toEqual(['https://push.example/a'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/a'])
     expect(await sendCountdown(db, new Date(WEEK_NOON.getTime() + 3600_000), fetcher)).toEqual([])
     expect(urls).toHaveLength(1)
     const log = await db.first<{ kind: string; title: string; staff_id: string }>("SELECT kind, title, staff_id FROM push_log WHERE kind = 'auto_7d'")
@@ -68,7 +68,7 @@ describe('sendCountdown (ADR-013)', () => {
   })
 
   test('not at night, not when switched off, not for cancelled bookings', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example/a'), bookingId, BOOKED)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/a'), bookingId, BOOKED)
     const { urls, fetcher } = recorder()
     await sendCountdown(db, new Date('2026-12-11T05:00:00Z'), fetcher) // 08:00 Qatar
     await db.run("INSERT INTO settings (key, value) VALUES ('remind_7d', '0')")
@@ -81,7 +81,7 @@ describe('sendCountdown (ADR-013)', () => {
   })
 
   test('three days before, its own reminder', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example/a'), bookingId, BOOKED)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/a'), bookingId, BOOKED)
     const { urls, fetcher } = recorder()
     await sendCountdown(db, WEEK_NOON, fetcher)
     await sendCountdown(db, new Date('2026-12-15T10:00:00Z'), fetcher)
@@ -90,7 +90,7 @@ describe('sendCountdown (ADR-013)', () => {
   })
 
   test('departure morning: the run 60–120 minutes before that bus leaves, to its riders only', async () => {
-    await saveSubscription(db, await fakeSub('https://push.example/a'), bookingId, BOOKED)
+    await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/a'), bookingId, BOOKED)
     await db.run("INSERT INTO buses (trip_id, no, depart_time) VALUES (?, 1, '06:00')", TRIP)
     const { urls, fetcher } = recorder()
     await sendCountdown(db, new Date('2026-12-18T01:00:00Z'), fetcher) // 04:00 Qatar, 120 min: but nobody rides bus 1 yet
@@ -99,7 +99,7 @@ describe('sendCountdown (ADR-013)', () => {
     await sendCountdown(db, new Date('2026-12-18T00:00:00Z'), fetcher) // 03:00 Qatar, 180 min: too early
     expect(urls).toEqual([])
     await sendCountdown(db, new Date('2026-12-18T01:00:00Z'), fetcher)
-    expect(urls).toEqual(['https://push.example/a'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/a'])
     await sendCountdown(db, new Date('2026-12-18T02:00:00Z'), fetcher) // 60 min: outside the window, and already sent
     expect(urls).toHaveLength(1)
   })

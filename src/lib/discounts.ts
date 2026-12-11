@@ -39,7 +39,7 @@ const PHONE_USED = `EXISTS (SELECT 1 FROM booking_adjustments a JOIN bookings b 
  * Whether a code can go on a booking for this trip and phone. The caller shows one message for every
  * refusal, so trying codes reveals nothing about which exist.
  */
-export async function checkCoupon(db: Db, code: string, o: { tripId: string; phone: string | null | undefined; total: number | null; today: string }): Promise<CouponCheck> {
+export async function checkCoupon(db: Db, code: string, o: { tripId: string; phone: string | null | undefined; total: number | null; today: string; skipPhone?: boolean }): Promise<CouponCheck> {
   const clean = normaliseCode(code)
   if (!clean) return { ok: false, reason: 'unknown' }
   const c = await db.first<Coupon & { uses: number; phone_used: number }>(
@@ -50,9 +50,11 @@ export async function checkCoupon(db: Db, code: string, o: { tripId: string; pho
   if (c.trip_id && c.trip_id !== o.tripId) return { ok: false, reason: 'trip' }
   if (o.total == null) return { ok: false, reason: 'no_price' }
   if (c.max_uses != null && c.uses >= c.max_uses) return { ok: false, reason: 'used_up' }
-  if (c.phone_used) return { ok: false, reason: 'phone_used' }
+  // The phone rules are left out of the form's preview (skipPhone): answering them there would tell anyone whether a
+  // number is a customer. The booking itself always checks them.
+  if (!o.skipPhone && c.phone_used) return { ok: false, reason: 'phone_used' }
   // A referral code is for someone new to us, and never for the inviter.
-  if (c.kind === 'referral' && !(await referralAllowed(db, c.referrer_key ?? '', o.phone))) return { ok: false, reason: 'not_new' }
+  if (!o.skipPhone && c.kind === 'referral' && !(await referralAllowed(db, c.referrer_key ?? '', o.phone))) return { ok: false, reason: 'not_new' }
   return { ok: true, coupon: c, amount: Math.min(c.amount, o.total) }
 }
 
