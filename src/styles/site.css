@@ -1621,6 +1621,17 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .bstats .meter.over i { background: #B3261E; }
 .marks i { font-size: 12px; padding: 2px 8px 2px 7px; }
 .marks bdi { font-variant-numeric: tabular-nums; }
+/* One progress track per booking row (documents, visa, bus) with only the next missing step written beside it. */
+.bprog { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.bprog-track { display: inline-flex; gap: 3px; flex: none; }
+.bprog-track i { width: 18px; height: 6px; border-radius: 3px; background: #DCE3DD; }
+.bprog-track i.yes { background: #2F7A55; }
+.bprog-track i.mid { background: #C9A24A; }
+.bprog-track i.warn { background: #B3261E; }
+.bprog-next { font-size: 14px; font-weight: 600; color: #3C4A43; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bprog-next.yes { color: #1F6B45; }
+.bprog-next.mid { color: #6B4A00; }
+.bprog-next.warn { color: #B3261E; }
 .pg-load { margin-top: 10px; }
 
 /* Phones: the first screen shows bookings, not only tools. */

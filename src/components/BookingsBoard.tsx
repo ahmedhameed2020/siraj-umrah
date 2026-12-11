@@ -193,11 +193,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
                   <span className="c-num" dir="ltr">{r.number}</span>
                   <span className="c-what">
                     {live ? (
-                      <span className="marks">
-                        <i className={r.docs_unclear ? 'warn' : r.docs_have >= r.docs_need ? (r.docs_review ? 'mid' : 'yes') : 'no'} title="المستندات"><AdmIcon name="docs" size={13} />مستندات <bdi>{r.docs_have}/{r.docs_need}</bdi></i>
-                        {r.visa_need > 0 && <i className={r.visa_rejected ? 'warn' : r.visa_done >= r.visa_need ? 'yes' : 'no'} title="التأشيرة"><AdmIcon name="visa" size={13} />تأشيرة <bdi>{r.visa_done}/{r.visa_need}</bdi></i>}
-                        {r.service !== 'visa_only' && <i className={r.on_bus ? 'yes' : 'no'} title="الحافلة"><AdmIcon name="bus" size={13} />{r.on_bus ? 'الحافلة ✓' : 'بلا حافلة'}</i>}
-                      </span>
+                      <Progress r={r} />
                     ) : <span className="muted">{r.service === 'visa_only' ? 'تأشيرة فقط' : r.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'}</span>}
                   </span>
                   <span className="c-status"><span className={`tag ${r.status}`}>{statusText(r)}</span></span>
@@ -285,6 +281,29 @@ function SelectShown({ label }: { label: string }) {
       <input type="checkbox" onChange={(e) => e.currentTarget.form?.querySelectorAll<HTMLInputElement>('input[name="bookingId"]').forEach((box) => { box.checked = e.currentTarget.checked })} />
       {label}
     </label>
+  )
+}
+
+type Mark = { key: string; label: string; tone: 'yes' | 'mid' | 'warn' | 'no' }
+
+/**
+ * A booking's progress in one glance: a short track (documents, visa, bus) and, beside it, only the next thing it
+ * is waiting for. The full state of each step is in the track's label and in the quick view.
+ */
+function Progress({ r }: { r: BoardRow }) {
+  const marks: Mark[] = []
+  const docsTone = r.docs_unclear ? 'warn' : r.docs_have >= r.docs_need ? (r.docs_review ? 'mid' : 'yes') : 'no'
+  marks.push({ key: 'docs', tone: docsTone, label: r.docs_unclear ? 'صورة غير واضحة' : r.docs_have < r.docs_need ? `مستندات ${r.docs_have}/${r.docs_need}` : r.docs_review ? 'مستندات للمراجعة' : 'المستندات مكتملة' })
+  if (r.visa_need > 0) marks.push({ key: 'visa', tone: r.visa_rejected ? 'warn' : r.visa_done >= r.visa_need ? 'yes' : 'no', label: r.visa_rejected ? 'تأشيرة مرفوضة' : r.visa_done < r.visa_need ? `تأشيرة ${r.visa_done}/${r.visa_need}` : 'التأشيرة صدرت' })
+  if (r.service !== 'visa_only') marks.push({ key: 'bus', tone: r.on_bus ? 'yes' : 'no', label: r.on_bus ? 'في الحافلة' : 'بلا حافلة' })
+  // A rejection or an unclear photo comes first, then what is still missing in order, then a review to do.
+  const next = marks.find((m) => m.tone === 'warn') ?? marks.find((m) => m.tone === 'no') ?? marks.find((m) => m.tone === 'mid')
+  return (
+    <span className="bprog">
+      <span className="sr-only">{marks.map((m) => m.label).join('، ')}</span>
+      <span className="bprog-track" aria-hidden="true">{marks.map((m) => <i key={m.key} className={m.tone} title={m.label} />)}</span>
+      <span className={`bprog-next ${next?.tone ?? 'yes'}`} aria-hidden="true">{next ? <bdi>{next.label}</bdi> : 'مكتمل'}</span>
+    </span>
   )
 }
 
