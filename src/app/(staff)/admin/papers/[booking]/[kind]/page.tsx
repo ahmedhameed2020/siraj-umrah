@@ -4,17 +4,19 @@ import { ConfirmationPaper, OriginalsPaper, StatementPaper } from '@/components/
 import { getDb } from '@/lib/env'
 import { confirmation, originalsReceipt, statement } from '@/lib/papers'
 import { verifyUrl } from '@/lib/qr'
+import { contract } from '@/lib/contracts'
+import { ContractPaper } from '@/components/papers/ContractPaper'
 import { requireStaff } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const TITLES = { confirmation: 'تأكيد حجز', statement: 'كشف حساب', originals: 'إيصال استلام مستندات' } as const
+const TITLES = { contract: 'عقد خدمات العمرة', confirmation: 'تأكيد حجز', statement: 'كشف حساب', originals: 'إيصال استلام مستندات' } as const
 export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }) {
   return { title: TITLES[(await params).kind as keyof typeof TITLES] ?? 'ورقة' }
 }
 
 /** The booking's papers for the office to print or send. Amounts are the owner's: staff get the confirmation without them. */
-export default async function AdminPaper({ params }: { params: Promise<{ booking: string; kind: string }> }) {
+export default async function AdminPaper({ params, searchParams }: { params: Promise<{ booking: string; kind: string }>; searchParams: Promise<{ p?: string }> }) {
   const db = await getDb()
   const staff = await requireStaff(db)
   const { booking: id, kind } = await params
@@ -26,6 +28,13 @@ export default async function AdminPaper({ params }: { params: Promise<{ booking
     if (!c) notFound()
     const text = `السلام عليكم ${c.booking.lead_name}،\nتأكيد حجزكم مع حملة سراج الحرمين للعمرة\nرقم الحجز: ${c.booking.number}\nالرحلة: ${c.trip.name}\nتحققوا من الحجز ونسخته: ${verifyUrl('c', id)}\nوتابعوا الحجز من «متابعة حجزي»: https://sirajumrah.com/login`
     return <PaperPage back={back} whatsapp={{ phone: c.booking.lead_phone, text }}><ConfirmationPaper c={c} settings={settings} withMoney={fin} /></PaperPage>
+  }
+  if (kind === 'contract') {
+    // One pilgrim's contract. The price is the owner's: other staff print it without the money.
+    const k = await contract(db, id, (await searchParams).p ?? '')
+    if (!k) notFound()
+    const text = `السلام عليكم ${k.pilgrim.name_ar}،\nعقد العمرة مع حملة سراج الحرمين للعمرة جاهز.\nاطّلع عليه ووافق من «متابعة حجزي»: https://sirajumrah.com/login`
+    return <PaperPage back={back} whatsapp={{ phone: k.pilgrim.phone, text }}><ContractPaper c={k} settings={settings} withMoney={fin} /></PaperPage>
   }
   if (kind === 'statement') {
     if (!fin) notFound()

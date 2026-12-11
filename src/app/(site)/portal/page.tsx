@@ -17,6 +17,7 @@ import { stageOf, visaChip, visaSteps, type Stage, type StageInput } from '@/lib
 import { canLeaveQuote, quoteOf } from '@/lib/quotes'
 import { ensureReferralCode, inviterSummary, referralSettings, referrerFor } from '@/lib/referrals'
 import { getPilgrimSession } from '@/lib/session'
+import { bookingContracts } from '@/lib/contracts'
 import { tripDayView } from '@/lib/tripDay'
 import { getSettings, qatarDate } from '@/lib/trips'
 import { getWallet, meetingText } from '@/lib/wallet'
@@ -116,12 +117,16 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   const showCalendar = live && portal.service !== 'visa_only' && today <= portal.trip.depart_date
   const mine = wallet.pilgrims.find((p) => p.id === me?.id) ?? wallet.pilgrims[0]
 
-  const [city, lostOpen, quoteOpen, referrer] = await Promise.all([
+  const [city, lostOpen, quoteOpen, referrer, contracts] = await Promise.all([
     lost.ok ? cityToday(db, lost.tripId, now) : null,
     lost.ok ? openAlertId(db, bookingId).then(Boolean) : false,
     after ? canLeaveQuote(db, bookingId, now) : false,
     after && live ? referrerFor(db, bookingId, now) : null,
+    live && !after ? bookingContracts(db, bookingId) : [],
   ])
+  // A contract still waiting to be agreed to: the phone holder's own first.
+  const waiting = contracts.filter((c) => !c.accepted_at)
+  const nextContract = waiting.find((c) => c.pilgrim_id === me?.id) ?? waiting[0]
   const [savedQuote, invite, inviteSettings] = await Promise.all([
     quoteOpen ? quoteOf(db, bookingId) : null,
     referrer ? ensureReferralCode(db, referrer).then((code) => inviterSummary(db, code, now)) : null,
@@ -172,6 +177,13 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         {lostOpen && <Link className="p-lost" href="/portal/lost"><b>{t('portal.home.lostOpen')}</b><small>{t('portal.home.lostOpenGo')}</small></Link>}
 
         <StageHero stage={stage} calendar={showCalendar ? { label: t('portal.calendar.add'), google: await googleCalendarUrl(db, bookingId, tr.locale) } : undefined} />
+
+        {nextContract && (
+          <div className="paper-prompt" role="status">
+            <p>{t('portal.contract.prompt')}</p>
+            <div><Link className="btn" href={`/portal/contract/${nextContract.pilgrim_id}`}>{t('portal.contract.open')}</Link></div>
+          </div>
+        )}
 
         {live && !after && <TripDayCard view={dayView} compact />}
 

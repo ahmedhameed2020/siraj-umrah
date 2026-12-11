@@ -9,6 +9,7 @@ import { guardCard } from '@/lib/lost'
 import { getPortal } from '@/lib/portal'
 import type { VisaStatus } from '@/lib/portalStage'
 import { ORIGINAL_NAMES } from '@/lib/papers'
+import { bookingContracts } from '@/lib/contracts'
 import { getPilgrimSession } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
 import { getWallet } from '@/lib/wallet'
@@ -30,7 +31,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
   const session = await getPilgrimSession(db)
   if (!session) redirect('/login')
   const { bookingId, pilgrimId } = session
-  const [portal, wallet, settings, refunds, held, everHeld, card, q] = await Promise.all([
+  const [portal, wallet, settings, refunds, held, everHeld, card, q, contracts] = await Promise.all([
     getPortal(db, bookingId), getWallet(db, bookingId), getSettings(db),
     db.all<{ id: string; amount: number }>('SELECT id, amount FROM refunds WHERE booking_id = ? ORDER BY created_at', bookingId),
     db.all<{ kind: keyof typeof ORIGINAL_NAMES; name_ar: string }>(
@@ -38,6 +39,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     db.first('SELECT 1 AS one FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ?', bookingId).then(Boolean),
     guardCard(db, bookingId, pilgrimId ?? undefined),
     searchParams,
+    bookingContracts(db, bookingId),
   ])
   if (!portal) redirect('/login')
   const live = portal.status === 'pending' || portal.status === 'review' || portal.status === 'paid'
@@ -57,6 +59,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     if (doc?.status === 'unclear') notes[`${p.id}.${kind}`] = doc.note ?? t('portal.wallet.unclear')
   }
   const showPapers = live || portal.paid > 0 || refunds.length > 0 || everHeld
+  // Each traveller's contract, the one holding the phone first; a badge until it is agreed to.
+  const myContracts = live ? first(contracts.map((c) => ({ ...c, id: c.pilgrim_id }))) : []
 
   return (
     <div className="home acc acc-portal">
@@ -81,6 +85,9 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           <section className="p-papers" id="papers" aria-labelledby="papers-h">
             <h2 id="papers-h">{t('portal.wallet.papers')} <small>{t('portal.wallet.papersHint')}</small></h2>
             <div className="paper-links">
+              {myContracts.map((c) => (
+                <Link key={c.id} className="back" href={`/portal/contract/${c.id}`}>{t('portal.wallet.contract', { name: c.name_ar })}{!c.accepted_at && <b>{t('portal.wallet.contractPending')}</b>}</Link>
+              ))}
               {live && <Link className="back" href="/portal/papers/confirmation">{t('portal.wallet.confirmation')}</Link>}
               {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/statement">{t('portal.wallet.statement')}</Link>}
               {refunds.map((r) => <Link key={r.id} className="back" href={`/portal/refunds/${r.id}`}>{t('portal.wallet.refund', { amount: fmt.number(r.amount) })}</Link>)}

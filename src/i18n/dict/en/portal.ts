@@ -142,6 +142,8 @@ export const portal = {
     statement: 'Statement of account',
     refund: 'Refund receipt {amount}',
     originals: 'Receipt for original documents',
+    contract: 'Contract: {name}',
+    contractPending: 'Waiting for your approval',
     held: 'At the office now:',
     originalKind: { passport: 'Passport', qid: 'ID card', photo: 'Personal photos', other: 'Other document' },
     closed: 'This booking is closed. Your financial papers remain here.',
@@ -350,5 +352,14 @@ export const portal = {
     back: 'Back to my wallet',
     print: 'Print / save as PDF',
     whatsapp: 'Send it on WhatsApp',
+  },
+  contract: {
+    title: 'Umrah contract',
+    ask: 'Read the contract. If the details are right, press the button.',
+    accept: 'I agree to the contract',
+    done: 'Contract agreed ✓',
+    wrong: 'Something wrong? Call the office before agreeing.',
+    prompt: 'Your Umrah contract is ready. Read it and agree.',
+    open: 'Open the contract',
   },
 } satisfies Dict['portal']

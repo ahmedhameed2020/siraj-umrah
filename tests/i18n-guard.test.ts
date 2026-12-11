@@ -97,6 +97,7 @@ export const I18N_GUARD_ALLOW: { file: string; match?: RegExp; reason: string }[
   { file: 'src/components/GuideText.tsx', match: /^[﴿﴾]$/, reason: 'the ornate brackets around a Quran excerpt belong to its Arabic typography, in every language' },
   { file: 'src/components/papers/Paper.tsx', reason: 'official papers stay Arabic (only the page chrome is translated)' },
   { file: 'src/components/papers/Papers.tsx', reason: 'official papers stay Arabic (only the page chrome is translated)' },
+  { file: 'src/components/papers/ContractPaper.tsx', reason: 'the contract is an official Arabic paper (only the page chrome is translated)' },
   { file: 'src/components/ReceiptCard.tsx', reason: 'the payment receipt («سند قبض») is an official Arabic paper' },
   { file: 'src/components/GuardCard.tsx', reason: 'the guard card is read by Arabic-speaking guards; already trilingual' },
   { file: 'src/components/StagingGuard.tsx', reason: 'the staging-only band, read by the Arabic-speaking testers' },
