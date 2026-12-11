@@ -96,7 +96,7 @@ async function store(
     // A new image of the visa has not been matched yet: in the same step, so no match can land between the two.
     ...(input.kind === 'visa' ? [{ sql: 'DELETE FROM visa_checks WHERE pilgrim_id = ?', params: [input.pilgrimId] }] : []),
   ])
-  // The old file stays in storage, so restoring the database to before this upload still finds it.
+  // The old file stays in storage for RETIRED_FILE_DAYS, so restoring the database to before this upload still finds it.
   if (previous && previous.r2_key !== key) await db.batch([{ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), null, 'pilgrim', input.pilgrimId, JSON.stringify({ key: previous.r2_key })] }])
   const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   return { ok: true, id: saved!.id }
@@ -152,4 +152,43 @@ export async function reviewDocument(
       params: [crypto.randomUUID(), staffId, `document.${status}`, documentId, reason ? JSON.stringify({ note: reason }) : null, documentId, doc.created_at] },
   ])
   return updated.changes === 1 ? { ok: true } : { ok: false, error: 'changed' }
+}
+
+/**
+ * How long a replaced or removed traveller's file stays in storage. Thirty days matches how far back the database
+ * itself can be restored (D1 Time Travel), so a restore within that window still finds every file it points to.
+ */
+export const RETIRED_FILE_DAYS = 30
+const PURGE_BATCH = 100
+
+/**
+ * Deletes travellers' document files that were replaced or removed more than RETIRED_FILE_DAYS ago (logged as
+ * 'file.retired'), unless something points to the file again. Each deletion is logged as 'file.deleted', so it is
+ * done once. Runs from the hourly cron; never throws.
+ */
+export async function purgeRetiredFiles(db: Db, bucket: BucketLike, now: Date): Promise<number> {
+  try {
+    const cutoff = new Date(now.getTime() - RETIRED_FILE_DAYS * 86_400_000).toISOString()
+    const rows = await db.all<{ detail: string }>(
+      `SELECT r.detail FROM audit_log r
+        WHERE r.action = 'file.retired' AND r.entity = 'pilgrim' AND r.created_at < ?
+          AND NOT EXISTS (SELECT 1 FROM audit_log d WHERE d.action = 'file.deleted' AND d.detail = r.detail)
+        ORDER BY r.created_at LIMIT ?`, cutoff, PURGE_BATCH)
+    let deleted = 0
+    for (const row of rows) {
+      let key = ''
+      try { key = String((JSON.parse(row.detail) as { key?: unknown }).key ?? '') } catch { continue }
+      // Only travellers' files, and only while no document or receipt points to them again.
+      if (!key.startsWith('trips/')) continue
+      if (await db.first(`SELECT 1 AS one FROM documents WHERE r2_key = ? UNION ALL SELECT 1 FROM payment_claims WHERE r2_key = ? LIMIT 1`, key, key)) continue
+      await bucket.delete(key)
+      await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, NULL, 'file.deleted', 'file', ?, ?)`,
+        crypto.randomUUID(), key.slice(0, 200), row.detail)
+      deleted++
+    }
+    return deleted
+  } catch (e) {
+    console.error('purgeRetiredFiles', e)
+    return 0
+  }
 }

@@ -164,3 +164,29 @@ describe('«تُهت؟» after the booking is cancelled', () => {
     expect(await setGate(db, b.bookingId, GATES.makkah[1], during)).toBe(false)
   })
 })
+
+describe('replaced document files', () => {
+  test('are deleted from storage 30 days after they were replaced, once, and never while still in use', async () => {
+    const { purgeRetiredFiles } = await import('@/lib/documents')
+    const b = await book()
+    const removed: string[] = []
+    const store: BucketLike = { put: async () => {}, get: async () => null, delete: async (key: string) => { removed.push(key) } } as unknown as BucketLike
+    const first = await saveDocumentAsStaff(db, store, { pilgrimId: b.pilgrims[0].id, kind: 'passport', bytes: JPEG }, admin)
+    if (!first.ok) throw new Error('upload')
+    const oldKey = (await db.first<{ r2_key: string }>('SELECT r2_key FROM documents WHERE id = ?', first.id))!.r2_key
+    await saveDocumentAsStaff(db, store, { pilgrimId: b.pilgrims[0].id, kind: 'passport', bytes: JPEG }, admin)
+    const retiredAt = (await db.first<{ created_at: string }>(`SELECT created_at FROM audit_log WHERE action = 'file.retired'`))!.created_at
+    const at = (days: number) => new Date(Date.parse(retiredAt) + days * 86_400_000)
+
+    expect(await purgeRetiredFiles(db, store, at(29))).toBe(0)
+    expect(await purgeRetiredFiles(db, store, at(31))).toBe(1)
+    expect(removed).toEqual([oldKey])
+    expect(await purgeRetiredFiles(db, store, at(32))).toBe(0) // once
+
+    // A file that a document points to again (a restore, say) is left alone.
+    const current = (await db.first<{ r2_key: string }>('SELECT r2_key FROM documents WHERE id = ?', first.id))!.r2_key
+    await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail, created_at) VALUES ('x', NULL, 'file.retired', 'pilgrim', 'p', ?, '2026-01-01T00:00:00.000Z')`, JSON.stringify({ key: current }))
+    expect(await purgeRetiredFiles(db, store, at(40))).toBe(0)
+    expect(removed).toEqual([oldKey])
+  })
+})
