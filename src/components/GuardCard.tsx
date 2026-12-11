@@ -1,4 +1,4 @@
-import { PrintButton } from '@/components/PrintButton'
+import { GuardPrintButton } from '@/components/GuardPrintButton'
 
 /** What `guardCard()` in src/lib/lost.ts returns: who the pilgrim is, where they sleep, whom to call. */
 export interface GuardCardData {
@@ -34,7 +34,7 @@ export function GuardCard({ card, id = 'guard', print = true }: { card: GuardCar
           {card.room && <div><dt>{WORDS.room}</dt><dd dir="ltr">{card.room}</dd></div>}
         </dl>
       </div>
-      {print && <div className="lost-print"><PrintButton label={WORDS.print} /></div>}
+      {print && <div className="lost-print"><GuardPrintButton target={id} label={WORDS.print} /></div>}
     </section>
   )
 }

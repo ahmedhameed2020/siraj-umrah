@@ -208,14 +208,14 @@
 .lost-card { padding: 18px 16px; border: 3px solid #111; border-radius: 16px; background: var(--ui-card); color: #111; display: grid; gap: 6px; }
 .lc-ask { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.5; color: #111; }
 .lc-ask[lang="en"] { text-align: left; font-family: system-ui, sans-serif; }
-.lc-ask[lang="ur"] { font-family: 'Noto Nastaliq Urdu', var(--font-body); }
+.lc-ask[lang="ur"] { font-family: 'Noto Nastaliq Urdu', var(--font-body); line-height: 2.2; padding-top: 4px; } /* Nastaliq is tall: room so it doesn't touch the English line */
 .lc-phone { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: #111; color: #fff; display: grid; gap: 2px; text-align: center; }
 .lc-phone span { font-size: 16px; }
 .lc-phone b { font-size: clamp(22px, 7.4vw, 32px); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; }
 .lc-phone.office { background: var(--ui-card); color: #111; border: 2px solid #111; }
 .lc-phone.office b { color: #111; font-size: clamp(19px, 6.2vw, 26px); }
 .lost-card dl { margin: 10px 0 0; display: grid; gap: 6px; }
-.lost-card dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; align-items: baseline; border-top: 1px solid #CCC; padding-top: 6px; }
+.lost-card dl div { display: grid; gap: 2px; border-top: 1px solid #CCC; padding-top: 6px; } /* label above value: names and hotels get the full width */
 .lost-card dt { font-size: 14px; color: #333; }
 .lost-card dd { margin: 0; font-size: 19px; font-weight: 700; color: #111; }
 .lost-print .btn { width: 100%; min-height: 54px; border-radius: 16px; }
@@ -587,3 +587,12 @@ body:has(.p-shell.has-tabs) .install { bottom: calc(var(--tabs-h) + env(safe-are
 
 /* ADR-013: «أضف الرحلة لتقويم جوالك» under the countdown. */
 .p-hero .p-hero-cal { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; }
+
+/* The guidance card printed alone (GuardPrintButton): one card, one page, nothing else from the page. */
+@media print {
+  html.print-guard body > :not(#print-root) { display: none !important; }
+  html.print-guard #print-root { display: block; width: 120mm; margin: 0 auto; }
+  html.print-guard #print-root .lost-card { break-inside: avoid; border-width: 4px; background: #fff; }
+  html.print-guard #print-root .lc-phone { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+#print-root { display: none; }
