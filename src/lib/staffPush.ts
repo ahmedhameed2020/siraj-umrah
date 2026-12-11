@@ -30,6 +30,19 @@ export async function saveStaffSubscription(db: Db, sub: PushSub, staffId: strin
   return true
 }
 
+/**
+ * Stops staff notices to devices of this staff member: one browser (its endpoint, at sign-out) or all of them
+ * (a password change or reset, or a deactivated account, must cut off every device the old access could reach).
+ */
+export async function removeStaffDevices(db: Db, staffId: string, endpoint?: string): Promise<void> {
+  if (!staffId) return
+  if (endpoint !== undefined) {
+    if (endpoint) await db.run('DELETE FROM push_subscriptions WHERE staff_id = ? AND endpoint = ?', staffId, endpoint)
+    return
+  }
+  await db.run('DELETE FROM push_subscriptions WHERE staff_id = ?', staffId)
+}
+
 /** How many phones this staff member has turned notices on for. */
 export async function staffDeviceCount(db: Db, staffId: string): Promise<number> {
   return (await db.first<{ n: number }>('SELECT COUNT(*) AS n FROM push_subscriptions WHERE staff_id = ?', staffId))?.n ?? 0

@@ -8,7 +8,7 @@ import { savedAt } from '@/lib/savedAt'
 import { AdmIcon } from './AdmIcon'
 
 /** The cache the wallet keeps on the phone for use without a connection. The service worker reads the same one. */
-export const WALLET_CACHE = 'wallet-v1'
+export const WALLET_CACHE = 'wallet-v2'
 
 /**
  * Keeps the wallet on the phone: the page itself is saved by the service worker when it loads;
@@ -41,7 +41,17 @@ export function WalletOffline({ urls, stamp }: { urls: string[]; stamp?: string 
 export function PortalLogout() {
   const { t } = useT()
   return (
-    <form method="post" action="/portal/do/logout" onSubmit={() => { if ('caches' in window) void caches.delete(WALLET_CACHE) }}>
+    <form method="post" action="/portal/do/logout" onSubmit={(e) => {
+      // Waits for the saved copies (passport, visa, receipts) to go before leaving: on a shared phone the next person
+      // must not open them offline. Every wallet cache name goes, so an older one left by an earlier version goes too.
+      if (!('caches' in window)) return
+      e.preventDefault()
+      const form = e.currentTarget
+      const leave = () => form.submit()
+      caches.keys()
+        .then((names) => Promise.all(names.filter((n) => n.startsWith('wallet-')).map((n) => caches.delete(n))))
+        .then(leave, leave)
+    }}>
       <button className="linkish" type="submit">{t('portal.wallet.logout')}</button>
     </form>
   )

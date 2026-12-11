@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { PILGRIM_SESSION_DAYS, STAFF_SESSION_HOURS, readSession, signSession, type Role } from './auth'
+import { PILGRIM_SESSION_DAYS, STAFF_SESSION_HOURS, hmac, readSession, signSession, type Role } from './auth'
 import type { Db } from './db'
 import { getEnv } from './env'
+import { normalizeDigits } from './rules'
 import { sessionStamp } from './stamp'
 import { sessionKey, type StaffMember } from './staff'
 
@@ -54,10 +55,11 @@ export async function requireStaff(db: Db, roles?: Role[], options: { allowMustC
  * Remembers on this device which booking the pilgrim opened, so they need the access code only once, and which
  * traveller on it is holding the phone (the one whose ID number signed in) when that is known.
  */
-export async function startPilgrimSession(db: Db, bookingId: string, pilgrimId?: string | null): Promise<void> {
+export async function startPilgrimSession(db: Db, bookingId: string, pilgrimId?: string | null, idNumber?: string): Promise<void> {
   const maxAge = PILGRIM_SESSION_DAYS * 86_400
+  const id = idNumber ? idKey(idNumber) : ''
   const token = await signSession({
-    kind: 'pilgrim', id: bookingId, ...(pilgrimId ? { pid: pilgrimId } : {}),
+    kind: 'pilgrim', id: bookingId, ...(pilgrimId ? { pid: pilgrimId, ...(id ? { f: await idPrint(id, await key(db)) } : {}) } : {}),
     v: (await sessionStamp(db, 'pilgrim', bookingId)) ?? '', exp: Date.now() + maxAge * 1000,
   }, await key(db))
   ;(await cookies()).set(PILGRIM_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge })
@@ -73,13 +75,37 @@ export interface PilgrimSession {
   pilgrimId: string | null
 }
 
+/** An ID or passport number as sign-in compares it (src/lib/portal.ts). */
+function idKey(idNumber: string): string {
+  return normalizeDigits(idNumber ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+}
+
+/** A keyed fingerprint of the ID typed at sign-in, so the cookie holds no usable copy of it. */
+async function idPrint(id: string, signing: string): Promise<string> {
+  return (await hmac(`pilgrim-id:${id}`, signing)).slice(0, 22)
+}
+
 async function pilgrimCookie(db: Db) {
   const token = (await cookies()).get(PILGRIM_COOKIE)?.value
   if (!token) return null
-  const session = await readSession(token, await key(db))
+  const signing = await key(db)
+  const session = await readSession(token, signing)
   if (!session || session.kind !== 'pilgrim') return null
   // A new access code ends every session opened with the old one.
-  return session.v && session.v === (await sessionStamp(db, 'pilgrim', session.id)) ? session : null
+  if (!session.v || session.v !== (await sessionStamp(db, 'pilgrim', session.id))) return null
+  // The traveller who signed in on this phone must still be on the booking, with the ID they signed in with:
+  // staff removing them, or correcting that ID, ends their session (they sign in again if they still belong here).
+  if (typeof session.pid === 'string' && session.pid) {
+    const row = await db.first<{ qid: string | null; passport_no: string | null }>(
+      'SELECT qid, passport_no FROM pilgrims WHERE id = ? AND booking_id = ?', session.pid, session.id)
+    if (!row) return null
+    if (typeof session.f === 'string' && session.f) {
+      const ids = [row.qid, row.passport_no].map((v) => idKey(v ?? '')).filter(Boolean)
+      const prints = await Promise.all(ids.map((v) => idPrint(v, signing)))
+      if (!prints.includes(session.f)) return null
+    }
+  }
+  return session
 }
 
 /** The booking this device is signed in to and who is holding the phone, or null. */

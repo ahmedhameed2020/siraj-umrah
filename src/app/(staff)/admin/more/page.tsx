@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { StaffLogout } from '@/components/StaffLogout'
 import { getDb } from '@/lib/env'
 import { featureState } from '@/lib/features'
 import { inboxCounts } from '@/lib/inbox'
@@ -37,7 +38,7 @@ export default async function MorePage() {
       </ul>
       <ul className="adm-rows">
         <li><Link href="/admin/settings"><span>الإعدادات<small>{admin ? 'بيانات الحملة، الشعار والتوقيع والختم، الدفع، وحسابك' : 'حسابك وكلمة المرور'}</small></span></Link></li>
-        <li><form method="post" action="/admin/do/logout"><button type="submit" className="danger">تسجيل الخروج</button></form></li>
+        <li><StaffLogout className="danger">تسجيل الخروج</StaffLogout></li>
       </ul>
     </main>
   )

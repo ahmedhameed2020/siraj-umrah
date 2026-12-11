@@ -146,9 +146,22 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   // The language switcher (GET link or older POST form to /lang): let it through, and drop the pages saved in the old language.
   if (new URL(request.url).pathname === '/lang') { event.waitUntil(forgetLanguage()); return }
+  // Signing out of the portal: the saved wallet goes with the session, even if the page's own script did not run.
+  if (request.method === 'POST' && new URL(request.url).pathname === '/portal/do/logout' && new URL(request.url).origin === self.location.origin) {
+    event.waitUntil(caches.delete(WALLET)); return
+  }
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  // The sign-in page opens only for someone who is not signed in (/login sends a signed-in pilgrim to /portal).
+  // A session that ended reaches it through a redirect the worker cannot read, so it clears the saved wallet here.
+  if (url.pathname === '/login' && request.mode === 'navigate') {
+    event.respondWith(fetch(request).then((response) => {
+      if (response.ok && !response.redirected) event.waitUntil(caches.delete(WALLET))
+      return response
+    }).catch(() => offlinePage(url)))
+    return
+  }
 
   // Only plain page and file loads: not a download (?download=1) or the app's own data requests (RSC).
   if (isWallet(url) && !url.search && !request.headers.get('RSC')) {

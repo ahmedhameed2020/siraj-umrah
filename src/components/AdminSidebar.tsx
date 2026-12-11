@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { StaffLogout } from './StaffLogout'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AdmIcon, type IconName } from './AdmIcon'
@@ -127,7 +128,7 @@ export function AdminSidebar({ name, roleName, admin, unread, lost = 0, visa, cr
           </Link>
           <Link href="/admin/notifications" className={`adm-side-bell${alertsOn ? ' on' : ''}`} aria-current={alertsOn ? 'page' : undefined} aria-label={unread ? `الإشعارات: ${unread} بانتظارك` : 'الإشعارات'} title="الإشعارات"><AdmIcon name="bell" size={19} />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}</Link>
           <Link href="/admin/settings" className={settingsOn ? 'on' : undefined} aria-current={settingsOn ? 'page' : undefined} aria-label="الإعدادات" title="الإعدادات"><AdmIcon name="gear" size={19} /></Link>
-          <form method="post" action="/admin/do/logout"><button type="submit" aria-label="تسجيل الخروج" title="تسجيل الخروج"><AdmIcon name="logout" size={19} /></button></form>
+          <StaffLogout label="تسجيل الخروج"><AdmIcon name="logout" size={19} /></StaffLogout>
         </div>
       </aside>
     </>
