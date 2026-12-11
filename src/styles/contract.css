@@ -78,3 +78,6 @@
 /* The office stamp on the contract: room above the line, centred on it when there is no signature beside it. */
 .paper:has(.ct-title) .paper-sign .sign-line { height: 64px; }
 .paper:has(.ct-title) .office-mark:not(:has(.mark-sig)) .mark-stamp { inset-inline-start: auto; left: 50%; bottom: -2px; transform: translateX(-50%) rotate(-8deg); max-height: 72px; max-width: 120px; }
+/* A wide handwritten signature reads at a proper size; the stamp sits beside it, half over the line. */
+.paper:has(.ct-title) .mark-sig { max-width: 190px; max-height: 50px; }
+.paper:has(.ct-title) .office-mark:has(.mark-sig) .mark-stamp { inset-inline-start: auto; left: 0; bottom: -2px; transform: rotate(-8deg); max-height: 62px; max-width: 110px; }
