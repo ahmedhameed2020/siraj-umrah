@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic'
 const ERRORS: Record<string, string> = {
   mismatch: 'كلمتا المرور الجديدتان غير متطابقتين.',
   wrong: 'كلمة المرور الحالية غير صحيحة.',
+  locked: 'محاولات خاطئة كثيرة. انتظر ربع ساعة ثم حاول مرة أخرى.',
   invalid: `كلمة المرور الجديدة ${MIN_PASSWORD_LENGTH} أحرف على الأقل، ومختلفة عن الحالية.`,
 }
 

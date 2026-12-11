@@ -1,6 +1,6 @@
 import { MAX_CLAIM_BYTES, createClaim, pushClaim, type ClaimError } from '@/lib/claims'
 import { afterResponse, getDb, getEnv } from '@/lib/env'
-import { rateLimit, type Limit } from '@/lib/guard'
+import { forgiveHit, rateLimit, type Limit } from '@/lib/guard'
 import { toAsciiDigits } from '@/lib/rules'
 import { getPilgrimBooking, signingKey } from '@/lib/session'
 
@@ -43,10 +43,9 @@ export async function POST(request: Request) {
 
   const now = new Date()
   const key = await signingKey(db)
-  if (!(await rateLimit(db, 'receipt', bookingId, key, now, RECEIPT_LIMITS, false)).ok) return answer({ ok: false, error: 'limit' })
+  if (!(await rateLimit(db, 'receipt', bookingId, key, now, RECEIPT_LIMITS)).ok) return answer({ ok: false, error: 'limit' })
   const result = await createClaim(db, (await getEnv()).DOCS, bookingId, new Uint8Array(await file.arrayBuffer()), file.type, amount, String(form.get('note') ?? ''), now)
-  if (!result.ok) return answer(result)
-  await rateLimit(db, 'receipt', bookingId, key, now, RECEIPT_LIMITS)
+  if (!result.ok) { await forgiveHit(db, 'receipt', bookingId, key, now); return answer(result) }
   await afterResponse(pushClaim(db, result.id))
   return answer({ ok: true })
 }

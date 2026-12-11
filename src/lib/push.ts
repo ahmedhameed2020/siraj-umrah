@@ -24,29 +24,44 @@ const b64url = (bytes: ArrayBuffer | Uint8Array) => {
 
 export async function getVapid(db: Db): Promise<Vapid> {
   const read = async () => {
-    const rows = await db.all<{ key: string; value: string }>("SELECT key, value FROM settings WHERE key IN ('push_vapid_public', 'push_vapid_private')")
+    const rows = await db.all<{ key: string; value: string }>("SELECT key, value FROM settings WHERE key IN ('push_vapid_public', 'push_vapid_private', 'push_vapid')")
     const m = Object.fromEntries(rows.map((r) => [r.key, r.value]))
-    return m.push_vapid_public && m.push_vapid_private ? { publicKey: m.push_vapid_public, privateKey: m.push_vapid_private } : null
+    // A pair saved by an earlier version, as two rows, is kept: phones already subscribed with its public half.
+    if (m.push_vapid_public && m.push_vapid_private) return { publicKey: m.push_vapid_public, privateKey: m.push_vapid_private }
+    try {
+      const pair = m.push_vapid ? JSON.parse(m.push_vapid) as Partial<Vapid> : null
+      return pair?.publicKey && pair.privateKey ? { publicKey: pair.publicKey, privateKey: pair.privateKey } : null
+    } catch { return null }
   }
   const have = await read()
   if (have) return have
   const kp = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
   const pub = b64url(await crypto.subtle.exportKey('raw', kp.publicKey))
   const jwk = (await crypto.subtle.exportKey('jwk', kp.privateKey)) as JsonWebKey
-  // Two requests at once must agree on one pair: insert only if absent, then read what won.
-  await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('push_vapid_public', ?)", pub)
-  await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('push_vapid_private', ?)", jwk.d!)
+  // Two requests at once must agree on one pair: both halves go in one row, inserted only if absent, then read back.
+  await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('push_vapid', ?)", JSON.stringify({ publicKey: pub, privateKey: jwk.d! }))
   return (await read())!
 }
 
 const B64URL = /^[A-Za-z0-9_-]+$/
+
+/**
+ * The browsers' own push services (Chrome and Android, Firefox, Safari and iPhone, Edge). The server posts to the
+ * endpoint a phone hands it, so only these hosts are accepted: never an address someone else chose.
+ */
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/,
+  /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/]
+
+export function knownPushHost(host: string): boolean {
+  return PUSH_HOSTS.some((re) => re.test(host.toLowerCase()))
+}
 
 /** The subscription's keys if it looks like one a browser made (an https endpoint and two short base64url keys), else null. */
 export function validSubscription(sub: PushSub): { endpoint: string; p256dh: string; auth: string } | null {
   let url: URL
   try { url = new URL(sub?.endpoint) } catch { return null }
   const { p256dh, auth } = sub.keys ?? ({} as PushSub['keys'])
-  if (url.protocol !== 'https:' || sub.endpoint.length > 1000) return null
+  if (url.protocol !== 'https:' || sub.endpoint.length > 1000 || url.port || !knownPushHost(url.hostname)) return null
   if (!p256dh || !auth || !B64URL.test(p256dh) || !B64URL.test(auth) || p256dh.length > 200 || auth.length > 100) return null
   return { endpoint: sub.endpoint, p256dh, auth }
 }

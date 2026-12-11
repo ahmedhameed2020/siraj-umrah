@@ -1,7 +1,7 @@
 import { afterResponse } from '@/lib/env'
 import { noticeMark, pushNewNotices } from '@/lib/staffPush'
 import { getDb } from '@/lib/env'
-import { REGISTER_LIMITS, checkFormToken, rateLimit } from '@/lib/guard'
+import { REGISTER_LIMITS, checkFormToken, forgiveHit, rateLimit } from '@/lib/guard'
 import { createBooking, type RegistrationInput } from '@/lib/registration'
 import { cookieLocale, getLocale } from '@/i18n/locale'
 import { getStaff, signedInWithPhone, signingKey, startPilgrimSession } from '@/lib/session'
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const token = await checkFormToken(input.guard, key, now)
     if (token === 'too_fast') return blocked(429, { reason: 'retry' })
     if (token !== 'ok') return blocked(400, { reason: 'reload' })
-    const allowed = await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS, false)
+    const allowed = await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)
     if (!allowed.ok) return blocked(429, { reason: 'rate', retryMinutes: allowed.retryMinutes })
   }
   const mark = noticeMark(now)
@@ -49,9 +49,10 @@ export async function POST(request: Request) {
   const result = await createBooking(db, input, now, { lang: staff ? (await cookieLocale()) ?? 'ar' : await getLocale(), creditKey })
   if (result.ok) {
     await afterResponse(pushNewNotices(db, [result.bookingId], mark, now))
-    if (!staff) await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)
     // A booking typed in at the office does not sign the staff member's browser in as the pilgrim.
     if (!staff) await startPilgrimSession(db, result.bookingId, null, undefined, typeof input.lead.phone === 'string' ? input.lead.phone : '', { typed: true })
   }
+  // Only bookings made count against the device: a refused one gives its hit back.
+  if (!staff && !result.ok) await forgiveHit(db, 'register', visitor, key, now)
   return Response.json(result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }

@@ -120,9 +120,9 @@ describe('push texts by bookings.lang', () => {
     if (!r.ok) throw new Error('booking')
     const kp = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
     const raw = Buffer.from(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))).toString('base64url')
-    await saveSubscription(db, { endpoint: 'https://push.example.com/u', keys: { p256dh: raw, auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url') } }, r.bookingId, new Date())
+    await saveSubscription(db, { endpoint: 'https://fcm.googleapis.com/fcm/send/u', keys: { p256dh: raw, auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url') } }, r.bookingId, new Date())
     const trip = (await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', r.bookingId))!.trip_id
-    expect(await pushRecipients(db, trip)).toMatchObject([{ endpoint: 'https://push.example.com/u', lang: 'ur' }])
+    expect(await pushRecipients(db, trip)).toMatchObject([{ endpoint: 'https://fcm.googleapis.com/fcm/send/u', lang: 'ur' }])
   })
 })
 

@@ -3,7 +3,7 @@ import { MAX_LOGO_BYTES, SECTIONS, removeLogo, saveLogo, saveSection, type Setti
 import { saveVisaDetails } from '@/lib/visaDetails'
 import { PUSH_TEMPLATES, canSendPush, pushRecipients, sendToTrip } from '@/lib/push'
 import { notifyBusChange, resetSchedule, setScheduleVisible, saveSchedule } from '@/lib/tripDay'
-import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
+import { cancelBooking, cancelMany, deleteBooking, markPaid, reopenBooking, recordPayment, signOutAllDevices, unlockLogin, setBookingAmount, setBookingRoom, updatePilgrim, type ActionResult } from '@/lib/admin'
 import { qatarDate } from '@/lib/trips'
 import { addNote } from '@/lib/activity'
 import { PERMS, type Perm } from '@/lib/permissions'
@@ -24,7 +24,7 @@ import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { afterResponse, getDb, getEnv } from '@/lib/env'
 import { toAsciiDigits } from '@/lib/rules'
-import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
+import { LOGIN_LIMITS, forgiveHit, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
 import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, updateCoupon } from '@/lib/discounts'
 import { applyCreditToBooking, setReferralSettings } from '@/lib/referrals'
@@ -58,9 +58,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const now = new Date()
     const key = await signingKey(db)
     const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
-    if (!(await rateLimit(db, 'staff-login', visitor, key, now, LOGIN_LIMITS, false)).ok) return to('/admin/login?error=locked')
+    // Every attempt is counted before it is checked, so a burst cannot share one count; a right one is forgiven after.
+    if (!(await rateLimit(db, 'staff-login', visitor, key, now, LOGIN_LIMITS)).ok) return to('/admin/login?error=locked')
     const result = await staffLogin(db, text('email'), text('password'), now)
-    if (!result.ok) { await rateLimit(db, 'staff-login', visitor, key, now, LOGIN_LIMITS); return to(`/admin/login?error=${result.error}`) }
+    if (!result.ok) return to(`/admin/login?error=${result.error}`)
+    await forgiveHit(db, 'staff-login', visitor, key, now)
     await startStaffSession(db, result.staff)
     return to(result.staff.must_change ? '/admin/password' : '/admin')
   }
@@ -93,7 +95,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (text('next') !== text('next2')) return fail('mismatch')
     const result = await changePassword(db, staff.id, text('current'), text('next'))
     // The new password signs other devices out; this one gets a fresh session.
-    if (result.ok) { const fresh = await getStaff(db, { ignoreStamp: true }); if (fresh) await startStaffSession(db, fresh) }
+    // It also ends the connector tokens the old password's sessions were handed.
+    if (result.ok) { await revokeTokensFor(db, staff.id, new Date()); const fresh = await getStaff(db, { ignoreStamp: true }); if (fresh) await startStaffSession(db, fresh) }
     if (!result.ok) return fail(result.error)
     return to(fromSettings ? '/admin/settings?s=account&done=password' : '/admin?done=password')
   }
@@ -188,7 +191,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       : null
     if (!result) return new Response('Not found', { status: 404 })
     // A change of account or rights ends the connector tokens that colleague holds.
-    if (result.ok && (action === 'staff-active' || action === 'staff-role' || action === 'staff-access')) await revokeTokensFor(db, id, new Date())
+    if (result.ok && (action === 'staff-active' || action === 'staff-role' || action === 'staff-access' || action === 'staff-reset')) await revokeTokensFor(db, id, new Date())
     if (!result.ok && (result.error === 'not_found' || result.error === 'self')) return to(`/admin/staff?error=${result.error}`)
     const page = `/admin/staff/${encodeURIComponent(id)}`
     return to(result.ok ? `${page}?done=${action.slice(6)}` : `${page}?error=${result.error}`)
@@ -547,6 +550,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (!result.ok) return new Response('Not found', { status: 404 })
     return to(`/admin/bookings/${encodeURIComponent(id)}?done=unlocked`)
   }
+  if (action === 'signout-all') {
+    if (!EDITORS.includes(staff.role)) return to('/admin')
+    const id = text('bookingId')
+    const result = await signOutAllDevices(db, id, staff.id)
+    if (!result.ok) return new Response('Not found', { status: 404 })
+    return to(`/admin/bookings/${encodeURIComponent(id)}?done=signed-out`)
+  }
   if (action === 'refund') {
     // Money going back is the owner's, like money coming in.
     if (staff.role !== 'admin') return to('/admin')
@@ -584,14 +594,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const checked = await checkVisa(db, text('pilgrimId'), {
       visa_no: toAsciiDigits(text('visa_no')), valid_from: toAsciiDigits(text('valid_from')), valid_until: toAsciiDigits(text('valid_until')),
       name_ok: tick('name_ok'), passport_ok: tick('passport_ok'), nationality_ok: tick('nationality_ok'), birth_ok: tick('birth_ok'), umrah_ok: tick('umrah_ok'),
-    }, staff.id)
+    }, staff.id, text('version') || undefined)
     const done = checked.ok ? `done=visa-${checked.result}` : `error=visa-${checked.error}`
     return to(`/admin/bookings/${encodeURIComponent(bookingId)}?tab=docs&${done}#visa-${encodeURIComponent(text('pilgrimId'))}`)
   }
   if (action === 'doc-accepted' || action === 'doc-unclear') {
     if (!EDITORS.includes(staff.role)) return to('/admin')
-    const reviewed = await reviewDocument(db, text('documentId'), action === 'doc-accepted' ? 'accepted' : 'unclear', staff.id, text('note'))
-    return to(`/admin/bookings/${encodeURIComponent(bookingId)}?tab=docs&${reviewed.ok ? 'done=doc' : 'error=doc'}`)
+    const reviewed = await reviewDocument(db, text('documentId'), action === 'doc-accepted' ? 'accepted' : 'unclear', staff.id, text('note'), text('version') || undefined)
+    return to(`/admin/bookings/${encodeURIComponent(bookingId)}?tab=docs&${reviewed.ok ? 'done=doc' : reviewed.error === 'changed' ? 'error=doc-changed' : 'error=doc'}`)
   }
   const mark = noticeMark()
   const result = await bookingAction(db, action, staff, bookingId, text)

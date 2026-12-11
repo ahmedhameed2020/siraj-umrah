@@ -35,12 +35,14 @@ const isDate = (s: string) => { if (!DATE.test(s)) return false; const d = new D
  * and what the system checks itself (the dates cover the trip, the passport lasts six months past departure).
  * A match accepts the image; a mismatch marks it unclear with the reasons, so the pilgrim and office see what to fix.
  */
-export async function checkVisa(db: Db, pilgrimId: string, input: VisaCheckInput, staffId: string): Promise<{ ok: true; result: 'match' | 'mismatch'; problems: VisaProblem[] } | { ok: false; error: 'not_found' | 'no_image' | 'invalid' }> {
+/** `version` is the visa image's created_at as the page showed it; a newer image is refused ('changed'), see reviewDocument. */
+export async function checkVisa(db: Db, pilgrimId: string, input: VisaCheckInput, staffId: string, version?: string): Promise<{ ok: true; result: 'match' | 'mismatch'; problems: VisaProblem[] } | { ok: false; error: 'not_found' | 'no_image' | 'invalid' | 'changed' }> {
   const p = await db.first<{ passport_expiry: string; depart_date: string; return_date: string }>(
     `SELECT p.passport_expiry, t.depart_date, t.return_date FROM pilgrims p JOIN bookings b ON b.id = p.booking_id JOIN trips t ON t.id = b.trip_id WHERE p.id = ?`, pilgrimId)
   if (!p) return { ok: false, error: 'not_found' }
-  const doc = await db.first<{ id: string }>(`SELECT id FROM documents WHERE pilgrim_id = ? AND kind = 'visa'`, pilgrimId)
+  const doc = await db.first<{ id: string; created_at: string }>(`SELECT id, created_at FROM documents WHERE pilgrim_id = ? AND kind = 'visa'`, pilgrimId)
   if (!doc) return { ok: false, error: 'no_image' }
+  if (version && version !== doc.created_at) return { ok: false, error: 'changed' }
   const visaNo = String(input.visa_no ?? '').trim().slice(0, 30)
   if (!isDate(input.valid_from) || !isDate(input.valid_until) || input.valid_until < input.valid_from) return { ok: false, error: 'invalid' }
 
@@ -54,19 +56,22 @@ export async function checkVisa(db: Db, pilgrimId: string, input: VisaCheckInput
   if (!passportOk(p.passport_expiry, p.depart_date)) problems.push('passport_validity')
   const result = problems.length ? 'mismatch' : 'match'
 
-  await db.batch([
+  const same = { sql: `EXISTS (SELECT 1 FROM documents WHERE id = ? AND created_at = ?)`, params: [doc.id, doc.created_at] }
+  // Each write lands only while the image is still the one checked: a new upload in between leaves it unmatched.
+  const written = await db.batch([
     { sql: `INSERT INTO visa_checks (pilgrim_id, visa_no, valid_from, valid_until, name_ok, passport_ok, nationality_ok, birth_ok, umrah_ok, result, problems, staff_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${same.sql}
             ON CONFLICT (pilgrim_id) DO UPDATE SET visa_no = excluded.visa_no, valid_from = excluded.valid_from, valid_until = excluded.valid_until,
               name_ok = excluded.name_ok, passport_ok = excluded.passport_ok, nationality_ok = excluded.nationality_ok, birth_ok = excluded.birth_ok,
               umrah_ok = excluded.umrah_ok, result = excluded.result, problems = excluded.problems, staff_id = excluded.staff_id,
               checked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
-      params: [pilgrimId, visaNo, input.valid_from, input.valid_until, +!!input.name_ok, +!!input.passport_ok, +!!input.nationality_ok, +!!input.birth_ok, +!!input.umrah_ok, result, problems.join(','), staffId] },
-    { sql: 'UPDATE documents SET status = ?, note = ? WHERE id = ?',
-      params: [result === 'match' ? 'accepted' : 'unclear', result === 'match' ? null : problems.map((x) => PROBLEM_NAMES[x]).join('، '), doc.id] },
+      params: [pilgrimId, visaNo, input.valid_from, input.valid_until, +!!input.name_ok, +!!input.passport_ok, +!!input.nationality_ok, +!!input.birth_ok, +!!input.umrah_ok, result, problems.join(','), staffId, ...same.params] },
+    { sql: 'UPDATE documents SET status = ?, note = ? WHERE id = ? AND created_at = ?',
+      params: [result === 'match' ? 'accepted' : 'unclear', result === 'match' ? null : problems.map((x) => PROBLEM_NAMES[x]).join('، '), doc.id, doc.created_at] },
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'visa.checked', 'pilgrim', ?, ?)`,
       params: [crypto.randomUUID(), staffId, pilgrimId, JSON.stringify({ result, problems, visa_no: visaNo })] },
   ])
+  if (written[1].changes !== 1) return { ok: false, error: 'changed' }
   return { ok: true, result, problems }
 }
 

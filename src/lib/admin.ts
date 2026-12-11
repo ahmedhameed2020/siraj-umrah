@@ -201,7 +201,10 @@ export async function cancelBooking(db: Db, bookingId: string, staffId: string, 
   const lead = await db.first<{ name_ar: string }>('SELECT name_ar FROM pilgrims WHERE booking_id = ? AND is_lead = 1', bookingId)
   const notice = notifyStatement('booking.cancelled', bookingId, `حجز ملغى: ${lead?.name_ar ?? ''} · ${reason.slice(0, 120)}`, { sql: open, params: [bookingId] })
   const update: SqlStatement = { sql: `UPDATE bookings SET status = 'cancelled', hold_until = NULL WHERE id = ? AND status IN ${OPEN}`, params: [bookingId] }
-  const results = await db.batch([log, notice, update])
+  // Its open «تُهت؟» alerts close with it, so they do not linger on the staff's list.
+  const closeLost: SqlStatement = { sql: `UPDATE lost_alerts SET resolved_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), resolved_by = ?, note = 'أُلغي الحجز'
+                                         WHERE booking_id = ? AND resolved_at IS NULL AND EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'cancelled')`, params: [staffId, bookingId, bookingId] }
+  const results = await db.batch([log, notice, update, closeLost])
   return results[2].changes === 1 ? { ok: true } : why(db, bookingId)
 }
 
@@ -338,10 +341,32 @@ export async function reopenBooking(db: Db, bookingId: string, staffId: string, 
   if (clash) return { ok: false, error: 'duplicate_passport' }
   const hold = b.seats > 0 && b.hold_hours ? new Date(now.getTime() + b.hold_hours * 3600_000).toISOString() : null
   const reopened = `EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'pending')`
+  const money = await db.first<{ amount: number | null; adj: number }>(
+    'SELECT amount, (SELECT COALESCE(SUM(amount), 0) FROM booking_adjustments WHERE booking_id = ?) AS adj FROM bookings WHERE id = ?', bookingId, bookingId)
+  const original = money?.amount == null ? null : money.amount - money.adj
+  const live = `('pending', 'review', 'paid')`
   const results = await db.batch([
     { sql: `UPDATE bookings SET status = 'pending', hold_until = ? WHERE id = ? AND status IN ('expired', 'cancelled')
             AND (SELECT COALESCE(SUM(seats), 0) FROM bookings WHERE trip_id = ? AND status IN ${SEAT_HOLDING}) + ? <= (SELECT ${SEAT_TOTAL('t')} FROM trips t WHERE t.id = ?)`,
       params: [hold, bookingId, b.trip_id, b.seats, b.trip_id] },
+    // While the booking was closed its coupon use and «ادعُ أهلك» credit stopped counting, and may have been taken by
+    // another booking since. Back live, it keeps them only if they still fit: the coupon's use limit and once per
+    // phone, and the inviter's credit (this booking now counts in both). What no longer fits comes off the booking.
+    { sql: `DELETE FROM booking_adjustments WHERE id IN (
+              SELECT a.id FROM booking_adjustments a JOIN coupons c ON c.id = a.coupon_id
+               WHERE a.booking_id = ? AND a.kind = 'coupon' AND ${reopened}
+                 AND ((c.max_uses IS NOT NULL AND (SELECT COUNT(*) FROM booking_adjustments u JOIN bookings ub ON ub.id = u.booking_id WHERE u.coupon_id = c.id AND ub.status IN ${live}) > c.max_uses)
+                   OR (a.phone_key IS NOT NULL AND EXISTS (SELECT 1 FROM booking_adjustments u JOIN bookings ub ON ub.id = u.booking_id
+                         WHERE u.coupon_id = c.id AND u.phone_key = a.phone_key AND u.booking_id != a.booking_id AND ub.status IN ${live}))))`,
+      params: [bookingId, bookingId] },
+    { sql: `DELETE FROM booking_adjustments WHERE id IN (
+              SELECT a.id FROM booking_adjustments a WHERE a.booking_id = ? AND a.kind = 'referral' AND ${reopened}
+                 AND (SELECT COALESCE(SUM(amount), 0) FROM referral_rewards WHERE referrer_key = a.phone_key)
+                   < (SELECT COALESCE(-SUM(s.amount), 0) FROM booking_adjustments s JOIN bookings sb ON sb.id = s.booking_id
+                       WHERE s.kind = 'referral' AND s.phone_key = a.phone_key AND sb.status IN ${live}))`,
+      params: [bookingId, bookingId] },
+    ...(original == null ? [] : [{ sql: `UPDATE bookings SET amount = ? + (SELECT COALESCE(SUM(amount), 0) FROM booking_adjustments WHERE booking_id = ?) WHERE id = ? AND status = 'pending'`,
+      params: [original, bookingId, bookingId] }]),
     { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, 'booking.reopened', 'booking', ?, ? WHERE ${reopened}`,
       params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ from: b.status }), bookingId] },
   ])
@@ -368,6 +393,21 @@ export async function resetAccessCode(db: Db, bookingId: string, staffId: string
   if (changes !== 1) return { ok: false, error: 'not_found' }
   await db.run(`INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.code_reset', 'booking', ?, NULL)`, crypto.randomUUID(), staffId, bookingId)
   return { ok: true, accessCode }
+}
+
+/**
+ * Signs every phone out of a booking: a lost phone, or someone who should no longer see it. A new access code makes
+ * every pilgrim session on the booking stale (see sessionStamp), and the phones' push subscriptions go too, so trip
+ * notices stop. The pilgrims sign in again with their ID and mobile number, which the access code does not affect.
+ */
+export async function signOutAllDevices(db: Db, bookingId: string, staffId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' }> {
+  const reset = await resetAccessCode(db, bookingId, staffId)
+  if (!reset.ok) return reset
+  await db.batch([
+    { sql: 'DELETE FROM push_subscriptions WHERE booking_id = ? AND staff_id IS NULL', params: [bookingId] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.signed_out', 'booking', ?, NULL)`, params: [crypto.randomUUID(), staffId, bookingId] },
+  ])
+  return { ok: true }
 }
 
 /** The room and bus numbers the office assigns. Free text up to 12 characters; empty clears it. */

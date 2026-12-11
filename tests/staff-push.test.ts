@@ -48,15 +48,15 @@ beforeEach(async () => {
   if (!r.ok) throw new Error('booking')
   bookingId = r.bookingId
   tripId = (await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', bookingId))!.trip_id
-  await saveStaffSubscription(db, await fakeSub('https://push.example.com/admin'), adminId, NOW)
-  await saveStaffSubscription(db, await fakeSub('https://push.example.com/desk'), bookingStaff, NOW)
-  await saveStaffSubscription(db, await fakeSub('https://push.example.com/sup'), supervisor, NOW)
-  await saveSubscription(db, await fakeSub('https://push.example.com/pilgrim'), bookingId, NOW)
+  await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/admin'), adminId, NOW)
+  await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/desk'), bookingStaff, NOW)
+  await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/sup'), supervisor, NOW)
+  await saveSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/pilgrim'), bookingId, NOW)
 })
 
 describe('saving a staff phone', () => {
   test('stores the staff member and no booking; refuses a bad subscription', async () => {
-    expect(await db.first('SELECT staff_id, booking_id FROM push_subscriptions WHERE endpoint = ?', 'https://push.example.com/desk'))
+    expect(await db.first('SELECT staff_id, booking_id FROM push_subscriptions WHERE endpoint = ?', 'https://fcm.googleapis.com/fcm/send/desk'))
       .toEqual({ staff_id: bookingStaff, booking_id: null })
     expect(await saveStaffSubscription(db, await fakeSub('http://push.example.com/x'), adminId, NOW)).toBe(false)
     expect(await saveStaffSubscription(db, { endpoint: 'https://x.example/a', keys: { p256dh: '', auth: '' } }, adminId, NOW)).toBe(false)
@@ -64,7 +64,7 @@ describe('saving a staff phone', () => {
   })
 
   test('the same browser saved as a staff phone belongs to staff only from then on', async () => {
-    const sub = await fakeSub('https://push.example.com/shared')
+    const sub = await fakeSub('https://fcm.googleapis.com/fcm/send/shared')
     await saveSubscription(db, sub, bookingId, NOW)
     await saveStaffSubscription(db, sub, adminId, NOW)
     expect(await db.first('SELECT staff_id, booking_id FROM push_subscriptions WHERE endpoint = ?', sub.endpoint)).toEqual({ staff_id: adminId, booking_id: null })
@@ -77,30 +77,30 @@ describe('notifyStaff', () => {
     const { urls, fetcher } = recorder()
     const r = await notifyStaff(db, 'document.uploaded', bookingId, 'رفع جواز · محمد', NOW, fetcher)
     expect(r).toEqual({ sent: 2, failed: 0, gone: 0 })
-    expect(urls.sort()).toEqual(['https://push.example.com/admin', 'https://push.example.com/desk'])
+    expect(urls.sort()).toEqual(['https://fcm.googleapis.com/fcm/send/admin', 'https://fcm.googleapis.com/fcm/send/desk'])
   })
 
   test('money goes to the admin only; booking staff never get payment.recorded', async () => {
     const { urls, fetcher } = recorder()
     await notifyStaff(db, 'payment.recorded', bookingId, 'دفعة 500 ر.ق', NOW, fetcher)
-    expect(urls).toEqual(['https://push.example.com/admin'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/admin'])
   })
 
   test('respects each person\'s switch for that kind', async () => {
     await savePrefs(db, bookingStaff, { ...DEFAULT_PREFS, push: { ...DEFAULT_PREFS.push, docs: false } })
     const { urls, fetcher } = recorder()
     await notifyStaff(db, 'document.reuploaded', bookingId, 'أعاد رفع', NOW, fetcher)
-    expect(urls).toEqual(['https://push.example.com/admin'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/admin'])
     const second = recorder()
     await notifyStaff(db, 'booking.created', bookingId, 'حجز جديد', NOW, second.fetcher)
-    expect(second.urls.sort()).toEqual(['https://push.example.com/admin', 'https://push.example.com/desk'])
+    expect(second.urls.sort()).toEqual(['https://fcm.googleapis.com/fcm/send/admin', 'https://fcm.googleapis.com/fcm/send/desk'])
   })
 
   test('a deactivated colleague gets nothing', async () => {
     await db.run('UPDATE staff SET active = 0 WHERE id = ?', bookingStaff)
     const { urls, fetcher } = recorder()
     await notifyStaff(db, 'booking.created', bookingId, 'حجز جديد', NOW, fetcher)
-    expect(urls).toEqual(['https://push.example.com/admin'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/admin'])
   })
 
   test('drops a phone the push service says is gone', async () => {
@@ -124,7 +124,7 @@ describe('pushAssigned', () => {
   test('reaches only the assignee\'s phones, and only if they want it', async () => {
     const { urls, fetcher } = recorder()
     expect(await pushAssigned(db, bookingStaff, 'doc:abc', 'المدير', NOW, fetcher)).toEqual({ sent: 1, failed: 0, gone: 0 })
-    expect(urls).toEqual(['https://push.example.com/desk'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/desk'])
     await savePrefs(db, bookingStaff, { ...DEFAULT_PREFS, push: { ...DEFAULT_PREFS.push, assigned: false } })
     const second = recorder()
     expect(await pushAssigned(db, bookingStaff, 'doc:abc', 'المدير', NOW, second.fetcher)).toEqual({ sent: 0, failed: 0, gone: 0 })
@@ -134,11 +134,11 @@ describe('pushAssigned', () => {
 
 describe('pilgrim and staff phones stay apart', () => {
   test('trip sends never reach a staff phone, even one with a booking on its row', async () => {
-    await db.run("UPDATE push_subscriptions SET booking_id = ? WHERE endpoint = 'https://push.example.com/admin'", bookingId)
-    expect((await pushRecipients(db, tripId)).map((r) => r.endpoint)).toEqual(['https://push.example.com/pilgrim'])
+    await db.run("UPDATE push_subscriptions SET booking_id = ? WHERE endpoint = 'https://fcm.googleapis.com/fcm/send/admin'", bookingId)
+    expect((await pushRecipients(db, tripId)).map((r) => r.endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/pilgrim'])
     const { urls, fetcher } = recorder()
     await sendToTrip(db, { id: adminId }, { tripId, ...PUSH_TEMPLATES.miqat }, NOW, fetcher)
-    expect(urls).toEqual(['https://push.example.com/pilgrim'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/pilgrim'])
   })
 })
 
@@ -148,7 +148,7 @@ describe('pushing the notices an action just wrote', () => {
     const { urls, fetcher } = recorder()
     const n = await pushNewNotices(db, [bookingId], mark, NOW, fetcher)
     expect(n).toBe(1) // the booking.created notice written by createBooking
-    expect(urls.sort()).toEqual(['https://push.example.com/admin', 'https://push.example.com/desk'])
+    expect(urls.sort()).toEqual(['https://fcm.googleapis.com/fcm/send/admin', 'https://fcm.googleapis.com/fcm/send/desk'])
     const later = recorder()
     expect(await pushNewNotices(db, [bookingId], '2999-01-01T00:00:00.000Z', NOW, later.fetcher)).toBe(0)
     expect(later.urls).toEqual([])
@@ -158,9 +158,9 @@ describe('pushing the notices an action just wrote', () => {
 describe('staff devices end with the access that registered them', () => {
   test('sign-out forgets only this browser; the other devices keep their notices', async () => {
     const before = await staffDeviceCount(db, bookingStaff)
-    await saveStaffSubscription(db, await fakeSub('https://push.example/laptop'), bookingStaff, NOW)
-    await saveStaffSubscription(db, await fakeSub('https://push.example/phone'), bookingStaff, NOW)
-    await removeStaffDevices(db, bookingStaff, 'https://push.example/laptop')
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/laptop'), bookingStaff, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/phone'), bookingStaff, NOW)
+    await removeStaffDevices(db, bookingStaff, 'https://fcm.googleapis.com/fcm/send/laptop')
     expect(await staffDeviceCount(db, bookingStaff)).toBe(before + 1)
     // No endpoint sent (no service worker): nothing is removed.
     await removeStaffDevices(db, bookingStaff, '')
@@ -168,23 +168,23 @@ describe('staff devices end with the access that registered them', () => {
   })
 
   test('another member cannot remove a device by naming its endpoint', async () => {
-    await saveStaffSubscription(db, await fakeSub('https://push.example/theirs'), bookingStaff, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/theirs'), bookingStaff, NOW)
     const before = await staffDeviceCount(db, bookingStaff)
-    await removeStaffDevices(db, supervisor, 'https://push.example/theirs')
+    await removeStaffDevices(db, supervisor, 'https://fcm.googleapis.com/fcm/send/theirs')
     expect(await staffDeviceCount(db, bookingStaff)).toBe(before)
   })
 
   test('a password change, a reset and a deactivation forget every device', async () => {
     const id = await staffOf('booking', 'devices@siraj.qa')
-    await saveStaffSubscription(db, await fakeSub('https://push.example/a'), id, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/a'), id, NOW)
     expect(await changePassword(db, id, 'a-long-passphrase', 'another-long-pass')).toEqual({ ok: true })
     expect(await staffDeviceCount(db, id)).toBe(0)
 
-    await saveStaffSubscription(db, await fakeSub('https://push.example/b'), id, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/b'), id, NOW)
     expect(await resetStaffPassword(db, id, 'a-new-start-pass', adminId)).toEqual({ ok: true })
     expect(await staffDeviceCount(db, id)).toBe(0)
 
-    await saveStaffSubscription(db, await fakeSub('https://push.example/c'), id, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/c'), id, NOW)
     expect(await setStaffActive(db, id, false, adminId)).toEqual({ ok: true })
     expect(await setStaffActive(db, id, true, adminId)).toEqual({ ok: true })
     expect(await staffDeviceCount(db, id)).toBe(0)

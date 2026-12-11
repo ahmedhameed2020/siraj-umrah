@@ -212,14 +212,14 @@ describe('inbox', () => {
 
 describe('pushClaim', () => {
   test('reaches admin phones only, with its own title, and respects the money switch', async () => {
-    await saveStaffSubscription(db, await fakeSub('https://push.example.com/admin'), admin.id, NOW)
-    await saveStaffSubscription(db, await fakeSub('https://push.example.com/desk'), clerk.id, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/admin'), admin.id, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://fcm.googleapis.com/fcm/send/desk'), clerk.id, NOW)
     const r = await claim()
     if (!r.ok) throw new Error('claim')
     const urls: string[] = []
     const fetcher = async (url: string) => { urls.push(url); return new Response(null, { status: 201 }) }
     expect(await pushClaim(db, r.id, fetcher)).toEqual({ sent: 1, failed: 0, gone: 0 })
-    expect(urls).toEqual(['https://push.example.com/admin'])
+    expect(urls).toEqual(['https://fcm.googleapis.com/fcm/send/admin'])
     expect(CLAIM_WORDS.pushTitle).toBe('إيصال تحويل')
 
     await savePrefs(db, admin.id, { ...DEFAULT_PREFS, push: { ...DEFAULT_PREFS.push, money: false } })

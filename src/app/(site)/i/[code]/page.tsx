@@ -8,6 +8,8 @@ import { normaliseCode } from '@/lib/discounts'
 import { getDb } from '@/lib/env'
 import { getTr } from '@/i18n/server'
 import { codeForLink, recordOpen } from '@/lib/referrals'
+import { forgiveHit, rateLimit } from '@/lib/guard'
+import { signingKey } from '@/lib/session'
 import { getSettings, listOpenTrips, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
@@ -35,11 +37,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+/** Codes one device may get wrong: enough for typos, far too few to walk through a name's codes. */
+const MISS_LIMITS = [{ minutes: 15, max: 10 }, { minutes: 24 * 60, max: 40 }]
+
 export default async function InvitePage({ params }: Props) {
   const { t, fmt } = await getTr()
-  const { db, code } = await load((await params).code)
-  if (!code) redirect('/register')
   const h = await headers()
+  const db = await getDb()
+  const visitor = h.get('cf-connecting-ip') ?? 'unknown'
+  const now = new Date()
+  const key = await signingKey(db)
+  // Every look-up is counted first and a code that exists is forgiven, so only wrong codes use up the allowance.
+  if (!(await rateLimit(db, 'invite', visitor, key, now, MISS_LIMITS)).ok) redirect('/register')
+  const { code } = await load((await params).code)
+  if (!code) redirect('/register')
+  await forgiveHit(db, 'invite', visitor, key, now)
   await recordOpen(db, code.id, { ip: h.get('cf-connecting-ip') ?? h.get('x-forwarded-for') ?? '', userAgent: h.get('user-agent') ?? '', now: new Date() })
   const [trips, settings] = await Promise.all([listOpenTrips(db, qatarDate(new Date())), getSettings(db)])
   const trip = trips[0]

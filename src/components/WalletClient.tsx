@@ -44,14 +44,23 @@ export function PortalLogout() {
     <form method="post" action="/portal/do/logout" onSubmit={(e) => {
       // Waits for the saved copies (passport, visa, receipts) to go before leaving: on a shared phone the next person
       // must not open them offline. Every wallet cache name goes, so an older one left by an earlier version goes too.
-      if (!('caches' in window)) return
+      // It also sends this phone's push endpoint, so the trip's notices stop coming to it.
+      if (!('caches' in window) && !('serviceWorker' in navigator)) return
       e.preventDefault()
       const form = e.currentTarget
+      const field = form.elements.namedItem('endpoint') as HTMLInputElement | null
       const leave = () => form.submit()
-      caches.keys()
-        .then((names) => Promise.all(names.filter((n) => n.startsWith('wallet-')).map((n) => caches.delete(n))))
-        .then(leave, leave)
+      const wait = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))
+      const endpoint = 'serviceWorker' in navigator
+        ? Promise.race([navigator.serviceWorker.getRegistration().then((reg) => reg?.pushManager.getSubscription() ?? null), wait])
+          .then((sub) => { if (sub && field) field.value = sub.endpoint }, () => {})
+        : Promise.resolve()
+      const wallet = 'caches' in window
+        ? caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith('wallet-')).map((n) => caches.delete(n)))).then(() => {}, () => {})
+        : Promise.resolve()
+      Promise.all([endpoint, wallet]).then(leave, leave)
     }}>
+      <input type="hidden" name="endpoint" defaultValue="" />
       <button className="linkish" type="submit">{t('portal.wallet.logout')}</button>
     </form>
   )

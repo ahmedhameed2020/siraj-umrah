@@ -88,16 +88,16 @@ async function store(
   const key = `trips/${input.tripId}/${input.bookingId}/${input.pilgrimId}/${input.kind}-${id}.${EXTENSION[type]}`
   const copy = new Uint8Array(input.bytes).buffer as ArrayBuffer
   await bucket.put(key, copy, { httpMetadata: { contentType: type } })
-  await db.run(
-    `INSERT INTO documents (id, pilgrim_id, kind, r2_key, status, note) VALUES (?, ?, ?, ?, 'uploaded', NULL)
-     ON CONFLICT (pilgrim_id, kind) DO UPDATE SET r2_key = excluded.r2_key, status = 'uploaded', note = NULL,
-       created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
-    id, input.pilgrimId, input.kind, key,
-  )
+  await db.batch([
+    { sql: `INSERT INTO documents (id, pilgrim_id, kind, r2_key, status, note) VALUES (?, ?, ?, ?, 'uploaded', NULL)
+            ON CONFLICT (pilgrim_id, kind) DO UPDATE SET r2_key = excluded.r2_key, status = 'uploaded', note = NULL,
+              created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+      params: [id, input.pilgrimId, input.kind, key] },
+    // A new image of the visa has not been matched yet: in the same step, so no match can land between the two.
+    ...(input.kind === 'visa' ? [{ sql: 'DELETE FROM visa_checks WHERE pilgrim_id = ?', params: [input.pilgrimId] }] : []),
+  ])
   // The old file stays in storage, so restoring the database to before this upload still finds it.
   if (previous && previous.r2_key !== key) await db.batch([{ sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'file.retired', ?, ?, ?)`, params: [crypto.randomUUID(), null, 'pilgrim', input.pilgrimId, JSON.stringify({ key: previous.r2_key })] }])
-  // A new image of the visa has not been matched yet.
-  if (input.kind === 'visa') await db.run('DELETE FROM visa_checks WHERE pilgrim_id = ?', input.pilgrimId)
   const saved = await db.first<{ id: string }>('SELECT id FROM documents WHERE pilgrim_id = ? AND kind = ?', input.pilgrimId, input.kind)
   return { ok: true, id: saved!.id }
 }
@@ -134,16 +134,22 @@ export async function loadDocument(db: Db, bucket: BucketLike, documentId: strin
   return { body: object.body, contentType: object.httpMetadata?.contentType ?? 'application/octet-stream' }
 }
 
+/**
+ * `version` is the file's created_at as the reviewer's page showed it. When given, the decision lands only on that
+ * file: one replaced after the page loaded is left for a fresh look ('changed') instead of being accepted unseen.
+ */
 export async function reviewDocument(
-  db: Db, documentId: string, status: 'accepted' | 'unclear', staffId: string, note?: string,
-): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'invalid' }> {
+  db: Db, documentId: string, status: 'accepted' | 'unclear', staffId: string, note?: string, version?: string,
+): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'invalid' | 'changed' }> {
   const reason = (note ?? '').trim()
   if ((status !== 'accepted' && status !== 'unclear') || (status === 'unclear' && !reason)) return { ok: false, error: 'invalid' }
-  if (!(await db.first('SELECT 1 AS one FROM documents WHERE id = ?', documentId))) return { ok: false, error: 'not_found' }
-  await db.batch([
-    { sql: 'UPDATE documents SET status = ?, note = ? WHERE id = ?', params: [status, status === 'unclear' ? reason : null, documentId] },
-    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, ?, 'document', ?, ?)`,
-      params: [crypto.randomUUID(), staffId, `document.${status}`, documentId, reason ? JSON.stringify({ note: reason }) : null] },
+  const doc = await db.first<{ created_at: string }>('SELECT created_at FROM documents WHERE id = ?', documentId)
+  if (!doc) return { ok: false, error: 'not_found' }
+  if (version && version !== doc.created_at) return { ok: false, error: 'changed' }
+  const [updated] = await db.batch([
+    { sql: 'UPDATE documents SET status = ?, note = ? WHERE id = ? AND created_at = ?', params: [status, status === 'unclear' ? reason : null, documentId, doc.created_at] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) SELECT ?, ?, ?, 'document', ?, ? WHERE EXISTS (SELECT 1 FROM documents WHERE id = ? AND created_at = ?)`,
+      params: [crypto.randomUUID(), staffId, `document.${status}`, documentId, reason ? JSON.stringify({ note: reason }) : null, documentId, doc.created_at] },
   ])
-  return { ok: true }
+  return updated.changes === 1 ? { ok: true } : { ok: false, error: 'changed' }
 }
