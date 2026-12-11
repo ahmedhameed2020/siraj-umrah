@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { PILGRIM_SESSION_DAYS, STAFF_SESSION_HOURS, hmac, readSession, signSession, type Role } from './auth'
 import type { Db } from './db'
 import { getEnv } from './env'
+import { phoneKey } from './portal'
 import { normalizeDigits } from './rules'
 import { sessionStamp } from './stamp'
 import { sessionKey, type StaffMember } from './staff'
@@ -55,13 +56,16 @@ export async function requireStaff(db: Db, roles?: Role[], options: { allowMustC
  * Remembers on this device which booking the pilgrim opened, so they need the access code only once, and which
  * traveller on it is holding the phone (the one whose ID number signed in) when that is known.
  */
-export async function startPilgrimSession(db: Db, bookingId: string, pilgrimId?: string | null, idNumber?: string): Promise<void> {
+export async function startPilgrimSession(db: Db, bookingId: string, pilgrimId?: string | null, idNumber?: string, phone?: string, options: { typed?: boolean } = {}): Promise<void> {
   const maxAge = PILGRIM_SESSION_DAYS * 86_400
   const id = idNumber ? idKey(idNumber) : ''
+  const mobile = phoneKey(phone)
+  const signing = await key(db)
   const token = await signSession({
-    kind: 'pilgrim', id: bookingId, ...(pilgrimId ? { pid: pilgrimId, ...(id ? { f: await idPrint(id, await key(db)) } : {}) } : {}),
+    kind: 'pilgrim', id: bookingId, ...(pilgrimId ? { pid: pilgrimId, ...(id ? { f: await idPrint(id, signing) } : {}) } : {}),
+    ...(mobile ? { m: await phonePrint(mobile, signing), ...(options.typed ? { typed: 1 as const } : {}) } : {}),
     v: (await sessionStamp(db, 'pilgrim', bookingId)) ?? '', exp: Date.now() + maxAge * 1000,
-  }, await key(db))
+  }, signing)
   ;(await cookies()).set(PILGRIM_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge })
 }
 
@@ -85,6 +89,11 @@ async function idPrint(id: string, signing: string): Promise<string> {
   return (await hmac(`pilgrim-id:${id}`, signing)).slice(0, 22)
 }
 
+/** A keyed fingerprint of the mobile number typed at sign-in (its last eight digits, as sign-in compares it). */
+async function phonePrint(mobile: string, signing: string): Promise<string> {
+  return (await hmac(`pilgrim-phone:${mobile}`, signing)).slice(0, 22)
+}
+
 async function pilgrimCookie(db: Db) {
   const token = (await cookies()).get(PILGRIM_COOKIE)?.value
   if (!token) return null
@@ -105,7 +114,23 @@ async function pilgrimCookie(db: Db) {
       if (!prints.includes(session.f)) return null
     }
   }
+  // The mobile number signed in with must still be on the booking: staff correcting a wrong or former number ends
+  // the sessions opened with it.
+  if (typeof session.m === 'string' && session.m) {
+    const phones = await db.all<{ phone: string | null }>('SELECT phone FROM pilgrims WHERE booking_id = ?', session.id)
+    const keys = [...new Set(phones.map((p) => phoneKey(p.phone)).filter(Boolean))]
+    const prints = await Promise.all(keys.map((k) => phonePrint(k, signing)))
+    if (!prints.includes(session.m)) return null
+  }
   return session
+}
+
+/** Whether this device is signed in to the portal with this mobile number (phoneKey form), typed at sign-in. */
+export async function signedInWithPhone(db: Db, mobile: string): Promise<boolean> {
+  if (!mobile) return false
+  const session = await pilgrimCookie(db)
+  if (!session || typeof session.m !== 'string' || !session.m || session.typed) return false
+  return session.m === (await phonePrint(mobile, await key(db)))
 }
 
 /** The booking this device is signed in to and who is holding the phone, or null. */

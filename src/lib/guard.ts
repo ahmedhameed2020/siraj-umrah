@@ -30,6 +30,8 @@ export const REGISTER_LIMITS: Limit[] = [{ minutes: 60, max: 5 }, { minutes: 24 
 /** Wrong discount codes one device may try: five in a quarter hour. */
 export const COUPON_LIMITS: Limit[] = [{ minutes: 15, max: 5 }, { minutes: 24 * 60, max: 30 }]
 export const LOGIN_LIMITS: Limit[] = [{ minutes: 15, max: 20 }, { minutes: 24 * 60, max: 100 }]
+/** Wrong access codes one device may send with document uploads, across all bookings. */
+export const DOCUMENT_CODE_LIMITS: Limit[] = [{ minutes: 15, max: 10 }, { minutes: 24 * 60, max: 40 }]
 
 /**
  * Counts this attempt against the visitor and says whether it is within the limits.
@@ -41,13 +43,17 @@ export async function rateLimit(db: Db, scope: string, visitor: string, key: str
   const longest = Math.max(...limits.map((l) => l.minutes))
   const since = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString()
   await db.run('DELETE FROM rate_hits WHERE scope = ? AND at < ?', scope, since(longest))
+  // Recording first and counting after means attempts sent at the same moment all see each other, so a burst
+  // cannot slip through on one shared count. A refused attempt takes its own hit back out again.
+  const at = now.toISOString()
+  if (record) await db.run('INSERT INTO rate_hits (scope, who, at) VALUES (?, ?, ?)', scope, who, at)
   for (const limit of limits) {
     const used = await db.first<{ n: number; first: string | null }>('SELECT COUNT(*) AS n, MIN(at) AS first FROM rate_hits WHERE scope = ? AND who = ? AND at > ?', scope, who, since(limit.minutes))
-    if (used!.n >= limit.max) {
+    if (used!.n > limit.max - (record ? 0 : 1)) {
+      if (record) await db.run('DELETE FROM rate_hits WHERE rowid = (SELECT rowid FROM rate_hits WHERE scope = ? AND who = ? AND at = ? LIMIT 1)', scope, who, at)
       const free = Date.parse(used!.first!) + limit.minutes * 60_000
       return { ok: false, retryMinutes: Math.max(1, Math.ceil((free - now.getTime()) / 60_000)) }
     }
   }
-  if (record) await db.run('INSERT INTO rate_hits (scope, who, at) VALUES (?, ?, ?)', scope, who, now.toISOString())
   return { ok: true }
 }

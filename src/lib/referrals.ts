@@ -170,6 +170,47 @@ export function creditStatement(o: { bookingId: string; key: string; amount: num
   }
 }
 
+// ---------- Credit the office applies ----------
+
+/**
+ * A booking made on the website with a phone that has credit, but not by someone signed in with that phone, does not
+ * spend the credit by itself: anyone can type someone else's number. The owner sees it here and applies it once the
+ * phone's owner has confirmed. Null when there is nothing to apply.
+ */
+export async function pendingCredit(db: Db, bookingId: string, now: Date): Promise<{ amount: number } | null> {
+  const b = await db.first<{ status: string; amount: number | null; phone: string | null; has_credit: number }>(
+    `SELECT b.status, b.amount, (SELECT phone FROM pilgrims WHERE booking_id = b.id ORDER BY is_lead DESC, created_at LIMIT 1) AS phone,
+            EXISTS (SELECT 1 FROM booking_adjustments WHERE booking_id = b.id AND kind = 'referral') AS has_credit
+       FROM bookings b WHERE b.id = ?`, bookingId)
+  if (!b || b.has_credit || b.amount == null || !['pending', 'review', 'paid'].includes(b.status)) return null
+  const key = phoneKey(b.phone)
+  if (!key) return null
+  await settleRewards(db, now, key)
+  const amount = Math.min(await availableCredit(db, key), Math.max(0, b.amount))
+  return amount > 0 ? { amount } : null
+}
+
+export type CreditResult = { ok: true; amount: number } | { ok: false; error: 'none' }
+
+/** The owner applies the lead phone's credit to a live booking, after checking with the phone's owner. */
+export async function applyCreditToBooking(db: Db, bookingId: string, staffId: string, now: Date): Promise<CreditResult> {
+  const pending = await pendingCredit(db, bookingId, now)
+  if (!pending) return { ok: false, error: 'none' }
+  const b = await db.first<{ amount: number; adj: number; phone: string | null }>(
+    `SELECT b.amount, (SELECT COALESCE(SUM(amount), 0) FROM booking_adjustments WHERE booking_id = b.id) AS adj,
+            (SELECT phone FROM pilgrims WHERE booking_id = b.id ORDER BY is_lead DESC, created_at LIMIT 1) AS phone
+       FROM bookings b WHERE b.id = ?`, bookingId)
+  const spend = b && creditStatement({ bookingId, key: phoneKey(b.phone), amount: pending.amount })
+  if (!b || !spend) return { ok: false, error: 'none' }
+  await db.batch([
+    spend,
+    { sql: `UPDATE bookings SET amount = ? + (SELECT COALESCE(SUM(amount), 0) FROM booking_adjustments WHERE booking_id = ?) WHERE id = ?`, params: [b.amount - b.adj, bookingId, bookingId] },
+    { sql: `INSERT INTO audit_log (id, staff_id, action, entity, entity_id, detail) VALUES (?, ?, 'booking.credit', 'booking', ?, ?)`, params: [crypto.randomUUID(), staffId, bookingId, JSON.stringify({ amount: pending.amount })] },
+  ])
+  const landed = await db.first(`SELECT 1 AS one FROM booking_adjustments WHERE booking_id = ? AND kind = 'referral'`, bookingId)
+  return landed ? { ok: true, amount: pending.amount } : { ok: false, error: 'none' }
+}
+
 // ---------- Invite link opens ----------
 
 const BOT = /bot|crawl|spider|preview|whatsapp|facebookexternalhit|telegram|slack|discord|twitter|linkedin|skype|curl|wget|python|headless/i

@@ -1,12 +1,13 @@
-import { LOCK_MINUTES, MAX_FAILED_LOGINS } from './auth'
 import { gapsOf, type Fillable } from './complete'
 import type { BookingStatus } from './admin'
 import type { Db } from './db'
+import { clearAttempts, isLocked, reserveAttempt } from './lockout'
 import { visaNeed, type VisaNeed } from './visa'
 import { requiredKinds, type DocumentKind, type DocumentStatus } from './documents'
 import { normalizeDigits, type RoomType, type Service } from './rules'
 
-const MAX_CANDIDATES = 5
+/** Enough that bookings made by someone else with this ID cannot push the pilgrim's own one out of the list. */
+const MAX_CANDIDATES = 20
 
 /** The last eight digits of a phone number, however it was typed: enough to tell numbers apart, ignoring +974, 00 and spaces. */
 export function phoneKey(phone: string | null | undefined): string {
@@ -17,36 +18,35 @@ export function phoneKey(phone: string | null | undefined): string {
 /**
  * Signs a pilgrim in with the Qatari ID or passport number of anyone on the booking, plus the mobile number of anyone
  * on it: two things every pilgrim knows by heart. A wrong number and an unknown ID get the same answer, and
- * repeated wrong numbers lock the booking for a while. The newest booking that is still going is preferred.
+ * repeated wrong numbers lock the booking for a while. A booking that is still going is preferred, and among those
+ * one the office has already moved past «بانتظار الدفع», so a booking someone else made with this ID cannot jump ahead
+ * of the pilgrim's real one; only then the newest.
  */
 export async function pilgrimLogin(db: Db, idNumber: string, phone: string, now: Date): Promise<{ ok: true; bookingId: string } | { ok: false; error: 'wrong' | 'locked' }> {
   const id = normalizeDigits(idNumber ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
   const key = phoneKey(phone)
   if (!id) return { ok: false, error: 'wrong' }
-  const candidates = await db.all<{ id: string; failed_logins: number; locked_until: string | null }>(
-    `SELECT DISTINCT b.id, b.failed_logins, b.locked_until, b.created_at, b.status IN ('pending', 'review', 'paid') AS live FROM bookings b
-     JOIN pilgrims p ON p.booking_id = b.id WHERE p.qid = ? OR p.passport_no = ? ORDER BY live DESC, b.created_at DESC LIMIT ?`, id, id, MAX_CANDIDATES)
+  const candidates = await db.all<{ id: string }>(
+    `SELECT DISTINCT b.id, b.created_at, b.status IN ('pending', 'review', 'paid') AS live, b.status IN ('review', 'paid') AS confirmed FROM bookings b
+     JOIN pilgrims p ON p.booking_id = b.id WHERE p.qid = ? OR p.passport_no = ? ORDER BY live DESC, confirmed DESC, b.created_at DESC LIMIT ?`, id, id, MAX_CANDIDATES)
   if (!candidates.length) return { ok: false, error: 'wrong' }
-  const open = candidates.filter((c) => !(c.locked_until && c.locked_until > now.toISOString()))
-  if (!open.length) return { ok: false, error: 'locked' }
 
-  if (key) {
-    for (const candidate of open) {
-      const phones = await db.all<{ phone: string | null }>('SELECT phone FROM pilgrims WHERE booking_id = ?', candidate.id)
-      if (phones.some((p) => phoneKey(p.phone) === key)) {
-        if (candidate.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', candidate.id)
-        return { ok: true, bookingId: candidate.id }
-      }
+  // Each booking counts this attempt before its phones are compared, in one statement, so parallel guesses cannot
+  // share a count; a locked booking is skipped. The booking that matches has its count cleared again.
+  const tried: string[] = []
+  for (const candidate of candidates) {
+    if (!(await reserveAttempt(db, 'bookings', candidate.id, now))) continue
+    tried.push(candidate.id)
+    if (!key) continue
+    const phones = await db.all<{ phone: string | null }>('SELECT phone FROM pilgrims WHERE booking_id = ?', candidate.id)
+    if (phones.some((p) => phoneKey(p.phone) === key)) {
+      await clearAttempts(db, 'bookings', candidate.id)
+      return { ok: true, bookingId: candidate.id }
     }
   }
-  let stillOpen = 0
-  for (const candidate of open) {
-    const failed = candidate.failed_logins + 1
-    const lock = failed >= MAX_FAILED_LOGINS ? new Date(now.getTime() + LOCK_MINUTES * 60_000).toISOString() : null
-    if (!lock) stillOpen++
-    await db.run('UPDATE bookings SET failed_logins = ?, locked_until = ? WHERE id = ?', lock ? 0 : failed, lock, candidate.id)
-  }
-  return { ok: false, error: stillOpen ? 'wrong' : 'locked' }
+  if (!tried.length) return { ok: false, error: 'locked' }
+  for (const bookingId of tried) if (!(await isLocked(db, 'bookings', bookingId, now))) return { ok: false, error: 'wrong' }
+  return { ok: false, error: 'locked' }
 }
 
 /**

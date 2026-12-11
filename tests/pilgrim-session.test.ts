@@ -14,7 +14,7 @@ vi.mock('@/lib/env', () => ({ getEnv: async () => ({ SESSION_SECRET: 'test-secre
 import { createDb, type Db } from '@/lib/db'
 import { loginPilgrimId } from '@/lib/portal'
 import { createBooking } from '@/lib/registration'
-import { getPilgrimBooking, getPilgrimSession, startPilgrimSession } from '@/lib/session'
+import { getPilgrimBooking, getPilgrimSession, signedInWithPhone, startPilgrimSession } from '@/lib/session'
 import { migratedD1 } from './helpers/d1'
 import { person, registration } from './helpers/fixtures'
 
@@ -64,5 +64,40 @@ describe('a pilgrim session ends with the traveller who opened it', () => {
   test('a session opened at registration (no traveller named) still works', async () => {
     await startPilgrimSession(db, bookingId)
     expect(await getPilgrimBooking(db)).toBe(bookingId)
+  })
+})
+
+describe('a pilgrim session ends when the phone it was opened with leaves the booking', () => {
+  const LEAD_PHONE = '+97455500147'
+
+  test('correcting the mobile number signed in with signs that phone out', async () => {
+    jar.clear()
+    await startPilgrimSession(db, bookingId, companionId, COMPANION_QID, LEAD_PHONE)
+    expect(await getPilgrimBooking(db)).toBe(bookingId)
+    // The fixture gives every traveller the same phone; staff correct it on all of them.
+    await db.run('UPDATE pilgrims SET phone = ? WHERE booking_id = ?', '+97433112233', bookingId)
+    expect(await getPilgrimBooking(db)).toBeNull()
+  })
+
+  test('the number written another way (00974, spaces) still counts as the same phone', async () => {
+    jar.clear()
+    await startPilgrimSession(db, bookingId, companionId, COMPANION_QID, '00974 5550 0147')
+    expect(await getPilgrimBooking(db)).toBe(bookingId)
+  })
+
+  test('a registration session is tied to the typed phone, but does not count as proof of holding it', async () => {
+    jar.clear()
+    await startPilgrimSession(db, bookingId, null, undefined, LEAD_PHONE, { typed: true })
+    expect(await getPilgrimBooking(db)).toBe(bookingId)
+    expect(await signedInWithPhone(db, '55500147')).toBe(false)
+    await db.run('UPDATE pilgrims SET phone = ? WHERE booking_id = ?', '+97433112233', bookingId)
+    expect(await getPilgrimBooking(db)).toBeNull()
+  })
+
+  test('a sign-in with ID and phone counts as holding that phone, and only that one', async () => {
+    jar.clear()
+    await startPilgrimSession(db, bookingId, companionId, COMPANION_QID, LEAD_PHONE)
+    expect(await signedInWithPhone(db, '55500147')).toBe(true)
+    expect(await signedInWithPhone(db, '33112233')).toBe(false)
   })
 })

@@ -27,7 +27,7 @@ import { toAsciiDigits } from '@/lib/rules'
 import { LOGIN_LIMITS, rateLimit } from '@/lib/guard'
 import { endStaffSession, getStaff, signingKey, startStaffSession } from '@/lib/session'
 import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, updateCoupon } from '@/lib/discounts'
-import { setReferralSettings } from '@/lib/referrals'
+import { applyCreditToBooking, setReferralSettings } from '@/lib/referrals'
 import { moderateQuote } from '@/lib/quotes'
 import { assignTask, markAllRead, markRead, savePrefs } from '@/lib/inbox'
 import { noticeMark, pushAssigned, pushNewNotices, removeStaffDevices } from '@/lib/staffPush'
@@ -198,6 +198,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const id = text('bookingId')
     const r = await applyCouponToBooking(db, id, text('code'), staff.id, new Date())
     return to(`/admin/bookings/${encodeURIComponent(id)}?${r.ok ? 'done=coupon' : `error=coupon-${r.error}`}`)
+  }
+  if (action === 'booking-credit') {
+    // Money is the owner's: only the admin applies «ادعُ أهلك» credit, after checking with the phone's owner.
+    if (staff.role !== 'admin') return to('/admin')
+    const id = text('bookingId')
+    const r = await applyCreditToBooking(db, id, staff.id, new Date())
+    return to(`/admin/bookings/${encodeURIComponent(id)}?${r.ok ? 'done=credit' : 'error=credit-none'}`)
   }
   if (action === 'trip-contract') {
     // The trip's travel and lodging for its pilgrims' contracts: the owner's, like the rest of the trip.
