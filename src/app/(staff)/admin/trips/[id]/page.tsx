@@ -42,6 +42,12 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const errors = (q.error ?? '').split(',').filter((e) => FIELD_ERRORS[e])
   const bad = (name: string) => (errors.includes(name) ? true : undefined)
 
+  // «معاينة العقد»: the first live booking's lead pilgrim, as the contract will really print.
+  const sample = trip && saved ? await db.first<{ booking_id: string; pilgrim_id: string }>(
+    `SELECT b.id AS booking_id, p.id AS pilgrim_id FROM bookings b JOIN pilgrims p ON p.booking_id = b.id
+     WHERE b.trip_id = ? AND b.service <> 'visa_only' AND b.status NOT IN ('expired', 'cancelled')
+     ORDER BY b.created_at, p.is_lead DESC, p.created_at LIMIT 1`, trip.id) : null
+
   const tab = !trip ? 'info' : q.tab === 'contract' ? 'contract' : q.tab === 'bands' || q.done === 'band' || q.done === 'band-removed' || q.error === 'band' ? 'bands' : q.tab === 'group' || q.done === 'group' || q.error === 'group' ? 'group' : 'info'
   // A refused save opens the step that holds the first field to fix.
   const STEP_OF: Record<string, number> = { name: 0, depart_date: 0, return_date: 0, register_until: 0, hotel: 0, date_taken: 0, price_no_visa: 1, price_with_visa: 1, rooms: 1, buses: 2, seats_per_bus: 2, capacity: 2, hold_hours: 3, pay_timing: 3, status: 3 }
@@ -156,7 +162,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
           <SaveBar label="حفظ خصم المجموعات" />
         </form>
       )}
-      {trip && tab === 'contract' && <ContractForm tripId={trip.id} saved={saved} d={saved?.details ?? defaultDetails(trip)} />}
+      {trip && tab === 'contract' && <ContractForm tripId={trip.id} saved={saved} d={saved?.details ?? defaultDetails(trip)} sample={sample} />}
     </main>
   )
 }
@@ -181,11 +187,14 @@ function StayFields({ prefix, s }: { prefix: string; s: Stay }) {
 }
 
 /** The trip's travel and lodging, filled once and printed on every pilgrim's contract. */
-function ContractForm({ tripId, saved, d }: { tripId: string; saved: { updated_at: string } | null; d: ReturnType<typeof defaultDetails> }) {
+function ContractForm({ tripId, saved, d, sample }: { tripId: string; saved: { updated_at: string } | null; d: ReturnType<typeof defaultDetails>; sample: { booking_id: string; pilgrim_id: string } | null }) {
   return (
     <form method="post" action="/admin/do/trip-contract" className="fx-form" id="contract">
       <input type="hidden" name="tripId" value={tripId} />
-      {!saved && <p className="fx-note">لن يظهر العقد للمعتمرين حتى تحفظ هذه البيانات مرة واحدة. الاسم والجنسية والسعر تُؤخذ من كل حجز تلقائيًا.</p>}
+      {!saved && <p className="fx-note">لن يظهر العقد للمعتمرين حتى تحفظ هذه البيانات مرة واحدة. الاسم والجنسية والسعر تُؤخذ من كل حجز تلقائيًا. بعد الحفظ يظهر هنا زر «معاينة العقد».</p>}
+      {saved && (sample
+        ? <p className="fx-note">محفوظة. <Link href={`/admin/papers/${sample.booking_id}/contract?p=${sample.pilgrim_id}`}>معاينة العقد</Link> على أول معتمر في الرحلة، كما سيطبع ويظهر له.</p>
+        : <p className="fx-note">محفوظة. تظهر «معاينة العقد» هنا بعد أول حجز في الرحلة.</p>)}
       <Section title="رحلة الذهاب" hint="اترك رقم الرحلة فارغًا إن كان السفر برًّا.">
         <Row>
           <Field as="div" label="تاريخ الذهاب"><DateField name="go_date" defaultValue={d.go.date} /></Field>
