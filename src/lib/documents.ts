@@ -1,6 +1,7 @@
-import { LOCK_MINUTES, MAX_FAILED_LOGINS, verifySecret } from './auth'
+import { verifySecret } from './auth'
 import type { Db } from './db'
 import type { BucketLike } from './env'
+import { clearAttempts, isLocked, reserveAttempt } from './lockout'
 import { notifyStatement } from './notifications'
 
 export type DocumentKind = 'passport' | 'residence' | 'photo' | 'visa'
@@ -38,18 +39,16 @@ export async function saveDocument(
   now: Date,
 ): Promise<SaveResult> {
   if (!KINDS.includes(input.kind)) return { ok: false, error: 'invalid' }
-  const booking = await db.first<{ trip_id: string; code_hash: string; code_salt: string; failed_logins: number; locked_until: string | null }>(
-    'SELECT trip_id, code_hash, code_salt, failed_logins, locked_until FROM bookings WHERE id = ?', input.bookingId)
+  const booking = await db.first<{ trip_id: string; code_hash: string; code_salt: string }>(
+    'SELECT trip_id, code_hash, code_salt FROM bookings WHERE id = ?', input.bookingId)
   if (!booking) return { ok: false, error: 'not_found' }
-  if (booking.locked_until && booking.locked_until > now.toISOString()) return { ok: false, error: 'locked' }
+  // The attempt is counted before the slow code check, in one statement, so parallel guesses cannot share a count.
+  if (!(await reserveAttempt(db, 'bookings', input.bookingId, now))) return { ok: false, error: 'locked' }
 
   if (!(await verifySecret(String(input.accessCode ?? '').replace(/\D/g, ''), booking.code_hash, booking.code_salt))) {
-    const failed = booking.failed_logins + 1
-    const lock = failed >= MAX_FAILED_LOGINS ? new Date(now.getTime() + LOCK_MINUTES * 60_000).toISOString() : null
-    await db.run('UPDATE bookings SET failed_logins = ?, locked_until = ? WHERE id = ?', lock ? 0 : failed, lock, input.bookingId)
-    return { ok: false, error: lock ? 'locked' : 'wrong_code' }
+    return { ok: false, error: (await isLocked(db, 'bookings', input.bookingId, now)) ? 'locked' : 'wrong_code' }
   }
-  if (booking.failed_logins) await db.run('UPDATE bookings SET failed_logins = 0, locked_until = NULL WHERE id = ?', input.bookingId)
+  await clearAttempts(db, 'bookings', input.bookingId)
 
   return savePilgrimDocument(db, bucket, input)
 }

@@ -21,6 +21,7 @@ import { ORIGINAL_NAMES, originalsReceipt, type OriginalKind } from '@/lib/paper
 import { verifyUrl } from '@/lib/qr'
 import { bookingContracts } from '@/lib/contracts'
 import { groupReview } from '@/lib/discounts'
+import { pendingCredit } from '@/lib/referrals'
 import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 import { CLAIM_WORDS, claimsForBooking } from '@/lib/claims'
 import { DeviceMarks } from '@/components/DeviceMarks'
@@ -28,7 +29,7 @@ import { deviceStatus } from '@/lib/device'
 
 export const dynamic = 'force-dynamic'
 const MONEY_LOG = ['booking.refund', 'booking.payment', 'booking.amount', 'booking.paid', 'payment.confirmed', 'payment.rejected', 'payment.submitted']
-const DONE: Record<string, string> = { coupon: 'طُبّق كود الخصم على الحجز.', regroup: 'أُعيد حساب خصم المجموعة.', reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.', 'claim-accepted': 'اعتُمد الإيصال.', 'claim-rejected': 'رُفض الإيصال، وعاد الحجز بانتظار الدفع.' }
+const DONE: Record<string, string> = { coupon: 'طُبّق كود الخصم على الحجز.', credit: 'خُصم رصيد «ادعُ أهلك» من الحجز.', regroup: 'أُعيد حساب خصم المجموعة.', reopen: 'أُعيد فتح الحجز بمهلة دفع جديدة.', note: 'حُفظت الملاحظة.', companion: 'أُضيف المرافق وعُدِّل إجمالي الحجز.', 'companion-removed': 'حُذف المرافق وعُدِّل إجمالي الحجز.', visa: 'تم تحديث حالة التأشيرة.', unlocked: 'فُتح دخول المعتمر، ويستطيع الدخول الآن.', pilgrim: 'تم حفظ بيانات المعتمر.', payment: 'تم تسجيل الدفعة.', doc: 'تم تحديث حالة المستند.', room: 'تم تحديد الغرفة.', paid: 'تم تأكيد الدفع.', amount: 'تم تعديل المبلغ.', cancelled: 'تم إلغاء الحجز.', 'visa-match': 'التأشيرة مطابقة، وقُبلت صورتها.', 'visa-mismatch': 'سُجّلت التأشيرة غير مطابقة، والأسباب ظاهرة عند صورتها.', refund: 'سُجّل الاسترداد.', 'originals-in': 'سُجّل استلام المستندات الأصلية.', 'originals-out': 'سُجّل تسليم المستند لصاحبه.', 'claim-accepted': 'اعتُمد الإيصال.', 'claim-rejected': 'رُفض الإيصال، وعاد الحجز بانتظار الدفع.' }
 const ERRORS: Record<string, string> = {
   'visa-visa_no': 'لتسجيل «صدرت» اكتب رقم التأشيرة، لمعتمر واحد في كل مرة. للمجموعة استخدم مركز التأشيرات.',
   'visa-forbidden': 'ليست لديك صلاحية هذه الخطوة في التأشيرات. يمنحها المدير من صفحة الموظفين.',
@@ -50,7 +51,7 @@ const ERRORS: Record<string, string> = {
   'originals-none': 'اختر مستندًا واحدًا على الأقل.',
   'claim-invalid': 'اكتب سبب رفض الإيصال (حتى 300 حرف).', 'claim-decided': 'هذا الإيصال رُوجع من قبل.', 'claim-not_found': 'الإيصال غير موجود.',
   paid_more: 'المدفوع أكثر من قيمة الحجز بعد الحذف. عدّل المبلغ أو سجّل الاسترداد أولًا.',
-  'coupon-invalid': 'الكود غير صالح لهذا الحجز.', 'coupon-paid': 'الحجز مدفوع بالكامل، فلا يُطبَّق عليه كود.', 'coupon-closed': 'هذا الحجز ليس قائمًا.',
+  'credit-none': 'لا رصيد «ادعُ أهلك» يمكن خصمه من هذا الحجز الآن.', 'coupon-invalid': 'الكود غير صالح لهذا الحجز.', 'coupon-paid': 'الحجز مدفوع بالكامل، فلا يُطبَّق عليه كود.', 'coupon-closed': 'هذا الحجز ليس قائمًا.',
   'coupon-smaller': 'خصم المجموعة على هذا الحجز أكبر من الكود، فأُبقي.', 'coupon-not_found': 'الحجز غير موجود.',
 }
 
@@ -67,9 +68,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   // Money is for the owner only: booking staff and supervisors never see amounts or payments.
   const fin = staff.role === 'admin'
   // Results of actions taken on the «الإجراءات» tab come back to it.
-  const MANAGE_DONE = ['coupon', 'regroup', 'room', 'unlocked', 'reopen', 'cancelled']
+  const MANAGE_DONE = ['coupon', 'credit', 'regroup', 'room', 'unlocked', 'reopen', 'cancelled']
   const tab = flash.tab === 'docs' || (fin && flash.tab === 'pay') || flash.tab === 'log' || flash.tab === 'manage' ? flash.tab
-    : (flash.done && MANAGE_DONE.includes(flash.done)) || (flash.error ?? '').startsWith('coupon-') || flash.error === 'not_sure' ? 'manage' : 'info'
+    : (flash.done && MANAGE_DONE.includes(flash.done)) || (flash.error ?? '').startsWith('coupon-') || flash.error === 'credit-none' || flash.error === 'not_sure' ? 'manage' : 'info'
   const activity = tab === 'log' ? (await bookingActivity(db, booking.id)).filter((e) => fin || !MONEY_LOG.includes(e.action)) : []
   const docs = await documentsFor(db, booking.id)
   const checks = await visaChecks(db, booking.id)
@@ -99,6 +100,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const claims = fin && tab === 'pay' ? await claimsForBooking(db, booking.id) : []
   const discountRow = tab === 'manage' ? await db.first<{ kind: 'group' | 'coupon'; amount: number; reason: string }>(`SELECT kind, amount, reason FROM booking_adjustments WHERE booking_id = ? AND kind IN ('group', 'coupon')`, booking.id) : null
   const regroup = tab === 'manage' && fin ? await groupReview(db, booking.id) : null
+  const credit = tab === 'manage' && fin ? await pendingCredit(db, booking.id, new Date()) : null
   const originals = tab === 'docs' || tab === 'info' ? (await originalsReceipt(db, booking.id))?.items ?? [] : []
   const contracts = tab === 'info' ? await bookingContracts(db, booking.id) : []
   const held = originals.filter((o) => !o.returned_at)
@@ -390,6 +392,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                   <input type="hidden" name="bookingId" value={booking.id} />
                   <span>تغيّر عدد الأفراد: خصم المجموعة الآن {money(regroup.now)} ر.ق، ويستحق {money(regroup.should)} ر.ق.</span>
                   <button className="fx-btn" type="submit">أعد الحساب</button>
+                </form>
+              )}
+              {credit && (
+                <form method="post" action="/admin/do/booking-credit" className="fx-list-item">
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                  <span>لجوال صاحب الحجز رصيد «ادعُ أهلك» {money(credit.amount)} ر.ق لم يُخصم، لأن الحجز لم يأتِ من دخوله بهذا الجوال. تأكّد من صاحب الجوال قبل الخصم.</span>
+                  <button className="fx-btn" type="submit">اخصم الرصيد</button>
                 </form>
               )}
               {discountRow?.kind !== 'coupon' && (fin ? remaining == null || remaining > 0 : booking.status !== 'paid') && (

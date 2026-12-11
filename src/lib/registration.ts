@@ -43,7 +43,11 @@ function duplicateFilter(count: number): string {
 }
 
 /** `lang`: the language the pilgrim registered in (ADR-011); it picks their push texts and messages. Default Arabic. */
-export async function createBooking(db: Db, input: RegistrationInput, now: Date, options: { lang?: Locale } = {}): Promise<RegistrationResult> {
+/**
+ * `creditKey` is the lead phone (as phoneKey gives it) when the caller has proved the booker holds that phone: a pilgrim
+ * signed in with it. Only then does the phone's «ادعُ أهلك» credit come off by itself; otherwise the office applies it.
+ */
+export async function createBooking(db: Db, input: RegistrationInput, now: Date, options: { lang?: Locale; creditKey?: string } = {}): Promise<RegistrationResult> {
   const lang: Locale = isLocale(options.lang) ? options.lang : 'ar'
   const people: PersonInput[] = [input.lead, ...(input.companions ?? [])].map(cleanPerson)
   const issues = registrationIssues(input, people, qatarDate(now))
@@ -107,12 +111,15 @@ export async function createBooking(db: Db, input: RegistrationInput, now: Date,
     ],
   }))
   const what = input.service === 'visa_only' ? 'تأشيرة فقط' : input.service === 'trip_visa' ? 'رحلة شاملة التأشيرة' : 'رحلة بدون تأشيرة'
-  const announce = notifyStatement('booking.created', bookingId, `حجز جديد: ${people[0].name_ar} · ${people.length > 1 ? `${people.length} أفراد` : 'فرد'} · ${what}`)
   const discount = amount == null ? [] : discountStatements({ bookingId, original: amount, chosen, group, seats, groupOff: trip.group_off, phone: people[0].phone, staffId: null, today })
-  // Credit the pilgrim earned by inviting relatives comes off after any discount, never below zero.
+  // Credit the pilgrim earned by inviting relatives comes off after any discount, never below zero, but only for a
+  // booker who proved they hold the phone. Anyone else's booking only tells the office the credit is there.
   const key = phoneKey(people[0].phone)
   if (key && amount != null) await settleRewards(db, now, key)
-  const credit = key && amount != null ? Math.min(await availableCredit(db, key), Math.max(0, amount - (chosen?.amount ?? 0))) : 0
+  const owed = key && amount != null ? Math.min(await availableCredit(db, key), Math.max(0, amount - (chosen?.amount ?? 0))) : 0
+  const proven = !!key && options.creditKey === key
+  const credit = proven ? owed : 0
+  const announce = notifyStatement('booking.created', bookingId, `حجز جديد: ${people[0].name_ar} · ${people.length > 1 ? `${people.length} أفراد` : 'فرد'} · ${what}${owed > 0 && !proven ? ' · لجواله رصيد «ادعُ أهلك» ينتظر المراجعة' : ''}`)
   const spend = amount == null ? null : creditStatement({ bookingId, key, amount: credit })
   const credited = spend && amount != null ? [spend, finalValue(bookingId, amount)] : []
   // A booking that came through an inviter's code tells the office who brought it, once the code really landed.

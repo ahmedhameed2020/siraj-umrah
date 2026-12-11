@@ -4,8 +4,8 @@ import { createDb, type Db } from '@/lib/db'
 import { checkCoupon, discountTotals, listCoupons } from '@/lib/discounts'
 import { bookingMoney } from '@/lib/money'
 import {
-  availableCredit, codeForLink, ensureReferralCode, inviterSummary, makeCode, recordOpen, referralOverview, referralSettings,
-  referrerFor, setReferralSettings, settleRewards,
+  applyCreditToBooking, availableCredit, codeForLink, ensureReferralCode, inviterSummary, makeCode, recordOpen, referralOverview, referralSettings,
+  pendingCredit, referrerFor, setReferralSettings, settleRewards,
 } from '@/lib/referrals'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
@@ -27,9 +27,10 @@ beforeEach(async () => {
 })
 
 let n = 0
-const book = async (phone: string, o: { coupon?: string; count?: number; name_en?: string } = {}) => {
+const book = async (phone: string, o: { coupon?: string; count?: number; name_en?: string; proven?: boolean } = {}) => {
   const list = Array.from({ length: o.count ?? 1 }, () => person({ passport_no: passportNo(++n), phone, ...(o.name_en ? { name_en: o.name_en } : {}) }))
-  const r = await createBooking(db, registration({ lead: list[0], companions: list.slice(1).map((p) => ({ ...p, relation: 'أخ' })), coupon: o.coupon }), NOW)
+  const r = await createBooking(db, registration({ lead: list[0], companions: list.slice(1).map((p) => ({ ...p, relation: 'أخ' })), coupon: o.coupon }), NOW,
+    o.proven ? { creditKey: phone.replace(/\D/g, '').slice(-8) } : {})
   if (!r.ok) throw new Error(`booking: ${JSON.stringify(r)}`)
   return r
 }
@@ -115,14 +116,32 @@ describe('the inviter', () => {
     expect(await settleRewards(db, NOW)).toBe(0) // once per referred booking
     expect(await availableCredit(db, '55500147')).toBe(50)
 
-    const next = await book(INVITER)
+    const next = await book(INVITER, { proven: true })
     expect(next).toMatchObject({ credit: 50, amount: PRICE - 50 })
     expect(await bookingMoney(db, next.bookingId)).toMatchObject({ original: PRICE, final: PRICE - 50 })
     expect(await availableCredit(db, '55500147')).toBe(0)
-    expect((await book(INVITER)).credit).toBe(0) // spent
+    expect((await book(INVITER, { proven: true })).credit).toBe(0) // spent
 
     await cancelBooking(db, next.bookingId, admin, 'تجربة')
     expect(await availableCredit(db, '55500147')).toBe(50) // a cancelled booking gives it back
+  })
+
+  test('someone who only types the inviter\'s phone does not spend the credit; the owner applies it after checking', async () => {
+    const { code } = await inviter()
+    await paid((await book(RELATIVE, { coupon: code.code })).bookingId)
+    const typed = await book(INVITER)
+    expect(typed).toMatchObject({ credit: 0, amount: PRICE })
+    expect(await availableCredit(db, '55500147')).toBe(50)
+    const notice = await db.first<{ text: string }>(`SELECT text FROM notifications WHERE booking_id = ? AND kind = 'booking.created'`, typed.bookingId)
+    expect(notice!.text).toContain('«ادعُ أهلك»')
+    expect(notice!.text).not.toContain('50')
+
+    expect(await pendingCredit(db, typed.bookingId, NOW)).toEqual({ amount: 50 })
+    expect(await applyCreditToBooking(db, typed.bookingId, admin, NOW)).toEqual({ ok: true, amount: 50 })
+    expect(await bookingMoney(db, typed.bookingId)).toMatchObject({ original: PRICE, final: PRICE - 50 })
+    expect(await availableCredit(db, '55500147')).toBe(0)
+    expect(await pendingCredit(db, typed.bookingId, NOW)).toBeNull()
+    expect(await applyCreditToBooking(db, typed.bookingId, admin, NOW)).toEqual({ ok: false, error: 'none' })
   })
 
   test('a cancelled relative earns nothing', async () => {

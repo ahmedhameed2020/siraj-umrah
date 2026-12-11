@@ -10,6 +10,10 @@ export interface SessionPayload {
   pid?: string
   /** Pilgrim sessions: a keyed fingerprint of the ID or passport number typed at sign-in (absent on older cookies). */
   f?: string
+  /** Pilgrim sessions: a keyed fingerprint of the mobile number typed at sign-in (absent on older cookies). */
+  m?: string
+  /** Pilgrim sessions opened by registering: the mobile fingerprint `m` came from the form, not from a sign-in, so it proves nothing. */
+  typed?: 1
   /** Expiry as milliseconds since the epoch. */
   exp: number
 }

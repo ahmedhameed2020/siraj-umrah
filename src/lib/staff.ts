@@ -1,5 +1,6 @@
-import { LOCK_MINUTES, MAX_FAILED_LOGINS, hashSecret, verifySecret, type Role } from './auth'
+import { hashSecret, verifySecret, type Role } from './auth'
 import type { Db } from './db'
+import { isLocked as lockedNow, reserveAttempt } from './lockout'
 import { cleanPhone } from './validation'
 import { grantedTo, roleDefaults, setPermissions, type Perm } from './permissions'
 
@@ -51,16 +52,14 @@ export async function staffLogin(db: Db, email: string, password: string, now: D
     cleanEmail(email),
   )
   if (!row) return { ok: false, error: 'wrong' }
-  if (row.locked_until && row.locked_until > now.toISOString()) return { ok: false, error: 'locked' }
+  // The attempt is counted before the slow password check, in one statement, so parallel guesses cannot share a count.
+  if (!(await reserveAttempt(db, 'staff', row.id, now))) return { ok: false, error: 'locked' }
 
   if (await verifySecret(password ?? '', row.pass_hash, row.pass_salt)) {
     await db.run('UPDATE staff SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?', now.toISOString(), row.id)
     return { ok: true, staff: { id: row.id, name: row.name, role: row.role, must_change: row.must_change } }
   }
-  const failed = row.failed_logins + 1
-  const lock = failed >= MAX_FAILED_LOGINS ? new Date(now.getTime() + LOCK_MINUTES * 60_000).toISOString() : null
-  await db.run('UPDATE staff SET failed_logins = ?, locked_until = ? WHERE id = ?', lock ? 0 : failed, lock, row.id)
-  return { ok: false, error: lock ? 'locked' : 'wrong' }
+  return { ok: false, error: (await lockedNow(db, 'staff', row.id, now)) ? 'locked' : 'wrong' }
 }
 
 /**

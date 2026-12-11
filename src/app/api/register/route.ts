@@ -4,7 +4,8 @@ import { getDb } from '@/lib/env'
 import { REGISTER_LIMITS, checkFormToken, rateLimit } from '@/lib/guard'
 import { createBooking, type RegistrationInput } from '@/lib/registration'
 import { cookieLocale, getLocale } from '@/i18n/locale'
-import { getStaff, signingKey, startPilgrimSession } from '@/lib/session'
+import { getStaff, signedInWithPhone, signingKey, startPilgrimSession } from '@/lib/session'
+import { phoneKey } from '@/lib/portal'
 
 const MAX_BODY_BYTES = 64_000
 const STATUS = { invalid: 422, trip_closed: 409, trip_full: 409, duplicate_passport: 409 } as const
@@ -41,12 +42,16 @@ export async function POST(request: Request) {
   }
   const mark = noticeMark(now)
   // The pilgrim's language goes with the booking; a walk-in typed at the office stays Arabic unless the form chose one.
-  const result = await createBooking(db, input, now, { lang: staff ? (await cookieLocale()) ?? 'ar' : await getLocale() })
+  // The lead phone's «ادعُ أهلك» credit comes off by itself only for a pilgrim signed in with that phone, or for a
+  // booking the office types in itself (staff are the ones checking who is in front of them).
+  const leadPhone = phoneKey(typeof input.lead.phone === 'string' ? input.lead.phone : '')
+  const creditKey = staff || (await signedInWithPhone(db, leadPhone)) ? leadPhone : undefined
+  const result = await createBooking(db, input, now, { lang: staff ? (await cookieLocale()) ?? 'ar' : await getLocale(), creditKey })
   if (result.ok) {
     await afterResponse(pushNewNotices(db, [result.bookingId], mark, now))
     if (!staff) await rateLimit(db, 'register', visitor, key, now, REGISTER_LIMITS)
     // A booking typed in at the office does not sign the staff member's browser in as the pilgrim.
-    if (!staff) await startPilgrimSession(db, result.bookingId)
+    if (!staff) await startPilgrimSession(db, result.bookingId, null, undefined, typeof input.lead.phone === 'string' ? input.lead.phone : '', { typed: true })
   }
   return Response.json(result, { status: result.ok ? 201 : STATUS[result.error], headers: { 'Cache-Control': 'no-store' } })
 }
