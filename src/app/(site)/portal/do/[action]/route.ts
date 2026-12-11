@@ -97,7 +97,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const result = await pilgrimLogin(db, idNumber, String(form.get('phone') ?? ''), now)
   if (!result.ok) { await rateLimit(db, 'login', visitor, key, now, LOGIN_LIMITS); return to(`/login?error=${result.error}`) }
   // The ID number typed tells which traveller is holding this phone: the portal greets and serves them first.
-  await startPilgrimSession(db, result.bookingId, await loginPilgrimId(db, result.bookingId, idNumber))
+  await startPilgrimSession(db, result.bookingId, await loginPilgrimId(db, result.bookingId, idNumber), idNumber)
   // A language chosen on this device (the switcher on /login) becomes the booking's; with none, the booking's own wins.
   const chosen = await cookieLocale()
   if (chosen) await setBookingLang(db, result.bookingId, chosen)

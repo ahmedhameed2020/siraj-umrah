@@ -4,8 +4,8 @@ import { createDb, type Db } from '@/lib/db'
 import { savePrefs, DEFAULT_PREFS } from '@/lib/inbox'
 import { PUSH_TEMPLATES, pushRecipients, saveSubscription, sendToTrip, type PushSub } from '@/lib/push'
 import { createBooking } from '@/lib/registration'
-import { addStaff, createFirstAdmin } from '@/lib/staff'
-import { notifyStaff, pushAssigned, pushNewNotices, saveStaffSubscription, staffDeviceCount } from '@/lib/staffPush'
+import { addStaff, changePassword, createFirstAdmin, resetStaffPassword, setStaffActive } from '@/lib/staff'
+import { notifyStaff, pushAssigned, pushNewNotices, removeStaffDevices, saveStaffSubscription, staffDeviceCount } from '@/lib/staffPush'
 import { migratedD1 } from './helpers/d1'
 import { registration } from './helpers/fixtures'
 
@@ -152,5 +152,41 @@ describe('pushing the notices an action just wrote', () => {
     const later = recorder()
     expect(await pushNewNotices(db, [bookingId], '2999-01-01T00:00:00.000Z', NOW, later.fetcher)).toBe(0)
     expect(later.urls).toEqual([])
+  })
+})
+
+describe('staff devices end with the access that registered them', () => {
+  test('sign-out forgets only this browser; the other devices keep their notices', async () => {
+    const before = await staffDeviceCount(db, bookingStaff)
+    await saveStaffSubscription(db, await fakeSub('https://push.example/laptop'), bookingStaff, NOW)
+    await saveStaffSubscription(db, await fakeSub('https://push.example/phone'), bookingStaff, NOW)
+    await removeStaffDevices(db, bookingStaff, 'https://push.example/laptop')
+    expect(await staffDeviceCount(db, bookingStaff)).toBe(before + 1)
+    // No endpoint sent (no service worker): nothing is removed.
+    await removeStaffDevices(db, bookingStaff, '')
+    expect(await staffDeviceCount(db, bookingStaff)).toBe(before + 1)
+  })
+
+  test('another member cannot remove a device by naming its endpoint', async () => {
+    await saveStaffSubscription(db, await fakeSub('https://push.example/theirs'), bookingStaff, NOW)
+    const before = await staffDeviceCount(db, bookingStaff)
+    await removeStaffDevices(db, supervisor, 'https://push.example/theirs')
+    expect(await staffDeviceCount(db, bookingStaff)).toBe(before)
+  })
+
+  test('a password change, a reset and a deactivation forget every device', async () => {
+    const id = await staffOf('booking', 'devices@siraj.qa')
+    await saveStaffSubscription(db, await fakeSub('https://push.example/a'), id, NOW)
+    expect(await changePassword(db, id, 'a-long-passphrase', 'another-long-pass')).toEqual({ ok: true })
+    expect(await staffDeviceCount(db, id)).toBe(0)
+
+    await saveStaffSubscription(db, await fakeSub('https://push.example/b'), id, NOW)
+    expect(await resetStaffPassword(db, id, 'a-new-start-pass', adminId)).toEqual({ ok: true })
+    expect(await staffDeviceCount(db, id)).toBe(0)
+
+    await saveStaffSubscription(db, await fakeSub('https://push.example/c'), id, NOW)
+    expect(await setStaffActive(db, id, false, adminId)).toEqual({ ok: true })
+    expect(await setStaffActive(db, id, true, adminId)).toEqual({ ok: true })
+    expect(await staffDeviceCount(db, id)).toBe(0)
   })
 })

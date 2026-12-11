@@ -141,6 +141,8 @@ export async function changePassword(db: Db, staffId: string, current: string, n
   await db.batch([
     { sql: 'UPDATE staff SET pass_hash = ?, pass_salt = ?, must_change = 0, failed_logins = 0, locked_until = NULL WHERE id = ?', params: [hash, salt, staffId] },
     staffAudit(staffId, 'staff.password_changed', staffId),
+    // Every device that had notices on stops receiving them: a new password must cut off a lost phone too.
+    { sql: 'DELETE FROM push_subscriptions WHERE staff_id = ?', params: [staffId] },
   ])
   return { ok: true }
 }
@@ -160,6 +162,8 @@ export async function setStaffActive(db: Db, staffId: string, active: boolean, a
   await db.batch([
     { sql: 'UPDATE staff SET active = ?, failed_logins = 0, locked_until = NULL WHERE id = ?', params: [active ? 1 : 0, staffId] },
     staffAudit(actorId, active ? 'staff.activated' : 'staff.deactivated', staffId),
+    // A deactivated account's devices are forgotten, so turning it back on later does not resume notices to them.
+    ...(active ? [] : [{ sql: 'DELETE FROM push_subscriptions WHERE staff_id = ?', params: [staffId] }]),
   ])
   return { ok: true }
 }
@@ -185,6 +189,7 @@ export async function resetStaffPassword(db: Db, staffId: string, password: stri
   await db.batch([
     { sql: 'UPDATE staff SET pass_hash = ?, pass_salt = ?, must_change = 1, failed_logins = 0, locked_until = NULL WHERE id = ?', params: [hash, salt, staffId] },
     staffAudit(actorId, 'staff.password_reset', staffId),
+    { sql: 'DELETE FROM push_subscriptions WHERE staff_id = ?', params: [staffId] },
   ])
   return { ok: true }
 }

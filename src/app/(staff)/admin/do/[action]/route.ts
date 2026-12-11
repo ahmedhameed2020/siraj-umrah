@@ -30,7 +30,7 @@ import { applyCouponToBooking, createCoupon, recomputeGroup, setGroupDiscount, u
 import { setReferralSettings } from '@/lib/referrals'
 import { moderateQuote } from '@/lib/quotes'
 import { assignTask, markAllRead, markRead, savePrefs } from '@/lib/inbox'
-import { noticeMark, pushAssigned, pushNewNotices } from '@/lib/staffPush'
+import { noticeMark, pushAssigned, pushNewNotices, removeStaffDevices } from '@/lib/staffPush'
 import { resolveLost } from '@/lib/lost'
 import { acceptClaim, rejectClaim } from '@/lib/claims'
 import { addCustomer, createCampaign, recordSend, setDailyCap, updateCustomer } from '@/lib/customers'
@@ -77,6 +77,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     // Any connector tokens this person still holds end with the session.
     const leaving = await getStaff(db, { ignoreStamp: true })
     if (leaving) await revokeTokensFor(db, leaving.id, new Date())
+    // This browser stops receiving staff notices; the person's other devices keep theirs.
+    if (leaving) await removeStaffDevices(db, leaving.id, text('endpoint'))
     await endStaffSession()
     return to('/admin/login')
   }
