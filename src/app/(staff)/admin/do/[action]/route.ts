@@ -19,6 +19,7 @@ import { addHotel, addRoom, assignBus, assignRoom, autoAssignBuses, autoAssignRo
 import { resetTemplate, saveTemplate, type MessageKey } from '@/lib/messages'
 import { ROOM_TYPES, type RoomType } from '@/lib/rules'
 import { deleteChildBand, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
+import { detailsFromForm, saveTripContract } from '@/lib/contracts'
 import type { Role } from '@/lib/auth'
 import type { Db } from '@/lib/db'
 import { afterResponse, getDb, getEnv } from '@/lib/env'
@@ -195,6 +196,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const id = text('bookingId')
     const r = await applyCouponToBooking(db, id, text('code'), staff.id, new Date())
     return to(`/admin/bookings/${encodeURIComponent(id)}?${r.ok ? 'done=coupon' : `error=coupon-${r.error}`}`)
+  }
+  if (action === 'trip-contract') {
+    // The trip's travel and lodging for its pilgrims' contracts: the owner's, like the rest of the trip.
+    if (staff.role !== 'admin') return to('/admin')
+    const id = text('tripId')
+    const ok = await saveTripContract(db, id, detailsFromForm(form), staff.id, new Date())
+    return to(`/admin/trips/${encodeURIComponent(id)}?tab=contract&${ok ? 'done=contract' : 'error=contract'}`)
   }
   if (action === 'booking-regroup' || action === 'coupon-save' || action === 'trip-group') {
     if (staff.role !== 'admin') return to('/admin')

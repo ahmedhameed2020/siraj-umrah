@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { qrSvg } from '@/lib/qr'
 
 export type Settings = Record<string, string | undefined>
+/** One who signs at the foot: the line holds the office mark for the first, or what `mark` gives; `foot` replaces «التوقيع». */
+export interface Signer { label: string; name: string | null; mark?: ReactNode; foot?: ReactNode }
 const real = (v?: string) => !!v && !v.includes('[')
 /** Where the office signature or stamp is served, if the owner has uploaded it. */
 export const sealSrc = (settings: Settings, kind: 'signature' | 'stamp') => {
@@ -17,7 +19,7 @@ export const sealSrc = (settings: Settings, kind: 'signature' | 'stamp') => {
 export function Paper({ title, number, date, verify, settings, void: cancelled, children, sign }: {
   title: string; number: string; date: string; verify: string; settings: Settings; void?: string; children: ReactNode
   /** Who signs at the foot, if the paper is signed: one signer, or several side by side. */
-  sign?: { label: string; name: string | null } | { label: string; name: string | null }[]
+  sign?: Signer | Signer[]
 }) {
   return (
     <article className={`paper${cancelled ? ' is-void' : ''}`} lang="ar" dir="rtl">
@@ -42,7 +44,7 @@ export function Paper({ title, number, date, verify, settings, void: cancelled, 
         </div>
         {sign && <div className="paper-signs">{(Array.isArray(sign) ? sign : [sign]).map((x, i) => (
           <div key={x.label} className="paper-sign"><small>{x.label}</small><b>{x.name ?? ''}</b>
-            <span className="sign-line">{i === 0 && <OfficeMark settings={settings} />}</span><small>التوقيع</small></div>
+            <span className="sign-line">{x.mark ?? (i === 0 && <OfficeMark settings={settings} />)}</span><small>{x.foot ?? 'التوقيع'}</small></div>
         ))}</div>}
         {!sign && sealSrc(settings, 'stamp') && <div className="paper-sign"><span className="sign-line bare"><OfficeMark settings={settings} /></span><small>ختم الحملة</small></div>}
       </footer>

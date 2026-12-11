@@ -8,6 +8,7 @@ import { Wizard } from '@/components/form/Wizard'
 import { ROOM_TYPES, capacity, type RoomType } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
 import { listChildBands } from '@/lib/tripAdmin'
+import { defaultDetails, getTripContract, nights, type Stay } from '@/lib/contracts'
 import { getPriceTable, getTrip, seatsTaken } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ const FIELD_ERRORS: Record<string, string> = {
   date_taken: 'توجد رحلة أخرى في نفس يوم السفر.', capacity: 'المقاعد المحجوزة فعلًا أكثر من هذا العدد. زِد الباصات أو المقاعد.',
   band: 'بيانات فئة الأطفال غير صحيحة: الاسم مطلوب، والعمر من 1 إلى 17، والسعر رقم.',
 }
-const DONE: Record<string, string> = { group: 'حُفظ خصم المجموعة.', band: 'تم حفظ فئة الأطفال.', 'band-removed': 'حُذفت فئة الأطفال.' }
+const DONE: Record<string, string> = { contract: 'حُفظت بيانات العقد، وتظهر الآن في عقود معتمري الرحلة.', group: 'حُفظ خصم المجموعة.', band: 'تم حفظ فئة الأطفال.', 'band-removed': 'حُذفت فئة الأطفال.' }
 type Query = Record<string, string | undefined>
 
 export default async function TripPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
@@ -31,7 +32,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const isNew = id === 'new'
   const trip = isNew ? null : await getTrip(db, id)
   if (!isNew && !trip) notFound()
-  const [table, bands, taken] = trip ? await Promise.all([getPriceTable(db, trip.id), listChildBands(db, trip.id), seatsTaken(db, trip.id)]) : [null, [], 0]
+  const [table, bands, taken, saved] = trip ? await Promise.all([getPriceTable(db, trip.id), listChildBands(db, trip.id), seatsTaken(db, trip.id), getTripContract(db, trip.id)]) : [null, [], 0, null]
 
   // After a refused save the typed values come back in the address, so nothing is retyped.
   const typed = q.error !== undefined && q.name !== undefined
@@ -41,7 +42,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const errors = (q.error ?? '').split(',').filter((e) => FIELD_ERRORS[e])
   const bad = (name: string) => (errors.includes(name) ? true : undefined)
 
-  const tab = !trip ? 'info' : q.tab === 'bands' || q.done === 'band' || q.done === 'band-removed' || q.error === 'band' ? 'bands' : q.tab === 'group' || q.done === 'group' || q.error === 'group' ? 'group' : 'info'
+  const tab = !trip ? 'info' : q.tab === 'contract' ? 'contract' : q.tab === 'bands' || q.done === 'band' || q.done === 'band-removed' || q.error === 'band' ? 'bands' : q.tab === 'group' || q.done === 'group' || q.error === 'group' ? 'group' : 'info'
   // A refused save opens the step that holds the first field to fix.
   const STEP_OF: Record<string, number> = { name: 0, depart_date: 0, return_date: 0, register_until: 0, hotel: 0, date_taken: 0, price_no_visa: 1, price_with_visa: 1, rooms: 1, buses: 2, seats_per_bus: 2, capacity: 2, hold_hours: 3, pay_timing: 3, status: 3 }
   const firstBadStep = errors.length ? Math.min(...errors.map((e) => STEP_OF[e] ?? 0)) : 0
@@ -54,6 +55,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
         sub={trip ? `${dateRange(trip.depart_date, trip.return_date)} · ${taken} مقعدًا محجوزًا من ${capacity(trip)}` : 'تظهر في الموقع حين تكون مفتوحة للتسجيل.'}
         actions={trip && <><Link href={`/admin/trips/${trip.id}/schedule`}>جدول الرحلة</Link><Link href={`/admin/bookings?trip=${trip.id}`}>المسجلون</Link></>} />
       {q.done && DONE[q.done] && <Notice tone="ok">{DONE[q.done]}</Notice>}
+      {q.error === 'contract' && <Notice tone="bad">تعذّر حفظ بيانات العقد. حاول مرة أخرى.</Notice>}
       {q.error === 'group' && <Notice tone="bad">خصم المجموعة: العدد من 2 إلى 60، والخصم لكل فرد من 1 إلى 10000 ريال.</Notice>}
       {errors.length > 0 && <Notice tone="bad">{errors.map((e) => <p key={e}>{FIELD_ERRORS[e]}</p>)}</Notice>}
 
@@ -61,6 +63,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
         { id: 'info', label: 'بيانات الرحلة', href: `/admin/trips/${trip.id}` },
         { id: 'bands', label: 'أسعار الأطفال', href: `/admin/trips/${trip.id}?tab=bands`, badge: bands.length ? String(bands.length) : undefined },
         { id: 'group', label: 'خصم المجموعات', href: `/admin/trips/${trip.id}?tab=group`, badge: trip.group_min ? 'مفعّل' : undefined },
+        { id: 'contract', label: 'بيانات العقد', href: `/admin/trips/${trip.id}?tab=contract`, badge: saved ? undefined : 'غير معبأة' },
       ]} />}
 
       {tab === 'info' && (
@@ -153,6 +156,69 @@ export default async function TripPage({ params, searchParams }: { params: Promi
           <SaveBar label="حفظ خصم المجموعات" />
         </form>
       )}
+      {trip && tab === 'contract' && <ContractForm tripId={trip.id} saved={saved} d={saved?.details ?? defaultDetails(trip)} />}
     </main>
+  )
+}
+
+/** One city's hotel in the contract form. */
+function StayFields({ prefix, s }: { prefix: string; s: Stay }) {
+  const n = nights(s.from, s.to)
+  return <>
+    <Row>
+      <Field label="اسم الفندق"><input name={`${prefix}_hotel`} type="text" defaultValue={s.hotel} /></Field>
+      <Field label="التصنيف" size="m" hint="مثل: نجمتان"><input name={`${prefix}_stars`} type="text" defaultValue={s.stars} /></Field>
+    </Row>
+    <Row>
+      <Field label="البعد عن الحرم" size="m" hint="مثل: 2000 متر"><input name={`${prefix}_distance`} type="text" defaultValue={s.distance} /></Field>
+      <Field label="العنوان"><input name={`${prefix}_address`} type="text" defaultValue={s.address} /></Field>
+    </Row>
+    <Row>
+      <Field as="div" label="من تاريخ"><DateField name={`${prefix}_from`} defaultValue={s.from} /></Field>
+      <Field as="div" label="إلى تاريخ" hint={n ? `${n} ليلة` : 'تُحسب الليالي تلقائيًا'}><DateField name={`${prefix}_to`} defaultValue={s.to} /></Field>
+    </Row>
+  </>
+}
+
+/** The trip's travel and lodging, filled once and printed on every pilgrim's contract. */
+function ContractForm({ tripId, saved, d }: { tripId: string; saved: { updated_at: string } | null; d: ReturnType<typeof defaultDetails> }) {
+  return (
+    <form method="post" action="/admin/do/trip-contract" className="fx-form" id="contract">
+      <input type="hidden" name="tripId" value={tripId} />
+      {!saved && <p className="fx-note">لن يظهر العقد للمعتمرين حتى تحفظ هذه البيانات مرة واحدة. الاسم والجنسية والسعر تُؤخذ من كل حجز تلقائيًا.</p>}
+      <Section title="رحلة الذهاب" hint="اترك رقم الرحلة فارغًا إن كان السفر برًّا.">
+        <Row>
+          <Field as="div" label="تاريخ الذهاب"><DateField name="go_date" defaultValue={d.go.date} /></Field>
+          <Field label="التوقيت" size="m" hint="مثل: الرابعة عصرًا"><input name="go_time" type="text" defaultValue={d.go.time} /></Field>
+        </Row>
+        <Row>
+          <Field label="الشركة الناقلة"><input name="go_carrier" type="text" defaultValue={d.go.carrier} /></Field>
+          <Field label="رقم الرحلة" size="m"><input name="go_flight_no" type="text" dir="ltr" defaultValue={d.go.flight_no} /></Field>
+        </Row>
+      </Section>
+      <Section title="رحلة العودة">
+        <Row>
+          <Field as="div" label="تاريخ العودة"><DateField name="back_date" defaultValue={d.back.date} /></Field>
+          <Field label="التوقيت" size="m" hint="مثل: السابعة مساءً"><input name="back_time" type="text" defaultValue={d.back.time} /></Field>
+        </Row>
+        <Row>
+          <Field label="الشركة الناقلة"><input name="back_carrier" type="text" defaultValue={d.back.carrier} /></Field>
+          <Field label="رقم الرحلة" size="m"><input name="back_flight_no" type="text" dir="ltr" defaultValue={d.back.flight_no} /></Field>
+        </Row>
+        <Row>
+          <Field label="وسيلة السفر" hint="مثل: حافلة سوبر جيت 49 راكبًا"><input name="vehicle" type="text" defaultValue={d.vehicle} /></Field>
+          <Field label="التذاكر" size="m" hint="مثل: سياحية"><input name="tickets" type="text" defaultValue={d.tickets} /></Field>
+        </Row>
+      </Section>
+      <Section title="الإقامة في مكة المكرمة"><StayFields prefix="makkah" s={d.makkah} /></Section>
+      <Section title="الإقامة في المدينة المنورة">
+        <Switch name="madinah_none" label="لا يوجد سكن في المدينة" hint="يُكتب في العقد «لا يوجد»." defaultChecked={!d.madinah} />
+        <StayFields prefix="madinah" s={d.madinah ?? { hotel: '', stars: '', distance: '', address: '', from: '', to: '' }} />
+      </Section>
+      <Section title="ملاحظات" hint="اختياري. تظهر في آخر العقد.">
+        <Field label="ملاحظات"><textarea name="notes" rows={3} defaultValue={d.notes} /></Field>
+      </Section>
+      <SaveBar label="حفظ بيانات العقد" />
+    </form>
   )
 }

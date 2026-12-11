@@ -9,4 +9,4 @@ export function qrSvg(text: string): string {
 }
 
 /** Where a printed paper's code leads: a public page that says whether the paper is genuine. */
-export const verifyUrl = (kind: 'c' | 'r' | 'f' | 'o' | 's', id: string) => `https://sirajumrah.com/v/${kind}/${id}`
+export const verifyUrl = (kind: 'c' | 'r' | 'f' | 'o' | 's' | 'k', id: string) => `https://sirajumrah.com/v/${kind}/${id}`

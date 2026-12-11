@@ -185,6 +185,14 @@ export async function verifyPaper(db: Db, kind: string, id: string): Promise<Ver
     if (!r) return null
     return { title: 'إيصال استرداد', number: r.number, date: r.at, name: maskName(r.lead_name), amount: r.amount, trip: r.trip_name, state: 'valid' }
   }
+  if (kind === 'k') {
+    const row = await db.first<{ booking_id: string }>('SELECT booking_id FROM pilgrims WHERE id = ?', id)
+    const { contract } = await import('./contracts')
+    const k = row ? await contract(db, row.booking_id, id) : null
+    if (!k) return null
+    return { title: 'عقد خدمات العمرة', number: k.number, date: k.booking.created_at, name: maskName(k.pilgrim.name_ar), trip: k.trip.name,
+      state: k.booking.status === 'cancelled' || k.booking.status === 'expired' ? 'cancelled' : 'valid' }
+  }
   if (kind !== 'c' && kind !== 's' && kind !== 'o') return null
   const h = await head(db, id)
   if (!h) return null

@@ -19,6 +19,7 @@ import type { DocumentKind } from '@/lib/documents'
 import { requireStaff } from '@/lib/session'
 import { ORIGINAL_NAMES, originalsReceipt, type OriginalKind } from '@/lib/papers'
 import { verifyUrl } from '@/lib/qr'
+import { bookingContracts } from '@/lib/contracts'
 import { groupReview } from '@/lib/discounts'
 import { getPriceTable, getSettings, getTrip, qatarDate } from '@/lib/trips'
 import { CLAIM_WORDS, claimsForBooking } from '@/lib/claims'
@@ -99,6 +100,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const discountRow = tab === 'manage' ? await db.first<{ kind: 'group' | 'coupon'; amount: number; reason: string }>(`SELECT kind, amount, reason FROM booking_adjustments WHERE booking_id = ? AND kind IN ('group', 'coupon')`, booking.id) : null
   const regroup = tab === 'manage' && fin ? await groupReview(db, booking.id) : null
   const originals = tab === 'docs' || tab === 'info' ? (await originalsReceipt(db, booking.id))?.items ?? [] : []
+  const contracts = tab === 'info' ? await bookingContracts(db, booking.id) : []
   const held = originals.filter((o) => !o.returned_at)
   // Right after money changes hands, the paper for it is one tap away.
   const lastPay = fin && (flash.done === 'payment' || flash.done === 'paid') ? payments[payments.length - 1] : undefined
@@ -272,6 +274,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {fin && <Link className="back" href={`/admin/papers/${booking.id}/statement`}>كشف الحساب</Link>}
               {originals.length > 0 && <Link className="back" href={`/admin/papers/${booking.id}/originals`}>إيصال المستندات{held.length > 0 && <b>{held.length}</b>}</Link>}
             </div>
+            {contracts.length > 0 && <>
+              <h3 className="bk-sub">العقود <small>{contracts.filter((c) => c.accepted_at).length} من {contracts.length} وافقوا</small></h3>
+              <div className="paper-links">
+                {contracts.map((c) => <Link key={c.pilgrim_id} className="back" href={`/admin/papers/${booking.id}/contract?p=${c.pilgrim_id}`}>عقد {c.name_ar}{c.accepted_at ? ' ✓' : ''}</Link>)}
+              </div>
+            </>}
             {fin && payments.length > 0 && <p className="reg-hint">إيصالات الدفعات في قسم «الدفع».</p>}
           </section>
         )}

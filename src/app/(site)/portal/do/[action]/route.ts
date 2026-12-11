@@ -9,6 +9,7 @@ import { closeByPilgrim, openAlertId, pushLost, reportLost, setGate } from '@/li
 import type { Limit } from '@/lib/guard'
 import { cookieLocale } from '@/i18n/locale'
 import { setBookingLang } from '@/lib/lang'
+import { acceptContract } from '@/lib/contracts'
 
 /** Ten «تُهت؟» presses an hour per booking: enough to resend a position, not enough to flood every phone. */
 const LOST_LIMITS: Limit[] = [{ minutes: 60, max: 10 }]
@@ -35,6 +36,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const r = await saveQuote(db, bookingId, { rating: Number(form.get('rating')), text: String(form.get('text') ?? ''), consent: form.get('consent') === '1' }, new Date())
     if (r.ok) await afterResponse(pushNewNotices(db, [bookingId], mark))
     return to(`/portal?quote=${r.ok ? 'saved' : r.error}#quote`)
+  }
+  if (action === 'contract-accept') {
+    // «أوافق على العقد»: anyone signed in to the booking may agree for a traveller on it (families share one phone).
+    const db = await getDb()
+    const session = await getPilgrimSession(db)
+    if (!session) return to('/login')
+    const form = await request.formData().catch(() => new FormData())
+    const pilgrimId = String(form.get('pilgrimId') ?? '')
+    const ok = /^[\w-]{8,64}$/.test(pilgrimId) && await acceptContract(db, session.bookingId, pilgrimId, session.pilgrimId, new Date())
+    return to(ok ? `/portal/contract/${encodeURIComponent(pilgrimId)}?done=1` : '/portal/wallet#papers')
   }
   if (action === 'lost' || action === 'lost-gate' || action === 'lost-ok') {
     // «تُهت؟» (ADR-009): a pressed report to the bus supervisor; every step is a plain post and a redirect.
