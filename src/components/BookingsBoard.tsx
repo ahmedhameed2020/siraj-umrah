@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { startTransition, useEffect, useMemo, useRef, useState, ViewTransition } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import type { BoardRow, StatusCounts } from '@/lib/board'
@@ -114,7 +114,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
     return list
   }, [rows, status, q, sort, flags, svc])
 
-  // Saved filters: applying one is a transition, so the list cross-fades to its new rows instead of jumping.
+  // Saved filters. A new filter draws the list afresh (its key changes), and the new rows fade in (admin-theme.css).
   const [views, setViews] = useState<View[]>([])
   const [naming, setNaming] = useState<string | null>(null)
   useEffect(() => setViews(readViews()), [])
@@ -275,8 +275,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             <span>{shown.length === rows.length ? `${rows.length} حجزًا` : `${shown.length} من ${rows.length} حجزًا`}</span>
           </div>
         )}
-        <ViewTransition update="blist-fade" default="none">
-        <ul className="adm-list blist">
+        <ul className="adm-list blist" key={`${status}|${flags.join(',')}|${svc}|${sort}`}>
           {shown.length > 0 && (
             <li className="bhead" aria-hidden="true">
               <span /><span className="c-name">صاحب الحجز</span><span className="c-num">رقم الحجز</span><span className="c-what">التقدّم</span><span className="c-status">الحالة</span><span className="c-money">{fin ? 'المبلغ' : 'الدفع'}</span>
@@ -319,7 +318,6 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             )
           })}
         </ul>
-        </ViewTransition>
         {shown.length > limit && (
           <button type="button" className="back wide pg-load" onClick={() => setLimit((n) => n + PAGE)}>عرض المزيد ({shown.length - limit})</button>
         )}

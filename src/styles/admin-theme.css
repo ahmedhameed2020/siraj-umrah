@@ -641,18 +641,28 @@ html:has(.adm-auth), html:has(.adm-auth) body, .adm:has(.adm-auth) {
 .blist li.pick { transition: box-shadow .2s var(--ease-soft), background .2s; }
 .blist li.pick.kb { background: #FBF7EA; box-shadow: inset -3px 0 0 var(--ds-gold); } /* the gold edge on the start (right) side */
 
-/* The list cross-fades when a saved filter or a status is picked */
-::view-transition-old(.blist-fade) { animation: 140ms ease-in both vt-out; }
-::view-transition-new(.blist-fade) { animation: 260ms var(--ease-soft, ease) both adm-rise; }
+/* The list fades in when a saved filter or a status is picked (BookingsBoard redraws it) */
+.blist { animation: blist-in .26s cubic-bezier(.22, .8, .24, 1) backwards; }
+@keyframes blist-in { from { opacity: 0; translate: 0 6px; } }
 
-/* ---------- Moving between pages: a soft fade out, then the new page rises a few pixels into place ---------- */
-::view-transition-old(.adm-page-out) { animation: 150ms ease-in both vt-out; }
-::view-transition-new(.adm-page-in) { animation: 320ms cubic-bezier(.22, .8, .24, 1) 60ms both adm-rise; }
-@keyframes adm-rise { from { opacity: 0; translate: 0 8px; } }
+/* ---------- Moving between pages: PageFade.tsx slides or lifts the new page; here, the plain fade in ---------- */
+:root { --nav-spring: linear(0, 0.07 2.4%, 0.27 5.8%, 0.66 12%, 0.86 16.8%, 0.96 21.6%, 1.005 26.4%, 1.015 31%, 1.008 40%, 1); }
+.adm-content > main.adm-main { animation: adm-fade .2s ease-out backwards; }
+@keyframes adm-fade { from { opacity: 0; } }
 .adm-bar { view-transition-name: adm-bar; }
 ::view-transition-group(adm-side), ::view-transition-group(adm-tabs), ::view-transition-group(adm-bar) { animation-duration: 0s; }
+
+/* Sheets: stay visible while they slide away (they used to vanish at once), then hide */
+.adm-portal .bsheet { transition: transform .34s cubic-bezier(.2, .85, .25, 1), visibility 0s linear .34s; will-change: transform; }
+.adm-portal .bsheet.on { transition: transform .42s var(--nav-spring), visibility 0s; }
+@media (max-width: 899px) { .adm-portal .bsheet .grip { width: 44px; height: 5px; margin-block: 4px 12px; touch-action: none; } }
+
+/* Touch: no grey flash on tap; pressed things scale instead (NativeFeel.tsx) */
+.adm, .adm-portal { -webkit-tap-highlight-color: transparent; }
+.adm-side { will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(.adm-page-out), ::view-transition-new(.adm-page-in), ::view-transition-old(.blist-fade), ::view-transition-new(.blist-fade) { animation: none; }
+  .blist, .adm-content > main.adm-main { animation: none; }
+  .adm-portal .bsheet, .adm-portal .bsheet.on { transition: none; }
   .bview, .bview-save, .bview-name, .blist li.pick { animation: none; transition: none; }
 }
 @media (max-width: 600px) {
