@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState, ViewTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import type { BoardRow, StatusCounts } from '@/lib/board'
 import { AdmIcon } from './AdmIcon'
@@ -17,6 +18,38 @@ const SERVICE_NAMES: Record<Exclude<Svc, ''>, string> = { trip: 'رحلة بدو
 const FLAG_NAMES: Record<Flag, string> = { dup: 'مكرر محتمل', incomplete: 'بيانات ناقصة', docs_missing: 'مستندات ناقصة', docs_review: 'مستندات للمراجعة', visa_open: 'تأشيرة لم تصدر', no_bus: 'بدون حافلة', new: 'جديد اليوم' }
 const FLAGS = Object.keys(FLAG_NAMES) as Flag[]
 const SORT_NAMES: Record<Sort, string> = { new: 'الأحدث', name: 'الاسم', due: 'الأكثر متبقيًا' }
+/** Whether a booking has a follow-up flag; the same test for the list, the filter sheet's counts and saved views. */
+const hasFlag = (r: BoardRow, f: Flag) =>
+  f === 'dup' ? r.maybe_dup
+  : f === 'incomplete' ? r.incomplete
+  : f === 'docs_missing' ? r.docs_need > r.docs_have
+  : f === 'docs_review' ? r.docs_review
+  : f === 'visa_open' ? r.visa_need > r.visa_done
+  : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status)
+  : r.is_new
+
+/**
+ * A saved filter: a status, follow-up flags, a service and an order, under a name staff chose. Kept on this device
+ * (the browser's storage), the same for every trip. Three starters are offered until the list is first changed.
+ */
+interface View { id: string; name: string; status: Status; flags: Flag[]; svc: Svc; sort: Sort }
+const VIEWS_KEY = 'adm:views:v1'
+const STARTERS: View[] = [
+  { id: 'docs', name: 'مستندات ناقصة', status: 'all', flags: ['docs_missing'], svc: '', sort: 'new' },
+  { id: 'unpaid', name: 'لم يدفعوا بعد', status: 'pending', flags: [], svc: '', sort: 'new' },
+  { id: 'bus', name: 'بلا حافلة', status: 'all', flags: ['no_bus'], svc: '', sort: 'new' },
+]
+const fitsView = (r: BoardRow, v: Pick<View, 'status' | 'flags' | 'svc'>) =>
+  (v.status === 'all' || r.status === v.status) && (!v.svc || r.service === v.svc) && v.flags.every((f) => hasFlag(r, f))
+function readViews(): View[] {
+  try {
+    const raw = localStorage.getItem(VIEWS_KEY)
+    if (raw === null) return STARTERS
+    const list = JSON.parse(raw)
+    return Array.isArray(list) ? list.filter((v) => v && typeof v.name === 'string' && Array.isArray(v.flags)).slice(0, 12) : STARTERS
+  } catch { return STARTERS }
+}
+
 /** Bookings drawn at a time; the rest come with «عرض المزيد». */
 const PAGE = 20
 
@@ -75,22 +108,68 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
       (status === 'all' || r.status === status) &&
       (!svc || r.service === svc) &&
       words.every((w) => r.search.includes(w)) &&
-      flags.every((f) =>
-        f === 'dup' ? r.maybe_dup
-        : f === 'incomplete' ? r.incomplete
-        : f === 'docs_missing' ? r.docs_need > r.docs_have
-        : f === 'docs_review' ? r.docs_review
-        : f === 'visa_open' ? r.visa_need > r.visa_done
-        : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status)
-        : r.is_new))
+      flags.every((f) => hasFlag(r, f)))
     if (sort === 'name') return [...list].sort((a, b) => a.lead_name.localeCompare(b.lead_name, 'ar'))
     if (sort === 'due') return [...list].sort((a, b) => (b.remaining ?? -1) - (a.remaining ?? -1))
     return list
   }, [rows, status, q, sort, flags, svc])
 
+  // Saved filters: applying one is a transition, so the list cross-fades to its new rows instead of jumping.
+  const [views, setViews] = useState<View[]>([])
+  const [naming, setNaming] = useState<string | null>(null)
+  useEffect(() => setViews(readViews()), [])
+  const storeViews = (next: View[]) => { setViews(next); try { localStorage.setItem(VIEWS_KEY, JSON.stringify(next)) } catch { /* storage full or private: kept for this visit */ } }
+  const same = (v: View) => v.status === status && v.svc === svc && v.sort === sort && v.flags.length === flags.length && v.flags.every((f) => flags.includes(f))
+  const apply = (v: Pick<View, 'status' | 'flags' | 'svc' | 'sort'>) => startTransition(() => { setStatus(v.status); setFlags(v.flags); setSvc(v.svc); setSort(v.sort) })
+  const custom = status !== 'all' || flags.length > 0 || !!svc || sort !== 'new'
+  const suggestName = () => [status !== 'all' ? STATUS_NAMES[status] : '', ...flags.map((f) => FLAG_NAMES[f]), svc ? SERVICE_NAMES[svc] : '', sort !== 'new' ? SORT_NAMES[sort] : ''].filter(Boolean).join(' · ')
+  const saveView = (name: string) => {
+    const n = name.trim().slice(0, 40)
+    if (n) storeViews([...views, { id: `v${Date.now().toString(36)}`, name: n, status, flags, svc, sort }])
+    setNaming(null)
+  }
+  const pickStatus = (s: Status) => startTransition(() => setStatus(s))
+
+  // Keyboard: J and K walk the list, Space opens the quick view, Enter the booking, X ticks it, P goes to its payment.
+  const router = useRouter()
+  const [cursor, setCursor] = useState(-1)
+  useEffect(() => setCursor(-1), [status, q, sort, flags, svc])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || sheet || filtersOpen) return
+      const t = e.target as HTMLElement | null
+      // Letters work unless a text field has the focus; Space and Enter keep their own job on a focused button or link.
+      const field = !!t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && !['checkbox', 'radio'].includes((t as HTMLInputElement).type)))
+      const control = !!t && /^(INPUT|BUTTON|A|SUMMARY)$/.test(t.tagName)
+      if (field || document.documentElement.classList.contains('adm-cmd-open')) return
+      if ((e.key === ' ' || e.key === 'Enter') && control) return
+      const k = e.key.toLowerCase()
+      const max = Math.min(shown.length, limit) - 1
+      if (k === 'j' || k === 'k') {
+        e.preventDefault()
+        setCursor((c) => (k === 'j' ? Math.min(max, c + 1) : Math.max(0, c - 1)))
+        return
+      }
+      const r = shown[cursor]
+      if (!r) return
+      if (e.key === ' ') { e.preventDefault(); setSheet(r) }
+      else if (e.key === 'Enter') { e.preventDefault(); router.push(`/admin/bookings/${r.id}`) }
+      else if (k === 'x') {
+        const box = form.current?.querySelector<HTMLInputElement>(`input[name="bookingId"][value="${r.id}"]`)
+        if (box) { box.checked = !box.checked; setPicked(form.current?.querySelectorAll('input[name="bookingId"]:checked').length ?? 0) }
+      } else if (k === 'p' && fin) { e.preventDefault(); router.push(`/admin/bookings/${r.id}?tab=pay`) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shown, cursor, limit, sheet, filtersOpen, fin, router])
+  useEffect(() => {
+    if (cursor < 0) return
+    form.current?.querySelectorAll('li.pick')[cursor]?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [cursor])
+
   const toggleFlag = (f: Flag) => setFlags((all) => (all.includes(f) ? all.filter((x) => x !== f) : [...all, f]))
   const filtering = flags.length > 0 || !!svc
-  const clearAll = () => { setFlags([]); setSvc(''); setQ(''); setStatus('all') }
+  const clearAll = () => startTransition(() => { setFlags([]); setSvc(''); setQ(''); setStatus('all') })
   const listUrl = () => `${location.pathname}${location.search}`
   const open = (r: BoardRow) => (event: React.MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
@@ -140,9 +219,36 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         {canEdit && <Link className="btn btool add" href={`/admin/bookings/new?trip=${tripId}`}><AdmIcon name="plus" size={18} /><span>حجز جديد</span></Link>}
       </div>
 
+      {mounted && (views.length > 0 || custom) && (
+        <div className="bviews" role="group" aria-label="الفلاتر المحفوظة">
+          {views.map((v) => {
+            const on = same(v)
+            return (
+              <span key={v.id} className={`bview${on ? ' on' : ''}`}>
+                <button type="button" aria-pressed={on} onClick={() => apply(on ? { status: 'all', flags: [], svc: '', sort: 'new' } : v)}>
+                  <i aria-hidden="true">★</i>{v.name}<b>{rows.filter((r) => fitsView(r, v)).length}</b>
+                </button>
+                <button type="button" className="bview-x" onClick={() => storeViews(views.filter((x) => x.id !== v.id))} aria-label={`احذف «${v.name}» من المحفوظة`} title="احذف من المحفوظة"><AdmIcon name="close" size={13} /></button>
+              </span>
+            )
+          })}
+          {naming !== null ? (
+            <span className="bview-name">
+              <input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} maxLength={40} aria-label="اسم الفلتر"
+                onFocus={(e) => e.currentTarget.select()}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveView(naming) } else if (e.key === 'Escape') { e.stopPropagation(); setNaming(null) } }} />
+              <button type="button" className="btn" onClick={() => saveView(naming)}>حفظ</button>
+              <button type="button" className="linkish" onClick={() => setNaming(null)}>إلغاء</button>
+            </span>
+          ) : custom && !views.some(same) && (
+            <button type="button" className="bview-save" onClick={() => setNaming(suggestName())}><AdmIcon name="plus" size={15} />احفظ هذا الفلتر</button>
+          )}
+        </div>
+      )}
+
       <nav className="chips bchips" aria-label="الحالة">
         {CHIPS.map((s) => (
-          <button key={s} type="button" className="chip" aria-pressed={status === s} onClick={() => setStatus(s)}>
+          <button key={s} type="button" className="chip" aria-pressed={status === s} onClick={() => pickStatus(s)}>
             {s === 'all' ? 'الكل' : STATUS_NAMES[s]} <b>{s === 'all' ? counts.all : counts[s] + (s === 'pending' ? counts.review : 0)}</b>
           </button>
         ))}
@@ -169,17 +275,18 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             <span>{shown.length === rows.length ? `${rows.length} حجزًا` : `${shown.length} من ${rows.length} حجزًا`}</span>
           </div>
         )}
+        <ViewTransition update="blist-fade" default="none">
         <ul className="adm-list blist">
           {shown.length > 0 && (
             <li className="bhead" aria-hidden="true">
               <span /><span className="c-name">صاحب الحجز</span><span className="c-num">رقم الحجز</span><span className="c-what">التقدّم</span><span className="c-status">الحالة</span><span className="c-money">{fin ? 'المبلغ' : 'الدفع'}</span>
             </li>
           )}
-          {shown.slice(0, limit).map((r) => {
+          {shown.slice(0, limit).map((r, index) => {
             const share = r.amount ? Math.min(100, Math.round((r.paid / r.amount) * 100)) : 0
             const live = ['pending', 'review', 'paid'].includes(r.status)
             return (
-              <li key={r.id} className={`pick${live ? '' : ' dim'}`}>
+              <li key={r.id} className={`pick${live ? '' : ' dim'}${index === cursor ? ' kb' : ''}`}>
                 <input type="checkbox" name="bookingId" value={r.id} aria-label={`اختيار حجز ${r.lead_name}`} />
                 <Link href={`/admin/bookings/${r.id}`} className="brow" onClick={open(r)}>
                   <span className="c-name">
@@ -212,6 +319,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
             )
           })}
         </ul>
+        </ViewTransition>
         {shown.length > limit && (
           <button type="button" className="back wide pg-load" onClick={() => setLimit((n) => n + PAGE)}>عرض المزيد ({shown.length - limit})</button>
         )}
@@ -251,7 +359,7 @@ export function BookingsBoard({ rows, counts, stats, tripId, tripQuery, canEdit,
         <h3>تحتاج متابعة</h3>
         <div className="bflags">
           {FLAGS.map((f) => {
-            const count = rows.filter((r) => (f === 'dup' ? r.maybe_dup : f === 'incomplete' ? r.incomplete : f === 'docs_missing' ? r.docs_need > r.docs_have : f === 'docs_review' ? r.docs_review : f === 'visa_open' ? r.visa_need > r.visa_done : f === 'no_bus' ? !r.on_bus && ['pending', 'review', 'paid'].includes(r.status) : r.is_new)).length
+            const count = rows.filter((r) => hasFlag(r, f)).length
             return (
               <label key={f} className="adm-check">
                 <input type="checkbox" checked={flags.includes(f)} onChange={() => toggleFlag(f)} /> <span>{FLAG_NAMES[f]}</span> <b>{count}</b>

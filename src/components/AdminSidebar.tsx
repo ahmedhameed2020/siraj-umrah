@@ -5,6 +5,7 @@ import { StaffLogout } from './StaffLogout'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AdmIcon, type IconName } from './AdmIcon'
+import { AdminCommands, type CommandPage } from './AdminCommands'
 
 interface Item { href: string; label: string; icon: IconName; badge?: number; hot?: boolean; match: (path: string, view: string | null) => boolean }
 
@@ -75,19 +76,13 @@ export function AdminSidebar({ name, roleName, admin, unread, lost = 0, visa, cr
   useEffect(() => { setSpace(here) }, [here])
   const shown = spaces.find((w) => w.key === space) ?? spaces[0]
 
-  // «/» jumps to the search box from anywhere that is not already a text field.
-  useEffect(() => {
-    const onSlash = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
-      const t = e.target as HTMLElement | null
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
-      const input = document.querySelector<HTMLInputElement>('.adm-side-search input')
-      if (!input || !input.offsetParent) return
-      e.preventDefault(); input.focus()
-    }
-    window.addEventListener('keydown', onSlash)
-    return () => window.removeEventListener('keydown', onSlash)
-  }, [])
+  // The keyboard layer's pages: every link this person has, with a «G then key» for the busiest ones.
+  const KEYS: Record<string, string> = { '/admin': 't', '/admin/bookings': 'b', '/admin/rooms': 'r', '/admin/visa': 'v', '/admin/settings': 's' }
+  const pages: CommandPage[] = [
+    ...spaces.flatMap((w) => w.items).map((i) => ({ href: i.href, label: i.label, icon: i.icon, key: KEYS[i.href] })),
+    { href: '/admin/notifications', label: 'الإشعارات', icon: 'bell' },
+    { href: '/admin/settings', label: 'الإعدادات', icon: 'gear', key: 's' },
+  ]
 
   const link = (i: Item) => {
     const on = i.match(path, view)
@@ -102,6 +97,7 @@ export function AdminSidebar({ name, roleName, admin, unread, lost = 0, visa, cr
 
   return (
     <>
+      <AdminCommands pages={pages} canBook={crm} />
       <div className="adm-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={`adm-side${open ? ' open' : ''}`} aria-label="أقسام اللوحة" inert={!wide && !open}>
         <div className="adm-side-head">
@@ -111,7 +107,9 @@ export function AdminSidebar({ name, roleName, admin, unread, lost = 0, visa, cr
         </div>
         <form className="adm-side-search" action="/admin/search" role="search">
           <AdmIcon name="search" size={18} />
-          <input type="search" name="q" placeholder="بحث في كل الرحلات" aria-label="بحث في كل الرحلات" enterKeyHint="search" />
+          <input type="search" name="q" placeholder="بحث في كل الرحلات" aria-label="بحث في كل الرحلات" enterKeyHint="search"
+            onFocus={(e) => { e.currentTarget.blur(); setOpen(false); window.dispatchEvent(new Event('adm:search')) }} />
+          <kbd className="adm-side-kbd" aria-hidden="true">Ctrl K</kbd>
         </form>
         {spaces.length > 1 && (
           <div className="adm-side-tabs" role="tablist" aria-label="مساحة العمل" style={{ gridTemplateColumns: `repeat(${spaces.length}, 1fr)` }}>
