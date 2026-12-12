@@ -523,3 +523,37 @@ html:has(.adm-auth), html:has(.adm-auth) body, .adm:has(.adm-auth) {
   .adm .adm-auth { padding: 0 22px 24px; }
   .adm .adm-auth h1 { font-size: 30px; }
 }
+
+/* ---------- Today page: one headline number (seats), the money beside it, smaller (Dec 2026) ---------- */
+.adm .kpis-hero { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 4px 0 14px; }
+.adm .kpi-main, .adm .kpi-mini { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--text); background: #fff; border: 1px solid var(--ds-line); border-radius: 18px; }
+.adm .kpi-main:hover, .adm .kpi-mini:hover { border-color: var(--ds-line-strong); color: var(--text); }
+.adm .kpi-main { padding: 18px 20px; }
+.adm .kpi-main small, .adm .kpi-mini small { font-size: 14px; font-weight: 600; color: #3C4A43; }
+.adm .kpi-main b { font: 700 52px/1.1 var(--font-heading); color: var(--ds-green); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.adm .kpi-main b span { font: 500 20px var(--font-body); color: #55605A; }
+.adm .kpi-main .meter { display: block; height: 8px; border-radius: 999px; background: var(--ds-gold-100); overflow: hidden; margin: 10px 0 8px; }
+.adm .kpi-main .meter i { display: block; height: 100%; border-radius: 999px; background: var(--ds-gold); }
+.adm .kpi-main em, .adm .kpi-mini em { font-style: normal; font-size: 13.5px; color: #4A5750; }
+.adm .kpi-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.adm .kpi-mini { padding: 14px 16px; }
+.adm .kpi-mini b { font: 600 24px/1.25 var(--font-heading); color: var(--ds-green); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm .kpi-mini b span { font: 500 13px var(--font-body); color: #55605A; }
+@media (min-width: 900px) {
+  .adm .kpis-hero { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .adm .kpis-hero.solo { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .adm .kpi-side { grid-template-columns: 1fr; }
+}
+
+/* «يحتاج تصرّفًا» is one list: each kind opens in place, or jumps to the page that holds it. */
+.adm .dash-tasks .task-group { display: flex; flex-direction: column; }
+.adm .dash-tasks .task-group > details.task { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; padding: 8px 0; }
+.adm .dash-tasks .task-group > * + * { border-top: 1px solid var(--ds-line); }
+.adm .dash-tasks details.task > summary { font-size: 15px; color: var(--text); min-height: 36px; }
+.adm .dash-tasks details.task > summary small { margin-inline-start: 2px; font-size: 14px; font-weight: 700; color: var(--ds-green); }
+.adm .task-jump { display: flex; align-items: center; gap: 8px; min-height: 52px; text-decoration: none; color: var(--text); font-size: 15px; font-weight: 600; }
+.adm .task-jump b { margin-inline-start: auto; font-size: 15px; color: var(--ds-green); font-variant-numeric: tabular-nums; }
+.adm .task-jump::after { content: ''; width: 7px; height: 7px; border-inline-start: 2px solid var(--ds-line-strong); border-bottom: 2px solid var(--ds-line-strong); transform: rotate(45deg); margin-inline-start: 6px; }
+.adm .task-jump:hover { color: var(--ds-green); }
+.adm .task-jump.gold svg { color: var(--ds-gold); } .adm .task-jump.green svg { color: var(--ds-green); } .adm .task-jump.red svg, .adm .task-jump.red b { color: var(--ds-danger); } .adm .task-jump.gray svg { color: #55605A; }
+.adm .dash-side .shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }

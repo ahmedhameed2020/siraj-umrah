@@ -80,15 +80,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     { key: 'passports', icon: 'passport', label: 'جوازات تنتهي قريبًا', count: tasks.passports.length, href: '#t-passports', tone: 'red' },
   ]
   const active = counters.filter((c) => c.count > 0)
+  // Counters whose list lives on another page show as one line that jumps there; the others open in place below.
+  const jump = active.filter((c) => !c.href.startsWith('#'))
+  // Trip files only: the pages themselves are already in the side menu and the bottom tabs.
   const shortcuts: { icon: IconName; label: string; href: string; admin?: boolean }[] = [
-    { icon: 'people', label: 'المسجلون', href: `/admin/bookings${tripQ}` },
-    { icon: 'route', label: 'مسار المعتمرين', href: `/admin/bookings?${tq}view=pipeline` },
-    { icon: 'bed', label: 'التسكين', href: `/admin/rooms${tripQ}` },
-    { icon: 'scan', label: 'تحضير الركاب', href: `/admin/boarding?trip=${trip.id}` },
     { icon: 'card', label: 'البطاقات', href: `/admin/cards${tripQ}` },
     { icon: 'print', label: 'كشف PDF', href: `/admin/print${tripQ}` },
     { icon: 'download', label: 'ملف Excel', href: `/admin/export${tripQ}` },
-    { icon: 'pay', label: 'الأرقام', href: '/admin/numbers', admin: true },
     { icon: 'plus', label: 'رحلة جديدة', href: '/admin/trips/new', admin: true },
   ]
   const seatShare = Math.min(100, Math.round((stats.seats / Math.max(1, seats)) * 100))
@@ -114,31 +112,30 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <input type="search" name="q" placeholder="ابحث في كل الرحلات: اسم، جوال، جواز، رقم حجز" aria-label="بحث في كل الرحلات" enterKeyHint="search" />
       </form>
 
-      <section className="kpis" aria-label="أرقام الرحلة">
-        <Link href={`/admin/bookings${tripQ}`} className="kpi">
-          <span className="kpi-icon green"><AdmIcon name="bus" /></span>
+      <section className={`kpis kpis-hero${fin ? '' : ' solo'}`} aria-label="أرقام الرحلة">
+        <Link href={`/admin/bookings${tripQ}`} className="kpi-main">
           <small>المقاعد المحجوزة</small>
-          <b>{stats.seats}<span> / {seats}</span></b>
+          <b>{stats.seats}<span> من {seats}</span></b>
           <i className="meter"><i style={{ width: `${seatShare}%` }} /></i>
+          <em>{Math.max(0, seats - stats.seats)} مقعدًا متاحًا · {stats.people} معتمرًا في {stats.bookings} حجزًا</em>
         </Link>
-        {fin && <><Link href={`/admin/bookings?${tq}status=paid`} className="kpi">
-          <span className="kpi-icon maroon"><AdmIcon name="money" /></span>
-          <small>المحصَّل</small>
-          <b>{money(stats.collected)}<span> ريال</span></b>
-          <i className="meter"><i style={{ width: `${collectedShare}%` }} /></i>
-        </Link>
-        <Link href={`/admin/bookings?${tq}status=pending`} className="kpi">
-          <span className="kpi-icon gold"><AdmIcon name="pay" /></span>
-          <small>المنتظَر تحصيله</small>
-          <b>{money(stats.due)}<span> ريال</span></b>
-          <em>{stats.waiting} حجز بانتظار الدفع</em>
-        </Link></>}
-        <Link href={`/admin/bookings${tripQ}`} className="kpi">
-          <span className="kpi-icon gray"><AdmIcon name="people" /></span>
-          <small>الحجوزات</small>
-          <b>{stats.bookings}<span> حجز</span></b>
-          <em>{stats.people} معتمرًا{fin ? ` · دفع ${stats.paid}` : ''}</em>
-        </Link>
+        <div className="kpi-side">
+          {fin && <Link href={`/admin/bookings?${tq}status=paid`} className="kpi-mini">
+            <small>المحصَّل</small>
+            <b>{money(stats.collected)}<span> ريال</span></b>
+            <em>{collectedShare}% من المستحق · دفع {stats.paid}</em>
+          </Link>}
+          {fin && <Link href={`/admin/bookings?${tq}status=pending`} className="kpi-mini">
+            <small>المنتظَر تحصيله</small>
+            <b>{money(stats.due)}<span> ريال</span></b>
+            <em>{stats.waiting} حجز بانتظار الدفع</em>
+          </Link>}
+          {!fin && <Link href={`/admin/bookings${tripQ}`} className="kpi-mini">
+            <small>الحجوزات</small>
+            <b>{stats.bookings}<span> حجز</span></b>
+            <em>{stats.people} معتمرًا</em>
+          </Link>}
+        </div>
       </section>
 
       <div className="dash">
@@ -146,21 +143,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <section className="dash-card dash-tasks">
             <h2>يحتاج تصرّفًا {open > 0 && <small>{open}</small>}</h2>
             {active.length === 0 ? <p className="dash-calm"><AdmIcon name="check" size={20} /> لا شيء ينتظرك الآن. كل الحجوزات في مسارها.</p> : (
-              <div className="counters">
-                {active.map((c) => (
-                  <Link key={c.key} href={c.href} className={`counter ${c.tone}`}>
-                    <AdmIcon name={c.icon} size={20} />
-                    <span>{c.label}</span>
-                    <b>{c.count}</b>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {(tasks.docsToReview.length + tasks.expiring.length + (fin ? tasks.unpaid.length : 0) + tasks.docsMissing.length + tasks.passports.length) > 0 && (
-            <section className="dash-card task-group">
-              <h2>بالتفصيل</h2>
+              <div className="task-group">
               {tasks.docsToReview.length > 0 && (
                 <details className="task" id="t-review" open>
                   <summary><i className="st-docs" />مستندات تنتظر المراجعة <small>{tasks.docsToReview.length}</small></summary>
@@ -212,13 +195,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   ))}</ul>
                 </details>
               )}
-            </section>
-          )}
+                {jump.map((c) => (
+                  <Link key={c.key} href={c.href} className={`task-jump ${c.tone}`}><AdmIcon name={c.icon} size={18} /><span>{c.label}</span><b>{c.count}</b></Link>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
 
         <aside className="dash-side">
           <section className="dash-card">
-            <h2>اختصارات</h2>
+            <h2>ملفات الرحلة</h2>
             <div className="shortcuts">
               {shortcuts.filter((x) => !x.admin || staff.role === 'admin').map((x) => (
                 <Link key={x.label} href={x.href} className="shortcut"><AdmIcon name={x.icon} size={22} /><span>{x.label}</span></Link>
