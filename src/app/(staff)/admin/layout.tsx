@@ -5,6 +5,7 @@ import { AdminTabs, type AdminTab } from '@/components/AdminTabs'
 import { AdminSidebar } from '@/components/AdminSidebar'
 import { AdminTitleBar } from '@/components/AdminTitleBar'
 import { PageFade } from '@/components/PageFade'
+import { NativeFeel } from '@/components/NativeFeel'
 import { getDb } from '@/lib/env'
 import { expireHolds } from '@/lib/expiry'
 import { inboxCounts } from '@/lib/inbox'
@@ -58,6 +59,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <div className={`adm${signedIn ? ' with-side' : ''}`}>
       {signedIn && <AdminTitleBar />}
+      {signedIn && <NativeFeel />}
       {signedIn && <Suspense><AdminSidebar name={staff.name} roleName={ROLE_NAMES[staff.role]} admin={staff.role === 'admin'} unread={unread} lost={lost} visa={visaOn || staff.role === 'admin'} crm={staff.role !== 'supervisor'} logo={logo} /></Suspense>}
       <div className="adm-content">{signedIn ? <PageFade>{children}</PageFade> : children}</div>
       {tabs.length > 0 && <AdminTabs tabs={tabs} />}
