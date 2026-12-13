@@ -29,6 +29,8 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   // Explicit A4 sheets of four, so a browser or printer that shifts things a little can never mix rows across pages.
   const sheets = Array.from({ length: Math.ceil(cards.length / PER_SHEET) }, (_, i) => cards.slice(i * PER_SHEET, (i + 1) * PER_SHEET))
   const logo = logoUrl(settings) ?? '/icons/icon-192.png'
+  // The supervisor's Saudi mobile (settings → contact), printed beside the office number when set.
+  const ksa = settings.ksa_supervisor_phone?.trim()
 
   return (
     <main className="cards">
@@ -67,7 +69,15 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
                 <div><small>رقم الحجز</small><b dir="ltr">{c.number}</b></div>
                 <span className="pcard-qr" dangerouslySetInnerHTML={{ __html: qrSvg(`https://sirajumrah.com/admin/b/${c.pilgrim_id}`) }} />
               </div>
-              <footer><small>إذا وجدت حامل البطاقة فاتصل بنا</small><b dir="ltr">{settings.phone}</b></footer>
+              {ksa ? (
+                <footer className="two">
+                  <p>إذا وجدت حامل البطاقة فاتصل بنا</p>
+                  <div><small>مشرف الحملة في السعودية</small><b dir="ltr">{ksa}</b></div>
+                  <div><small>مكتب الحملة في قطر</small><b dir="ltr">{settings.phone}</b></div>
+                </footer>
+              ) : (
+                <footer><small>إذا وجدت حامل البطاقة فاتصل بنا</small><b dir="ltr">{settings.phone}</b></footer>
+              )}
             </article>
           ))}
         </div>

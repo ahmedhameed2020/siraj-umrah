@@ -443,13 +443,18 @@ body:has(.adm) { background: var(--surface); }
 .pcard-place small { color: var(--pg); font-weight: 600; }
 .pcard-place b { font-family: var(--font-heading); font-size: 6mm; color: var(--pg); line-height: 1; }
 .pcard-place i { width: 70%; height: 5mm; border-bottom: 0.3mm dashed #8C9A92; }
-.pcard-number { margin: auto 5mm 3.5mm; display: flex; justify-content: space-between; align-items: flex-end; }
+.pcard-number { margin: auto 5mm 3mm; display: flex; justify-content: space-between; align-items: flex-end; }
 .pcard-number b { font-family: var(--font-heading); font-size: 7mm; color: var(--pm); letter-spacing: .04em; line-height: 1.1; }
-.pcard-qr { width: 22mm; height: 22mm; display: block; }
+.pcard-qr { width: 19mm; height: 19mm; display: block; }
 .pcard-qr svg { width: 100%; height: 100%; display: block; }
 .pcard footer { background: var(--pg); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 2mm; padding: 2.2mm 5mm; }
 .pcard footer small { color: #D6E2DA; font-size: 2.6mm; }
 .pcard footer b { font-size: 3.8mm; font-weight: 600; }
+.pcard footer.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6mm 3mm; padding: 1.6mm 5mm 2mm; }
+.pcard footer.two p { grid-column: 1 / -1; margin: 0; text-align: center; color: #E2CF9A; font-size: 2.5mm; }
+.pcard footer.two > div + div { border-inline-start: 0.3mm solid rgba(255, 255, 255, .25); padding-inline-start: 3mm; }
+.pcard footer.two small { font-size: 2.3mm; }
+.pcard footer.two b { display: block; font-size: 3.5mm; white-space: nowrap; }
 @media screen and (max-width: 720px) { .card-sheet { grid-template-columns: 92mm; } }
 @media print {
   .cards { padding: 0; min-height: 0; }

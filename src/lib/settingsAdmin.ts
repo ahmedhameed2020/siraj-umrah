@@ -39,6 +39,7 @@ export const SECTIONS: Record<SettingsSection, { title: string; fields: FieldDef
       { key: 'phone_2', label: 'هاتف إضافي', kind: 'phone', dir: 'ltr' },
       { key: 'phone_3', label: 'هاتف إضافي آخر', kind: 'phone', dir: 'ltr' },
       { key: 'phone_4', label: 'هاتف إضافي رابع', hint: 'الأرقام الأربعة تُطبع على سند القبض وسند الصرف.', kind: 'phone', dir: 'ltr' },
+      { key: 'ksa_supervisor_phone', label: 'جوال مشرف الحملة في السعودية', hint: 'يُطبع على بطاقات المعتمرين بجانب رقم المكتب. اتركه فارغًا ليُطبع رقم المكتب وحده.', kind: 'phone', dir: 'ltr' },
       { key: 'email', label: 'البريد الإلكتروني', hint: 'يُطبع على الأوراق للتواصل الرسمي.', kind: 'email', dir: 'ltr' },
       { key: 'office_address', label: 'عنوان المكتب', hint: 'وصف مختصر يفهمه المعتمر، مثل: أبو هامور، بجوار المركز الصحي.', kind: 'text' },
       { key: 'address_national', label: 'العنوان الوطني', hint: 'رقم المبنى والشارع والمنطقة.', kind: 'text' },
@@ -68,6 +69,8 @@ function normalisePhone(raw: string): string | null {
   if (!plus && digits.length === 8) digits = '974' + digits
   else if (s.startsWith('00')) digits = digits.slice(2)
   if (digits.length === 11 && digits.startsWith('974')) return `+974 ${digits.slice(3, 7)} ${digits.slice(7)}`
+  // Saudi mobiles, written the way they are read there: +966 5X XXX XXXX.
+  if (plus && digits.length === 12 && digits.startsWith('9665')) return `+966 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`
   if (plus && digits.length >= 8 && digits.length <= 15 && !digits.startsWith('0')) return `+${digits}`
   return null
 }
