@@ -62,6 +62,8 @@ describe('validateField', () => {
     expect(validateField(phone, '0097470350263')).toEqual({ ok: true, value: '+974 7035 0263' })
     expect(validateField(phone, '٧٠٣٥٠٢٦٣')).toEqual({ ok: true, value: '+974 7035 0263' })
     expect(validateField(phone, '+20 100 123 4567')).toEqual({ ok: true, value: '+201001234567' })
+    expect(validateField(phone, '+966 53 687 2793')).toEqual({ ok: true, value: '+966 53 687 2793' })
+    expect(validateField(phone, '00966536872793')).toEqual({ ok: true, value: '+966 53 687 2793' })
     expect(validateField(phone, '1234')).toEqual({ ok: false, error: 'invalid' })
     expect(validateField(phone, '0100 123 4567')).toEqual({ ok: false, error: 'invalid' })
   })
