@@ -10,6 +10,7 @@ import { logoUrl } from '@/lib/settingsAdmin'
 import { getSettings, getTrip, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
+const PER_SHEET = 4
 export const metadata = { title: 'بطاقات المعتمرين' }
 
 export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string; place?: string }> }) {
@@ -25,7 +26,8 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة.</p></main>
   const [all, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped && picked.length < 2 ? bookingId : undefined }), getSettings(db)])
   const cards = picked.length > 1 ? all.filter((c) => picked.includes(c.booking_id)) : all
-  const missing = cards.filter((c) => !c.photo_id).length
+  // Explicit A4 sheets of four, so a browser or printer that shifts things a little can never mix rows across pages.
+  const sheets = Array.from({ length: Math.ceil(cards.length / PER_SHEET) }, (_, i) => cards.slice(i * PER_SHEET, (i + 1) * PER_SHEET))
   const logo = logoUrl(settings) ?? '/icons/icon-192.png'
 
   return (
@@ -37,37 +39,39 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
           <Link className="chip" aria-pressed={!hidePlace} href={`?${new URLSearchParams({ ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}) })}`}>خانات للكتابة باليد</Link>
           <Link className="chip" aria-pressed={hidePlace} href={`?${new URLSearchParams({ ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}), place: 'hide' })}`}>بدون غرفة وحافلة</Link>
         </nav>
-        <span className="reg-hint">{cards.length} بطاقة · 4 في كل ورقة A4{missing ? ` · ${missing} بدون صورة شخصية` : ''}. راجع الصور قبل الطباعة.</span>
+        <span className="reg-hint">{cards.length} بطاقة · {sheets.length} ورقة A4 (4 في كل ورقة). اختر في نافذة الطباعة: الحجم A4 والمقياس 100%.</span>
       </div>
       {cards.length === 0 && <p className="adm-empty">لا توجد بطاقات للطباعة بعد.</p>}
-      <div className="card-sheet">
-        {cards.map((c) => (
-          <article key={c.pilgrim_id} className="pcard">
-            <header>
-              <img src={logo} alt="" />
-              <div><b>حملة سراج الحرمين</b><small>{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</small></div>
-            </header>
-            <div className={`pcard-photo${c.photo_id ? '' : ' empty'}`}>
-              {c.photo_id ? <img src={`/admin/documents/${c.photo_id}`} alt="" /> : <span>الصورة<br />الشخصية</span>}
-            </div>
-            <div className="pcard-name"><b>{c.name_ar}</b><span dir="ltr">{c.name_en}</span></div>
-            <dl>
-              <div><dt>الجنسية</dt><dd>{c.nationality}</dd></div>
-              <div><dt>الفندق في مكة</dt><dd>{trip.hotel}</dd></div>
-              {!hidePlace && <>
-                <div><dt>الغرفة</dt>{c.room_no ? <dd>{c.room_no}</dd> : <dd className="write" aria-label="تُكتب عند الوصول" />}</div>
-                <div><dt>الحافلة</dt>{c.bus_no ? <dd>رقم {c.bus_no}</dd> : <dd className="write" aria-label="تُكتب يوم السفر" />}</div>
-                <div><dt>المقعد</dt>{c.seat_no ? <dd>{c.seat_no}</dd> : <dd className="write" aria-label="يُكتب عند الركوب" />}</div>
-              </>}
-            </dl>
-            <div className="pcard-number">
-              <div><small>رقم الحجز</small><b dir="ltr">{c.number}</b></div>
-              <span className="pcard-qr" dangerouslySetInnerHTML={{ __html: qrSvg(`https://sirajumrah.com/admin/b/${c.pilgrim_id}`) }} />
-            </div>
-            <footer>في حال العثور على حامل البطاقة اتصل: <b dir="ltr">{settings.phone}</b></footer>
-          </article>
-        ))}
-      </div>
+      {sheets.map((sheet, i) => (
+        <div key={i} className="card-sheet">
+          {sheet.map((c) => (
+            <article key={c.pilgrim_id} className="pcard">
+              <span className="pcard-hole" aria-hidden="true" />
+              <header>
+                <img src={logo} alt="" />
+                <div><b>حملة سراج الحرمين</b><small>{trip.name} · {dateRange(trip.depart_date, trip.return_date)}</small></div>
+              </header>
+              <div className="pcard-name"><span className="pcard-tag">معتمر</span><b>{c.name_ar}</b><span dir="ltr">{c.name_en}</span></div>
+              <div className="pcard-row">
+                <div><small>الجنسية</small><b>{c.nationality}</b></div>
+                <div><small>الفندق في مكة</small><b>{trip.hotel}</b></div>
+              </div>
+              {!hidePlace && (
+                <div className="pcard-place">
+                  <div><small>الغرفة</small>{c.room_no ? <b>{c.room_no}</b> : <i aria-label="تُكتب عند الوصول" />}</div>
+                  <div><small>الحافلة</small>{c.bus_no ? <b>{c.bus_no}</b> : <i aria-label="تُكتب يوم السفر" />}</div>
+                  <div><small>المقعد</small>{c.seat_no ? <b>{c.seat_no}</b> : <i aria-label="يُكتب عند الركوب" />}</div>
+                </div>
+              )}
+              <div className="pcard-number">
+                <div><small>رقم الحجز</small><b dir="ltr">{c.number}</b></div>
+                <span className="pcard-qr" dangerouslySetInnerHTML={{ __html: qrSvg(`https://sirajumrah.com/admin/b/${c.pilgrim_id}`) }} />
+              </div>
+              <footer><small>إذا وجدت حامل البطاقة فاتصل بنا</small><b dir="ltr">{settings.phone}</b></footer>
+            </article>
+          ))}
+        </div>
+      ))}
     </main>
   )
 }
