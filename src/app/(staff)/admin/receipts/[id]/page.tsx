@@ -9,7 +9,7 @@ import { requireStaff } from '@/lib/session'
 import { getSettings, qatarDate } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'إيصال استلام' }
+export const metadata = { title: 'سند قبض' }
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const db = await getDb()
@@ -19,7 +19,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const date = qatarDate(new Date(r.decided_at))
   const method = r.method === 'cash' ? 'نقدًا' : 'تحويل (فورًا)'
   const message = [
-    `إيصال استلام رقم ${r.number}`, `حملة سراج الحرمين للعمرة`, '',
+    `سند قبض رقم ${r.number}`, `حملة سراج الحرمين للعمرة`, '',
     `استلمنا من: ${r.lead_name}`, `المبلغ: ${money(r.amount)} ريال (${method})`, `التاريخ: ${date}`, `الرحلة: ${r.trip_name}`,
     r.remaining != null ? (r.remaining > 0 ? `المدفوع حتى الآن: ${money(r.paid_so_far)} · المتبقي: ${money(r.remaining)} ريال` : 'تم سداد المبلغ كاملًا، جزاكم الله خيرًا.') : '',
   ].filter((line, i) => line || i === 2).join('\n')

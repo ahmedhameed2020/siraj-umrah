@@ -133,17 +133,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {flash.error && ERRORS[flash.error] && <p className="reg-warn" role="alert">{ERRORS[flash.error]}</p>}
       {lastPay && (
         <div className="paper-prompt" role="status">
-          <p><b>أعطِ المعتمر إيصاله.</b> دفعة {money(lastPay.amount)} ريال سُجّلت.</p>
+          <p><b>أعطِ المعتمر سند القبض.</b> دفعة {money(lastPay.amount)} ريال سُجّلت.</p>
           <div>
-            <Link className="btn" href={`/admin/receipts/${lastPay.id}`}>اطبع الإيصال</Link>
-            {booking.lead_phone && <a className="back" href={whatsappLink(booking.lead_phone, `السلام عليكم ${booking.lead_name}،\nاستلمنا منكم ${money(lastPay.amount)} ريال لحجز ${booking.number}. جزاكم الله خيرًا.\nالإيصال والتحقق منه: ${verifyUrl('r', lastPay.id)}`)} target="_blank" rel="noreferrer">أرسله على واتساب</a>}
+            <Link className="btn" href={`/admin/receipts/${lastPay.id}`}>اطبع سند القبض</Link>
+            {booking.lead_phone && <a className="back" href={whatsappLink(booking.lead_phone, `السلام عليكم ${booking.lead_name}،\nاستلمنا منكم ${money(lastPay.amount)} ريال لحجز ${booking.number}. جزاكم الله خيرًا.\nسند القبض والتحقق منه: ${verifyUrl('r', lastPay.id)}`)} target="_blank" rel="noreferrer">أرسله على واتساب</a>}
           </div>
         </div>
       )}
       {justRefunded && (
         <div className="paper-prompt" role="status">
-          <p><b>إيصال الاسترداد جاهز.</b> يوقّع عليه المعتمر عند الاستلام.</p>
-          <div><Link className="btn" href={`/admin/refunds/${justRefunded}`}>اطبع إيصال الاسترداد</Link></div>
+          <p><b>سند الصرف جاهز.</b> يوقّع عليه المعتمر عند الاستلام.</p>
+          <div><Link className="btn" href={`/admin/refunds/${justRefunded}`}>اطبع سند الصرف</Link></div>
         </div>
       )}
 
@@ -274,6 +274,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <div className="paper-links">
               <Link className="back" href={`/admin/papers/${booking.id}/confirmation`}>تأكيد الحجز</Link>
               {fin && <Link className="back" href={`/admin/papers/${booking.id}/statement`}>كشف الحساب</Link>}
+              {fin && (payments.length > 0 || refunded > 0) && <Link className="back" href={`/admin/papers/${booking.id}/vouchers`}>سندات القبض والصرف</Link>}
               {originals.length > 0 && <Link className="back" href={`/admin/papers/${booking.id}/originals`}>إيصال المستندات{held.length > 0 && <b>{held.length}</b>}</Link>}
             </div>
             {contracts.length > 0 && <>
@@ -285,7 +286,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {contracts.length === 0 && booking.service !== 'visa_only' && (
               <p className="reg-hint">العقود تظهر هنا بعد تعبئة «بيانات العقد» للرحلة مرة واحدة.{fin && <> <Link href={`/admin/trips/${booking.trip_id}?tab=contract`}>عبّها الآن</Link></>}</p>
             )}
-            {fin && payments.length > 0 && <p className="reg-hint">إيصالات الدفعات في قسم «الدفع».</p>}
+            {fin && payments.length > 0 && <p className="reg-hint">سند القبض لكل دفعة وسند الصرف لكل استرداد في قسم «الدفع».</p>}
           </section>
         )}
         {tab === 'docs' && (
@@ -495,7 +496,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <h2>الدفعات</h2>
           <dl>
             {payments.map((p) => (
-              <div key={p.id}><dt>{money(p.amount)} ريال</dt><dd>{p.method === 'cash' ? 'نقدًا' : 'فورًا'} · <span dir="ltr">{p.decided_at.slice(0, 10)}</span>{p.staff_name ? ` · ${p.staff_name}` : ''}{p.note ? ` · ${p.note}` : ''} · <Link href={`/admin/receipts/${p.id}`}>إيصال</Link></dd></div>
+              <div key={p.id}><dt>{money(p.amount)} ريال</dt><dd>{p.method === 'cash' ? 'نقدًا' : 'فورًا'} · <span dir="ltr">{p.decided_at.slice(0, 10)}</span>{p.staff_name ? ` · ${p.staff_name}` : ''}{p.note ? ` · ${p.note}` : ''} · <Link href={`/admin/receipts/${p.id}`}>سند قبض</Link></dd></div>
             ))}
           </dl>
         </section>
@@ -506,7 +507,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <h2>المبالغ المستردة</h2>
           <dl>
             {refunds.map((r) => (
-              <div key={r.id}><dt>{money(r.amount)} ريال</dt><dd>{r.method === 'cash' ? 'نقدًا' : 'تحويل'} · <span dir="ltr">{r.created_at.slice(0, 10)}</span>{r.staff_name ? ` · ${r.staff_name}` : ''}{r.note ? ` · ${r.note}` : ''} · <Link href={`/admin/refunds/${r.id}`}>إيصال</Link></dd></div>
+              <div key={r.id}><dt>{money(r.amount)} ريال</dt><dd>{r.method === 'cash' ? 'نقدًا' : 'تحويل'} · <span dir="ltr">{r.created_at.slice(0, 10)}</span>{r.staff_name ? ` · ${r.staff_name}` : ''}{r.note ? ` · ${r.note}` : ''} · <Link href={`/admin/refunds/${r.id}`}>سند صرف</Link></dd></div>
             ))}
           </dl>
         </section>
@@ -516,7 +517,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <summary>استرداد مبلغ للمعتمر</summary>
           <form method="post" action="/admin/do/refund">
             <input type="hidden" name="bookingId" value={booking.id} />
-            <p className="reg-hint">يُطبع للمعتمر إيصال استرداد يوقّع عليه. الحد الأقصى {money(paid - refunded)} ريال.</p>
+            <p className="reg-hint">يُطبع للمعتمر سند صرف يوقّع عليه. الحد الأقصى {money(paid - refunded)} ريال.</p>
             <label className="f">المبلغ بالريال<input name="amount" type="text" inputMode="numeric" dir="ltr" required /></label>
             <label className="f">الطريقة<select name="method" defaultValue="transfer"><option value="transfer">تحويل</option><option value="cash">نقدًا</option></select></label>
             <label className="f">السبب<input name="note" type="text" required /></label>

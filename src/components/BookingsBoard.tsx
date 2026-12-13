@@ -455,7 +455,7 @@ function Peek({ r, canEdit, fin, back, onClose }: { r: BoardRow; canEdit: boolea
             <label><span>الطريقة</span><select name="method" defaultValue={r.pay_method}><option value="cash">نقدًا</option><option value="fawran">فورًا</option></select></label>
           </div>
           <button className="btn" type="submit">تسجيل {r.paid > 0 ? 'الدفعة' : 'الدفعة الأولى'}</button>
-          <p className="reg-hint">عربون أو المبلغ كله. يظهر الإيصال في صفحة الحجز.</p>
+          <p className="reg-hint">عربون أو المبلغ كله. يظهر سند القبض في صفحة الحجز.</p>
         </form>
       )}
     </>

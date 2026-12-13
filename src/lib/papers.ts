@@ -2,6 +2,7 @@
  * The papers a pilgrim keeps: the booking confirmation, the account statement, refund receipts and the
  * receipt for original documents the office holds. Payment receipts live in receipts.ts.
  */
+import { receipt, type Receipt } from './receipts'
 import type { Db } from './db'
 import { ADJUSTED_SQL, money } from './money'
 
@@ -178,12 +179,12 @@ export async function verifyPaper(db: Db, kind: string, id: string): Promise<Ver
     const r = await receipt(db, id)
     if (!r) return null
     const status = (await db.first<{ status: string }>('SELECT status FROM bookings WHERE id = ?', r.booking_id))?.status
-    return { title: 'إيصال دفع', number: r.number, date: r.decided_at, name: maskName(r.lead_name), amount: r.amount, trip: r.trip_name, state: status === 'cancelled' ? 'cancelled' : 'valid' }
+    return { title: 'سند قبض', number: r.number, date: r.decided_at, name: maskName(r.lead_name), amount: r.amount, trip: r.trip_name, state: status === 'cancelled' ? 'cancelled' : 'valid' }
   }
   if (kind === 'f') {
     const r = await refundReceipt(db, id)
     if (!r) return null
-    return { title: 'إيصال استرداد', number: r.number, date: r.at, name: maskName(r.lead_name), amount: r.amount, trip: r.trip_name, state: 'valid' }
+    return { title: 'سند صرف', number: r.number, date: r.at, name: maskName(r.lead_name), amount: r.amount, trip: r.trip_name, state: 'valid' }
   }
   if (kind === 'k') {
     const row = await db.first<{ booking_id: string }>('SELECT booking_id FROM pilgrims WHERE id = ?', id)
@@ -202,4 +203,15 @@ export async function verifyPaper(db: Db, kind: string, id: string): Promise<Ver
   if (kind === 's') return { ...base, title: 'كشف حساب', state: 'valid' }
   const held = (await db.first<{ n: number }>('SELECT COUNT(*) AS n FROM originals o JOIN pilgrims p ON p.id = o.pilgrim_id WHERE p.booking_id = ? AND o.returned_at IS NULL', id))?.n ?? 0
   return { ...base, title: 'إيصال استلام مستندات', state: 'valid', held }
+}
+
+/** Every voucher on a booking, in the order they were written: the payments as receipts, the refunds as payment vouchers. */
+export async function voucherBook(db: Db, bookingId: string): Promise<{ receipts: Receipt[]; refunds: RefundReceipt[]; number: string } | null> {
+  const s = await statement(db, bookingId)
+  if (!s) return null
+  const [receipts, refunds] = await Promise.all([
+    Promise.all(s.entries.filter((e) => e.kind === 'payment').map((e) => receipt(db, e.id))),
+    Promise.all(s.entries.filter((e) => e.kind === 'refund').map((e) => refundReceipt(db, e.id))),
+  ])
+  return { receipts: receipts.filter((r): r is Receipt => !!r), refunds: refunds.filter((r): r is RefundReceipt => !!r), number: s.booking.number }
 }

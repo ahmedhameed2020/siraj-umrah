@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { cancelBooking, deleteBooking, recordPayment } from '@/lib/admin'
 import { createDb, type Db } from '@/lib/db'
-import { confirmation, originalsReceipt, receiveOriginals, recordRefund, refundReceipt, returnOriginal, statement, verifyPaper } from '@/lib/papers'
+import { confirmation, originalsReceipt, receiveOriginals, recordRefund, refundReceipt, returnOriginal, statement, verifyPaper, voucherBook } from '@/lib/papers'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
 import { migratedD1 } from './helpers/d1'
@@ -112,7 +112,7 @@ describe('verifying a paper from its QR', () => {
     if (!paid.ok) throw new Error('pay')
     const pay = (await db.first<{ id: string }>('SELECT id FROM payments WHERE booking_id = ?', bookingId))!
     const v = (await verifyPaper(db, 'r', pay.id))!
-    expect(v).toMatchObject({ title: 'إيصال دفع', amount: 500, state: 'valid' })
+    expect(v).toMatchObject({ title: 'سند قبض', amount: 500, state: 'valid' })
     expect(v.number).toMatch(/-1$/)
     expect(v.name).toBe('محمد أ. ع.')
   })
@@ -131,7 +131,7 @@ describe('verifying a paper from its QR', () => {
     await recordPayment(db, bookingId, 500, 'cash', staff, NOW)
     const r = await recordRefund(db, bookingId, { amount: 100, method: 'cash' }, staff, later(1))
     if (!r.ok) throw new Error(r.error)
-    expect((await verifyPaper(db, 'f', r.id))!).toMatchObject({ title: 'إيصال استرداد', amount: 100, state: 'valid' })
+    expect((await verifyPaper(db, 'f', r.id))!).toMatchObject({ title: 'سند صرف', amount: 100, state: 'valid' })
     await receiveOriginals(db, bookingId, [{ pilgrimId: pilgrims[0].id, kind: 'passport' }], staff, NOW)
     expect((await verifyPaper(db, 'o', bookingId))!).toMatchObject({ title: 'إيصال استلام مستندات', state: 'valid', held: 1 })
   })
@@ -143,5 +143,23 @@ describe('a companion with papers at the office', () => {
     await receiveOriginals(db, bookingId, [{ pilgrimId: pilgrims[1].id, kind: 'passport' }], staff, NOW)
     const fakeBucket = { delete: async () => {} } as unknown as Parameters<typeof removeCompanion>[1]
     expect(await removeCompanion(db, fakeBucket, pilgrims[1].id, staff, 'أُلغي سفرها')).toEqual({ ok: false, error: 'has_originals' })
+  })
+})
+
+describe('the voucher book', () => {
+  test('every payment is a receipt voucher and every refund a payment voucher, numbered as on the statement', async () => {
+    await recordPayment(db, bookingId, 500, 'cash', staff, NOW)
+    await recordPayment(db, bookingId, 300, 'fawran', staff, later(1))
+    const r = await recordRefund(db, bookingId, { amount: 100, method: 'cash' }, staff, later(2))
+    if (!r.ok) throw new Error(r.error)
+    const [v, s] = [(await voucherBook(db, bookingId))!, (await statement(db, bookingId))!]
+    expect(v.receipts.map((x) => x.number)).toEqual(s.entries.filter((e) => e.kind === 'payment').map((e) => e.number))
+    expect(v.refunds.map((x) => x.number)).toEqual(s.entries.filter((e) => e.kind === 'refund').map((e) => e.number))
+    expect(v.receipts.map((x) => x.amount)).toEqual([500, 300])
+    expect(v.refunds[0]).toMatchObject({ amount: 100, refunded_so_far: 100 })
+  })
+
+  test('an unknown booking has no voucher book', async () => {
+    expect(await voucherBook(db, 'no-such-booking')).toBeNull()
   })
 })
