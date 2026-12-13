@@ -34,6 +34,7 @@ export default async function MorePage() {
         {admin && <li><Link href="/admin/numbers"><span>الأرقام<small>المقاعد والحجوزات والمحصَّل والمتبقي لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/discounts"><span>الخصومات<small>الكوبونات وخصم المجموعات لكل رحلة</small></span></Link></li>}
         {admin && <li><Link href="/admin/messages"><span>رسائل واتساب الجاهزة<small>عدّل صياغة الرسائل التي يرسلها الموظفون</small></span></Link></li>}
+        {admin && <li><Link href="/admin/extensions"><span>إضافات كروم<small>تعبئة التأشيرة، وواصل لعملاء واتساب: التنزيل وطريقة التثبيت</small></span></Link></li>}
         {admin && <li><Link href="/admin/staff"><span>الموظفون<small>الحسابات والصلاحيات</small></span></Link></li>}
       </ul>
       <ul className="adm-rows">
