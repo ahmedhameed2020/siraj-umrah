@@ -50,6 +50,8 @@ export const shell = {
     lead: 'Two steps, one minute: the app opens at the Haram without internet, and you get the supervisor’s reminders.',
     step1: 'Install the app',
     step1Done: 'Done · on your home screen',
+    blockedAndroid: 'Tap the lock or settings icon next to the address → Permissions → Notifications → Allow, then come back to this page.',
+    blockedIos: 'Open Settings → Notifications → Siraj Al-Haramain → Allow Notifications, then come back to the app.',
     install: 'Install the app',
     iosHow: 'In Safari: tap the Share button, then “Add to Home Screen”, then open the app from your home screen.',
     inApp: 'You opened the link inside another app. Open it in Chrome or Safari to install the app.',

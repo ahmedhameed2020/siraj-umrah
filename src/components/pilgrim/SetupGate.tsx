@@ -167,7 +167,7 @@ export function SetupGate({ mode }: { mode: 'soft' | 'firm' }) {
               </>}
               {push === 'blocked' && <>
                 <small className="bad">{t('shell.setup.blocked')}</small>
-                <small>{isIos() ? t('portal.notify.blockedIos') : t('portal.notify.blockedAndroid')}</small>
+                <small>{isIos() ? t('shell.setup.blockedIos') : t('shell.setup.blockedAndroid')}</small>
                 <button type="button" className="p-setup-alt" onClick={() => void refresh(installEvent)}>{t('shell.setup.recheck')}</button>
               </>}
               {push === 'unsupported' && <small>{t('shell.setup.unsupported')}</small>}
