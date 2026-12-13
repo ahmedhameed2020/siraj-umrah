@@ -21,6 +21,8 @@ import { bookingContracts } from '@/lib/contracts'
 import { tripDayView } from '@/lib/tripDay'
 import { getSettings, qatarDate } from '@/lib/trips'
 import { getWallet, meetingText } from '@/lib/wallet'
+import { I18nProvider } from '@/i18n/client'
+import { registerMessages } from '@/i18n/dict/slices'
 import { getTr } from '@/i18n/server'
 import type { TFunction } from '@/i18n/t'
 
@@ -192,7 +194,10 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
             <small>{t('portal.home.complete.eyebrow')}</small>
             <h2 id="complete-h">{t('portal.home.complete.title')}</h2>
             <p>{t('portal.home.complete.text')}</p>
-            {gappy.map((p) => <CompleteDetails key={p.id} pilgrim={p} today={today} departYear={Number(portal.trip.depart_date.slice(0, 4))} />)}
+            {/* CompleteDetails reuses the register form's PassportScan and DateField: they read site.register. */}
+            <I18nProvider locale={tr.locale} messages={registerMessages(tr.locale)}>
+              {gappy.map((p) => <CompleteDetails key={p.id} pilgrim={p} today={today} departYear={Number(portal.trip.depart_date.slice(0, 4))} />)}
+            </I18nProvider>
           </section>
         )}
 
