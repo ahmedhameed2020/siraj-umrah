@@ -64,6 +64,7 @@ export function AdminSidebar({ name, roleName, admin, unread, lost = 0, visa, cr
       { href: '/admin/numbers', label: 'الأرقام', icon: 'pay', match: (p: string) => p.startsWith('/admin/numbers') },
       { href: '/admin/staff', label: 'الموظفون', icon: 'team', match: (p: string) => p.startsWith('/admin/staff') },
       { href: '/admin/messages', label: 'رسائل واتساب', icon: 'chat', match: (p: string) => p.startsWith('/admin/messages') },
+      { href: '/admin/extensions', label: 'إضافات كروم', icon: 'download', match: (p: string) => p.startsWith('/admin/extensions') },
     ] : [] },
   ]
   const spaces = all.filter((w) => w.items.length)

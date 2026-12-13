@@ -431,3 +431,7 @@
   .lost-facts { grid-template-columns: 1fr; }
   .lost-alert .ibx-actions .ibx-btn, .lost-resolve .fx-btn { flex: 1 1 auto; min-height: 48px; }
 }
+
+/* Install steps on /admin/extensions. */
+.ext-steps { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.8; color: #3C4A43; }
+.ext-steps code { font-size: 13px; background: #F6F8F5; border: 1px solid var(--ds-line); border-radius: 6px; padding: 1px 6px; }
