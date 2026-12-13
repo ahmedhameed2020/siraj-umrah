@@ -2181,21 +2181,32 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 /* ── Receipt and payment vouchers, as a leaf of the campaign's voucher book (Dec 2026 design) ── */
 .vch { --vm: #6E1433; --tint: #E7D6DA; page: voucher; position: relative; max-width: 860px; margin: 0 auto; background: #fff; color: #222; border: 1.5px solid var(--vm); border-radius: 4px; padding: 18px 24px 12px; font-size: 15px; line-height: 1.55; box-shadow: 0 2px 10px rgba(0, 0, 0, .06); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .vch-ink { color: #1E1E1E; font-weight: 600; }
-.vch-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 14px; color: var(--vm); }
-.vch-head { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
-.vch-head.en { text-align: left; }
-.vch-name { font-family: var(--font-heading); font-size: 26px; line-height: 1.2; font-weight: 800; color: var(--vm); margin-bottom: 4px; }
-.vch-head.en .vch-name { text-transform: uppercase; letter-spacing: .3px; font-family: Arial, Helvetica, sans-serif; font-size: 22px; }
-.vch-phones { display: grid; grid-template-columns: 2.6em repeat(2, max-content); column-gap: 12px; font-weight: 700; }
+.vch-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 16px; color: #7A1A2A; }
+.vch-head { display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+.vch-head.en { text-align: left; align-items: flex-start; }
+.vch-name { display: flex; flex-direction: column; font-weight: 800; color: #7A1A2A; margin-bottom: 6px; }
+.vch-head.ar .vch-name { font-family: var(--font-heading); font-size: 28px; line-height: 1.2; }
+.vch-head.en .vch-name { font-family: Arial, Helvetica, sans-serif; text-transform: uppercase; font-size: 38px; line-height: .95; letter-spacing: .3px; margin-bottom: 6px; }
+.vch-campaign { font-family: Arial, Helvetica, sans-serif; font-weight: 700; text-transform: uppercase; font-size: 12.5px; letter-spacing: 4.5px; margin: 0 0 8px 3px; }
+.vch-nums { display: grid; gap: 2px; }
+.vch-phones { display: grid; grid-template-columns: max-content repeat(2, max-content); column-gap: 14px; align-items: baseline; }
 .vch-phones > span { white-space: nowrap; }
-.vch-num { direction: ltr; unicode-bidi: bidi-override; white-space: nowrap; }
-.vch-phones > span:first-child { min-width: 2.6em; font-weight: 400; }
-.vch-head.en .vch-phones { font-weight: 500; }
-.vch-addr { margin: 2px 0 0; }
+.vch-phones > span:first-child { min-width: 2.4em; font-weight: 400; }
+.vch-head.ar .vch-phones { font-weight: 700; font-size: 14.5px; color: #3D0C16; }
+.vch-head.en .vch-phones { font-weight: 400; color: #5A1220; }
+.vch-head.en .vch-phones > span:first-child { min-width: 2.2em; }
+.vch-num { direction: ltr; unicode-bidi: isolate-override; white-space: nowrap; }
+.vch-addr { margin: 4px 0 0; color: #3D0C16; }
 .vch-head small { font-size: 11.5px; color: #555; }
-.vch-site { font-size: 12.5px; margin-top: 2px; }
-.vch-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; }
-.vch-logo img { display: block; border-radius: 6px; }
+.vch-site { font-size: 13px; margin-top: 4px; color: #5A1220; }
+.vch-logo { display: flex; flex-direction: column; align-items: center; font-size: 12.5px; color: #7A1A2A; }
+.vch-logo img { display: block; width: 104px; height: auto; }
+.vch-mark { display: flex; flex-direction: column; align-items: center; font-family: var(--font-heading); line-height: 1; margin-top: 2px; }
+.vch-mark small { align-self: flex-start; font-size: 11px; font-weight: 700; margin-inline-start: 14px; }
+.vch-mark b { font-size: 30px; font-weight: 800; line-height: 1.1; }
+.vch-mark > span { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; margin-top: 2px; }
+.vch-mark i { display: inline-block; width: 14px; border-top: 2px solid currentColor; }
+.vch-mail { margin-top: 8px; color: #5A1220; white-space: nowrap; }
 .vch-band { display: grid; grid-template-columns: auto 1fr; align-items: stretch; margin: 12px 0 10px; }
 .vch-title { display: flex; flex-direction: column; justify-content: center; border: 1.5px solid var(--vm); border-inline-start: 12px solid var(--vm); padding: 4px 18px; color: #3A0E1D; }
 .vch-title b { font-size: 30px; line-height: 1.2; font-weight: 800; }
@@ -2257,7 +2268,8 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 @page statement { size: A4 portrait; margin: 10mm; }
 @media print {
   .vch-statement { font-size: 12.5px; line-height: 1.45; padding: 14px 18px 10px; }
-  .vch-statement .vch-name { font-size: 22px; }
+  .vch-statement .vch-head.ar .vch-name { font-size: 22px; }
+  .vch-statement .vch-head.en .vch-name { font-size: 30px; }
   .vch-statement .vch-head { font-size: 12px; }
   .vch-statement .vch-line { padding-top: 6px; }
   .vch-ledger { font-size: 11.5px; }
@@ -2286,13 +2298,22 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 }
 @media print {
   .vch { max-width: none; box-shadow: none; padding: 10px 14px 6px; font-size: 11.5px; line-height: 1.35; }
-  .vch-name { font-size: 19px; }
-  .vch-head { font-size: 11px; }
+  .vch-head { font-size: 10px; gap: 1px; }
   .vch-top { gap: 10px; }
   .vch-name { margin-bottom: 2px; }
-  .vch-head.en .vch-name { font-size: 16px; }
-  .vch-logo img { width: 58px; height: auto; }
-  .vch-logo { font-size: 10px; gap: 2px; }
+  .vch-head.ar .vch-name { font-size: 18px; }
+  .vch-head.en .vch-name { font-size: 24px; margin-bottom: 3px; }
+  .vch-campaign { font-size: 8px; letter-spacing: 3px; margin-bottom: 4px; }
+  .vch-head.ar .vch-phones { font-size: 10.5px; }
+  .vch-phones { column-gap: 10px; }
+  .vch-logo img { width: 62px; }
+  .vch-logo { font-size: 9.5px; }
+  .vch-mark small { font-size: 7.5px; margin-inline-start: 8px; }
+  .vch-mark b { font-size: 19px; }
+  .vch-mark > span { font-size: 14px; }
+  .vch-mark i { width: 9px; border-top-width: 1.5px; }
+  .vch-mail { margin-top: 4px; }
+  .vch-site { font-size: 10px; margin-top: 2px; }
   .vch-band { margin: 6px 0; }
   .vch-title b { font-size: 22px; }
   .vch-title span { font-size: 15px; }
@@ -2316,8 +2337,10 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .vch-top { grid-template-columns: 1fr 1fr; }
   .vch-logo { grid-column: 1 / -1; grid-row: 1; }
   .vch-logo img { width: 72px; height: auto; }
-  .vch-name { font-size: 18px; }
-  .vch-head.en .vch-name { font-size: 15px; }
+  .vch-head.ar .vch-name { font-size: 19px; }
+  .vch-head.en .vch-name { font-size: 22px; }
+  .vch-campaign { font-size: 9px; letter-spacing: 2.5px; }
+  .vch-mark b { font-size: 24px; }
   .vch-head { font-size: 12px; }
   .vch-phones { display: flex; flex-direction: column; gap: 0; }
   .vch-band { grid-template-columns: 1fr; }
