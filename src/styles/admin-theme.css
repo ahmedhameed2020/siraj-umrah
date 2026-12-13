@@ -13,6 +13,8 @@
 }
 html:has(.adm), html:has(.adm) body { background: #F6F7F3; }
 .adm { min-height: 100vh; min-height: 100dvh; }
+/* The portal holds only fixed overlays: as tall as the screen, it added a blank screen of scroll under every admin page. */
+.adm-portal { min-height: 0; }
 
 /* Focus: one gold ring everywhere */
 .adm :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 2px; }

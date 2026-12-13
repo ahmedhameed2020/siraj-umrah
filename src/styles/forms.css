@@ -82,16 +82,17 @@
 .fx-notice p { margin: 0; }
 .fx-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: #F6F8F5; font-size: 13px; line-height: 1.75; color: #55605A; }
 
-.fx-save { position: relative; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 12px 16px;
+.fx-save { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 12px 16px;
   border-radius: 14px; background: #fff; border: 1px solid var(--ds-line); transition: background .2s, border-color .2s, box-shadow .2s; }
 .fx-save-state { font-size: 13.5px; color: #6B7A72; }
 .fx-save-actions { display: flex; gap: 8px; }
-.fx-save.live { position: sticky; background: var(--ds-green); border-color: var(--ds-green); box-shadow: 0 -6px 24px rgba(20, 64, 47, .18); }
+.fx-save.live { position: sticky; bottom: 0; background: var(--ds-green); border-color: var(--ds-green); box-shadow: 0 -6px 24px rgba(20, 64, 47, .18); }
 .fx-save.live .fx-save-state { color: #fff; font-weight: 600; }
 .fx-save.live .fx-save-state::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ds-gold-200); margin-inline-end: 8px; }
 .fx-save.live .fx-btn.primary { background: var(--ds-gold-200); border-color: var(--ds-gold-200); color: var(--ds-green); }
 .fx-save.live .fx-btn.ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .35); }
-@media (max-width: 899px) { .fx-save { bottom: calc(64px + env(safe-area-inset-bottom)); } }
+/* Only the sticky bar sits above the phone's bottom bar: on a relative bar the offset pushed it up over the last field. */
+@media (max-width: 899px) { .fx-save.live { bottom: calc(64px + env(safe-area-inset-bottom)); } }
 
 .fx-list { display: flex; flex-direction: column; gap: 8px; }
 .fx-list-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--ds-line); border-radius: 12px; background: #FBFCFA; }
@@ -112,6 +113,8 @@
 .wz-steps li.on button { background: var(--ds-green); color: #fff; }
 .wz-steps li.on .wz-n { background: var(--ds-gold-200); color: var(--ds-green); }
 .wz-steps li.done .wz-n { background: var(--ds-green-700); color: #fff; }
+.wz-steps li.bad .wz-n { background: #B42318; color: #fff; }
+.wz-bad { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #FDECEC; color: #B42318; }
 .wz-panel { background: #fff; border: 1px solid var(--ds-line); border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; }
 .wz-panel[hidden] { display: none; }
 .wz-panel-head { position: relative; padding-inline-end: 70px; }
@@ -131,11 +134,11 @@
 }
 
 /* Page tabs (links): a page's separate parts, one at a time */
-.fx-tabs { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--ds-line); overflow-x: auto; max-width: 980px; }
+.fx-tabs { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--ds-line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; max-width: 980px; }
 .fx-tabs a { padding: 10px 14px; font: 600 14px var(--font-body); color: #55605A; text-decoration: none; border-bottom: 2.5px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .fx-tabs a:hover { color: var(--ds-green); }
 .fx-tabs a[aria-current='page'] { color: var(--ds-green); border-bottom-color: var(--ds-gold); }
-.fx-tabs a small { margin-inline-start: 6px; font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: #EEF1EE; color: #55605A; }
+.fx-tabs a small { margin-inline-start: 9px; font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: #EEF1EE; color: #55605A; }
 /* WhatsApp messages: list, editor, phone preview */
 .msg-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1180px; }
 .msg-list { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid var(--ds-line); border-radius: 16px; padding: 12px; }

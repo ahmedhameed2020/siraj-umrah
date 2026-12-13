@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { createDb, type Db } from '@/lib/db'
 import { createBooking } from '@/lib/registration'
 import { createFirstAdmin } from '@/lib/staff'
-import { deleteChildBand, listTrips, pickTrip, saveChildBand, saveTrip, type TripInput } from '@/lib/tripAdmin'
+import { deleteChildBand, listTrips, pickTrip, saveChildBand, saveTrip, tripState, type TripInput } from '@/lib/tripAdmin'
 import { getPriceTable, getTrip, listOpenTrips } from '@/lib/trips'
 import { migratedD1 } from './helpers/d1'
 import { TRIP_ID, passportNo, person, registration } from './helpers/fixtures'
@@ -42,6 +42,11 @@ describe('saveTrip', () => {
     const r = await saveTrip(db, trip({ name: ' ', return_date: '2027-01-10', register_until: '2027-02-01', buses: 0, price_no_visa: -1, rooms: [] }), staffId)
     expect(r).toMatchObject({ ok: false, error: 'invalid' })
     if (!r.ok && r.error === 'invalid') expect(Object.keys(r.fields).sort()).toEqual(['buses', 'name', 'price_no_visa', 'register_until', 'return_date', 'rooms'])
+  })
+  test('a price with the visa lower than the price without it is refused', async () => {
+    const r = await saveTrip(db, trip({ price_no_visa: 1050, price_with_visa: 600 }), staffId)
+    expect(r).toMatchObject({ ok: false, error: 'invalid', fields: { price_with_visa: expect.any(String) } })
+    expect(await saveTrip(db, trip({ price_no_visa: 600, price_with_visa: 600 }), staffId)).toMatchObject({ ok: true })
   })
   test('two trips cannot leave on the same day', async () => {
     expect(await saveTrip(db, trip({ depart_date: '2026-12-18', return_date: '2026-12-28', register_until: '2026-12-10' }), staffId)).toEqual({ ok: false, error: 'date_taken' })
@@ -90,6 +95,26 @@ describe('child age bands', () => {
   test('an age outside 1–17 or a negative price is refused', async () => {
     expect(await saveChildBand(db, TRIP_ID, { label: 'طفل', under_age: 18, price_no_visa: 100, price_with_visa: 100, takes_seat: true }, staffId)).toMatchObject({ ok: false, error: 'invalid' })
     expect(await saveChildBand(db, TRIP_ID, { label: '', under_age: 5, price_no_visa: -1, price_with_visa: 100, takes_seat: true }, staffId)).toMatchObject({ ok: false, error: 'invalid' })
+  })
+  test('a child never pays more than an adult on the same trip', async () => {
+    const adult = (await getTrip(db, TRIP_ID))!
+    expect(await saveChildBand(db, TRIP_ID, { label: 'طفل', under_age: 12, price_no_visa: adult.price_no_visa + 1, price_with_visa: 100, takes_seat: true }, staffId)).toMatchObject({ ok: false, error: 'invalid' })
+    expect(await saveChildBand(db, TRIP_ID, { label: 'طفل', under_age: 12, price_no_visa: 100, price_with_visa: adult.price_with_visa + 1, takes_seat: true }, staffId)).toMatchObject({ ok: false, error: 'invalid' })
+    expect(await saveChildBand(db, TRIP_ID, { label: 'طفل', under_age: 12, price_no_visa: adult.price_no_visa, price_with_visa: adult.price_with_visa, takes_seat: true }, staffId)).toMatchObject({ ok: true })
+  })
+})
+
+describe('tripState', () => {
+  const t = (o: Partial<{ status: 'draft' | 'open' | 'full' | 'closed'; return_date: string; register_until: string }> = {}) => ({ status: 'open' as const, return_date: '2026-12-28', register_until: '2026-12-10', ...o })
+  test('the list and the trip page agree on what a trip is today', () => {
+    expect(tripState(t(), '2026-12-05')).toBe('open')
+    expect(tripState(t(), '2026-12-13')).toBe('registration_over')
+    expect(tripState(t(), '2026-12-29')).toBe('ended')
+    expect(tripState(t({ status: 'draft' }), '2026-12-29')).toBe('draft')
+    expect(tripState(t({ status: 'closed' }), '2026-12-05')).toBe('closed')
+    expect(tripState(t({ status: 'full' }), '2026-12-05')).toBe('full')
+    expect(tripState(t(), '2026-12-05', { taken: 98, total: 98 })).toBe('full')
+    expect(tripState(t(), '2026-12-05', { taken: 97, total: 98 })).toBe('open')
   })
 })
 
