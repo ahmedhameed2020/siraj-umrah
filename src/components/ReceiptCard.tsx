@@ -32,30 +32,53 @@ function Tick({ ar, en, on }: { ar: string; en: string; on: boolean }) {
   return <span className={on ? 'vch-tick on' : 'vch-tick'}><i aria-hidden="true">{on ? '✓' : ''}</i>{ar} <small dir="ltr">{en}</small></span>
 }
 
-/** The voucher book's letterhead: the bilingual campaign name, the four numbers, the emblem with the email. */
+/** A number as the printed book writes it: «+974» then the eight digits, whatever spacing the settings used. */
+const intl = (p: string) => {
+  const d = p.replace(/\D/g, '')
+  return d.length === 11 && d.startsWith('974') ? `+974 ${d.slice(3)}` : d.length === 8 ? `+974 ${d}` : p.trim()
+}
+const CAMPAIGN = /[\s-]+umrah\s+campaign$/i
+
+/**
+ * The voucher book's letterhead, laid out like the printed book: the Arabic name and numbers on the right,
+ * the emblem with the typeset name and the email in the middle, the English name and numbers on the left.
+ */
 function VoucherHead({ settings }: { settings: Settings }) {
   const b = brand(settings)
-  const nums = phones(settings)
+  const nums = phones(settings).map(intl)
   const rows = [nums.slice(0, 2), nums.slice(2, 4)].filter((r) => r.length)
+  const ar = b.name_ar.split(/\s+/)
+  const arLines = ar.length > 2 ? [ar.slice(0, -1).join(' '), ar[ar.length - 1]] : [b.name_ar]
+  const big = b.name_en.replace(CAMPAIGN, '').replace(/-/g, ' ').split(/\s+/)
+  const enLines = big.length > 2 ? [big.slice(0, 2).join(' '), big.slice(2).join(' ')] : [big.join(' ')]
+  const campaign = CAMPAIGN.test(b.name_en) ? 'Umrah Campaign' : null
   return (
     <header className="vch-top">
       <div className="vch-head ar">
-        <b className="vch-name">{b.name_ar}</b>
-        {rows.map((r, i) => (
-          <div key={i} className="vch-phones"><span>{i === 0 ? 'جوال :' : ''}</span>{r.map((p) => <span key={p} className="vch-num">{arabicDigits(p)}</span>)}</div>
-        ))}
+        <b className="vch-name">{arLines.map((l, i) => <span key={i}>{l}</span>)}</b>
+        <div className="vch-nums">
+          {rows.map((r, i) => (
+            <div key={i} className="vch-phones"><span>{i === 0 ? 'جوال :' : ''}</span>{r.map((p) => <span key={p} className="vch-num">{arabicDigits(p)}</span>)}</div>
+          ))}
+        </div>
         {real(settings.office_address) && <p className="vch-addr">{settings.office_address}</p>}
         {real(settings.license_no) && <small>رقم القيد لدى وزارة الأوقاف: {settings.license_no}</small>}
       </div>
       <div className="vch-logo">
         <img src="/media/emblem.jpg" alt="" width={96} height={101} />
-        {real(settings.email) && <span dir="ltr">Email : {settings.email}</span>}
+        {ar.length > 2
+          ? <span className="vch-mark"><small>{ar[0]}</small><b>{ar.slice(1, -1).join(' ')}</b><span><i />{ar[ar.length - 1]}<i /></span></span>
+          : <span className="vch-mark"><b>{b.name_ar}</b></span>}
+        {real(settings.email) && <span className="vch-mail" dir="ltr">Email : {settings.email}</span>}
       </div>
       <div className="vch-head en" dir="ltr">
-        <b className="vch-name">{b.name_en}</b>
-        {rows.map((r, i) => (
-          <div key={i} className="vch-phones"><span>{i === 0 ? 'Mob :' : ''}</span>{r.map((p) => <span key={p}>{p}</span>)}</div>
-        ))}
+        <b className="vch-name">{enLines.map((l, i) => <span key={i}>{l}</span>)}</b>
+        {campaign && <span className="vch-campaign">{campaign}</span>}
+        <div className="vch-nums">
+          {rows.map((r, i) => (
+            <div key={i} className="vch-phones"><span>{i === 0 ? 'Mob' : ''}</span>{r.map((p, j) => <span key={p}>{j === 0 ? ': ' : ''}{p}</span>)}</div>
+          ))}
+        </div>
         <span className="vch-site">sirajumrah.com</span>
       </div>
     </header>
