@@ -2185,8 +2185,9 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .vch-head { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
 .vch-head.en { text-align: left; }
 .vch-name { font-family: var(--font-heading); font-size: 26px; line-height: 1.2; font-weight: 800; color: var(--vm); margin-bottom: 4px; }
-.vch-head.en .vch-name { text-transform: uppercase; letter-spacing: .3px; font-family: Arial, Helvetica, sans-serif; }
-.vch-phones { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 700; }
+.vch-head.en .vch-name { text-transform: uppercase; letter-spacing: .3px; font-family: Arial, Helvetica, sans-serif; font-size: 22px; }
+.vch-phones { display: grid; grid-template-columns: 2.6em repeat(2, max-content); column-gap: 12px; font-weight: 700; }
+.vch-phones > span { white-space: nowrap; }
 .vch-num { direction: ltr; unicode-bidi: bidi-override; white-space: nowrap; }
 .vch-phones > span:first-child { min-width: 2.6em; font-weight: 400; }
 .vch-head.en .vch-phones { font-weight: 500; }
@@ -2289,6 +2290,7 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .vch-head { font-size: 11px; }
   .vch-top { gap: 10px; }
   .vch-name { margin-bottom: 2px; }
+  .vch-head.en .vch-name { font-size: 16px; }
   .vch-logo img { width: 58px; height: auto; }
   .vch-logo { font-size: 10px; gap: 2px; }
   .vch-band { margin: 6px 0; }
@@ -2315,8 +2317,9 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
   .vch-logo { grid-column: 1 / -1; grid-row: 1; }
   .vch-logo img { width: 72px; height: auto; }
   .vch-name { font-size: 18px; }
+  .vch-head.en .vch-name { font-size: 15px; }
   .vch-head { font-size: 12px; }
-  .vch-phones { flex-direction: column; gap: 0; }
+  .vch-phones { display: flex; flex-direction: column; gap: 0; }
   .vch-band { grid-template-columns: 1fr; }
   .vch-title { align-items: center; }
   .vch-title b { font-size: 24px; }
