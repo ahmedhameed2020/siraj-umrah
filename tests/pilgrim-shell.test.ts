@@ -40,7 +40,7 @@ describe('pilgrim shell routes', () => {
   it('puts back and print on papers and receipts', () => {
     expect(barRoute('/portal/papers/confirmation', true)).toEqual({ title: 'تأكيد الحجز', back: '/portal/wallet#papers', action: 'print' })
     expect(barRoute('/portal/receipts/r1', true)).toMatchObject({ back: '/portal/wallet#papers', action: 'print' })
-    expect(barRoute('/portal/refunds/f1', true)).toMatchObject({ title: 'إيصال استرداد', action: 'print' })
+    expect(barRoute('/portal/refunds/f1', true)).toMatchObject({ title: 'سند صرف', action: 'print' })
   })
 
   it('offers sign-in on public guide and pay, and sends pay back by session', () => {

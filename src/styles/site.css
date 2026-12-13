@@ -2233,6 +2233,56 @@ html.adm-sheet-open .adm-tabs, html.adm-sheet-open .pipe-bulk { visibility: hidd
 .vch-sign .vch-ink, .vch-sign .vch-signed { align-self: stretch; border-bottom: 1px dotted var(--vm); min-height: 46px; display: flex; align-items: flex-end; justify-content: center; }
 .vch-verify { margin: 6px 0 0; font-size: 10.5px; color: #777; text-align: center; }
 @page voucher { size: A5 landscape; margin: 6mm; }
+/* The account statement on the voucher letterhead, and every voucher of a booking one to a page */
+.vch-statement { page: statement; }
+.vch-statement .vch-amount-label, .vch-statement .vch-cell small { white-space: nowrap; }
+.vch-statement .vch-cell .vch-ink { font-size: 20px; }
+.vch-ledger { width: 100%; border-collapse: collapse; margin: 14px 0 4px; font-size: 14px; }
+.vch-ledger th, .vch-ledger td { border: 1px solid var(--vm); padding: 5px 8px; text-align: center; vertical-align: middle; }
+.vch-ledger thead th { background: var(--tint); color: #3A0E1D; font-weight: 800; line-height: 1.2; }
+.vch-ledger th small { display: block; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 11.5px; color: var(--vm); }
+.vch-ledger .what { text-align: right; }
+.vch-ledger td.what small { display: block; color: #555; font-size: 12px; }
+.vch-ledger td { color: #1E1E1E; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vch-ledger tr.payment td.what b { color: #1F5E3B; }
+.vch-ledger tr.refund td.what b { color: #C0182B; }
+.vch-ledger td a { color: inherit; text-decoration: underline dotted; }
+.vch-ledger td.empty { color: #777; font-weight: 400; padding: 14px; }
+.vch-ledger tfoot th, .vch-ledger tfoot td { background: var(--tint); color: #3A0E1D; font-weight: 800; }
+.vch-ledger tfoot th { text-align: right; }
+.vch-ledger tfoot th small { display: inline; margin-inline-start: 6px; }
+.vch-statement .paper-void { top: 52%; }
+.vch-book { display: grid; gap: 22px; }
+@page statement { size: A4 portrait; margin: 10mm; }
+@media print {
+  .vch-statement { font-size: 12.5px; line-height: 1.45; padding: 14px 18px 10px; }
+  .vch-statement .vch-name { font-size: 22px; }
+  .vch-statement .vch-head { font-size: 12px; }
+  .vch-statement .vch-line { padding-top: 6px; }
+  .vch-ledger { font-size: 11.5px; }
+  .vch-ledger th, .vch-ledger td { padding: 3px 6px; }
+  .vch-ledger tr { break-inside: avoid; }
+  .vch-ledger td a { text-decoration: none; }
+  .vch-book { display: block; }
+  .vch-book > .vch { break-after: page; }
+  .vch-book > .vch:last-child { break-after: auto; }
+}
+@media (max-width: 640px) {
+  .vch-ledger { font-size: 12.5px; }
+  .vch-ledger thead { display: none; }
+  .vch-ledger, .vch-ledger tbody, .vch-ledger tr, .vch-ledger td { display: block; width: 100%; }
+  .vch-ledger tbody tr { border: 1px solid var(--vm); border-radius: 10px; margin-bottom: 8px; padding: 4px 0; }
+  .vch-ledger td { border: 0; display: flex; justify-content: space-between; gap: 8px; padding: 3px 10px; text-align: left; }
+  .vch-ledger td.what { display: block; text-align: right; border-bottom: 1px dashed var(--tint); }
+  .vch-ledger td[data-label]::before { content: attr(data-label); color: var(--vm); font-weight: 400; }
+  .vch-ledger td[data-label]:empty { display: none; }
+  .vch-ledger tfoot { display: block; }
+  .vch-ledger tfoot tr { display: flex; flex-wrap: wrap; border: 1.5px solid var(--vm); border-radius: 10px; overflow: hidden; }
+  .vch-ledger tfoot th, .vch-ledger tfoot td { border: 0; display: block; flex: 1; text-align: center; }
+  .vch-ledger tfoot th { flex-basis: 100%; text-align: center; }
+  .vch-ledger tfoot td { display: flex; justify-content: center; gap: 6px; }
+  .vch-ledger tfoot td:empty { display: none; }
+}
 @media print {
   .vch { max-width: none; box-shadow: none; padding: 10px 14px 6px; font-size: 11.5px; line-height: 1.35; }
   .vch-name { font-size: 19px; }

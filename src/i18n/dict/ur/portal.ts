@@ -140,6 +140,7 @@ export const portal = {
     papersHint: 'پرنٹ کریں یا PDF محفوظ کریں',
     confirmation: 'بکنگ کی تصدیق',
     statement: 'حساب کا گوشوارہ',
+    vouchers: 'تمام وصولی اور ادائیگی واؤچر',
     refund: 'واپسی کی رسید {amount}',
     originals: 'اصل دستاویزات کی رسید',
     contract: 'معاہدہ: {name}',

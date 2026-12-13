@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 import { PaperPage } from '@/components/papers/PaperPage'
-import { ConfirmationPaper, OriginalsPaper, StatementPaper } from '@/components/papers/Papers'
+import { ConfirmationPaper, OriginalsPaper } from '@/components/papers/Papers'
+import { StatementVoucher, VoucherBook } from '@/components/ReceiptCard'
 import { getDb } from '@/lib/env'
-import { confirmation, originalsReceipt, statement } from '@/lib/papers'
+import { confirmation, originalsReceipt, statement, voucherBook } from '@/lib/papers'
 import { verifyUrl } from '@/lib/qr'
 import { contract } from '@/lib/contracts'
 import { ContractPaper } from '@/components/papers/ContractPaper'
@@ -10,7 +11,7 @@ import { requireStaff } from '@/lib/session'
 import { getSettings } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
-const TITLES = { contract: 'عقد خدمات العمرة', confirmation: 'تأكيد حجز', statement: 'كشف حساب', originals: 'إيصال استلام مستندات' } as const
+const TITLES = { contract: 'عقد خدمات العمرة', confirmation: 'تأكيد حجز', statement: 'كشف حساب', vouchers: 'سندات القبض والصرف', originals: 'إيصال استلام مستندات' } as const
 export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }) {
   return { title: TITLES[(await params).kind as keyof typeof TITLES] ?? 'ورقة' }
 }
@@ -40,7 +41,14 @@ export default async function AdminPaper({ params, searchParams }: { params: Pro
     if (!fin) notFound()
     const s = await statement(db, id)
     if (!s) notFound()
-    return <PaperPage back={back}><StatementPaper s={s} settings={settings} /></PaperPage>
+    return <PaperPage back={back}><StatementVoucher s={s} settings={settings} links="admin" /></PaperPage>
+  }
+  if (kind === 'vouchers') {
+    // Every payment as a «سند قبض» and every refund as a «سند صرف», one to a printed page. Owner only, like the money.
+    if (!fin) notFound()
+    const v = await voucherBook(db, id)
+    if (!v) notFound()
+    return <PaperPage back={back}><VoucherBook receipts={v.receipts} refunds={v.refunds} settings={settings} /></PaperPage>
   }
   if (kind === 'originals') {
     const o = await originalsReceipt(db, id)

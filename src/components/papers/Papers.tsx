@@ -1,6 +1,6 @@
 import { roomLabel, serviceLabel, statusLabel } from '@/lib/admin'
 import { dateRange, money } from '@/lib/format'
-import { ORIGINAL_NAMES, type Confirmation, type OriginalItem, type PaperBooking, type PaperTrip, type Statement } from '@/lib/papers'
+import { ORIGINAL_NAMES, type Confirmation, type OriginalItem, type PaperBooking, type PaperTrip } from '@/lib/papers'
 import { verifyUrl } from '@/lib/qr'
 import type { RoomType } from '@/lib/rules'
 import { qatarDate } from '@/lib/trips'
@@ -51,47 +51,6 @@ export function ConfirmationPaper({ c, settings, withMoney }: { c: Confirmation;
       )}
       {withMoney && b.hold_until && c.paid === 0 && b.status === 'pending' && <p className="paper-note">المقعد محجوز حتى <b dir="ltr">{day(b.hold_until)}</b>، ويُثبَّت بدفع العربون.</p>}
       <p className="paper-note">تتابع الحجز وترفع المستندات من «متابعة حجزي» على sirajumrah.com برقم البطاقة أو الجواز مع رقم الجوال. تسري شروط الحملة وسياسة الإلغاء المنشورة على الموقع.</p>
-    </Paper>
-  )
-}
-
-/** Every payment and refund on the booking, with the balance. */
-export function StatementPaper({ s, settings }: { s: Statement; settings: Settings }) {
-  const { booking: b, trip: t } = s
-  let balance = 0
-  return (
-    <Paper title="كشف حساب" number={b.number} date={qatarDate(new Date())} verify={verifyUrl('s', b.id)} settings={settings} void={voidMark(b.status)}>
-      <Facts rows={[...tripRows(b, t), ['إجمالي الحجز', s.total == null ? 'يُؤكَّد عند التواصل' : riyal(s.total)]]} />
-      <table className="paper-table stack">
-        <thead><tr><th>التاريخ</th><th>البيان</th><th>رقم الإيصال</th><th>المبلغ</th><th>الرصيد المدفوع</th></tr></thead>
-        <tbody>
-          {s.entries.length === 0 && <tr><td colSpan={5} className="empty">لا توجد دفعات بعد.</td></tr>}
-          {s.entries.map((e) => {
-            balance += e.kind === 'payment' ? e.amount : -e.amount
-            return (
-              <tr key={e.id} className={e.kind}>
-                <td data-label="التاريخ"><bdi dir="ltr">{day(e.at)}</bdi></td>
-                <td className="lead">{e.kind === 'payment' ? `دفعة ${e.method === 'cash' ? 'نقدًا' : 'تحويل (فورًا)'}` : `استرداد ${e.method === 'cash' ? 'نقدًا' : 'بتحويل'}`}{e.note && <small>{e.note}</small>}</td>
-                <td data-label="رقم الإيصال"><bdi dir="ltr">{e.number}</bdi></td>
-                <td data-label="المبلغ">{e.kind === 'refund' ? '−' : ''}{riyal(e.amount)}</td>
-                <td data-label="الرصيد المدفوع">{riyal(balance)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <table className="paper-sum">
-        <tbody>
-          {s.adjustments.length > 0 && s.original != null && <>
-            <tr><th>قيمة الحجز الأصلية</th><td>{riyal(s.original)}</td></tr>
-            {s.adjustments.map((a) => <tr key={a.id}><th>{a.kind === 'settlement' ? 'تسوية' : a.kind === 'group' ? 'خصم مجموعة' : a.kind === 'coupon' ? (a.reason.startsWith('دعوة') ? 'خصم دعوة' : 'كوبون') : a.kind === 'referral' ? 'رصيد دعوة' : 'تعديل القيمة'} <small>{a.reason}</small></th><td>{a.amount < 0 ? '−' : '+'}{riyal(Math.abs(a.amount))}</td></tr>)}
-            {s.total != null && <tr><th>قيمة الحجز النهائية</th><td>{riyal(s.total)}</td></tr>}
-          </>}
-          <tr><th>مجموع المدفوع</th><td>{riyal(s.paid)}</td></tr>
-          {s.refunded > 0 && <><tr><th>مجموع المسترد</th><td>{riyal(s.refunded)}</td></tr><tr><th>صافي التحصيل</th><td>{riyal(s.net)}</td></tr></>}
-          {s.remaining != null && b.status !== 'cancelled' && <tr className="strong"><th>المتبقي</th><td>{s.remaining === 0 ? 'لا شيء · سُدِّد كاملًا' : riyal(s.remaining)}</td></tr>}
-        </tbody>
-      </table>
     </Paper>
   )
 }

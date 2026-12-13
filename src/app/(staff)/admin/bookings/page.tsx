@@ -33,7 +33,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const base = (view: string) => `/admin/bookings?${new URLSearchParams({ ...tripParam, ...(view ? { view } : {}) })}`
   const PAY_ERRORS: Record<string, string> = { invalid: 'المبلغ غير صحيح: لا يزيد عن المتبقي.', not_open: 'هذا الحجز لم يعد مفتوحًا للدفع.', no_amount: 'حدّد مبلغ الحجز أولًا من صفحته.' }
   const flash: { text: string; tone: 'ok' | 'warn' } | null =
-    params.done === 'payment' ? { text: 'تم تسجيل الدفعة. الإيصال في صفحة الحجز.', tone: 'ok' }
+    params.done === 'payment' ? { text: 'تم تسجيل الدفعة. سند القبض في صفحة الحجز.', tone: 'ok' }
     : params.done === 'booked' ? { text: 'أُضيف الحجز.', tone: 'ok' }
     : params.error && PAY_ERRORS[params.error] ? { text: PAY_ERRORS[params.error], tone: 'warn' } : null
 

@@ -90,6 +90,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
               ))}
               {live && <Link className="back" href="/portal/papers/confirmation">{t('portal.wallet.confirmation')}</Link>}
               {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/statement">{t('portal.wallet.statement')}</Link>}
+              {(portal.paid > 0 || refunds.length > 0) && <Link className="back" href="/portal/papers/vouchers">{t('portal.wallet.vouchers')}</Link>}
               {refunds.map((r) => <Link key={r.id} className="back" href={`/portal/refunds/${r.id}`}>{t('portal.wallet.refund', { amount: fmt.number(r.amount) })}</Link>)}
               {everHeld && <Link className="back" href="/portal/papers/originals">{t('portal.wallet.originals')}</Link>}
             </div>
