@@ -10,12 +10,15 @@ export interface WizardStep { id: string; title: string; hint?: string; content:
  * (inside the last child, `footer`) sends everything. Without script every step shows, one under the other.
  * A field the browser or the server refuses opens its own step.
  */
-export function Wizard({ steps, mode, submitLabel = 'إضافة', start = 0, footer }: {
+export function Wizard({ steps, mode, submitLabel = 'إضافة', start = 0, footer, invalidSteps = [] }: {
   steps: WizardStep[]; mode: 'create' | 'edit'; submitLabel?: string; start?: number; footer?: ReactNode
+  /** Steps holding a field the server refused: marked, so every one gets fixed and not only the first. */
+  invalidSteps?: number[]
 }) {
   const [ready, setReady] = useState(false)
   const [cur, setCur] = useState(Math.min(Math.max(start, 0), steps.length - 1))
-  const [seen, setSeen] = useState(start)
+  // Steps with a refused field can be opened in any order to fix them.
+  const [seen, setSeen] = useState(Math.max(start, ...invalidSteps))
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => { setReady(true) }, [])
 
@@ -50,11 +53,11 @@ export function Wizard({ steps, mode, submitLabel = 'إضافة', start = 0, foo
     <div ref={root} className={`wz ${mode}${ready ? ' ready' : ''}`}>
       <ol className="wz-steps" role={mode === 'edit' ? 'tablist' : undefined} aria-label="الخطوات">
         {steps.map((s, i) => (
-          <li key={s.id} className={i === cur ? 'on' : mode === 'create' && i < cur ? 'done' : undefined}>
+          <li key={s.id} className={[i === cur ? 'on' : mode === 'create' && i < cur ? 'done' : '', invalidSteps.includes(i) ? 'bad' : ''].filter(Boolean).join(' ') || undefined}>
             <button type="button" role={mode === 'edit' ? 'tab' : undefined} aria-selected={mode === 'edit' ? i === cur : undefined}
               aria-current={mode === 'create' && i === cur ? 'step' : undefined} disabled={!canOpen(i)} onClick={() => go(i)}>
               <span className="wz-n" aria-hidden="true">{mode === 'create' && i < cur ? '✓' : i + 1}</span>
-              <span className="wz-t">{s.title}</span>
+              <span className="wz-t">{s.title}</span>{invalidSteps.includes(i) && <span className="wz-bad">يحتاج تصحيحًا</span>}
             </button>
           </li>
         ))}

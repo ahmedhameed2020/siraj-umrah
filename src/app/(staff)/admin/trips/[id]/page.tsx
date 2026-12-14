@@ -7,13 +7,12 @@ import { DateField, SaveBar } from '@/components/form/FormClient'
 import { Wizard } from '@/components/form/Wizard'
 import { ROOM_TYPES, capacity, type RoomType } from '@/lib/rules'
 import { requireStaff } from '@/lib/session'
-import { listChildBands } from '@/lib/tripAdmin'
+import { listChildBands, tripState } from '@/lib/tripAdmin'
 import { contract, defaultDetails, detailsFromForm, getTripContract, nights, sampleContract, tripContracts, type Contract, type ContractDetails, type Stay, type TripContractRow } from '@/lib/contracts'
 import { ContractPaper } from '@/components/papers/ContractPaper'
 import { ContractLive } from '@/components/ContractLive'
 import { whatsappLink } from '@/lib/messages'
-import { getSettings } from '@/lib/trips'
-import { getPriceTable, getTrip, seatsTaken } from '@/lib/trips'
+import { getPriceTable, getSettings, getTrip, qatarDate, seatsTaken } from '@/lib/trips'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'بيانات الرحلة' }
@@ -21,10 +20,10 @@ export const metadata = { title: 'بيانات الرحلة' }
 const FIELD_ERRORS: Record<string, string> = {
   name: 'اكتب اسم الرحلة.', hotel: 'اكتب اسم الفندق.', depart_date: 'اختر تاريخ السفر.', return_date: 'تاريخ العودة يكون يوم السفر أو بعده.',
   register_until: 'آخر موعد للتسجيل يكون يوم السفر أو قبله.', buses: 'عدد الباصات من 1 إلى 20.', seats_per_bus: 'عدد مقاعد الباص من 1 إلى 80.',
-  price_no_visa: 'اكتب السعر بدون تأشيرة بالريال.', price_with_visa: 'اكتب السعر مع التأشيرة بالريال.', rooms: 'اختر نوع تسكين واحدًا على الأقل.',
+  price_no_visa: 'اكتب السعر بدون تأشيرة بالريال.', price_with_visa: 'اكتب السعر مع التأشيرة بالريال، ولا يقل عن السعر بدونها.', rooms: 'اختر نوع تسكين واحدًا على الأقل.',
   hold_hours: 'اختر مهلة الدفع.', pay_timing: 'اختر موعد الدفع.', status: 'اختر حالة الرحلة.',
   date_taken: 'توجد رحلة أخرى في نفس يوم السفر.', capacity: 'المقاعد المحجوزة فعلًا أكثر من هذا العدد. زِد الباصات أو المقاعد.',
-  band: 'بيانات فئة الأطفال غير صحيحة: الاسم مطلوب، والعمر من 1 إلى 17، والسعر رقم.',
+  band: 'بيانات فئة الأطفال غير صحيحة: الاسم مطلوب، والعمر من 1 إلى 17، والسعر رقم لا يزيد عن سعر الكبار.',
 }
 const DONE: Record<string, string> = { contract: 'حُفظت بيانات العقد، وتظهر الآن في عقود معتمري الرحلة.', group: 'حُفظ خصم المجموعة.', band: 'تم حفظ فئة الأطفال.', 'band-removed': 'حُذفت فئة الأطفال.' }
 type Query = Record<string, string | undefined>
@@ -51,7 +50,12 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const STEP_OF: Record<string, number> = { name: 0, depart_date: 0, return_date: 0, register_until: 0, hotel: 0, date_taken: 0, price_no_visa: 1, price_with_visa: 1, rooms: 1, buses: 2, seats_per_bus: 2, capacity: 2, hold_hours: 3, pay_timing: 3, status: 3 }
   const firstBadStep = errors.length ? Math.min(...errors.map((e) => STEP_OF[e] ?? 0)) : 0
   const err = (name: string) => (errors.includes(name) ? FIELD_ERRORS[name] : undefined)
-  const pill = !trip ? undefined : trip.status === 'open' ? { text: 'مفتوحة للتسجيل' } : trip.status === 'full' ? { text: 'مكتملة', tone: 'warn' as const } : trip.status === 'draft' ? { text: 'مسودة', tone: 'off' as const } : { text: 'مغلقة', tone: 'off' as const }
+  // The same state as the trips list: an «open» trip whose registration date has passed no longer takes bookings.
+  const state = trip && tripState(trip, qatarDate(new Date()), { taken, total: capacity(trip) })
+  const PILLS = { open: { text: 'مفتوحة للتسجيل' }, full: { text: 'مكتملة', tone: 'warn' as const }, registration_over: { text: 'انتهى التسجيل', tone: 'warn' as const },
+    ended: { text: 'انتهت', tone: 'off' as const }, draft: { text: 'مسودة', tone: 'off' as const }, closed: { text: 'مغلقة', tone: 'off' as const } }
+  const pill = state ? PILLS[state] : undefined
+  const stepsWithErrors = new Set(errors.map((e) => STEP_OF[e]).filter((n) => n !== undefined))
 
   return (
     <main className="adm-main">
@@ -73,7 +77,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
       {tab === 'info' && (
         <form method="post" action="/admin/do/trip-save">
           <input type="hidden" name="tripId" value={trip?.id ?? ''} />
-          <Wizard mode={trip ? 'edit' : 'create'} submitLabel="إضافة الرحلة" start={firstBadStep}
+          <Wizard mode={trip ? 'edit' : 'create'} submitLabel="إضافة الرحلة" start={firstBadStep} invalidSteps={[...stepsWithErrors]}
             footer={<SaveBar label="حفظ الرحلة" />}
             steps={[
               { id: 'basics', title: 'الأساسيات', hint: 'ما يراه الناس في صفحة الرحلة وفي الإعلانات.', content: <>

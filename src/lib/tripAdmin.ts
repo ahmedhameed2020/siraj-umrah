@@ -43,6 +43,8 @@ export function tripErrors(t: TripInput): Partial<Record<TripField, string>> {
   if (!whole(t.seats_per_bus, 1, 80)) e.seats_per_bus = 'عدد المقاعد من 1 إلى 80'
   if (!whole(t.price_no_visa, 1, MAX_PRICE)) e.price_no_visa = 'اكتب السعر بالريال'
   if (!whole(t.price_with_visa, 1, MAX_PRICE)) e.price_with_visa = 'اكتب السعر بالريال'
+  // The visa only adds to the price: a lower «with visa» price is two numbers typed the wrong way round.
+  else if (whole(t.price_no_visa, 1, MAX_PRICE) && t.price_with_visa < t.price_no_visa) e.price_with_visa = 'السعر مع التأشيرة لا يقل عن السعر بدونها'
   if (t.rooms.length === 0 || t.rooms.some((r) => !ROOM_TYPES.includes(r))) e.rooms = 'اختر نوع تسكين واحدًا على الأقل'
   if (t.hold_hours !== null && !whole(t.hold_hours, 1, 720)) e.hold_hours = 'المهلة من ساعة إلى 30 يومًا'
   if (!['draft', 'open', 'closed'].includes(t.status)) e.status = 'اختر الحالة'
@@ -104,7 +106,10 @@ export function listChildBands(db: Db, tripId: string): Promise<ChildBandRow[]> 
 export async function saveChildBand(db: Db, tripId: string, input: ChildBandInput, staffId: string): Promise<BandResult> {
   const label = input.label.trim()
   if (!label || !whole(input.under_age, 1, 17) || !whole(input.price_no_visa, 0, MAX_PRICE) || !whole(input.price_with_visa, 0, MAX_PRICE)) return { ok: false, error: 'invalid' }
-  if (!(await getTrip(db, tripId))) return { ok: false, error: 'not_found' }
+  const trip = await getTrip(db, tripId)
+  if (!trip) return { ok: false, error: 'not_found' }
+  // A child's price is a discount on the adult's, never above it.
+  if (input.price_no_visa > trip.price_no_visa || input.price_with_visa > trip.price_with_visa) return { ok: false, error: 'invalid' }
   await db.batch([
     { sql: `INSERT INTO trip_child_bands (id, trip_id, label, under_age, price_no_visa, price_with_visa, takes_seat) VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (trip_id, under_age) DO UPDATE SET label = excluded.label, price_no_visa = excluded.price_no_visa, price_with_visa = excluded.price_with_visa, takes_seat = excluded.takes_seat`,
@@ -122,6 +127,20 @@ export async function deleteChildBand(db: Db, tripId: string, bandId: string, st
     audit(staffId, 'trip.child_band_removed', tripId, { label: band.label, under_age: band.under_age }),
   ])
   return { ok: true }
+}
+
+export type TripState = 'draft' | 'closed' | 'ended' | 'registration_over' | 'full' | 'open'
+export const TRIP_STATE_TEXT: Record<TripState, string> = {
+  draft: 'مسودة · لا تظهر في الموقع', closed: 'مغلقة', ended: 'انتهت', registration_over: 'انتهى التسجيل', full: 'مكتملة', open: 'مفتوحة للتسجيل',
+}
+/** What a trip is today, the same on the trips list and on the trip's own page. */
+export function tripState(t: Pick<TripRow, 'status' | 'return_date' | 'register_until'>, today: string, seats?: { taken: number; total: number }): TripState {
+  if (t.status === 'draft') return 'draft'
+  if (t.status === 'closed') return 'closed'
+  if (t.return_date < today) return 'ended'
+  if (t.register_until < today) return 'registration_over'
+  if (t.status === 'full' || (seats && seats.total > 0 && seats.taken >= seats.total)) return 'full'
+  return 'open'
 }
 
 /** Every trip, newest departure first, with how full it is. */
