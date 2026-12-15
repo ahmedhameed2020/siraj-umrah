@@ -13,10 +13,10 @@ export const dynamic = 'force-dynamic'
 const PER_SHEET = 4
 export const metadata = { title: 'بطاقات المعتمرين' }
 
-export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string; place?: string }> }) {
+export default async function CardsPage({ searchParams }: { searchParams: Promise<{ booking?: string; trip?: string; bookings?: string; place?: string; bus?: string }> }) {
   const db = await getDb()
   await requireStaff(db)
-  const { booking: one, trip: tripId, bookings, place } = await searchParams
+  const { booking: one, trip: tripId, bookings, place, bus } = await searchParams
   // Room, bus and seat are often decided at the hotel or at boarding: print a box to write them in, or leave them off.
   const hidePlace = place === 'hide'
   const picked = (bookings ?? '').split(',').filter((x) => /^[\w-]{8,64}$/.test(x))
@@ -24,13 +24,20 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   const scoped = bookingId ? await db.first<{ trip_id: string }>('SELECT trip_id FROM bookings WHERE id = ?', bookingId) : null
   const trip = scoped ? await getTrip(db, scoped.trip_id) : await pickTrip(db, qatarDate(new Date()), tripId)
   if (!trip) return <main className="adm-main"><p className="adm-empty">لا توجد رحلة.</p></main>
-  const [all, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped && picked.length < 2 ? bookingId : undefined }), getSettings(db)])
+  // The whole trip can be printed one bus at a time, in seat order, so each bus supervisor gets their own stack.
+  const busNos = Array.from({ length: trip.buses }, (_, i) => i + 1)
+  const busNo = !bookingId && busNos.includes(Number(bus)) ? Number(bus) : undefined
+  const [all, settings] = await Promise.all([cardRows(db, { tripId: trip.id, bookingId: scoped && picked.length < 2 ? bookingId : undefined, busNo }), getSettings(db)])
   const cards = picked.length > 1 ? all.filter((c) => picked.includes(c.booking_id)) : all
   // Explicit A4 sheets of four, so a browser or printer that shifts things a little can never mix rows across pages.
   const sheets = Array.from({ length: Math.ceil(cards.length / PER_SHEET) }, (_, i) => cards.slice(i * PER_SHEET, (i + 1) * PER_SHEET))
   const logo = logoUrl(settings) ?? '/icons/icon-192.png'
   // The supervisor's Saudi mobile (settings → contact), printed beside the office number when set.
   const ksa = settings.ksa_supervisor_phone?.trim()
+  const query = (over: { place?: string; bus?: number }) => `?${new URLSearchParams({
+    ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}),
+    ...(over.bus ? { bus: String(over.bus) } : {}), ...(over.place ? { place: over.place } : {}),
+  })}`
 
   return (
     <main className="cards">
@@ -38,9 +45,17 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
         <Link className="adm-link" href={picked.length > 1 ? '/admin/bookings' : scoped ? `/admin/bookings/${bookingId}` : tripId ? `/admin/bookings?trip=${trip.id}` : '/admin/bookings'}>→ رجوع</Link>
         <PrintButton label="طباعة البطاقات / حفظ PDF" />
         <nav className="chips" aria-label="الغرفة والحافلة على البطاقة">
-          <Link className="chip" aria-pressed={!hidePlace} href={`?${new URLSearchParams({ ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}) })}`}>خانات للكتابة باليد</Link>
-          <Link className="chip" aria-pressed={hidePlace} href={`?${new URLSearchParams({ ...(one ? { booking: one } : {}), ...(bookings ? { bookings } : {}), ...(tripId ? { trip: tripId } : {}), place: 'hide' })}`}>بدون غرفة وحافلة</Link>
+          <Link className="chip" aria-pressed={!hidePlace} href={query({ bus: busNo })}>خانات للكتابة باليد</Link>
+          <Link className="chip" aria-pressed={hidePlace} href={query({ bus: busNo, place: 'hide' })}>بدون غرفة وحافلة</Link>
         </nav>
+        {!bookingId && busNos.length > 1 && (
+          <nav className="chips" aria-label="الحافلة">
+            <Link className="chip" aria-pressed={!busNo} href={query({ place: hidePlace ? 'hide' : undefined })}>كل الحافلات</Link>
+            {busNos.map((n) => (
+              <Link key={n} className="chip" aria-pressed={busNo === n} href={query({ bus: n, place: hidePlace ? 'hide' : undefined })}>حافلة {n}</Link>
+            ))}
+          </nav>
+        )}
         <span className="reg-hint">{cards.length} بطاقة · {sheets.length} ورقة A4 (4 في كل ورقة). اختر في نافذة الطباعة: الحجم A4 والمقياس 100%.</span>
       </div>
       {cards.length === 0 && <p className="adm-empty">لا توجد بطاقات للطباعة بعد.</p>}

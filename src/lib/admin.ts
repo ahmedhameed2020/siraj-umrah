@@ -431,15 +431,17 @@ export interface CardRow {
 }
 
 /** What is printed on each pilgrim's card. Names and placement only: no passport or ID numbers. */
-export function cardRows(db: Db, scope: { tripId: string; bookingId?: string }): Promise<CardRow[]> {
+export function cardRows(db: Db, scope: { tripId: string; bookingId?: string; busNo?: number }): Promise<CardRow[]> {
+  const bus = scope.busNo ?? null
   return db.all<CardRow>(
     `SELECT p.id AS pilgrim_id, b.id AS booking_id, b.number, p.name_ar, p.name_en, p.nationality, b.room_type,
             COALESCE((SELECT r.label FROM rooms r WHERE r.id = p.room_id), b.room_no) AS room_no, COALESCE(CAST(p.bus_no AS TEXT), b.bus_no) AS bus_no, p.seat_no,
             (SELECT d.id FROM documents d WHERE d.pilgrim_id = p.id AND d.kind = 'photo') AS photo_id
      FROM pilgrims p JOIN bookings b ON b.id = p.booking_id
      WHERE b.trip_id = ? AND b.status IN ${SEAT_HOLDING} AND b.service != 'visa_only' AND (? IS NULL OR b.id = ?)
-     ORDER BY b.number, p.is_lead DESC, p.created_at, p.rowid`,
-    scope.tripId, scope.bookingId ?? null, scope.bookingId ?? null)
+       AND (? IS NULL OR COALESCE(p.bus_no, CAST(b.bus_no AS INTEGER)) = CAST(? AS INTEGER))
+     ORDER BY CASE WHEN ? IS NULL THEN 0 ELSE p.seat_no IS NULL END, CASE WHEN ? IS NULL THEN 0 ELSE p.seat_no END, b.number, p.is_lead DESC, p.created_at, p.rowid`,
+    scope.tripId, scope.bookingId ?? null, scope.bookingId ?? null, bus, bus, bus, bus)
 }
 
 /** Cancels each picked booking that is still open, with one reason for all of them. */

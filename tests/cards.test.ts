@@ -57,6 +57,21 @@ describe('cardRows', () => {
     await cancelBooking(db, other.bookingId, staffId, 'تجربة')
     expect(await cardRows(db, { tripId: TRIP_ID })).toHaveLength(2)
   })
+  test('can be limited to one bus, in seat order with the unseated last', async () => {
+    const [dad, son] = family.pilgrims.map((x) => x.id)
+    const [khalid] = other.pilgrims.map((x) => x.id)
+    await db.run('UPDATE pilgrims SET bus_no = 2, seat_no = 7 WHERE id = ?', dad)
+    await db.run('UPDATE pilgrims SET bus_no = 2, seat_no = 3 WHERE id = ?', khalid)
+    await db.run('UPDATE pilgrims SET bus_no = 2, seat_no = NULL WHERE id = ?', son)
+    expect((await cardRows(db, { tripId: TRIP_ID, busNo: 2 })).map((c) => c.name_ar)).toEqual(['خالد سعيد', 'محمد أحمد عبد الله', 'يوسف محمد'])
+    await db.run('UPDATE pilgrims SET bus_no = 1 WHERE id = ?', son)
+    expect((await cardRows(db, { tripId: TRIP_ID, busNo: 1 })).map((c) => c.name_ar)).toEqual(['يوسف محمد'])
+    expect(await cardRows(db, { tripId: TRIP_ID, busNo: 3 })).toEqual([])
+    // A bus written on the booking by hand counts too.
+    await db.run('UPDATE pilgrims SET bus_no = NULL WHERE id = ?', son)
+    await setBookingPlacement(db, family.bookingId, { roomNo: '', busNo: '3' }, staffId)
+    expect((await cardRows(db, { tripId: TRIP_ID, busNo: 3 })).map((c) => c.name_ar)).toEqual(['يوسف محمد'])
+  })
   test('carries no passport or ID numbers', async () => {
     expect(JSON.stringify(await cardRows(db, { tripId: TRIP_ID }))).not.toMatch(/A12345678|28481800123/)
   })
