@@ -8,9 +8,10 @@ import texts from '@/content/guide/data/texts.json'
 import { LEDGER, allItems, applyCorrections, buildGuide, correctionsFor, hashOf, stateOf, type Item } from '@/content/guide/engine'
 import { RECORDS } from '@/content/guide/records'
 import { SOURCES } from '@/content/guide/sources'
-import type { GuideRecord, Ledger, Role } from '@/content/guide/types'
+import type { AudioTrack, GuideRecord, Ledger, Role } from '@/content/guide/types'
 import { GUIDE_CONTENT } from '@/i18n/dict/guide-content'
 import { GUIDE_FONTS, guideManifest } from '@/lib/guide-offline'
+import { mediaFor, themeOf } from '@/lib/theme-choice'
 import { loadLearn, matches, viewOf } from '@/lib/guide-learn'
 
 const TODAY = new Date('2026-12-16T09:00:00Z'), AT = '2026-12-16T08:00:00Z'
@@ -63,7 +64,7 @@ describe('the gate', () => {
   })
   test('an official requirement expires 90 days after it was last seen', () => {
     const r: GuideRecord = { ...rec('safe.emergency'), sources: [{ id: 'mewa' }], officialSeen: '2026-12-01' }
-    const i = allItems([r], [], []).find((x) => x.id === r.id)!
+    const i = allItems([r], [], [], []).find((x) => x.id === r.id)!
     const ledger = approve([i])
     expect(stateOf(i, ledger, TODAY)).toBe('approved')
     expect(stateOf(i, ledger, new Date('2027-03-15'))).toBe('expired')
@@ -72,9 +73,21 @@ describe('the gate', () => {
     expect(buildGuide({ ledger: approve([item('tawaf.start')]), today: TODAY }).records[0]!.drawing).toBeUndefined()
     expect(buildGuide({ ledger: approve([item('tawaf.start'), item('drawing.tawaf')]), today: TODAY }).records[0]!.drawing).toBeDefined()
   })
-  test('English and Urdu show nothing until a translation exists and is approved', () => {
-    const all = approve(items)
-    expect(buildGuide({ lang: 'en', ledger: all, today: TODAY }).records).toEqual([])
+  test('a translation needs its own approval, and falls with its Arabic', () => {
+    const ar = item('tawaf.start'), en = items.find((i) => i.id === 'tawaf.start' && i.lang === 'en')!
+    expect(buildGuide({ lang: 'en', ledger: approve([ar]), today: TODAY }).records).toEqual([])
+    expect(buildGuide({ lang: 'en', ledger: approve([en]), today: TODAY }).records).toEqual([])
+    const both = approve([ar, en]), shown = buildGuide({ lang: 'en', ledger: both, today: TODAY }).records
+    expect(shown.map((r) => r.title)).toEqual(['Begin at the Black Stone']); expect(shown[0]!.quotes[0]!.meaning).toContain('camel')
+    const edited = RECORDS.map((r): GuideRecord => (r.id === 'tawaf.start' ? { ...r, title: `${r.title}!` } : r))
+    expect(buildGuide({ lang: 'en', ledger: both, records: edited, today: TODAY }).records).toEqual([])
+  })
+  test('a picture waits for its own approval, and is named offline only when shown', () => {
+    const text = item('elder.chair'), pic = item('picture.rq-005')
+    expect(buildGuide({ ledger: approve([text]), today: TODAY }).records[0]!.picture).toBeUndefined()
+    const g = buildGuide({ ledger: approve([text, pic]), today: TODAY })
+    expect(g.records[0]!.picture!.src).toContain('rq-005-'); expect(guideManifest(g, 'ar', GUIDE_FONTS).files.some((f) => f.includes('rq-005'))).toBe(true)
+    expect(guideManifest(buildGuide(), 'ar', GUIDE_FONTS).files.some((f) => f.includes('/picture/'))).toBe(false)
   })
 })
 
@@ -89,6 +102,23 @@ describe('corrections to the guide already published', () => {
     const was = GUIDE_CONTENT.ar.duas.safa.source
     expect(applyCorrections(GUIDE_CONTENT.ar, list).duas.safa.source).toContain('ثلاث مرات')
     expect(GUIDE_CONTENT.ar.duas.safa.source).toBe(was)
+  })
+})
+
+describe('the drafts in English and Urdu', () => {
+  test('cover every record, quote, chapter and dua label, with no Arabic left in English', () => {
+    for (const lang of ['en', 'ur'] as const) {
+      const g = buildGuide({ lang, preview: true })
+      expect(g.records.length, lang).toBe(buildGuide({ preview: true }).records.length)
+      expect(g.chapters.length, lang).toBe(CHAPTERS.length)
+      for (const r of g.records) for (const q of r.quotes) expect(q.meaning, `${lang} ${r.id}`).toBeTruthy()
+      if (lang === 'en') for (const r of g.records) expect([r.title, ...r.body, r.men, r.women, r.correct, r.why, r.difference, r.review, r.dua?.when, r.dua?.category, r.dua?.repeat, ...r.quotes.map((q) => q.meaning)].join(' '), r.id).not.toMatch(/[ء-ي]/)
+      else for (const r of g.records) expect([r.title, ...r.body, r.correct, r.why, r.difference, r.dua?.when, r.dua?.category].join(' '), r.id).not.toMatch(/[يكى]/)
+    }
+  })
+  test('carry the same numbers as the Arabic', () => {
+    const nums = (b: string[]) => (b.join(' ').match(/\d{3}/g) ?? []).sort()
+    for (const lang of ['en', 'ur'] as const) for (const r of buildGuide({ lang, preview: true }).records) expect(nums(r.body), `${lang} ${r.id}`).toEqual(nums(rec(r.id).body))
   })
 })
 
@@ -119,6 +149,25 @@ describe('the content', () => {
     for (const f of walk('src').filter((p) => /^['"]use client['"]/.test(readFileSync(p, 'utf8')))) {
       for (const line of readFileSync(f, 'utf8').split('\n').filter((l) => /from ['"](@\/content\/|@\/lib\/guide['"])/.test(l))) expect(line, f).toMatch(/^import type /)
     }
+  })
+})
+
+describe('appearance', () => {
+  test('a choice turns the right blocks on and off, and «like phone» restores them', () => {
+    const dark = '(prefers-color-scheme: dark)', light = '(prefers-color-scheme: light)'
+    expect([mediaFor(dark, 'dark'), mediaFor(light, 'dark'), mediaFor(dark, 'light'), mediaFor(dark, 'auto')]).toEqual(['all', 'not all', 'not all', dark])
+    expect(mediaFor('(max-width: 700px)', 'dark')).toBe('(max-width: 700px)'); expect(themeOf('x')).toBe('auto')
+  })
+})
+
+describe('recordings', () => {
+  const r = rec('tawaf.start'), track = (p: Partial<AudioTrack> = {}): AudioTrack => ({ id: 'tawaf.start', record: 'tawaf.start', lang: 'ar', title: 'ابدأ من الحجر الأسود', voice: 'human', src: '/audio/test.mp3', bytes: 1000, seconds: 40, short: false, licence: 'اختبار', textHash: hashOf(r), ...p })
+  const shown = (a: AudioTrack) => { const all = allItems(undefined, undefined, [a]); return buildGuide({ ledger: approve([item('tawaf.start'), all.find((i) => i.id === 'audio.tawaf.start')!]), audio: [a], today: TODAY }) }
+  test('play only when approved, licensed, and reading the current words', () => {
+    expect(shown(track()).records[0]!.audio?.src).toBe('/audio/test.mp3')
+    expect(guideManifest(shown(track()), 'ar', GUIDE_FONTS).files).toContain('/audio/test.mp3')
+    expect(shown(track({ licence: ' ' })).records[0]!.audio).toBeUndefined(); expect(shown(track({ textHash: 'old' })).records[0]!.audio).toBeUndefined()
+    expect(buildGuide({ ledger: approve([item('tawaf.start')]), audio: [track()], today: TODAY }).records[0]!.audio).toBeUndefined()
   })
 })
 

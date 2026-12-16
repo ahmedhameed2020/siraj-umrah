@@ -23,10 +23,12 @@ const APP_BYTES = 1_410_000
 export interface GuideManifest { version: string; lang: string; pages: string[]; files: string[]; bytes: number; records: number; withdrawn: string[] }
 
 export function guideManifest(g: PublishedGuide, lang: string, fonts: [string, number][]): GuideManifest {
+  const pictures = g.records.flatMap((r) => (r.picture ? [r.picture] : []))
+  const audio = g.records.flatMap((r) => (r.audio ? [r.audio] : []))
   return {
     version: `${lang}-${g.version}`, lang, records: g.records.length, withdrawn: g.withdrawn,
     // /guide/learn exists only while something in it is published.
     pages: ['/guide', '/guide/umrah', '/guide/duas', ...(g.records.length ? ['/guide/learn'] : [])],
-    files: fonts.map(([f]) => f), bytes: APP_BYTES + fonts.reduce((n, [, b]) => n + b, 0),
+    files: [...fonts.map(([f]) => f), ...pictures.map((p) => p.src), ...audio.map((a) => a.src)], bytes: APP_BYTES + [...pictures, ...audio].reduce((n, p) => n + p.bytes, 0) + fonts.reduce((n, [, b]) => n + b, 0),
   }
 }

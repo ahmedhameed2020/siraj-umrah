@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { COUNTED, INITIAL, LAPS, STAGES, milestones, reduce, resumeOf, saiLeg, tripPhase, type CompanionState } from '@/lib/companion'
+import { BOUNCE_MS, isBounce, COUNTED, INITIAL, LAPS, STAGES, milestones, reduce, resumeOf, saiLeg, tripPhase, type CompanionState } from '@/lib/companion'
 
 const at = (stage: (typeof STAGES)[number], extra: Partial<CompanionState> = {}): CompanionState => ({ ...INITIAL, stage: STAGES.indexOf(stage), ...extra })
 
@@ -92,5 +92,36 @@ describe('trip phase for the portal card', () => {
 
   test('a missing return date counts the trip as one day', () => {
     expect(tripPhase('2026-12-18', '', '2026-12-19')).toEqual({ phase: 'after', days: 0 })
+  })
+})
+
+describe('counting presses', () => {
+  /** Presses at these times (ms), as the button handles them; 'u' undoes. */
+  const press = (from: CompanionState, ...events: (number | 'u')[]) => {
+    let s = from, last: number | null = null
+    for (const e of events) {
+      if (e === 'u') { s = reduce(s, { type: 'undo' }); last = null }
+      else if (!isBounce(e, last)) { last = e; s = reduce(s, { type: 'lap' }) }
+    }
+    return s
+  }
+  test('one press that reaches the page twice counts once', () => {
+    expect(press(at('tawaf'), 1000, 1080).tawaf).toBe(1); expect(press(at('tawaf'), 0, 299).tawaf).toBe(1)
+  })
+  test('presses meant one after another all count, even quickly', () => {
+    expect(press(at('tawaf'), 0, 350, 700, 1050).tawaf).toBe(4); expect(press(at('sai'), 0, BOUNCE_MS, 2 * BOUNCE_MS).sai).toBe(3)
+  })
+  test('a bounce does not push the window forward and swallow the next real press', () => {
+    expect(press(at('tawaf'), 0, 200, 320).tawaf).toBe(2)
+  })
+  test('undo takes one back, never below zero, and the next press counts at once', () => {
+    expect(press(at('tawaf'), 0, 400, 'u', 450).tawaf).toBe(2); expect(press(at('tawaf'), 'u', 'u').tawaf).toBe(0)
+  })
+  test('never past seven, and tawaf and sa\'i are counted apart', () => {
+    expect(press(at('tawaf', { sai: 2 }), ...Array.from({ length: 12 }, (_, i) => i * 400))).toMatchObject({ tawaf: 7, sai: 2 })
+  })
+  test('what was saved comes back the same after the app is closed', () => {
+    const s = press(at('sai', { tawaf: 7 }), 0, 400, 800)
+    expect(reduce(INITIAL, { type: 'load', state: JSON.parse(JSON.stringify(s)) })).toEqual(s)
   })
 })

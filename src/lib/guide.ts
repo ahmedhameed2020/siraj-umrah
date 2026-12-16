@@ -114,9 +114,9 @@ const APP_LINKS: Record<AppId, { official: boolean; links: { store: Store; href:
 /** The store-link label is a UI word (dict `guide.apps.<store>`), so links carry the store, not its name. */
 export type App = { id: AppId; name: string; what: string; official: boolean; links: { store: Store; href: string }[] }
 
-export const NUMBER_IDS = ['emergency', 'ambulance', 'nusukIn', 'nusukOut'] as const
+export const NUMBER_IDS = ['emergency', 'ambulance', 'police', 'civilDefence', 'health', 'highway', 'traffic', 'nusukIn', 'nusukOut'] as const
 export type NumberId = (typeof NUMBER_IDS)[number]
-const NUMBER_VALUES: Record<NumberId, string> = { emergency: '911', ambulance: '997', nusukIn: '1966', nusukOut: '+966920002814' }
+const NUMBER_VALUES: Record<NumberId, string> = { emergency: '911', ambulance: '997', police: '999', civilDefence: '998', health: '937', highway: '996', traffic: '993', nusukIn: '1966', nusukOut: '+966920002814' }
 
 // ─────────────────────────── The Umrah companion ───────────────────────────
 

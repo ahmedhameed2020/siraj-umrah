@@ -22,11 +22,13 @@ const NAMED: Source[] = [
   { id: 'qa-first-sight', title: 'دعاء رؤية الكعبة', publisher: 'الإسلام سؤال وجواب', url: 'https://islamqa.info/ar/answers/109252', check: read() },
   { id: 'qna-miqat', title: 'خمسة مواقيت حول مكة المكرمة', publisher: 'وكالة الأنباء القطرية', url: 'https://qna.org.qa/ar-QA/News-Area/Special-News/2023-6/21/0036-خمسة-مواقيت-حول-مكة-المكرمة-على-الحاج-والمعتمر-الإحرام-منها-وعدم-تجاوزها--تقرير', check: read('قُرئ ملخصه') },
   { id: 'mewa', title: 'جهات اتصال الطوارئ: الإسعاف 997، الشرطة 999، الدفاع المدني 998', publisher: 'وزارة البيئة والمياه والزراعة السعودية', url: 'https://www.mewa.gov.sa/ar/Ministry/AboutMinistry/ContactUs/Pages/ContactUs.aspx', check: read('صفحة حكومية؛ لا تذكر 911') },
+  { id: 'spa-911-madinah', title: 'مركز العمليات الأمنية الموحدة (911) بمنطقة المدينة المنورة', publisher: 'وكالة الأنباء السعودية', url: 'https://www.spa.gov.sa/N2652377', check: { method: 'read', on: '2026-12-16', note: 'خبر بتاريخ 12 أغسطس 2026' } },
+  { id: 'spa-911-makkah', title: 'مركز العمليات الأمنية الموحدة (911) بمنطقة مكة المكرمة', publisher: 'وكالة الأنباء السعودية', url: 'https://www.spa.gov.sa/N2332656', check: { method: 'read', on: '2026-12-16', note: 'خبر بتاريخ 2 يونيو 2025' } },
+  { id: 'mygov-numbers', title: 'أرقام الطوارئ', publisher: 'المنصة الوطنية الموحدة my.gov.sa', url: 'https://my.gov.sa/ar/emergency-contact', check: { method: 'owner', on: '2026-12-16', note: 'تحقق منها صاحب المشروع واعتمد أرقامها السبعة. لم تُفتح آليًا من بيئة التطوير' } },
   { id: 'needed', title: 'مصدر مطلوب', publisher: 'يحدده المراجع', url: '', check: null },
   // Not checked yet: a record resting on one of these stays a draft.
   { id: 'nusuk', title: 'تطبيق نسك: تصريح العمرة والروضة', publisher: 'وزارة الحج والعمرة', url: 'https://www.nusuk.sa', check: null },
   { id: 'moh', title: 'الدليل الإرشادي لعمرة صحية', publisher: 'وزارة الصحة السعودية', url: 'https://www.moh.gov.sa/awarenessplateform/VariousTopics/Documents/HealthyOmrah.pdf', check: null },
-  { id: 'emergency-911', title: 'الرقم الأمني الموحّد 911', publisher: 'المركز الوطني للعمليات الأمنية', url: 'https://www.my.gov.sa', check: null },
 ]
 
 type Narration = { bookName: string; number: string; url: string; grades: string[] }

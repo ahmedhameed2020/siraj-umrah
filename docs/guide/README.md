@@ -16,7 +16,9 @@
 
 ```bash
 npm run guide status
-npm run guide report                        # docs/guide/review/reviewer-report.html، اطبعه للمراجع
+npm run guide report                        # docs/guide/review/religious-review.html، يفتحه المراجع على جواله ويختار قراره
+npm run guide import-review <file> "<من أدخله>" # القرارات التي صدّرها المراجع ← السجل
+npm run guide audio                         # AUDIO-SCRIPTS.md، ما يقرؤه المعلّق
 npm run guide reviewer <id> "<الاسم>" sharia "<المؤهل>" "<من أضافه>"
 npm run guide approve chapter:6 <id> sharia
 npm run guide withdraw tawaf.start "<من>" "<السبب>"
@@ -25,7 +27,11 @@ npm run guide pdf                           # نسخ مراجعة في dist/guid
 npm run guide visuals
 ```
 
-لا تسجّل مراجعًا إلا شخصًا حقيقيًا قرأ النص ووافق.
+لا تسجّل مراجعًا إلا شخصًا حقيقيًا قرأ النص ووافق. فحص المصادر الآلي ليس اعتمادًا شرعيًا.
+
+## الترجمة
+
+الإنجليزية والأردية مسودتان مولّدتان آليًا في `scripts/guide/translations/*.txt`. بعد تعديلهما: `import-translations.py`، وهو يطابق البنية والأرقام مع العربية. لكل ترجمة اعتمادها، وتسقط إن تغير النص العربي.
 
 ## أين الأشياء
 

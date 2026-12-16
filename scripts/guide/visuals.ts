@@ -1,5 +1,5 @@
 /** The visual production registry (ADR-014): `npm run guide visuals` writes the manifest, the JSON and the cost sheet from it. */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { CHAPTERS } from '../../src/content/guide/chapters'
 
 /** A: AI editorial scene. B: AI educational illustration. C: licensed real photograph. D: precision diagram drawn in code. */
@@ -7,7 +7,15 @@ type Category = 'A' | 'B' | 'C' | 'D'
 type Review = 'religious' | 'architectural' | 'medical' | 'design'
 interface Seed { id: string; ch: number; cat: Category; purpose: string; alt: string; scene?: string; ratio?: string; review: Review[]; use: 'PWA' | 'PDF' | 'PWA+PDF'; refs?: string; pilot?: number; done?: string }
 
-export const MODEL = 'xai/grok-imagine-image-2.0', PRICE = 0.04, PRICE_SEEN = 'open.higgsfield.ai/explore/image، نسخة محفوظة بتاريخ 26-10-2026'
+export const MODEL = 'xai/grok-imagine-image-2.0', PRICE = 0.08, PRICE_SEEN = 'صفحة النموذج في Higgsfield، 16-12-2026: دقة 2k بجودة medium بـ0.08$، و1k medium أو 2k low بـ0.06$، و1k low بـ0.04$'
+interface Request { asset: string; try: number; at: string; usd: number; requestId: string; status: string; file?: string; note: string }
+const SPEND = JSON.parse(readFileSync('docs/guide/visual-spend.json', 'utf8')) as { capUsd: number; requests: Request[] }
+/** The try kept for each pilot, and what a person still has to say about it. */
+const PICKED: Record<string, { file: string; state: string }> = {
+  'RQ-001': { file: 'rq-001-t1.png', state: 'generated, awaiting owner and religious approval' }, 'RQ-002': { file: 'rq-002-t4.png', state: 'generated, reference only' }, 'RQ-003': { file: 'rq-003-t1.png', state: 'generated, awaiting owner and religious approval' },
+  'RQ-004': { file: 'rq-004-t5.png', state: 'generated, not accurate enough' }, 'RQ-005': { file: 'rq-005-t4.png', state: 'generated, awaiting owner and religious approval' },
+}
+const spent = (id?: string) => SPEND.requests.filter((r) => !id || r.asset === id).reduce((n, r) => n + r.usd, 0)
 const TRIES = 3, EDITS = 1
 const STYLE = 'Calm premium editorial look, natural soft light, true-to-life skin and fabric, restrained palette of deep green #123D35, warm ivory #FAF7EF, muted gold #B89B5E and sage #DCE8DF. Modest, dignified, unhurried. Quiet empty area kept for a programmatic title. No writing of any kind in the image.'
 const FLAT = 'Refined educational illustration in consistent soft-shaded style, clean edges, plain warm ivory #FAF7EF background, palette of deep green, muted gold and sage, one clear subject, generous margin. No writing, no numbers, no arrows; labels are added later in code.'
@@ -74,9 +82,9 @@ export const ASSETS = S.map((a) => ({
   id: a.id, filename: `${a.id.toLowerCase()}${ai(a) || a.cat === 'C' ? '.webp' : '.svg'}`, chapter: a.ch, purpose: a.purpose, category: a.cat, pilot: a.pilot ?? null,
   prompt: a.scene ? `${a.scene} ${a.cat === 'A' ? STYLE : FLAT}` : null, negativePrompt: ai(a) ? NEGATIVE : null, model: ai(a) ? MODEL : null,
   aspectRatio: a.ratio ?? null, resolution: ai(a) ? '2k' : null, composition: a.scene ? a.scene.split('. ')[0] : null, background: a.cat === 'A' ? 'مشهد حقيقي هادئ' : a.cat === 'B' ? '#FAF7EF' : null,
-  references: a.refs ?? null, estimatedCostUsd: ai(a) ? Number(cost.toFixed(2)) : 0, actualCostUsd: null, requestId: null,
+  references: a.refs ?? null, estimatedCostUsd: ai(a) ? Number(cost.toFixed(2)) : 0, actualCostUsd: spent(a.id) ? Number(spent(a.id).toFixed(2)) : null, requestId: SPEND.requests.find((r) => r.file?.endsWith(PICKED[a.id]?.file ?? '?'))?.requestId ?? null, master: PICKED[a.id]?.file ?? null,
   source: a.cat === 'D' ? (a.done ?? 'يُرسم بالكود') : a.cat === 'C' ? 'يُحدد: صورة حقيقية برخصة مكتوبة' : null, licence: a.cat === 'C' ? 'مطلوبة قبل الاستخدام' : a.cat === 'D' ? 'ملك المشروع' : null,
-  reviews: a.review, status: a.cat === 'D' ? (a.done ? 'drawn, awaiting approval' : 'planned') : a.pilot ? 'prompt ready, awaiting budget' : a.cat === 'C' ? 'awaiting licensed source' : 'planned, after pilot approval',
+  reviews: a.review, status: a.cat === 'D' ? (a.done ? 'drawn, awaiting approval' : 'planned') : PICKED[a.id] ? PICKED[a.id]!.state : a.cat === 'C' ? 'awaiting licensed source' : 'planned, after pilot approval',
   usage: a.use, alt: a.alt, version: 1,
 }))
 
@@ -84,13 +92,13 @@ const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '\\|')
 export function writeVisuals() {
   writeFileSync('docs/guide/visual-assets.json', JSON.stringify({ styleA: STYLE, styleB: FLAT, negativePrompt: NEGATIVE, model: MODEL, listedPriceUsd: PRICE, assets: ASSETS }, null, 1) + '\n')
   const n = (c: Category) => ASSETS.filter((a) => a.category === c).length, gen = ASSETS.filter((a) => a.model), pilots = ASSETS.filter((a) => a.pilot).sort((a, b) => a.pilot! - b.pilot!)
-  const STATUS: Record<string, string> = { 'drawn, awaiting approval': 'مرسوم، ينتظر الاعتماد', planned: 'مخطط', 'prompt ready, awaiting budget': 'الوصف جاهز، ينتظر الميزانية', 'awaiting licensed source': 'ينتظر صورة مرخّصة', 'planned, after pilot approval': 'بعد اعتماد العينات' }
+  const STATUS: Record<string, string> = { 'drawn, awaiting approval': 'مرسوم، ينتظر الاعتماد', planned: 'مخطط', 'generated, awaiting owner and religious approval': 'وُلّدت، تنتظر اعتماد المالك والمراجع', 'generated, reference only': 'وُلّدت، مرجع داخلي للشخصية', 'generated, not accurate enough': 'وُلّدت، ولم تبلغ الدقة المطلوبة', 'awaiting licensed source': 'ينتظر صورة مرخّصة', 'planned, after pilot approval': 'بعد اعتماد العينات' }
   const REV: Record<string, string> = { religious: 'شرعية', architectural: 'معمارية', medical: 'طبية', design: 'تصميم' }
   writeFileSync('docs/guide/VISUAL-ASSET-MANIFEST.md', `# سجل المواد البصرية لرفيق المعتمر
 
 يُولَّد هذا الملف من \`scripts/guide/visuals.ts\` بالأمر \`npm run guide visuals\`. لا تعدّله يدويًا. النسخة الآلية الكاملة بكل الحقول في \`visual-assets.json\`.
 
-**لم تُولَّد أي صورة بعد.** ${ASSETS.length} مادة: ${n('A')} مشهدًا تحريريًا (A)، و${n('B')} رسمًا تعليميًا (B)، و${n('C')} صور حقيقية مرخّصة (C)، و${n('D')} رسوم دقيقة بالكود (D).
+**وُلّدت العينات الخمس فقط، ولم يُعتمد شيء منها.** ${ASSETS.length} مادة: ${n('A')} مشهدًا تحريريًا (A)، و${n('B')} رسمًا تعليميًا (B)، و${n('C')} صور حقيقية مرخّصة (C)، و${n('D')} رسوم دقيقة بالكود (D).
 
 ## قواعد ثابتة
 
@@ -111,20 +119,20 @@ ${pilots.map((a) => `### عينة ${a.pilot}: ${a.purpose} (${a.id})\n\n- الن
 `)
   writeFileSync('docs/guide/VISUAL-PRODUCTION-COSTS.md', `# تكلفة الإنتاج البصري
 
-الحالة: **وافق المالك على العينات الخمس في Higgsfield بسقف 3 دولارات (16-12-2026). لم يُنفق شيء، والتوليد ينتظر مفتاح API. بقية الصور بعد اعتماد العينات.**
+الحالة: **وُلّدت العينات الخمس. المسجل حسب السعر المعلن ${spent().toFixed(2)}$ من سقف ${SPEND.capUsd}$. الخصم الفعلي يظهر في لوحة Higgsfield وحدها، ويؤكده المالك. بقية الصور تتوقف على اعتماد العينات.**
 
 ## ما تحققنا منه (16-12-2026)
 
 | البند | النتيجة | الدليل |
 |---|---|---|
-| تكامل Higgsfield في المستودع أو البيئة | غير موجود، ولا مفتاح API | بحث في الملفات والمتغيرات |
+| تكامل Higgsfield قبل المفتاح الجديد | لم يوجد في المستودع ولا البيئة ولا إعدادات Claude Code | بحث في الملفات والمتغيرات |
 | الموصل المرتبط بالمحادثة | للقراءة فقط: لا يولّد ولا يرفع | وصف الموصل نفسه |
 | رصيد حساب الموقع | 1.85 نقطة، الخطة المجانية | استدعاء فعلي للموصل |
-| رصيد API | غير معروف، وهو رصيد دولاري منفصل عن اشتراك الموقع | مدونة Higgsfield |
-| المصادقة | \`Authorization: Key …\` من الخادم فقط | docs.higgsfield.ai، ولم تُجرَّب |
-| الإرسال والمتابعة | POST إلى مسار النموذج، ثم \`status_url\` حتى completed أو failed أو nsfw أو canceled | موثق، ولم يُجرَّب |
+| رصيد API | لا مسار له في الواجهة، يظهر في لوحة Higgsfield فقط | تجربة فعلية |
+| المصادقة | \`Authorization: Key …\` من متغيرَي \`HF_API_KEY_ID\` و\`HF_API_KEY_SECRET\` | docs.higgsfield.ai، ونجحت |
+| الإرسال والمتابعة | POST إلى مسار النموذج، ثم \`status_url\` حتى completed أو failed أو nsfw أو canceled | موثق، ونجح |
 | الإلغاء | وهو في الطابور فقط | موثق، ولم يُجرَّب |
-| منع التكرار | ترويسة \`Idempotency-Key\` | موثق، ولم يُجرَّب |
+| منع التكرار | ترويسة \`Idempotency-Key\` | موثق، وتُرسل مع كل طلب |
 | بقاء الملفات | سبعة أيام | موثق |
 | الطلبات الفاشلة أو المرفوضة | لا تُحسب | أسئلة docs.higgsfield.ai |
 | الاستخدام التجاري | مسموح، ولا تدّعي الشركة ملكية النتائج | مركز مساعدة Higgsfield، البند 4.4 |
@@ -133,12 +141,12 @@ ${pilots.map((a) => `### عينة ${a.pilot}: ${a.purpose} (${a.id})\n\n- الن
 
 | النموذج | السعر المعلن للصورة | صور مرجعية | لماذا |
 |---|---|---|---|
-| \`${MODEL}\` | 0.040$ | حتى 10 | **المختار**: يولّد ويعدّل، ويحافظ على الشخصية بالمراجع، ودقة 2k |
+| \`${MODEL}\` | 0.080$ للدقة 2k | حتى 10 | **المختار**: يولّد ويعدّل، ويحافظ على الشخصية بالمراجع، ودقة 2k |
 | \`alibaba/qwen-image-3/edit\` | من 0.040$ | 1 إلى 3 | بديل للتعديل |
 | \`higgsfield-ai/soul/v2/standard\` | من 0.003$ | لا | بديل رخيص لتجربة الوجوه في العينتين 1 و2 |
 | \`recraft/v4.1/text-to-image\` | 0.035$ | لا | بديل للأشياء بلا أشخاص |
 
-الأسعار من ${PRICE_SEEN}. **يجب تأكيدها من لوحة Higgsfield قبل أول طلب.** إن اختلفت نتوقف ونعيد التقدير. لا يظهر في الصفحة هل يتغير السعر مع 2k.
+سعر النموذج المختار: ${PRICE_SEEN}. أسعار البدائل من صفحة الأسعار العامة ولم تُجرَّب.
 
 ## التقدير
 
@@ -152,9 +160,17 @@ ${pilots.map((a) => `### عينة ${a.pilot}: ${a.purpose} (${a.id})\n\n- الن
 
 ## سجل الإنفاق
 
-| التاريخ | المادة | رقم الطلب | التكلفة الفعلية | المجموع |
+| التاريخ | المادة | رقم الطلب | حسب السعر المعلن | المجموع |
 |---|---|---|---|---|
-| — | — | — | — | 0.00$ |
+${SPEND.requests.map((r, i) => `| ${r.at.slice(0, 16).replace('T', ' ')} | ${r.asset} (${r.try}) | \`${r.requestId}\` | ${r.status === 'completed' ? `${r.usd.toFixed(2)}$` : `0.00$ (${r.status})`} | ${SPEND.requests.slice(0, i + 1).reduce((n, x) => n + x.usd, 0).toFixed(2)}$ |`).join('\n')}
+
+## الصور المرجعية لعينة الكعبة
+
+من ويكيميديا كومنز برخصة CC BY-SA 2.0، واستُعملت مرجعًا للنسب فقط: «Mosquée Masjid el Haram à la Mecque» (Tab59)، و«Last call for Hajis» (Al Jazeera English). تُذكر النسبة إن نُشرت الصورة، وتُراجع مسألة «المشاركة بالمثل» قبل النشر.
+
+## رأينا في عينة الكعبة (RQ-004)
+
+بعد خمس محاولات بقي الباب أخفض من موضعه، وظهر انقطاع في الشاذروان. لا نوصي باعتمادها ولا بمحاولات أخرى. البديل: صورة حقيقية مرخّصة، مع الرسم الدقيق بالكود الموجود في الدليل.
 `)
   console.log(`${ASSETS.length} مادة، ${gen.length} بالتوليد، العينات ${(5 * cost).toFixed(2)}$`)
 }

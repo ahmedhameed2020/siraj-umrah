@@ -20,7 +20,7 @@
 // different one (switched on another tab, or a booking's language applied at sign-in) also drops the other-language
 // copies. Clearing is more robust than keying copies by language: the worker cannot read the cookie (no cookie API in
 // Safari's worker), and a stale copy in the wrong language is worse than a page re-fetched on the next visit.
-const VERSION = 'v8'
+const VERSION = 'v9'
 const WALLET = 'wallet-v2'
 const GUIDE = 'guide-v2'
 const CACHE = `siraj-static-${VERSION}`
@@ -211,6 +211,8 @@ const isStaticAsset = (url) =>
   url.pathname.startsWith('/_next/static/') ||
   url.pathname.startsWith('/icons/') ||
   url.pathname.startsWith('/fonts/') ||
+  url.pathname.startsWith('/api/guide/picture/') || // the guide's pictures: the address changes with the picture
+  url.pathname.startsWith('/audio/') || // approved recordings
   (url.pathname.startsWith('/media/') && /\.(jpg|png|webp)$/.test(url.pathname))
 
 /** No connection: the home screen opens the saved trip, else the guide, else the offline notice. */

@@ -6,8 +6,9 @@ import { DuaArabic, DuaGloss, QuranAyah, rich } from '@/components/GuideText'
 import { SaiLines, TawafRings } from '@/components/guide/Laps'
 import { Icon } from '@/components/guide/ui'
 import { useT } from '@/i18n/client'
-import { COMPANION_REFS, INITIAL, LAPS, STAGES, STORAGE_KEY, reduce, saiLeg, type CompanionState } from '@/lib/companion'
+import { COMPANION_REFS, INITIAL, LAPS, STAGES, STORAGE_KEY, isBounce, reduce, saiLeg, type CompanionState } from '@/lib/companion'
 import type { CompanionText, Dua, Quran } from '@/lib/guide'
+import { applyTheme, savedTheme } from '@/lib/theme-choice'
 import type { TFunction } from '@/i18n/t'
 
 /** Progress is saved on the phone under this key in every language: never rename it. */
@@ -67,6 +68,8 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
   const top = useRef<HTMLDivElement>(null)
   const stage = STAGES[s.stage]
 
+  useEffect(() => { applyTheme(savedTheme()); return () => applyTheme('auto') }, [])
+
   // Restore saved progress once, then save every change.
   useEffect(() => {
     try {
@@ -103,15 +106,16 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
   useEffect(() => { top.current?.scrollIntoView({ block: 'start' }) }, [s.stage])
 
   const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms) } catch {} }
-  const last = useRef(0)
+  const last = useRef<number | null>(null)
   const [note, setNote] = useState('')
   const lap = () => {
-    // A lap takes minutes: a second tap within two seconds is a slip of the thumb.
-    if (Date.now() - last.current < 2000) { setNote(tr('guide.app.tooSoon')); return }
-    last.current = Date.now(); setNote('')
+    const now = performance.now()
+    if (isBounce(now, last.current)) { setNote(tr('guide.app.tooSoon')); return }
+    last.current = now; setNote('')
     dispatch({ type: 'lap' }); setPulse((p) => p + 1); buzz(stage === 'tawaf' && s.tawaf === LAPS - 1 || stage === 'sai' && s.sai === LAPS - 1 ? [40, 60, 40] : 35)
   }
-  const next = () => { dispatch({ type: 'next' }); buzz(20) }
+  // The seventh lap puts «next» where the counter was: the same press must not also leave the stage.
+  const next = () => { if (isBounce(performance.now(), last.current)) return; dispatch({ type: 'next' }); buzz(20) }
 
   const t = text
   const counted = stage === 'tawaf' ? s.tawaf : stage === 'sai' ? s.sai : 0
@@ -175,7 +179,7 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
       action = finished ? <button type="button" className="c-go" onClick={next}>{isTawaf ? t.tawaf.action : t.sai.action}</button> : (
         <div className="c-count-bar">
           <button type="button" className="c-tap" onClick={lap}>{isTawaf ? tr('guide.companion.tapTawaf', { ord: nth }) : tr('guide.companion.tapSai', { place: to })}</button>
-          <button type="button" className="c-undo" disabled={counted === 0} aria-label={tr('guide.companion.undo')} onClick={() => { dispatch({ type: 'undo' }); last.current = 0; setNote(''); buzz(15) }}><Icon name="undo" size={26} /></button>
+          <button type="button" className="c-undo" disabled={counted === 0} aria-label={tr('guide.companion.undo')} onClick={() => { dispatch({ type: 'undo' }); last.current = null; setNote(''); buzz(15) }}><Icon name="undo" size={26} /></button>
           <p role="status">{note}</p>
         </div>
       )

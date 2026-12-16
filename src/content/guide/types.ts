@@ -50,8 +50,8 @@ export interface Source {
   title: string
   publisher: string
   url: string
-  /** How it was checked: 'cut' quote cut from the edition by a script, 'read' the page was opened and read, null not yet. */
-  check: { method: 'cut' | 'read'; on: string; note?: string } | null
+  /** How it was checked: 'cut' quote cut from the edition by a script, 'read' the page was opened and read, 'owner' the project's owner opened it and vouches for it, null not yet. */
+  check: { method: 'cut' | 'read' | 'owner'; on: string; note?: string } | null
 }
 
 export type Lang = 'ar' | 'en' | 'ur'

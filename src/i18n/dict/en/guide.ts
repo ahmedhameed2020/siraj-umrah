@@ -272,6 +272,8 @@ export const guide = {
     oldGuide: 'Short pilgrim guide',
     oldGuideHint: 'Steps and apps on one page',
     sample: 'This is how the guide reads',
-    tooSoon: 'This lap was counted a moment ago',
+    theme: { label: 'Appearance', auto: 'Like phone', light: 'Light', dark: 'Dark' },
+    audio: { speed: 'Reading speed', play: 'Play', pause: 'Pause', seek: 'Position' },
+    tooSoon: 'Double tap. We counted one lap',
   },
 } satisfies Dict['guide']

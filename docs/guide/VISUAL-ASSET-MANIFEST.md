@@ -2,7 +2,7 @@
 
 يُولَّد هذا الملف من `scripts/guide/visuals.ts` بالأمر `npm run guide visuals`. لا تعدّله يدويًا. النسخة الآلية الكاملة بكل الحقول في `visual-assets.json`.
 
-**لم تُولَّد أي صورة بعد.** 51 مادة: 13 مشهدًا تحريريًا (A)، و24 رسمًا تعليميًا (B)، و8 صور حقيقية مرخّصة (C)، و6 رسوم دقيقة بالكود (D).
+**وُلّدت العينات الخمس فقط، ولم يُعتمد شيء منها.** 51 مادة: 13 مشهدًا تحريريًا (A)، و24 رسمًا تعليميًا (B)، و8 صور حقيقية مرخّصة (C)، و6 رسوم دقيقة بالكود (D).
 
 ## قواعد ثابتة
 
@@ -14,11 +14,11 @@
 
 | المعرّف | الفصل | الغرض | النوع | المقاس | المراجعة | الاستخدام | الحالة |
 |---|---|---|---|---|---|---|---|
-| RQ-001 (عينة 1) | 1. أهلًا بك يا ضيف الرحمن | غلاف الدليل والشاشة الأولى | A | 9:16 | شرعية، تصميم | PWA+PDF | الوصف جاهز، ينتظر الميزانية |
-| RQ-002 (عينة 2) | 1. أهلًا بك يا ضيف الرحمن | ورقة الشخصية المرجعية لبقية المشاهد | A | 3:2 | شرعية، تصميم | PWA | الوصف جاهز، ينتظر الميزانية |
-| RQ-003 (عينة 3) | 2. قبل السفر | تجهيز الحقيبة قبل السفر | B | 4:3 | تصميم | PWA+PDF | الوصف جاهز، ينتظر الميزانية |
-| RQ-004 (عينة 4) | 6. الطواف | منظور تعليمي للكعبة والحجر والمقام | B | 1:1 | شرعية، معمارية | PWA+PDF | الوصف جاهز، ينتظر الميزانية |
-| RQ-005 (عينة 5) | 12. كبار السن وذوو الاحتياجات الخاصة | مساعدة كبير السن | A | 3:2 | شرعية، تصميم | PWA+PDF | الوصف جاهز، ينتظر الميزانية |
+| RQ-001 (عينة 1) | 1. أهلًا بك يا ضيف الرحمن | غلاف الدليل والشاشة الأولى | A | 9:16 | شرعية، تصميم | PWA+PDF | وُلّدت، تنتظر اعتماد المالك والمراجع |
+| RQ-002 (عينة 2) | 1. أهلًا بك يا ضيف الرحمن | ورقة الشخصية المرجعية لبقية المشاهد | A | 3:2 | شرعية، تصميم | PWA | وُلّدت، مرجع داخلي للشخصية |
+| RQ-003 (عينة 3) | 2. قبل السفر | تجهيز الحقيبة قبل السفر | B | 4:3 | تصميم | PWA+PDF | وُلّدت، تنتظر اعتماد المالك والمراجع |
+| RQ-004 (عينة 4) | 6. الطواف | منظور تعليمي للكعبة والحجر والمقام | B | 1:1 | شرعية، معمارية | PWA+PDF | وُلّدت، ولم تبلغ الدقة المطلوبة |
+| RQ-005 (عينة 5) | 12. كبار السن وذوو الاحتياجات الخاصة | مساعدة كبير السن | A | 3:2 | شرعية، تصميم | PWA+PDF | وُلّدت، تنتظر اعتماد المالك والمراجع |
 | RQ-006 | 1. أهلًا بك يا ضيف الرحمن | خط الرحلة: أربع محطات | B | 16:9 | شرعية | PWA+PDF | بعد اعتماد العينات |
 | RQ-007 | 2. قبل السفر | مراجعة الأوراق في البيت | A | 3:2 | تصميم | PWA | بعد اعتماد العينات |
 | RQ-008 | 2. قبل السفر | علبة الدواء وبطاقة الطفل | B | 4:3 | طبية | PWA+PDF | بعد اعتماد العينات |
@@ -73,7 +73,7 @@
 - النموذج: `xai/grok-imagine-image-2.0`، المقاس 9:16، الدقة 2k، الجودة medium
 - المراجع: بلا مراجع
 - النص البديل: معتمر بثياب الإحرام من الخلف ينظر إلى أفق هادئ عند الفجر
-- التكلفة المقدّرة: 0.16 دولار (3 محاولات وتعديل واحد)
+- التكلفة المقدّرة: 0.32 دولار (3 محاولات وتعديل واحد)
 
 ```text
 Full-height portrait cover. A single male pilgrim in two plain unstitched white ihram cloths, upper cloth over both shoulders, head bare, seen from behind from the waist up, standing still at dawn on a quiet stone terrace, looking toward a soft open horizon of low desert hills. The Kaaba is not shown. He stands in the lower third; the upper half is calm gradient sky for the title. Calm premium editorial look, natural soft light, true-to-life skin and fabric, restrained palette of deep green #123D35, warm ivory #FAF7EF, muted gold #B89B5E and sage #DCE8DF. Modest, dignified, unhurried. Quiet empty area kept for a programmatic title. No writing of any kind in the image.
@@ -86,7 +86,7 @@ Avoid: text, letters, Arabic script, calligraphy, Quran verses, numbers, arrows,
 - النموذج: `xai/grok-imagine-image-2.0`، المقاس 3:2، الدقة 2k، الجودة medium
 - المراجع: بلا مراجع
 - النص البديل: الشخصية المرجعية: رجل في الأربعينيات بثياب الإحرام من أربع زوايا
-- التكلفة المقدّرة: 0.16 دولار (3 محاولات وتعديل واحد)
+- التكلفة المقدّرة: 0.32 دولار (3 محاولات وتعديل واحد)
 
 ```text
 Character reference sheet on a plain ivory studio background: one man, mid-forties, short dark beard with some grey, warm brown skin, kind calm face, medium build, shown four times at equal size with identical face and clothing: front, three-quarter, side profile, and back. He wears a plain white unstitched lower cloth from navel to mid-shin and a plain white upper cloth covering both shoulders, head bare, simple open sandals that leave the ankle bones and the top of the foot visible. Arms relaxed, neutral expression, even light, full body visible. The person is invented and resembles no real individual. Calm premium editorial look, natural soft light, true-to-life skin and fabric, restrained palette of deep green #123D35, warm ivory #FAF7EF, muted gold #B89B5E and sage #DCE8DF. Modest, dignified, unhurried. Quiet empty area kept for a programmatic title. No writing of any kind in the image.
@@ -99,7 +99,7 @@ Avoid: text, letters, Arabic script, calligraphy, Quran verses, numbers, arrows,
 - النموذج: `xai/grok-imagine-image-2.0`، المقاس 4:3، الدقة 2k، الجودة medium
 - المراجع: بلا مراجع
 - النص البديل: حقيبة مفتوحة وحولها ثياب الإحرام ونعلان وعلبة دواء وشاحن وقارورة ماء
-- التكلفة المقدّرة: 0.16 دولار (3 محاولات وتعديل واحد)
+- التكلفة المقدّرة: 0.32 دولار (3 محاولات وتعديل واحد)
 
 ```text
 Tidy overhead view of an open medium suitcase on an ivory surface. Around it, evenly spaced and each clearly recognisable: two folded plain white ihram cloths, a pair of simple open sandals, a plain waist belt with a pocket, a small weekly pill box, a phone power bank with cable, an unlabelled soap bar, a small water bottle, a closed plain dark-green passport cover with no emblem, a compact umbrella, a small drawstring bag. No people. Refined educational illustration in consistent soft-shaded style, clean edges, plain warm ivory #FAF7EF background, palette of deep green, muted gold and sage, one clear subject, generous margin. No writing, no numbers, no arrows; labels are added later in code.
@@ -112,7 +112,7 @@ Avoid: text, letters, Arabic script, calligraphy, Quran verses, numbers, arrows,
 - النموذج: `xai/grok-imagine-image-2.0`، المقاس 1:1، الدقة 2k، الجودة medium
 - المراجع: ثلاث صور مرخّصة على الأقل: واجهة الباب، وجهة الحجر، ومن أعلى
 - النص البديل: مجسم تعليمي للكعبة يظهر الباب والحجر الأسود وحجر إسماعيل ومقام إبراهيم
-- التكلفة المقدّرة: 0.16 دولار (3 محاولات وتعديل واحد)
+- التكلفة المقدّرة: 0.32 دولار (3 محاولات وتعديل واحد)
 
 ```text
 Isometric educational model of the Kaaba built strictly from the supplied reference photographs: correct proportions, door on the north-eastern face, Black Stone at the eastern corner, black covering with its band left plain without any script, the low semicircular Hijr wall opposite the north-western face with both openings, golden spout above it, Maqam Ibrahim in its glass case in front of the door side. Empty white marble floor, no people, even light, accurate geometry over beauty. Refined educational illustration in consistent soft-shaded style, clean edges, plain warm ivory #FAF7EF background, palette of deep green, muted gold and sage, one clear subject, generous margin. No writing, no numbers, no arrows; labels are added later in code.
@@ -125,7 +125,7 @@ Avoid: text, letters, Arabic script, calligraphy, Quran verses, numbers, arrows,
 - النموذج: `xai/grok-imagine-image-2.0`، المقاس 3:2، الدقة 2k، الجودة medium
 - المراجع: بلا مراجع
 - النص البديل: شاب يدفع كرسيًا متحركًا يجلس عليه رجل مسن في ممر واسع
-- التكلفة المقدّرة: 0.16 دولار (3 محاولات وتعديل واحد)
+- التكلفة المقدّرة: 0.32 دولار (3 محاولات وتعديل واحد)
 
 ```text
 A younger male companion in modest everyday clothes gently pushes a standard wheelchair; seated in it an elderly man, about seventy-five, white beard, in plain white ihram cloths with head bare, relaxed and smiling slightly. Wide, bright, uncrowded marble walkway with soft depth, no identifiable landmark. Both men have natural hands; the companion's hands are on the push handles, the elderly man's hands rest in his lap. Respectful eye-level view. Calm premium editorial look, natural soft light, true-to-life skin and fabric, restrained palette of deep green #123D35, warm ivory #FAF7EF, muted gold #B89B5E and sage #DCE8DF. Modest, dignified, unhurried. Quiet empty area kept for a programmatic title. No writing of any kind in the image.

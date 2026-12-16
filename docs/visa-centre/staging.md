@@ -1,5 +1,7 @@
 # Staging (بيئة الاختبار)
 
+> **16-12-2026: البيئة غير موجودة الآن.** لا يظهر في حساب Cloudflare لا Worker `siraj-umrah-staging` ولا D1 `siraj-staging`، وبقي R2 `siraj-files-staging` وحده، والدومين يرد 502. ما يلي وصفها حين كانت تعمل. إعادة إنشائها تحتاج موافقة المالك.
+
 | | Production | Staging |
 |---|---|---|
 | Worker | `siraj-umrah` | `siraj-umrah-staging` |

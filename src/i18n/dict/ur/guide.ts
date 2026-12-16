@@ -272,6 +272,8 @@ export const guide = {
     oldGuide: 'مختصر گائیڈ',
     oldGuideHint: 'مراحل اور ایپس ایک صفحے پر',
     sample: 'گائیڈ کا متن ایسا نظر آئے گا',
-    tooSoon: 'یہ چکر ابھی گنا جا چکا ہے',
+    theme: { label: 'ظاہری شکل', auto: 'فون جیسا', light: 'روشن', dark: 'تاریک' },
+    audio: { speed: 'پڑھنے کی رفتار', play: 'چلائیں', pause: 'روکیں', seek: 'مقام' },
+    tooSoon: 'دو بار دب گیا۔ ایک چکر گنا گیا',
   },
 } satisfies Dict['guide']

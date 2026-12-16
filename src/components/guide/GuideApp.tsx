@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { GuideChecklist } from '@/components/GuideChecklist'
 import { GuideTrip } from '@/components/GuideTrip'
@@ -12,6 +12,7 @@ import { useT } from '@/i18n/client'
 import { INITIAL, LAPS, STORAGE_KEY, milestones, reduce, resumeOf, type CompanionState } from '@/lib/companion'
 import type { ChecklistGroup } from '@/lib/guide'
 import { LEARN_INITIAL, LEARN_KEY, loadLearn, matches, toggle, viewOf, type LearnState, type Tab } from '@/lib/guide-learn'
+import { THEME_KEY, applyTheme, savedTheme, type Theme } from '@/lib/theme-choice'
 import { Duas } from './Duas'
 import { GuideOffline } from './GuideOffline'
 import { SaiLines, TawafRings } from './Laps'
@@ -41,6 +42,10 @@ export function GuideApp({ guide, contentLang, officePhone, checklist, numbers }
   const [help, setHelp] = useState(false)
   const [said, setSaid] = useState('')
   const [scrolled, setScrolled] = useState(false)
+  const [theme, setTheme] = useState<Theme>('auto')
+  // Before the first paint, so a phone in light mode does not flash white when «ليلي» was chosen.
+  useLayoutEffect(() => { const v = savedTheme(); setTheme(v); applyTheme(v); return () => applyTheme('auto') }, [])
+  const choose = (v: Theme) => { setTheme(v); applyTheme(v); try { localStorage.setItem(THEME_KEY, v) } catch { /* private mode */ } }
   const places = useRef<Record<string, number>>({})
   const motion = useRef<'push' | 'pop' | 'tab' | null>(null)
   const here = useRef('')
@@ -180,6 +185,9 @@ export function GuideApp({ guide, contentLang, officePhone, checklist, numbers }
           <p className="ga-sample">{t('guide.app.sample')}</p>
           <div className="ga-seg" role="group" aria-label={t('guide.learn.size')}>
             {([0, 1, 2] as const).map((n) => <button key={n} type="button" aria-pressed={s.size === n} onClick={() => set({ size: n })}>{t(`guide.learn.sizes.${n === 0 ? 'normal' : n === 1 ? 'large' : 'larger'}`)}</button>)}
+          </div>
+          <div className="ga-seg" role="group" aria-label={t('guide.app.theme.label')}>
+            {(['auto', 'light', 'dark'] as const).map((v) => <button key={v} type="button" aria-pressed={theme === v} onClick={() => choose(v)}>{t(`guide.app.theme.${v}`)}</button>)}
           </div>
           <label className="ga-switch"><span><b>{t('guide.learn.simple')}</b><small>{t('guide.learn.simpleHint')}</small></span><input type="checkbox" role="switch" checked={s.simple} onChange={(e) => set({ simple: e.target.checked, ...(e.target.checked && s.size === 0 ? { size: 1 as const } : {}) })} /></label>
         </div>

@@ -3887,5 +3887,4596 @@
    "alt": "الشوط الأول من الصفا إلى المروة، والثاني من المروة إلى الصفا، وهكذا حتى السابع وينتهي عند المروة",
    "svg": "<svg viewBox=\"0 0 350 330\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"inherit\"><text x=\"300\" y=\"22\" font-size=\"17\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >الصفا</text><text x=\"50\" y=\"22\" font-size=\"17\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >المروة</text><path d=\"M300 34V318M50 34V318\" stroke=\"var(--il-soft)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n<path d=\"M288 64H72\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M82 56l-10 8 10 8\" fill=\"none\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"64\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"70\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >1</text><path d=\"M62 104H278\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M268 96l10 8 -10 8\" fill=\"none\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"104\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"110\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >2</text><path d=\"M288 144H72\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M82 136l-10 8 10 8\" fill=\"none\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"144\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"150\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >3</text><path d=\"M62 184H278\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M268 176l10 8 -10 8\" fill=\"none\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"184\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"190\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >4</text><path d=\"M288 224H72\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M82 216l-10 8 10 8\" fill=\"none\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"224\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"230\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >5</text><path d=\"M62 264H278\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M268 256l10 8 -10 8\" fill=\"none\" stroke=\"var(--il-ink)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"264\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"270\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >6</text><path d=\"M288 304H72\" stroke=\"var(--il-gold)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M82 296l-10 8 10 8\" fill=\"none\" stroke=\"var(--il-gold)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"175\" cy=\"304\" r=\"15\" fill=\"var(--il-paper)\" stroke=\"var(--il-ink)\" stroke-width=\"2\"/><text x=\"175\" y=\"310\" font-size=\"16\" font-weight=\"600\" text-anchor=\"middle\" direction=\"rtl\" fill=\"var(--il-ink)\" >7</text></svg>"
   }
+ },
+ {
+  "item": "safe.emergency",
+  "lang": "ar",
+  "hash": "1238112d2b0c51be",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "safe.emergency",
+   "chapter": 14,
+   "kind": "lesson",
+   "nature": "official",
+   "title": "أرقام الطوارئ",
+   "body": [
+    "الطوارئ الموحد: 911.",
+    "الإسعاف: 997.",
+    "الشرطة: 999.",
+    "الدفاع المدني: 998.",
+    "وزارة الصحة: 937.",
+    "أمن الطرق: 996.",
+    "حوادث المرور: 993."
+   ],
+   "sources": [
+    {
+     "id": "mygov-numbers"
+    },
+    {
+     "id": "spa-911-makkah"
+    },
+    {
+     "id": "spa-911-madinah"
+    },
+    {
+     "id": "mewa"
+    }
+   ]
+  }
+ },
+ {
+  "item": "faq.sick",
+  "lang": "ar",
+  "hash": "b5ff5388e001dfbe",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "faq.sick",
+   "chapter": 16,
+   "kind": "faq",
+   "nature": "religious",
+   "title": "ماذا أفعل إذا مرضت أثناء العمرة؟",
+   "body": [
+    "صحتك أولًا: اجلس، وأخبر مرافقك والمشرف، واطلب الإسعاف على 997 إن اشتد الأمر.",
+    "يبقى إحرامك كما هو. اسأل أهل العلم إن لم تستطع الإكمال."
+   ],
+   "sources": [
+    {
+     "id": "mygov-numbers"
+    },
+    {
+     "id": "mewa"
+    },
+    {
+     "id": "needed",
+     "at": "حكم من عجز عن إتمام العمرة"
+    }
+   ]
+  }
+ },
+ {
+  "item": "welcome.hello",
+  "lang": "en",
+  "hash": "98c9147a22ef06fb",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Welcome, guest of the Most Merciful",
+   "body": [
+    "This guide is with you at every step to the Sacred House of Allah.",
+    "Read it at your own pace before you travel. In the Haram, open “In Umrah now” and you will see only your own step."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "welcome.what",
+  "lang": "en",
+  "hash": "5ec8dbfe45dfe7f4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What is Umrah?",
+   "body": [
+    "It is visiting the Sacred House of Allah in Ihram, then Tawaf, then Sa'i, then shaving or shortening the hair.",
+    "Its pillars are three: Ihram, Tawaf and Sa'i.",
+    "Its obligations are two: entering Ihram from the Miqat, and shaving or shortening."
+   ],
+   "review": "Ihram, Tawaf, Sa'i, shaving or shortening.",
+   "difference": "For the Hanafis, Sa'i is an obligation rather than a pillar. For the Shafi'is, shaving or shortening is a pillar.",
+   "quoteMeaning": {
+    "atimmu": "And complete the Hajj and the Umrah for Allah."
+   }
+  }
+ },
+ {
+  "item": "welcome.virtue",
+  "lang": "en",
+  "hash": "619d661874cb1862",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The virtue of Umrah",
+   "body": [
+    "Among its virtues is what the Prophet ﷺ told us:"
+   ],
+   "quoteMeaning": {
+    "umrah-virtue": "One Umrah to the next is an expiation for what is between them."
+   }
+  }
+ },
+ {
+  "item": "welcome.rights",
+  "lang": "en",
+  "hash": "645c60c1e68a9ae2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Before you travel: your heart and people's rights",
+   "body": [
+    "Intend your Umrah for the sake of Allah.",
+    "Repent to Allah, and return what you owe people in rights and debts, or ask their permission.",
+    "Write your will, and advise your family to do good."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "en",
+  "hash": "60736fee1cec2887",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Do not travel without these",
+   "body": [
+    "A valid passport.",
+    "A visa that allows Umrah, if you need one.",
+    "An Umrah permit from the Nusuk app.",
+    "Your Qatar ID, if you are a resident.",
+    "Ask the office about any required vaccination at least two weeks before you travel."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.nice",
+  "lang": "en",
+  "hash": "91bdf0604231b801",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "These make the journey easier",
+   "body": [
+    "Ihram clothing and a spare set.",
+    "Sandals you have already tried.",
+    "A power bank.",
+    "Unscented soap and tissues.",
+    "A light cover for the bus at night.",
+    "A small bag for the Haram."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.meds",
+  "lang": "en",
+  "hash": "47225e2773a81462",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Medicines, older people and children",
+   "body": [
+    "Carry your medicine in your hand luggage, more than the trip needs, with the prescription.",
+    "Ask your doctor before travelling if you have a chronic illness.",
+    "Put a card in the pocket of every child and older person with their name, the supervisor's number and the hotel's name."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "travel.leave",
+  "lang": "en",
+  "hash": "4bd7ba9439f07e61",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "When you leave home",
+   "body": [
+    "Say:"
+   ],
+   "quoteMeaning": {
+    "leave-home": "In the name of Allah. I place my trust in Allah. There is no power and no strength except through Allah."
+   }
+  }
+ },
+ {
+  "item": "travel.ride",
+  "lang": "en",
+  "hash": "aefb5d0eaccbd6f2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "When the bus sets off",
+   "body": [
+    "Say “Allahu akbar” three times, then the travel dua:"
+   ],
+   "quoteMeaning": {
+    "travel": "Glory be to Him who has placed this at our service, when we could not have mastered it ourselves; and to our Lord we shall return. O Allah, we ask You on this journey of ours for goodness, piety and deeds that please You. O Allah, make this journey easy for us and shorten its distance. O Allah, You are the Companion on the journey and the Guardian of the family. O Allah, I seek refuge in You from the hardship of travel, from distressing sights, and from an unhappy return to wealth and family."
+   }
+  }
+ },
+ {
+  "item": "travel.bus",
+  "lang": "en",
+  "hash": "8252bf81932c1842",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "On the bus",
+   "body": [
+    "Be at the meeting point half an hour early, with your original passport.",
+    "Keep your passport, medicine and Ihram clothing with you, not in the luggage hold.",
+    "Move at every stop, and drink water.",
+    "Remember your bus number and take a photo of the bus."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "travel.air",
+  "lang": "en",
+  "hash": "a20be6681e12de58",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "If you travel by air",
+   "body": [
+    "Put your Ihram clothing in your hand luggage.",
+    "Ask the crew when the plane will be level with the Miqat.",
+    "Details of Ihram on the plane are in “Ihram and the Miqat”."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "home.ready",
+  "lang": "en",
+  "hash": "866e1d49795d1f42",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Before you leave",
+   "body": [
+    "Check your passport, ID, phone and medicine.",
+    "Look around the room, in the safe and under the bed.",
+    "Confirm the bus time and the meeting point."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "home.return-dua",
+  "lang": "en",
+  "hash": "36e6141cd50a6e72",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The dua for returning",
+   "body": [
+    "Say the travel dua, and add:"
+   ],
+   "quoteMeaning": {
+    "return": "We return, repentant, worshipping, and praising our Lord."
+   }
+  }
+ },
+ {
+  "item": "home.keep",
+  "lang": "en",
+  "hash": "51155407afb72e1c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What will you take with you?",
+   "body": [
+    "Choose one good deed you began there and keep to it, even if it is small.",
+    "Write in your notes what you want to remember from this journey.",
+    "Until we meet again. Siraj Al-Haramain Campaign."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.meaning",
+  "lang": "en",
+  "hash": "a35cb1fa881f82ac",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Ihram is the intention",
+   "body": [
+    "Ihram means intending to enter Umrah. This intention is the first pillar.",
+    "Wearing the Ihram clothing is preparation for it. Whoever wears it without the intention has not yet entered Ihram."
+   ],
+   "review": "Intend to enter Umrah at the Miqat.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.miqat",
+  "lang": "en",
+  "hash": "70fbdf0e66672b93",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Enter Ihram from the Miqat",
+   "body": [
+    "The Miqat is a place set by the Prophet ﷺ. Whoever intends Umrah does not pass it except in Ihram.",
+    "Your Miqat is the one you pass on your way, even if it is not your own country's Miqat."
+   ],
+   "review": "Entering Ihram from the Miqat is an obligation.",
+   "quoteMeaning": {
+    "miqat": "They are for their people, and for others who come upon them intending Hajj or Umrah."
+   }
+  }
+ },
+ {
+  "item": "ihram.route-makkah",
+  "lang": "en",
+  "hash": "6a63a7d4904e6e8d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "If your bus goes to Makkah first",
+   "body": [
+    "Those coming from the direction of Najd and Taif enter Ihram from Qarn al-Manazil, known today as as-Sayl al-Kabir.",
+    "The supervisor will tell you before you reach it. Keep your Ihram clothing in your hand luggage, not in the hold."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.route-madinah",
+  "lang": "en",
+  "hash": "ca085337ee2498a4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "If your bus goes to Madinah first",
+   "body": [
+    "You visit Madinah in your normal clothes, then enter Ihram from Dhul-Hulayfah (Abyar Ali) when you set out for Makkah.",
+    "Whoever passes through Madinah takes the Miqat of its people."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.route-air",
+  "lang": "en",
+  "hash": "35763638604e9875",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "If you travel by air",
+   "body": [
+    "Wear the Ihram clothing before boarding or on the plane, and make the intention when the crew announces that you are level with the Miqat.",
+    "Do not delay Ihram until Jeddah airport.",
+    "Whoever does not have the Ihram clothing at hand makes the intention on the plane, then puts it on after landing."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.prepare",
+  "lang": "en",
+  "hash": "c8f6e09e055cdc76",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Before you make the intention",
+   "body": [
+    "Bathe and clean yourself, and put perfume on your body, not on the Ihram clothing.",
+    "All of this is before the intention. After it, do not use perfume."
+   ],
+   "review": "Bathe, and perfume your body, before the intention.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.clothes",
+  "lang": "en",
+  "hash": "aea4d7bda056441b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What do you wear?",
+   "body": [
+    "A man has special clothing; a woman wears her usual clothes."
+   ],
+   "men": "A lower wrap, an upper sheet, and sandals. He does not wear a shirt or trousers, and does not cover his head.",
+   "women": "Her usual modest clothes in any colour. She does not wear the niqab or gloves, and covers her face with something other than the niqab in front of unrelated men.",
+   "review": "Men: a lower wrap and an upper sheet. Women: modest clothes, without niqab or gloves.",
+   "quoteMeaning": {
+    "ihram-women": "A woman in Ihram does not wear the niqab, nor gloves."
+   }
+  }
+ },
+ {
+  "item": "ihram.say",
+  "lang": "en",
+  "hash": "8fd03c99a6415cba",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Say: Labbayka Umrah",
+   "body": [
+    "Make the intention in your heart, then say: “Labbayka Umrah”.",
+    "Then begin the Talbiyah, repeat it often and raise your voice with it."
+   ],
+   "review": "Say “Labbayka Umrah”, then the Talbiyah.",
+   "quoteMeaning": {
+    "talbiyah": "Here I am, O Allah, here I am. Here I am, You have no partner, here I am. All praise and blessing are Yours, and the dominion. You have no partner."
+   }
+  }
+ },
+ {
+  "item": "ihram.talbiyah-stop",
+  "lang": "en",
+  "hash": "b5adb437f60a9218",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "When do you stop the Talbiyah?",
+   "body": [
+    "You stop when you begin Tawaf at the Black Stone. This is the view of most scholars, as al-Tirmidhi reports."
+   ],
+   "difference": "Some said: he stops on reaching the houses of Makkah. Al-Tirmidhi graded the narration sound, and al-Albani considered it more likely to be Ibn Abbas's own words.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.forbidden",
+  "lang": "en",
+  "hash": "6d8982a7c0751df9",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What a person in Ihram does not do",
+   "body": [
+    "Removing hair or nails.",
+    "Using perfume.",
+    "Contracting marriage, intercourse and what leads to it.",
+    "Hunting land animals.",
+    "Whoever does any of these should ask a scholar what is due, because the ruling differs with the circumstances."
+   ],
+   "men": "Wearing clothes tailored to the body and covering the head are forbidden.",
+   "women": "The niqab and gloves are forbidden.",
+   "review": "No perfume, and no cutting of hair or nails, until you leave Ihram.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.missed",
+  "lang": "en",
+  "hash": "d22a2cd8d6d07e51",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Unsure whether you passed the Miqat?",
+   "body": [
+    "Tell the supervisor at once, and do not go on until you are certain.",
+    "Whoever passed it without Ihram goes back and enters Ihram from it, and owes nothing.",
+    "If he did not go back and entered Ihram after it, a sacrifice is due."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "arrive.rest",
+  "lang": "en",
+  "hash": "ab1a90a8d1d40775",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Rest first if you need to",
+   "body": [
+    "Leave your bags at the hotel, and eat, drink and sleep if you are tired. You are still in Ihram.",
+    "Take a photo of the hotel's door and name before you go out.",
+    "Agree with your companions on a clear meeting point."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "arrive.enter",
+  "lang": "en",
+  "hash": "d0545ae02a6f742f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Entering the Sacred Mosque",
+   "body": [
+    "Enter with your right foot and say the dua for entering the mosque."
+   ],
+   "review": "Enter with the right foot and say the dua.",
+   "quoteMeaning": {
+    "enter": "O Allah, open for me the gates of Your mercy."
+   }
+  }
+ },
+ {
+  "item": "arrive.first-sight",
+  "lang": "en",
+  "hash": "16b68dadaddab360",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "When you first see the Ka'bah",
+   "body": [
+    "Ask for whatever is in your heart. No particular dua is established from the Prophet ﷺ for this moment."
+   ],
+   "difference": "Many scholars, among them al-Shafi'i, liked the well-known dua “O Allah, increase this House in honour”, without believing it to be established from the Prophet ﷺ.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "arrive.crowd",
+  "lang": "en",
+  "hash": "f46b5a49d64d79b1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "In the crowd",
+   "body": [
+    "Walk with the flow of people, not against it.",
+    "Do not stop suddenly or bend down to pick something up in the crowd.",
+    "If the Mataf floor is too crowded, ask the organisers about the upper levels."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.prepare",
+  "lang": "en",
+  "hash": "b9a2fcb1f5d7becb",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Before you begin Tawaf",
+   "body": [
+    "Make wudu.",
+    "Put your phone and papers somewhere safe."
+   ],
+   "men": "Idtiba is Sunnah: pass the middle of the upper sheet under your right armpit, and its two ends over your left shoulder.",
+   "women": "There is no idtiba for her; she remains covered.",
+   "review": "Make wudu. A man uncovers his right shoulder.",
+   "difference": "For the majority, purity is a condition for Tawaf to be valid; for the Hanafis it is an obligation.",
+   "quoteMeaning": {
+    "idtiba": "They walked briskly around the House, passing their upper sheets under their armpits and throwing them over their left shoulders."
+   }
+  }
+ },
+ {
+  "item": "tawaf.start",
+  "lang": "en",
+  "hash": "c92879ae155fce3c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Begin at the Black Stone",
+   "body": [
+    "Stand level with the Black Stone, with the Ka'bah on your left.",
+    "Touch it with your right hand if that is easy; otherwise point to it and say “Allahu akbar”. Do not push.",
+    "Make seven laps, each from the Stone to the Stone."
+   ],
+   "review": "Seven laps, beginning and ending at the Black Stone, with the Ka'bah on your left.",
+   "difference": "The booklet of the Presidency of Religious Affairs says that when touching it you say: “Bismillah, wallahu akbar”.",
+   "quoteMeaning": {
+    "pointing": "The Prophet ﷺ performed Tawaf of the House on a camel. Each time he came to the Corner he pointed to it with something he held, and said “Allahu akbar”."
+   }
+  }
+ },
+ {
+  "item": "tawaf.hijr",
+  "lang": "en",
+  "hash": "6057fe92c9fab055",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Go around the outside of Hijr Ismail",
+   "body": [
+    "Hijr Ismail is the half-circle structure, and it is part of the House.",
+    "Whoever walks between it and the Ka'bah has not gone around the whole House on that lap."
+   ],
+   "review": "Walk outside Hijr Ismail.",
+   "quoteMeaning": {
+    "hijr": "It is a part of the House."
+   }
+  }
+ },
+ {
+  "item": "tawaf.yamani",
+  "lang": "en",
+  "hash": "baa2afb10a2f9c46",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The Yemeni Corner",
+   "body": [
+    "It is the corner before the Black Stone. Touch it with your right hand if that is easy, and do not kiss it.",
+    "If it is not easy, go on and do not point to it.",
+    "Between it and the Black Stone, say this verse:"
+   ],
+   "review": "Between the two corners: “Rabbana atina”.",
+   "quoteMeaning": {
+    "rabbana": "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire."
+   }
+  }
+ },
+ {
+  "item": "tawaf.raml",
+  "lang": "en",
+  "hash": "2a185fd4f460cef0",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Raml in the first three laps",
+   "body": [
+    "It is walking briskly with short steps."
+   ],
+   "men": "It is Sunnah for him if there is room. In a crowd he walks as he can.",
+   "women": "There is no raml for her.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.dua",
+  "lang": "en",
+  "hash": "8c19cc2c1e3815f0",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What do I say in Tawaf?",
+   "body": [
+    "Remember Allah, recite the Quran, and ask in your own language for whatever you wish.",
+    "No lap has a dua of its own."
+   ],
+   "review": "Ask for what you wish; no lap has a set dua.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.doubt",
+  "lang": "en",
+  "hash": "6a5f9da3eaf370b0",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "You forgot: three or four?",
+   "body": [
+    "Go by the lower number: count it as three and continue.",
+    "Someone constantly troubled by doubt goes by the higher number, and may rely on a trustworthy companion."
+   ],
+   "review": "When in doubt, go by the lower number.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.salah",
+  "lang": "en",
+  "hash": "987aede1bfb056e3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The prayer begins while you are in Tawaf",
+   "body": [
+    "Stop and pray with the congregation, then complete your Tawaf."
+   ],
+   "review": "When the prayer begins, pray, then continue.",
+   "difference": "According to Shaykh Ibn Baz he continues from where he stopped. A fatwa of the Egyptian Dar al-Ifta says he repeats the interrupted lap from its beginning. Repeating the lap satisfies both views.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.phone",
+  "lang": "en",
+  "hash": "d4ca89d63749d982",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Your phone and Tawaf",
+   "body": [
+    "Do not look at the screen while walking in the crowd.",
+    "Count on your fingers, and record the lap in the counter when it is safe.",
+    "The counter only helps you remember."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.chair",
+  "lang": "en",
+  "hash": "e624c8b45f0982e2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Tawaf in a wheelchair",
+   "body": [
+    "It is permitted for those with a valid reason by agreement of the jurists, and the Tawaf is valid.",
+    "For those able to walk, walking is better."
+   ],
+   "difference": "If someone rides without a reason, it suffices for the Shafi'is, while some scholars did not consider it sufficient.",
+   "quoteMeaning": {
+    "riding": "Perform Tawaf behind the people, while riding."
+   }
+  }
+ },
+ {
+  "item": "after.rakatain",
+  "lang": "en",
+  "hash": "8e737022797a8d9c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Two rak'ahs after Tawaf",
+   "body": [
+    "Pray two rak'ahs behind Maqam Ibrahim if that is easy, otherwise anywhere in the mosque.",
+    "After al-Fatihah, recite al-Kafirun in the first and al-Ikhlas in the second."
+   ],
+   "men": "He covers his shoulder before the prayer.",
+   "review": "Two rak'ahs behind the Maqam, or wherever is easy.",
+   "quoteMeaning": {
+    "maqam": "And take the standing place of Ibrahim as a place of prayer."
+   }
+  }
+ },
+ {
+  "item": "after.space",
+  "lang": "en",
+  "hash": "079d3c8b117d9695",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Do not pray in the path of Tawaf",
+   "body": [
+    "If the area behind the Maqam is crowded, move to a quiet place in the mosque.",
+    "That way you harm no one and no one harms you."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "after.zamzam",
+  "lang": "en",
+  "hash": "e621a22d4f4f1f6b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Drink Zamzam",
+   "body": [
+    "Drink, ask for what you wish, then go to Safa."
+   ],
+   "review": "Drink Zamzam, then go to Safa.",
+   "quoteMeaning": {
+    "zamzam": "It is blessed; it is food that satisfies."
+   }
+  }
+ },
+ {
+  "item": "say.start",
+  "lang": "en",
+  "hash": "dc8c866286957200",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Begin at Safa",
+   "body": [
+    "As you come near Safa, recite the beginning of the verse, then say: “I begin with what Allah began with”.",
+    "It is enough to say it before the first lap."
+   ],
+   "review": "Begin at Safa and recite the beginning of the verse.",
+   "difference": "For the majority, Sa'i is a pillar; for the Hanafis it is an obligation.",
+   "quoteMeaning": {
+    "safa-ayah": "Safa and Marwah are among the symbols of Allah.",
+    "safa-start": "I begin with what Allah began with."
+   }
+  }
+ },
+ {
+  "item": "say.on-safa",
+  "lang": "en",
+  "hash": "c7385df1d6d9a858",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "On Safa and on Marwah",
+   "body": [
+    "Face the Qiblah, raise your hands, say “Allahu akbar”, say this remembrance three times, and ask for what you wish in between.",
+    "Do on Marwah what you did on Safa."
+   ],
+   "review": "The remembrance three times, with supplication in between.",
+   "quoteMeaning": {
+    "safa": "There is no god but Allah alone, with no partner. His is the dominion and His is the praise, and He has power over all things. There is no god but Allah alone; He fulfilled His promise, gave victory to His servant, and alone defeated the confederates."
+   }
+  }
+ },
+ {
+  "item": "say.count",
+  "lang": "en",
+  "hash": "f0338314296fe1bd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "How do you count seven laps?",
+   "body": [
+    "From Safa to Marwah is one lap. From Marwah to Safa is a second.",
+    "You finish at Marwah. If you find yourself at Safa, a lap is missing or one is extra."
+   ],
+   "review": "Going is one lap and coming back is another. You finish at Marwah.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "say.green",
+  "lang": "en",
+  "hash": "c51cc42c4ff8bd9a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Between the two green markers",
+   "body": [
+    "A green light on the ceiling marks this part."
+   ],
+   "men": "It is Sunnah for him to run, as long as he harms no one.",
+   "women": "She walks at her normal pace.",
+   "review": "A man hurries between the two green markers.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "say.rest",
+  "lang": "en",
+  "hash": "38ddf365bf359bdc",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Tired? Rest, then continue",
+   "body": [
+    "Sit and drink, then continue from where you stopped. You do not repeat what you have done."
+   ],
+   "review": "You may rest and then continue.",
+   "difference": "For the majority, doing the laps of Sa'i without a break is Sunnah; some Hanbalis made it a condition.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "halq.do",
+  "lang": "en",
+  "hash": "9a7fbee2b43771fb",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Shave or shorten",
+   "body": [
+    "This is the last act of your Umrah."
+   ],
+   "men": "He shaves his whole head, or shortens all of his hair. Shaving is better.",
+   "women": "She gathers her hair and cuts a fingertip's length from its ends. She does not shave.",
+   "review": "A man shaves, or shortens all of his hair. A woman cuts a fingertip's length.",
+   "difference": "For the Shafi'is, shaving or shortening is a pillar; for the majority it is an obligation.",
+   "quoteMeaning": {
+    "women-cut": "Shaving is not required of women; what is required of women is shortening."
+   }
+  }
+ },
+ {
+  "item": "halq.done",
+  "lang": "en",
+  "hash": "c6ca1906930d8cf9",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Your Umrah is complete",
+   "body": [
+    "With shaving or shortening, everything Ihram had forbidden is permitted again.",
+    "May Allah accept your Umrah and forgive your sins."
+   ],
+   "review": "The restrictions of Ihram have ended.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "dua.leave-home",
+  "lang": "en",
+  "hash": "89bafb0a54a411a5",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Leaving home",
+   "body": [],
+   "quoteMeaning": {
+    "leave-home": "In the name of Allah. I place my trust in Allah. There is no power and no strength except through Allah."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Leaving and travelling",
+    "when": "When leaving home"
+   }
+  }
+ },
+ {
+  "item": "dua.travel",
+  "lang": "en",
+  "hash": "b068fdbca2e74f7e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The travel dua",
+   "body": [],
+   "quoteMeaning": {
+    "travel": "Glory be to Him who has placed this at our service, when we could not have mastered it ourselves; and to our Lord we shall return. O Allah, we ask You on this journey of ours for goodness, piety and deeds that please You. O Allah, make this journey easy for us and shorten its distance. O Allah, You are the Companion on the journey and the Guardian of the family. O Allah, I seek refuge in You from the hardship of travel, from distressing sights, and from an unhappy return to wealth and family."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Leaving and travelling",
+    "when": "After boarding the bus and saying “Allahu akbar” three times"
+   }
+  }
+ },
+ {
+  "item": "dua.return",
+  "lang": "en",
+  "hash": "cf2a95a15d488313",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Returning from travel",
+   "body": [],
+   "quoteMeaning": {
+    "return": "We return, repentant, worshipping, and praising our Lord."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Leaving and travelling",
+    "when": "Added to the travel dua on the way back"
+   }
+  }
+ },
+ {
+  "item": "dua.talbiyah",
+  "lang": "en",
+  "hash": "25498cc24ae05054",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The Talbiyah",
+   "body": [],
+   "quoteMeaning": {
+    "talbiyah": "Here I am, O Allah, here I am. Here I am, You have no partner, here I am. All praise and blessing are Yours, and the dominion. You have no partner."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Ihram and Talbiyah",
+    "when": "From Ihram until Tawaf begins"
+   }
+  }
+ },
+ {
+  "item": "dua.enter",
+  "lang": "en",
+  "hash": "a70299d113d8f5e7",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Entering the mosque",
+   "body": [],
+   "quoteMeaning": {
+    "enter": "O Allah, open for me the gates of Your mercy."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "The mosque",
+    "when": "On entering"
+   }
+  }
+ },
+ {
+  "item": "dua.exit",
+  "lang": "en",
+  "hash": "de04f48f0bd23897",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Leaving the mosque",
+   "body": [],
+   "quoteMeaning": {
+    "exit": "O Allah, I ask You of Your bounty."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "The mosque",
+    "when": "On leaving"
+   }
+  }
+ },
+ {
+  "item": "dua.corners",
+  "lang": "en",
+  "hash": "379ef974049be6ba",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Between the two corners",
+   "body": [],
+   "quoteMeaning": {
+    "rabbana": "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Tawaf",
+    "when": "Between the Yemeni Corner and the Black Stone on every lap"
+   }
+  }
+ },
+ {
+  "item": "dua.safa-start",
+  "lang": "en",
+  "hash": "c7105348fae032d1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "On approaching Safa",
+   "body": [],
+   "quoteMeaning": {
+    "safa-start": "I begin with what Allah began with."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Sa'i",
+    "when": "Before the first lap, after reciting the beginning of the verse"
+   }
+  }
+ },
+ {
+  "item": "dua.safa",
+  "lang": "en",
+  "hash": "dff3a2e65b3fd6de",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "On Safa and Marwah",
+   "body": [],
+   "quoteMeaning": {
+    "safa": "There is no god but Allah alone, with no partner. His is the dominion and His is the praise, and He has power over all things. There is no god but Allah alone; He fulfilled His promise, gave victory to His servant, and alone defeated the confederates."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Sa'i",
+    "when": "Facing the Qiblah",
+    "repeat": "Three times, with your own supplication in between"
+   }
+  }
+ },
+ {
+  "item": "dua.taqabbal",
+  "lang": "en",
+  "hash": "579578814375c150",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Acceptance",
+   "body": [],
+   "quoteMeaning": {
+    "taqabbal": "Our Lord, accept this from us. You are the All-Hearing, the All-Knowing."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "From the Quran",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.la-tuzigh",
+  "lang": "en",
+  "hash": "844675ce1cead1b4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Steadfastness",
+   "body": [],
+   "quoteMeaning": {
+    "la-tuzigh": "Our Lord, do not let our hearts deviate after You have guided us, and grant us mercy from Yourself. You are the Ever-Giving."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "From the Quran",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.zidni",
+  "lang": "en",
+  "hash": "2445afee159813ea",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Knowledge",
+   "body": [],
+   "quoteMeaning": {
+    "zidni": "My Lord, increase me in knowledge."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "From the Quran",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.morning",
+  "lang": "en",
+  "hash": "41d70639811be8d7",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "In the morning",
+   "body": [],
+   "quoteMeaning": {
+    "morning": "O Allah, by You we reach the morning and by You we reach the evening, by You we live and by You we die, and to You is the resurrection."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Morning and evening",
+    "when": "In the morning"
+   }
+  }
+ },
+ {
+  "item": "dua.evening",
+  "lang": "en",
+  "hash": "a1f4897b173947c1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "In the evening",
+   "body": [],
+   "quoteMeaning": {
+    "evening": "O Allah, by You we reach the evening, by You we live and by You we die, and to You is the resurrection."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Morning and evening",
+    "when": "In the evening"
+   }
+  }
+ },
+ {
+  "item": "dua.bismillah-harm",
+  "lang": "en",
+  "hash": "1981404353e044cd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Protection",
+   "body": [],
+   "quoteMeaning": {
+    "bismillah-harm": "In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Morning and evening",
+    "when": "Morning and evening",
+    "repeat": "Three times"
+   }
+  }
+ },
+ {
+  "item": "dua.sayyid-istighfar",
+  "lang": "en",
+  "hash": "fd7822d62924b3f5",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The best way to seek forgiveness",
+   "body": [],
+   "quoteMeaning": {
+    "sayyid-istighfar": "O Allah, You are my Lord. There is no god but You. You created me and I am Your servant, and I keep to Your covenant and promise as well as I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favour to me, and I acknowledge my sin. So forgive me, for none forgives sins but You."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Forgiveness",
+    "when": "Morning and evening"
+   }
+  }
+ },
+ {
+  "item": "dua.zalamna",
+  "lang": "en",
+  "hash": "992f20e54f923368",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Repentance",
+   "body": [],
+   "quoteMeaning": {
+    "zalamna": "Our Lord, we have wronged ourselves. If You do not forgive us and have mercy on us, we shall surely be among the losers."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "Forgiveness",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.mercy-parents",
+  "lang": "en",
+  "hash": "9d7f0681c75812f4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "For parents",
+   "body": [],
+   "quoteMeaning": {
+    "mercy-parents": "My Lord, have mercy on them both, as they raised me when I was small."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "Parents and children",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.forgive-parents",
+  "lang": "en",
+  "hash": "d481f3291c9dff98",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Forgiveness for parents",
+   "body": [],
+   "quoteMeaning": {
+    "forgive-parents": "Our Lord, forgive me, my parents and the believers on the Day the reckoning takes place."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "Parents and children",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.qurrat",
+  "lang": "en",
+  "hash": "e483bddf536a55af",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "For spouse and children",
+   "body": [],
+   "quoteMeaning": {
+    "qurrat": "Our Lord, grant us joy in our spouses and children, and make us a good example for those who are mindful of You."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "Parents and children",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.prayer-keeper",
+  "lang": "en",
+  "hash": "6bd6699b5b9e3d11",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Keeping up the prayer",
+   "body": [],
+   "quoteMeaning": {
+    "prayer-keeper": "My Lord, make me one who establishes prayer, and some of my descendants too. Our Lord, accept my supplication."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "Parents and children",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.afini",
+  "lang": "en",
+  "hash": "0ccad843ab6b0f75",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Well-being",
+   "body": [],
+   "quoteMeaning": {
+    "afini": "O Allah, grant me well-being in my body. O Allah, grant me well-being in my hearing. O Allah, grant me well-being in my sight."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Health and well-being",
+    "when": "Morning and evening",
+    "repeat": "Three times"
+   }
+  }
+ },
+ {
+  "item": "dua.pain",
+  "lang": "en",
+  "hash": "f55413dbf11d43e6",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "When in pain",
+   "body": [],
+   "quoteMeaning": {
+    "pain": "I seek refuge in Allah and His power from the evil of what I feel and fear."
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "Health and well-being",
+    "when": "Place your hand on the pain, say “Bismillah” three times, then:",
+    "repeat": "Seven times"
+   }
+  }
+ },
+ {
+  "item": "dua.halal",
+  "lang": "en",
+  "hash": "3bb3f0de52afd381",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Lawful provision",
+   "body": [],
+   "quoteMeaning": {
+    "halal": "O Allah, make what You have made lawful enough for me, so that I need nothing unlawful, and by Your bounty make me independent of all but You."
+   },
+   "dua": {
+    "type": "general",
+    "category": "Provision and guidance",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.khayr",
+  "lang": "en",
+  "hash": "8ab58782443bf64b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Asking for good",
+   "body": [],
+   "quoteMeaning": {
+    "khayr": "My Lord, I am in need of whatever good You send down to me."
+   },
+   "dua": {
+    "type": "quran",
+    "category": "Provision and guidance",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.huda",
+  "lang": "en",
+  "hash": "6d9095577142dea3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Guidance and chastity",
+   "body": [],
+   "quoteMeaning": {
+    "huda": "O Allah, I ask You for guidance, piety, chastity and contentment."
+   },
+   "dua": {
+    "type": "general",
+    "category": "Provision and guidance",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "dua.forgive-guide",
+  "lang": "en",
+  "hash": "314ab5aa777888f2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "All that is good",
+   "body": [],
+   "quoteMeaning": {
+    "forgive-guide": "O Allah, forgive me, have mercy on me, guide me and provide for me."
+   },
+   "dua": {
+    "type": "general",
+    "category": "General duas",
+    "when": "At any time"
+   }
+  }
+ },
+ {
+  "item": "women.clothes",
+  "lang": "en",
+  "hash": "9fd5a146856d5186",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Your clothing in Ihram",
+   "body": [
+    "Wear your usual modest clothes. No particular colour is required.",
+    "Leave the niqab and gloves from the time of Ihram until you leave it.",
+    "Cover your face with something other than the niqab in front of unrelated men."
+   ],
+   "quoteMeaning": {
+    "ihram-women": "A woman in Ihram does not wear the niqab, nor gloves."
+   }
+  }
+ },
+ {
+  "item": "women.before",
+  "lang": "en",
+  "hash": "c561f0945ad6accc",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Your period came before Ihram",
+   "body": [
+    "Enter Ihram from the Miqat with your companions. Menstruation does not prevent Ihram.",
+    "Wait until you are pure, then bathe and perform Tawaf and Sa'i.",
+    "You do not need a new Ihram."
+   ],
+   "quoteMeaning": {
+    "menses": "Do all that the pilgrim does, except that you do not perform Tawaf of the House until you are pure."
+   }
+  }
+ },
+ {
+  "item": "women.during",
+  "lang": "en",
+  "hash": "ebd24c72542e0fd3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "It came after Ihram and before Tawaf",
+   "body": [
+    "Stay in Ihram, and do not perform Tawaf until you are pure and have bathed.",
+    "The Sunnah is that Sa'i follows Tawaf, so delay it too.",
+    "Tell the supervisor early; it may be possible to arrange a time that suits you."
+   ],
+   "difference": "If you fear your group will travel before you are pure, do not decide alone. Some scholars allowed Tawaf for a woman with no other choice, with conditions, and others did not, so call a trusted scholar before travelling.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "women.hair",
+  "lang": "en",
+  "hash": "ee4b49c92060b35d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Shortening the hair",
+   "body": [
+    "Gather your hair and cut a fingertip's length from its ends.",
+    "Do this in a private place; you do not need a salon."
+   ],
+   "quoteMeaning": {
+    "women-cut": "Shaving is not required of women; what is required of women is shortening."
+   }
+  }
+ },
+ {
+  "item": "women.ask",
+  "lang": "en",
+  "hash": "23d16180f062c843",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Ask about your own case",
+   "body": [
+    "Irregular bleeding, bleeding after childbirth and medicine that delays a period differ from one woman to another.",
+    "Ask a trusted scholar for the ruling, and your doctor about the medicine."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.prepare",
+  "lang": "en",
+  "hash": "9d9ea0367f984ffe",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Get ready before you travel",
+   "body": [
+    "Walk a little every day for two weeks or more before the trip, if your doctor allows.",
+    "Put your medicine in a box divided by days.",
+    "This is general advice; your doctor's opinion comes first."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.chair",
+  "lang": "en",
+  "hash": "7db9522b3093bb69",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The wheelchair",
+   "body": [
+    "Tell the office before travelling that you need a wheelchair.",
+    "Agree with the supervisor where the wheelchair will be and who will push it before going to the Haram."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.pace",
+  "lang": "en",
+  "hash": "123eddeb8061ab05",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Take your time",
+   "body": [
+    "Choose a less crowded time, and ask the supervisor about it.",
+    "Sit whenever you are tired, and drink before you are thirsty.",
+    "Do not go down alone. Have at least one companion with you."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.meet",
+  "lang": "en",
+  "hash": "22c210427a795c64",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "One meeting point",
+   "body": [
+    "Choose a door with a clear number before going in, and take a photo of it.",
+    "Anyone who gets lost goes there and waits."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.not-umrah",
+  "lang": "en",
+  "hash": "d39eb64d900ce1fb",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Visiting Madinah is not part of Umrah",
+   "body": [
+    "It is a separate act of worship that is recommended. Your Umrah is valid without it."
+   ],
+   "quoteMeaning": {
+    "three-mosques": "Journeys are not to be undertaken except to three mosques: the Sacred Mosque, the Mosque of the Messenger ﷺ, and al-Aqsa Mosque."
+   }
+  }
+ },
+ {
+  "item": "madinah.mosque",
+  "lang": "en",
+  "hash": "abbb61ac9f6f44f3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "In the Prophet's Mosque",
+   "body": [
+    "Enter as you enter any mosque, say the dua, and pray two rak'ahs.",
+    "Pray there as much as you can."
+   ],
+   "quoteMeaning": {
+    "nabawi": "One prayer in this mosque of mine is better than a thousand prayers elsewhere, except in the Sacred Mosque."
+   }
+  }
+ },
+ {
+  "item": "madinah.salam",
+  "lang": "en",
+  "hash": "83a80afefa029ff3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Greeting the Prophet ﷺ",
+   "body": [
+    "Greet him politely and in a low voice, then Abu Bakr, then Umar, may Allah be pleased with them.",
+    "Ask Allah alone. The walls are not wiped for blessing, and one does not walk around the grave."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.rawdah",
+  "lang": "en",
+  "hash": "0d7fbb9950289d7f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The Noble Rawdah",
+   "body": [
+    "You need to book in advance in the Nusuk app. Book early, and do not pay anyone for a booking."
+   ],
+   "quoteMeaning": {
+    "rawdah": "Between my house and my pulpit is a garden from the gardens of Paradise."
+   }
+  }
+ },
+ {
+  "item": "madinah.quba",
+  "lang": "en",
+  "hash": "276a2184c52a4ad2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The Mosque of Quba",
+   "body": [
+    "Make wudu where you are staying, then go and pray there."
+   ],
+   "quoteMeaning": {
+    "quba": "Whoever purifies himself at home, then comes to the Mosque of Quba and prays in it, has a reward like that of an Umrah."
+   }
+  }
+ },
+ {
+  "item": "madinah.sites",
+  "lang": "en",
+  "hash": "6a7b7eeb310d81cf",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Historic places",
+   "body": [
+    "Visit them to learn and reflect.",
+    "No special worship is prescribed for them."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.heat",
+  "lang": "en",
+  "hash": "a9ac5174b795b36f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Heat and thirst",
+   "body": [
+    "Drink water in small amounts, even if you are not thirsty.",
+    "Walk in the shade and use an umbrella.",
+    "Dizziness, a severe headache, or sweating that stops: sit somewhere cool and ask for help at once."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.lost",
+  "lang": "en",
+  "hash": "fb56e0b48fa334c1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "You have lost your group",
+   "body": [
+    "Stop in a safe place and do not search in the crowd.",
+    "Press “I am lost” to send your location to the supervisor.",
+    "If there is no signal, go to the meeting point, or show one of the organisers your hotel card."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.papers",
+  "lang": "en",
+  "hash": "1cef085e990feb4c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "You have lost your passport or wallet",
+   "body": [
+    "Tell the supervisor at once; he knows the next step.",
+    "Keep a photo of your passport and visa on your phone and with someone in your family."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.emergency",
+  "lang": "en",
+  "hash": "21bfe239d460f52e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Emergency numbers",
+   "body": [
+    "Unified emergency number: 911.",
+    "Ambulance: 997.",
+    "Police: 999.",
+    "Civil Defence: 998.",
+    "Ministry of Health: 937.",
+    "Highway Security: 996.",
+    "Traffic accidents: 993."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.clothes-only",
+  "lang": "en",
+  "hash": "f074b77001f1b425",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Wearing the Ihram clothing without the intention",
+   "body": [],
+   "correct": "Intend to enter Umrah at the Miqat",
+   "why": "Ihram is the intention; the clothing prepares you for it.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.late-miqat",
+  "lang": "en",
+  "hash": "367f04e94c49956b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Delaying Ihram until after the Miqat",
+   "body": [],
+   "correct": "Enter Ihram from the Miqat you pass",
+   "why": "Entering Ihram from the Miqat is an obligation for whoever intends Umrah.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.jeddah",
+  "lang": "en",
+  "hash": "f0fb0979fb908407",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Delaying Ihram on the plane until Jeddah airport",
+   "body": [],
+   "correct": "Make the intention on the plane when level with the Miqat",
+   "why": "The plane passes the Miqat before it lands.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.perfume",
+  "lang": "en",
+  "hash": "b4887b7368ed9bdd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Perfuming the Ihram clothing",
+   "body": [],
+   "correct": "Perfume your body before the intention, and leave the clothing",
+   "why": "A person in Ihram was forbidden clothing touched by perfume.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.niqab",
+  "lang": "en",
+  "hash": "9f0584b9e7328357",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Wearing the niqab or gloves in Ihram",
+   "body": [],
+   "correct": "Leave them, and cover your face with something other than the niqab in front of unrelated men",
+   "why": "A text forbids them to a woman in Ihram.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.colour",
+  "lang": "en",
+  "hash": "0baf3bb7950f176d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Thinking a woman must wear a certain colour in Ihram",
+   "body": [],
+   "correct": "She wears whatever covers her from her usual clothes",
+   "why": "No colour was specified for her.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.push-stone",
+  "lang": "en",
+  "hash": "2f8e7edbf9476844",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Pushing to reach the Black Stone",
+   "body": [],
+   "correct": "Point to it, say “Allahu akbar” and go on",
+   "why": "The Prophet ﷺ pointed to it and said “Allahu akbar”, and harming people is forbidden.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.women-crowd",
+  "lang": "en",
+  "hash": "081132b01919bcae",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "A woman entering the crowd of men at the Stone",
+   "body": [],
+   "correct": "She performs Tawaf behind the people and points",
+   "why": "This is more private and safer for her.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.stone-power",
+  "lang": "en",
+  "hash": "d7ec209080e568ad",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Believing the Black Stone can benefit or harm",
+   "body": [],
+   "correct": "Touch it to follow the Prophet ﷺ",
+   "why": "Umar, may Allah be pleased with him, said it is a stone that neither harms nor benefits.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.inside-hijr",
+  "lang": "en",
+  "hash": "8a496e00f122829c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Passing inside Hijr Ismail during Tawaf",
+   "body": [],
+   "correct": "Go around the outside of it",
+   "why": "It is part of the House, and Tawaf is around the whole House.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.point-yamani",
+  "lang": "en",
+  "hash": "1f42719ebea81ebd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Pointing to the Yemeni Corner from afar",
+   "body": [],
+   "correct": "Touch it if that is easy, otherwise go on",
+   "why": "Nothing was narrated about pointing to it.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.kiss-yamani",
+  "lang": "en",
+  "hash": "cede82a1f1e2036b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Kissing the Yemeni Corner",
+   "body": [],
+   "correct": "It is only touched with the right hand",
+   "why": "Touching it was narrated, not kissing.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.other-corners",
+  "lang": "en",
+  "hash": "67652b4cea5f0c08",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Wiping the other corners and walls of the Ka'bah",
+   "body": [],
+   "correct": "Touch the two corners: the Black Stone and the Yemeni Corner",
+   "why": "The Prophet ﷺ did not touch any others.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.lap-dua",
+  "lang": "en",
+  "hash": "2b0670e96f6fd265",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Keeping to a written dua for each lap",
+   "body": [],
+   "correct": "Ask for what you wish, in your own language",
+   "why": "No lap has a set dua.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.loud-group",
+  "lang": "en",
+  "hash": "eaef0a16362c0728",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Loud group supplication in Tawaf",
+   "body": [],
+   "correct": "Supplicate for yourself in a voice only you can hear",
+   "why": "So that you do not disturb those around you.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.idtiba-always",
+  "lang": "en",
+  "hash": "ae05c3f59c9f1e67",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Uncovering the shoulder from the Miqat until the end of Umrah",
+   "body": [],
+   "correct": "Uncover it in Tawaf only",
+   "why": "This was narrated for Tawaf, and he covers his shoulder before the two rak'ahs.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.maqam-block",
+  "lang": "en",
+  "hash": "be2d8d672437a626",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Praying behind the Maqam among those making Tawaf",
+   "body": [],
+   "correct": "Pray in any quiet place in the mosque",
+   "why": "The two rak'ahs are valid anywhere in it.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.start-marwah",
+  "lang": "en",
+  "hash": "618aa7514ada894b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Beginning Sa'i at Marwah",
+   "body": [],
+   "correct": "Begin at Safa",
+   "why": "The Prophet ﷺ began with what Allah began with.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.count-round",
+  "lang": "en",
+  "hash": "2438f12d06322138",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Counting there and back as one lap",
+   "body": [],
+   "correct": "Going is one lap, and coming back is one lap",
+   "why": "Sa'i is seven laps, beginning at Safa and ending at Marwah.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.point-safa",
+  "lang": "en",
+  "hash": "07261938d3c672ec",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Raising both palms towards the Ka'bah at Safa as at the start of prayer",
+   "body": [],
+   "correct": "Face the Qiblah and raise your hands in supplication",
+   "why": "What was narrated on Safa is remembrance and supplication.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.run-all",
+  "lang": "en",
+  "hash": "fb172bed7b2d098b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Hurrying along the whole of the Mas'a",
+   "body": [],
+   "correct": "Hurry between the two green markers only",
+   "why": "The rest is walked.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.few-hairs",
+  "lang": "en",
+  "hash": "26ddff1f03c3ce7a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Cutting a few hairs from one side",
+   "body": [],
+   "correct": "Shorten all over the head",
+   "why": "Shortening covers the whole head, and this is the safer course.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.early-off",
+  "lang": "en",
+  "hash": "46c8d1c823bb00a4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Taking off the Ihram clothing and using perfume before shaving or shortening",
+   "body": [],
+   "correct": "Shorten or shave first",
+   "why": "The restrictions end only with it.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.first-sight",
+  "lang": "en",
+  "hash": "b3f6bd63a8b7960f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Thinking there is a fixed, required dua on seeing the Ka'bah",
+   "body": [],
+   "correct": "Ask for what you wish",
+   "why": "Nothing is established about it from the Prophet ﷺ.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.madinah-must",
+  "lang": "en",
+  "hash": "6f7e32eadb7bdc2c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Thinking Umrah is incomplete without visiting Madinah",
+   "body": [],
+   "correct": "Visit it if you can; your Umrah is complete without it",
+   "why": "It is neither a pillar nor an obligation of Umrah.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.doubt",
+  "lang": "en",
+  "hash": "754c9c820cc5502b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Repeating the whole Tawaf when unsure of the number",
+   "body": [],
+   "correct": "Go by the lower number and continue",
+   "why": "That way you are certain you completed seven.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.phone",
+  "lang": "en",
+  "hash": "4664d37210a27124",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Filming and looking at the phone in the middle of the Mataf",
+   "body": [],
+   "correct": "Leave it until you are out of the crowd",
+   "why": "It keeps your attention, and the safety of those behind you.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.forgot-count",
+  "lang": "en",
+  "hash": "4cecdb3b8dc00151",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "I forgot how many laps of Tawaf I made. What do I do?",
+   "body": [
+    "Go by the lower number. If you are unsure between three and four, count three and continue."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.read-phone",
+  "lang": "en",
+  "hash": "8724c57ea9ca3c08",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May I read the dua from my phone?",
+   "body": [
+    "No particular remembrance or dua is fixed here, so ask from memory or from what you have written.",
+    "Stand in a safe place when you read, and do not walk in the crowd with your eyes on the screen."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.lap-dua",
+  "lang": "en",
+  "hash": "587f82fa05f2eefa",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Does each lap have its own dua?",
+   "body": [
+    "No. Ask for what you wish.",
+    "Between the Yemeni Corner and the Black Stone it is recommended to say: “Rabbana atina fid-dunya hasanah”."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.iqamah",
+  "lang": "en",
+  "hash": "01d39f2040e2ee6c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What do I do if the prayer begins during Tawaf?",
+   "body": [
+    "Pray with the congregation, then complete your Tawaf. Do not start again."
+   ],
+   "difference": "Does he continue from where he stopped or repeat the interrupted lap? There are two views. Repeating the lap is the safer course.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.wudu",
+  "lang": "en",
+  "hash": "348f38ab42b91981",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "I lost my wudu during Tawaf. What do I do?",
+   "body": [
+    "Leave and make wudu.",
+    "Shaykh Ibn Baz holds that you begin the Tawaf again."
+   ],
+   "difference": "Scholars differ on this. If it is hard for you, ask a scholar.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.rest",
+  "lang": "en",
+  "hash": "d5b083493b00ab1c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May I rest during Sa'i?",
+   "body": [
+    "Yes. Rest, then continue from where you stopped."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.missed-miqat",
+  "lang": "en",
+  "hash": "30c5f8074aacf633",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What do I do if I passed the Miqat without Ihram?",
+   "body": [
+    "Go back to the Miqat and enter Ihram from it, and you owe nothing.",
+    "If you entered Ihram after it and did not go back, a sacrifice is due.",
+    "Tell the supervisor at once so that he can help."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.soap",
+  "lang": "en",
+  "hash": "449d0ee2d2f2b372",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May I use soap during Ihram?",
+   "body": [
+    "Yes, for cleaning.",
+    "It is simpler to carry unscented soap."
+   ],
+   "difference": "The Egyptian Dar al-Ifta allowed scented soap when the purpose is cleaning, not perfuming.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.sick",
+  "lang": "en",
+  "hash": "200b719e3a1dd13d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What do I do if I fall ill during Umrah?",
+   "body": [
+    "Your health comes first: sit down, tell your companion and the supervisor, and call an ambulance on 997 if it is serious.",
+    "Your Ihram remains as it is. Ask a scholar if you cannot complete it."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.madinah",
+  "lang": "en",
+  "hash": "758a965ab031f2b8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Is visiting Madinah one of the rites of Umrah?",
+   "body": [
+    "No. It is recommended, and separate from Umrah."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.wheelchair",
+  "lang": "en",
+  "hash": "3678e8f88a4182a2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May Umrah be performed in a wheelchair?",
+   "body": [
+    "Yes, for those with a valid reason, by agreement of the jurists."
+   ],
+   "difference": "For someone without a reason, walking is better.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.menses",
+  "lang": "en",
+  "hash": "79590fb8b1112b78",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "A woman's period came after Ihram. What does she do?",
+   "body": [
+    "She stays in Ihram, and does not perform Tawaf until she is pure and has bathed.",
+    "If there is no time to wait, she should ask a scholar before deciding."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.change-clothes",
+  "lang": "en",
+  "hash": "d75ee5cb3ce34e59",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May I change or wash the Ihram clothing?",
+   "body": [
+    "Yes, if it is dirty or you are uncomfortable in it. Your Ihram is by the intention, not the cloth."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.counter",
+  "lang": "en",
+  "hash": "7b088d4a32e848ca",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Is the app's counter enough?",
+   "body": [
+    "It only helps you remember. If it differs from what you are certain of, go by your certainty."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "welcome.hello",
+  "lang": "ur",
+  "hash": "9ea6955bee0b6c18",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "خوش آمدید، اے رحمٰن کے مہمان",
+   "body": [
+    "یہ رہنما اللہ کے حرمت والے گھر تک ہر قدم پر آپ کے ساتھ ہے۔",
+    "سفر سے پہلے اسے اطمینان سے پڑھیں۔ حرم میں ”ابھی عمرے میں“ کھولیں تو صرف اپنا مرحلہ دیکھیں گے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "welcome.what",
+  "lang": "ur",
+  "hash": "a0d4ac94ce6fb3ee",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "عمرہ کیا ہے؟",
+   "body": [
+    "احرام کے ساتھ اللہ کے حرمت والے گھر کی زیارت، پھر طواف، پھر سعی، پھر حلق یا قصر۔",
+    "اس کے رکن تین ہیں: احرام، طواف اور سعی۔",
+    "اس کے واجب دو ہیں: میقات سے احرام، اور حلق یا قصر۔"
+   ],
+   "review": "احرام، طواف، سعی، حلق یا قصر۔",
+   "difference": "حنفیہ کے نزدیک سعی رکن نہیں بلکہ واجب ہے۔ شافعیہ کے نزدیک حلق یا قصر رکن ہے۔",
+   "quoteMeaning": {
+    "atimmu": "اور اللہ کے لیے حج اور عمرہ پورا کرو۔"
+   }
+  }
+ },
+ {
+  "item": "welcome.virtue",
+  "lang": "ur",
+  "hash": "2c1b730632541c3d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "عمرے کی فضیلت",
+   "body": [
+    "اس کی فضیلت میں سے وہ ہے جو نبی ﷺ نے بتائی:"
+   ],
+   "quoteMeaning": {
+    "umrah-virtue": "ایک عمرہ دوسرے عمرے تک درمیانی گناہوں کا کفارہ ہے۔"
+   }
+  }
+ },
+ {
+  "item": "welcome.rights",
+  "lang": "ur",
+  "hash": "a7340fb9be43858b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سفر سے پہلے: آپ کا دل اور لوگوں کے حقوق",
+   "body": [
+    "اپنے عمرے سے اللہ کی رضا کا ارادہ کریں۔",
+    "اللہ سے توبہ کریں، اپنے ذمے حقوق اور قرض ادا کریں یا حق داروں سے اجازت لیں۔",
+    "اپنی وصیت لکھیں اور گھر والوں کو بھلائی کی نصیحت کریں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ur",
+  "hash": "35bcf19ccdb3acad",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ان کے بغیر سفر نہ کریں",
+   "body": [
+    "کارآمد پاسپورٹ۔",
+    "جسے ضرورت ہو اس کے لیے عمرے کی اجازت والا ویزا۔",
+    "نسک ایپ سے عمرے کا اجازت نامہ۔",
+    "مقیم کے لیے قطری شناختی کارڈ۔",
+    "سفر سے کم از کم دو ہفتے پہلے دفتر سے پوچھیں کہ کون سا ٹیکا لازم ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.nice",
+  "lang": "ur",
+  "hash": "98a8fed0e22c7197",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "راستے میں آسانی کے لیے",
+   "body": [
+    "احرام کی چادریں اور ایک اضافی جوڑا۔",
+    "ایسے چپل جو آپ سفر سے پہلے پہن کر آزما چکے ہوں۔",
+    "پاور بینک۔",
+    "بغیر خوشبو کا صابن اور ٹشو۔",
+    "رات کو بس کے لیے ہلکی چادر۔",
+    "حرم کے لیے چھوٹا بیگ۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.meds",
+  "lang": "ur",
+  "hash": "5d79120e25ada7f1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "دوا، بزرگ اور بچے",
+   "body": [
+    "اپنی دوا نسخے کے ساتھ ہاتھ کے سامان میں رکھیں، سفر کے دنوں سے کچھ زیادہ۔",
+    "کوئی دائمی بیماری ہو تو سفر سے پہلے اپنے ڈاکٹر سے پوچھیں۔",
+    "ہر بچے اور بزرگ کی جیب میں نام، نگران کا نمبر اور ہوٹل کا نام لکھا کارڈ رکھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "travel.leave",
+  "lang": "ur",
+  "hash": "3b0a95035534c340",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "گھر سے نکلتے وقت",
+   "body": [
+    "یہ کہیں:"
+   ],
+   "quoteMeaning": {
+    "leave-home": "اللہ کے نام سے، میں نے اللہ پر بھروسا کیا۔ نہ کوئی طاقت ہے نہ قوت مگر اللہ کی مدد سے۔"
+   }
+  }
+ },
+ {
+  "item": "travel.ride",
+  "lang": "ur",
+  "hash": "6d05ba3ae17e2d98",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "جب بس چل پڑے",
+   "body": [
+    "تین بار ”اللہ اکبر“ کہیں، پھر سفر کی دعا پڑھیں:"
+   ],
+   "quoteMeaning": {
+    "travel": "پاک ہے وہ ذات جس نے اسے ہمارے لیے مسخر کیا، ورنہ ہم اسے قابو میں لانے والے نہ تھے، اور ہم اپنے رب ہی کی طرف لوٹنے والے ہیں۔ اے اللہ! ہم اپنے اس سفر میں تجھ سے نیکی، تقویٰ اور ایسا عمل مانگتے ہیں جس سے تو راضی ہو۔ اے اللہ! ہمارا یہ سفر ہم پر آسان کر دے اور اس کی دوری سمیٹ دے۔ اے اللہ! تو ہی سفر کا ساتھی اور گھر والوں کا نگہبان ہے۔ اے اللہ! میں سفر کی مشقت، غمگین منظر اور مال و اہل میں بری واپسی سے تیری پناہ مانگتا ہوں۔"
+   }
+  }
+ },
+ {
+  "item": "travel.bus",
+  "lang": "ur",
+  "hash": "41b17ef708377d14",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "بس کا دن",
+   "body": [
+    "وقت سے آدھا گھنٹہ پہلے اصل پاسپورٹ کے ساتھ جمع ہونے کی جگہ پہنچیں۔",
+    "پاسپورٹ، دوا اور احرام کی چادریں اپنے پاس رکھیں، بس کے سامان خانے میں نہیں۔",
+    "ہر وقفے پر چلیں پھریں اور پانی پیئیں۔",
+    "اپنی بس کا نمبر یاد رکھیں اور اس کی تصویر لے لیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "travel.air",
+  "lang": "ur",
+  "hash": "64a6b540fd1d0225",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اگر ہوائی جہاز سے سفر کریں",
+   "body": [
+    "احرام کی چادریں ہاتھ کے سامان میں رکھیں۔",
+    "عملے سے پوچھیں کہ جہاز میقات کے برابر کب پہنچے گا۔",
+    "جہاز میں احرام کی تفصیل ”احرام اور میقات“ کے باب میں ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "home.ready",
+  "lang": "ur",
+  "hash": "319ab0b3b27f2795",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "روانہ ہونے سے پہلے",
+   "body": [
+    "پاسپورٹ، کارڈ، موبائل اور دوا دیکھ لیں۔",
+    "کمرہ، الماری اور بستر کے نیچے دیکھ لیں۔",
+    "بس کے وقت اور جمع ہونے کی جگہ کی تصدیق کر لیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "home.return-dua",
+  "lang": "ur",
+  "hash": "6bd967ff26ad2259",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "واپسی کی دعا",
+   "body": [
+    "سفر کی دعا پڑھیں اور اس میں یہ بڑھائیں:"
+   ],
+   "quoteMeaning": {
+    "return": "ہم لوٹنے والے، توبہ کرنے والے، عبادت کرنے والے اور اپنے رب کی تعریف کرنے والے ہیں۔"
+   }
+  }
+ },
+ {
+  "item": "home.keep",
+  "lang": "ur",
+  "hash": "26bb6aa6ed56e211",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "آپ ساتھ کیا لے جائیں گے؟",
+   "body": [
+    "وہاں شروع کیا ہوا ایک نیک عمل چنیں اور اس پر قائم رہیں، چاہے تھوڑا ہو۔",
+    "اس سفر کی جو بات یاد رکھنا چاہیں اپنے نوٹس میں لکھ لیں۔",
+    "پھر ملیں گے، خیر کے ساتھ۔ حملہ سراج الحرمین۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.meaning",
+  "lang": "ur",
+  "hash": "7d932b69e714c26c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام نیت کا نام ہے",
+   "body": [
+    "احرام یہ ہے کہ آپ عمرے میں داخل ہونے کی نیت کریں۔ یہی نیت پہلا رکن ہے۔",
+    "احرام کی چادریں پہننا اس کی تیاری ہے۔ جس نے چادریں پہنیں اور نیت نہ کی، وہ ابھی احرام میں داخل نہیں ہوا۔"
+   ],
+   "review": "میقات پر عمرے میں داخل ہونے کی نیت کریں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.miqat",
+  "lang": "ur",
+  "hash": "0fc6841ba9d1819e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "میقات سے احرام باندھیں",
+   "body": [
+    "میقات وہ جگہ ہے جو نبی ﷺ نے مقرر فرمائی۔ عمرے کا ارادہ رکھنے والا احرام کے بغیر اس سے آگے نہیں بڑھتا۔",
+    "آپ کا میقات وہ ہے جو آپ کے راستے میں آئے، چاہے وہ آپ کے ملک کا میقات نہ ہو۔"
+   ],
+   "review": "میقات سے احرام باندھنا واجب ہے۔",
+   "quoteMeaning": {
+    "miqat": "یہ میقات ان علاقوں والوں کے لیے ہیں اور ان کے لیے بھی جو حج یا عمرے کے ارادے سے ان پر سے گزریں۔"
+   }
+  }
+ },
+ {
+  "item": "ihram.route-makkah",
+  "lang": "ur",
+  "hash": "ec8bd57c8a44d014",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اگر آپ کی بس پہلے مکہ جائے",
+   "body": [
+    "نجد اور طائف کی طرف سے آنے والا قرن المنازل سے احرام باندھتا ہے، جسے آج کل ”السیل الکبیر“ کہتے ہیں۔",
+    "نگران پہنچنے سے پہلے آپ کو بتا دے گا۔ احرام کی چادریں ہاتھ کے بیگ میں رکھیں، بس کے سامان خانے میں نہیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.route-madinah",
+  "lang": "ur",
+  "hash": "2e12bdd004b81411",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اگر آپ کی بس پہلے مدینہ جائے",
+   "body": [
+    "مدینہ کی زیارت اپنے عام کپڑوں میں کریں، پھر مکہ روانہ ہوتے وقت ذوالحلیفہ ”ابیار علی“ سے احرام باندھیں۔",
+    "جو مدینہ سے گزرے اس کا میقات اہلِ مدینہ والا میقات ہو جاتا ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.route-air",
+  "lang": "ur",
+  "hash": "b68ef7ad33646931",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اگر ہوائی جہاز سے سفر کریں",
+   "body": [
+    "احرام کی چادریں سوار ہونے سے پہلے یا جہاز میں پہنیں، اور میقات کے برابر ہونے کا اعلان ہو تو نیت کریں۔",
+    "احرام کو جدہ ایئرپورٹ تک مؤخر نہ کریں۔",
+    "جس کے پاس احرام کی چادریں نہ ہوں وہ جہاز میں نیت کر لے، پھر پہنچ کر پہن لے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.prepare",
+  "lang": "ur",
+  "hash": "3a555ae1bab0c015",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "نیت کرنے سے پہلے",
+   "body": [
+    "غسل کریں، صفائی کریں اور خوشبو بدن پر لگائیں، احرام کی چادروں پر نہیں۔",
+    "یہ سب نیت سے پہلے ہے۔ اس کے بعد خوشبو استعمال نہ کریں۔"
+   ],
+   "review": "نیت سے پہلے غسل کریں اور بدن پر خوشبو لگائیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.clothes",
+  "lang": "ur",
+  "hash": "cfbf8444a0b9c63a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "آپ کیا پہنیں؟",
+   "body": [
+    "مرد کا خاص لباس ہے، اور عورت اپنے عام کپڑوں میں رہتی ہے۔"
+   ],
+   "men": "تہبند، چادر اور چپل۔ قمیص اور شلوار نہ پہنے اور سر نہ ڈھانپے۔",
+   "women": "اس کے عام باپردہ کپڑے، کسی بھی رنگ کے۔ نقاب اور دستانے نہ پہنے، اور اجنبی مردوں کے سامنے نقاب کے علاوہ کسی چیز سے چہرہ چھپائے۔",
+   "review": "مرد: تہبند اور چادر۔ عورت: باپردہ کپڑے، نقاب اور دستانوں کے بغیر۔",
+   "quoteMeaning": {
+    "ihram-women": "احرام والی عورت نہ نقاب پہنے اور نہ دستانے۔"
+   }
+  }
+ },
+ {
+  "item": "ihram.say",
+  "lang": "ur",
+  "hash": "34e2ad678ccb5e4c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کہیں: لبیک عمرۃ",
+   "body": [
+    "دل سے نیت کریں، پھر کہیں: ”لبیک عمرۃ“۔",
+    "اس کے بعد تلبیہ شروع کریں، کثرت سے پڑھیں اور آواز بلند کریں۔"
+   ],
+   "review": "”لبیک عمرۃ“ کہیں، پھر تلبیہ پڑھیں۔",
+   "quoteMeaning": {
+    "talbiyah": "حاضر ہوں اے اللہ، حاضر ہوں۔ حاضر ہوں، تیرا کوئی شریک نہیں، حاضر ہوں۔ بے شک تمام تعریف، نعمت اور بادشاہی تیری ہے، تیرا کوئی شریک نہیں۔"
+   }
+  }
+ },
+ {
+  "item": "ihram.talbiyah-stop",
+  "lang": "ur",
+  "hash": "02cc808e6a0c2975",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "تلبیہ کب بند کریں؟",
+   "body": [
+    "حجرِ اسود کے پاس طواف شروع کرتے وقت بند کریں۔ ترمذی کے نقل کے مطابق اکثر اہلِ علم کا یہی قول ہے۔"
+   ],
+   "difference": "بعض نے کہا: مکہ کے گھروں تک پہنچ کر بند کرے۔ حدیث کو ترمذی نے صحیح کہا، اور البانی نے ترجیح دی کہ یہ ابن عباس کا اپنا قول ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.forbidden",
+  "lang": "ur",
+  "hash": "1dad63d88a998b36",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "محرم کیا نہیں کرتا",
+   "body": [
+    "بال یا ناخن دور کرنا۔",
+    "خوشبو لگانا۔",
+    "نکاح کرنا، ہم بستری اور اس کے مقدمات۔",
+    "خشکی کا شکار۔",
+    "جس سے ان میں سے کچھ ہو جائے وہ اہلِ علم سے پوچھے کہ اس پر کیا لازم ہے، کیونکہ حکم حالت کے مطابق بدلتا ہے۔"
+   ],
+   "men": "بدن کی ساخت پر سلا ہوا لباس پہننا اور سر ڈھانپنا منع ہے۔",
+   "women": "نقاب اور دستانے منع ہیں۔",
+   "review": "احرام سے نکلنے تک نہ خوشبو، نہ بال یا ناخن کاٹنا۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "ihram.missed",
+  "lang": "ur",
+  "hash": "7d6178c153d6cb4d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "شک ہے کہ آپ میقات سے گزر گئے؟",
+   "body": [
+    "فوراً نگران کو بتائیں اور یقین ہونے تک آگے نہ بڑھیں۔",
+    "جو احرام کے بغیر گزر گیا وہ واپس جا کر وہیں سے احرام باندھے، اس پر کچھ لازم نہیں۔",
+    "اگر واپس نہ گیا اور بعد میں احرام باندھا تو اس پر دم ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "arrive.rest",
+  "lang": "ur",
+  "hash": "4ca18b493743f33a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ضرورت ہو تو پہلے آرام کریں",
+   "body": [
+    "سامان ہوٹل میں رکھیں، اور تھکے ہوں تو کھائیں پیئیں اور سو جائیں۔ آپ احرام ہی میں ہیں۔",
+    "نکلنے سے پہلے ہوٹل کے دروازے اور نام کی تصویر لے لیں۔",
+    "ساتھیوں سے ملنے کی ایک واضح جگہ طے کر لیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "arrive.enter",
+  "lang": "ur",
+  "hash": "1e00d4ca3d6c6a98",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مسجدِ حرام میں داخل ہونا",
+   "body": [
+    "دایاں پاؤں پہلے رکھیں اور مسجد میں داخل ہونے کی دعا پڑھیں۔"
+   ],
+   "review": "دایاں پاؤں پہلے رکھیں اور دعا پڑھیں۔",
+   "quoteMeaning": {
+    "enter": "اے اللہ! میرے لیے اپنی رحمت کے دروازے کھول دے۔"
+   }
+  }
+ },
+ {
+  "item": "arrive.first-sight",
+  "lang": "ur",
+  "hash": "dfd59de6ff8e9a3e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "جب پہلی بار کعبہ نظر آئے",
+   "body": [
+    "جو دل میں ہو مانگیں۔ اس لمحے کے لیے نبی ﷺ سے کوئی خاص دعا ثابت نہیں۔"
+   ],
+   "difference": "بہت سے علماء نے، جن میں امام شافعی بھی ہیں، مشہور دعا ”اے اللہ! اس گھر کی عزت بڑھا“ کو پسند کیا، یہ سمجھے بغیر کہ یہ نبی ﷺ سے ثابت ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "arrive.crowd",
+  "lang": "ur",
+  "hash": "b173712d74c61ee1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ہجوم میں",
+   "body": [
+    "لوگوں کے بہاؤ کے ساتھ چلیں، اس کے خلاف نہیں۔",
+    "ہجوم میں اچانک نہ رکیں اور کوئی چیز اٹھانے کے لیے نہ جھکیں۔",
+    "مطاف کے صحن میں ہجوم زیادہ ہو تو انتظامیہ سے اوپر کی منزلوں کا پوچھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.prepare",
+  "lang": "ur",
+  "hash": "9e76b7d000020271",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف شروع کرنے سے پہلے",
+   "body": [
+    "وضو کریں۔",
+    "موبائل اور کاغذات محفوظ جگہ رکھیں۔"
+   ],
+   "men": "اضطباع سنت ہے: چادر کا درمیانی حصہ دائیں بغل کے نیچے سے نکالیں اور دونوں سرے بائیں کندھے پر ڈالیں۔",
+   "women": "اس کے لیے اضطباع نہیں، وہ اپنے پردے میں رہتی ہے۔",
+   "review": "وضو کریں۔ مرد دایاں کندھا کھولتا ہے۔",
+   "difference": "جمہور کے نزدیک طہارت طواف کے صحیح ہونے کی شرط ہے، اور حنفیہ کے نزدیک واجب ہے۔",
+   "quoteMeaning": {
+    "idtiba": "انہوں نے بیت اللہ کا رمل کیا اور اپنی چادریں بغلوں کے نیچے سے نکال کر بائیں کندھوں پر ڈال لیں۔"
+   }
+  }
+ },
+ {
+  "item": "tawaf.start",
+  "lang": "ur",
+  "hash": "b37ba3873101f039",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حجرِ اسود سے شروع کریں",
+   "body": [
+    "حجرِ اسود کے برابر کھڑے ہوں، کعبہ آپ کے بائیں ہو۔",
+    "آسانی ہو تو دائیں ہاتھ سے چھوئیں، ورنہ اس کی طرف اشارہ کر کے ”اللہ اکبر“ کہیں۔ دھکم پیل نہ کریں۔",
+    "سات چکر لگائیں، ہر چکر حجر سے حجر تک۔"
+   ],
+   "review": "سات چکر، حجرِ اسود سے شروع اور وہیں ختم، کعبہ آپ کے بائیں۔",
+   "difference": "مذہبی امور کی صدارت کے کتابچے میں ہے کہ استلام کے وقت کہے: ”بسم اللہ، واللہ اکبر“۔",
+   "quoteMeaning": {
+    "pointing": "نبی ﷺ نے اونٹ پر بیت اللہ کا طواف کیا۔ جب بھی رکن کے پاس آتے تو اپنے پاس موجود چیز سے اس کی طرف اشارہ کرتے اور تکبیر کہتے۔"
+   }
+  }
+ },
+ {
+  "item": "tawaf.hijr",
+  "lang": "ur",
+  "hash": "745ef613147df838",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حجرِ اسماعیل کے باہر سے طواف کریں",
+   "body": [
+    "حجرِ اسماعیل نصف دائرے کی دیوار والا حصہ ہے، اور یہ بیت اللہ ہی کا حصہ ہے۔",
+    "جو اس کے اور کعبہ کے درمیان سے گزرا اس نے اس چکر میں پورے بیت اللہ کا طواف نہیں کیا۔"
+   ],
+   "review": "حجرِ اسماعیل کے باہر سے طواف کریں۔",
+   "quoteMeaning": {
+    "hijr": "یہ بیت اللہ ہی کا ایک حصہ ہے۔"
+   }
+  }
+ },
+ {
+  "item": "tawaf.yamani",
+  "lang": "ur",
+  "hash": "7fc517b097da500f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "رکنِ یمانی",
+   "body": [
+    "یہ حجرِ اسود سے پہلے والا کونا ہے۔ آسانی ہو تو دائیں ہاتھ سے چھوئیں، چومیں نہیں۔",
+    "آسانی نہ ہو تو آگے بڑھ جائیں اور اشارہ نہ کریں۔",
+    "اس کے اور حجرِ اسود کے درمیان یہ آیت پڑھیں:"
+   ],
+   "review": "دونوں رکنوں کے درمیان: ”ربنا آتنا“۔",
+   "quoteMeaning": {
+    "rabbana": "اے ہمارے رب! ہمیں دنیا میں بھلائی دے اور آخرت میں بھلائی دے اور ہمیں آگ کے عذاب سے بچا۔"
+   }
+  }
+ },
+ {
+  "item": "tawaf.raml",
+  "lang": "ur",
+  "hash": "9986d9a87ed2307f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "پہلے تین چکروں میں رمل",
+   "body": [
+    "یہ چھوٹے قدموں کے ساتھ تیز چلنا ہے۔"
+   ],
+   "men": "جگہ ہو تو اس کے لیے سنت ہے۔ ہجوم میں جیسے آسان ہو چلے۔",
+   "women": "اس کے لیے رمل نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.dua",
+  "lang": "ur",
+  "hash": "3e3481ed9ced2163",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف میں کیا پڑھوں؟",
+   "body": [
+    "اللہ کا ذکر کریں، قرآن پڑھیں اور اپنی زبان میں جو چاہیں مانگیں۔",
+    "ہر چکر کی کوئی خاص دعا نہیں۔"
+   ],
+   "review": "جو چاہیں مانگیں، ہر چکر کی کوئی خاص دعا نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.doubt",
+  "lang": "ur",
+  "hash": "41985631ba09012b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "بھول گئے: تین یا چار؟",
+   "body": [
+    "کم پر بنیاد رکھیں: اسے تین شمار کریں اور پورا کریں۔",
+    "جسے ہر وقت شک رہتا ہو وہ زیادہ پر بنیاد رکھے، اور وہ اپنے ساتھ کسی قابلِ اعتماد شخص کی بات لے سکتا ہے۔"
+   ],
+   "review": "شک ہو تو کم پر بنیاد رکھیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.salah",
+  "lang": "ur",
+  "hash": "30622ce7253d53bf",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف کے دوران نماز کھڑی ہو جائے",
+   "body": [
+    "رک کر جماعت کے ساتھ نماز پڑھیں، پھر طواف پورا کریں۔"
+   ],
+   "review": "نماز کھڑی ہو تو نماز پڑھیں، پھر پورا کریں۔",
+   "difference": "شیخ ابن باز کے نزدیک جہاں رکا وہیں سے پورا کرے۔ مصری دارالافتاء کے ایک فتوے میں ہے کہ کٹا ہوا چکر شروع سے دہرائے۔ جو چکر دہرا لے وہ اختلاف سے نکل جاتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.phone",
+  "lang": "ur",
+  "hash": "0b94a6362fdf547f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "موبائل اور طواف",
+   "body": [
+    "ہجوم میں چلتے ہوئے اسکرین نہ دیکھیں۔",
+    "انگلیوں پر گنیں، اور محفوظ ہونے پر چکر کاؤنٹر میں درج کریں۔",
+    "کاؤنٹر صرف یاد رکھنے میں مدد دیتا ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.chair",
+  "lang": "ur",
+  "hash": "0ef5ed12520be16a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "وہیل چیئر پر طواف",
+   "body": [
+    "عذر والے کے لیے فقہاء کے اتفاق سے جائز ہے اور اس کا طواف صحیح ہے۔",
+    "جو چل سکتا ہو اس کے لیے چلنا بہتر ہے۔"
+   ],
+   "difference": "جو بلا عذر سوار ہو، شافعیہ کے نزدیک اس کا طواف کافی ہے، اور بعض علماء نے اسے کافی نہیں سمجھا۔",
+   "quoteMeaning": {
+    "riding": "سواری پر رہتے ہوئے لوگوں کے پیچھے سے طواف کرو۔"
+   }
+  }
+ },
+ {
+  "item": "after.rakatain",
+  "lang": "ur",
+  "hash": "2a0c11ca87517798",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف کے بعد دو رکعتیں",
+   "body": [
+    "آسانی ہو تو مقامِ ابراہیم کے پیچھے دو رکعتیں پڑھیں، ورنہ مسجد میں کہیں بھی۔",
+    "فاتحہ کے بعد پہلی میں ”الکافرون“ اور دوسری میں ”الاخلاص“ پڑھیں۔"
+   ],
+   "men": "نماز سے پہلے اپنا کندھا ڈھانپ لے۔",
+   "review": "مقام کے پیچھے یا جہاں آسان ہو، دو رکعتیں۔",
+   "quoteMeaning": {
+    "maqam": "اور مقامِ ابراہیم کو نماز کی جگہ بناؤ۔"
+   }
+  }
+ },
+ {
+  "item": "after.space",
+  "lang": "ur",
+  "hash": "773029c9e2925642",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف کرنے والوں کے راستے میں نماز نہ پڑھیں",
+   "body": [
+    "مقام کے پیچھے ہجوم ہو تو مسجد میں کسی پُرسکون جگہ چلے جائیں۔",
+    "یوں نہ آپ کسی کو تکلیف دیں گے اور نہ کوئی آپ کو۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "after.zamzam",
+  "lang": "ur",
+  "hash": "d2e0e8a05809f6e8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "زمزم پیئیں",
+   "body": [
+    "زمزم پیئیں، جو چاہیں مانگیں، پھر صفا کی طرف جائیں۔"
+   ],
+   "review": "زمزم پیئیں، پھر صفا کی طرف۔",
+   "quoteMeaning": {
+    "zamzam": "یہ بابرکت ہے؛ یہ پیٹ بھرنے والا کھانا ہے۔"
+   }
+  }
+ },
+ {
+  "item": "say.start",
+  "lang": "ur",
+  "hash": "d859737389274d22",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "صفا سے شروع کریں",
+   "body": [
+    "صفا کے قریب پہنچیں تو آیت کا ابتدائی حصہ پڑھیں، پھر کہیں: ”میں وہیں سے شروع کرتا ہوں جہاں سے اللہ نے شروع کیا“۔",
+    "پہلے چکر سے پہلے ایک بار کہنا کافی ہے۔"
+   ],
+   "review": "صفا سے شروع کریں اور آیت کا ابتدائی حصہ پڑھیں۔",
+   "difference": "جمہور کے نزدیک سعی رکن ہے اور حنفیہ کے نزدیک واجب۔",
+   "quoteMeaning": {
+    "safa-ayah": "بے شک صفا اور مروہ اللہ کی نشانیوں میں سے ہیں۔",
+    "safa-start": "میں وہیں سے شروع کرتا ہوں جہاں سے اللہ نے شروع کیا۔"
+   }
+  }
+ },
+ {
+  "item": "say.on-safa",
+  "lang": "ur",
+  "hash": "0df2ecfdffc92c4e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "صفا پر اور مروہ پر",
+   "body": [
+    "قبلہ رخ ہوں، ہاتھ اٹھائیں، تکبیر کہیں، یہ ذکر تین بار پڑھیں اور درمیان میں جو چاہیں مانگیں۔",
+    "مروہ پر بھی وہی کریں جو صفا پر کیا۔"
+   ],
+   "review": "ذکر تین بار، اور درمیان میں دعا۔",
+   "quoteMeaning": {
+    "safa": "اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں۔ بادشاہی اسی کی ہے اور تعریف اسی کی، اور وہ ہر چیز پر قادر ہے۔ اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے؛ اس نے اپنا وعدہ پورا کیا، اپنے بندے کی مدد کی اور اکیلے تمام لشکروں کو شکست دی۔"
+   }
+  }
+ },
+ {
+  "item": "say.count",
+  "lang": "ur",
+  "hash": "0900a74995d50f09",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سات چکر کیسے گنیں؟",
+   "body": [
+    "صفا سے مروہ تک ایک چکر۔ مروہ سے صفا تک دوسرا چکر۔",
+    "آپ مروہ پر ختم کرتے ہیں۔ اگر خود کو صفا پر پائیں تو ایک چکر باقی ہے یا ایک زیادہ ہو گیا۔"
+   ],
+   "review": "جانا ایک چکر، آنا ایک چکر۔ ختم مروہ پر۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "say.green",
+  "lang": "ur",
+  "hash": "58277cfa4ac22c2b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "دو سبز نشانوں کے درمیان",
+   "body": [
+    "چھت پر سبز روشنی اس حصے کو ظاہر کرتی ہے۔"
+   ],
+   "men": "اس کے لیے دوڑنا سنت ہے، اگر کسی کو تکلیف نہ دے۔",
+   "women": "وہ اپنی عام چال چلتی ہے۔",
+   "review": "مرد دو سبز نشانوں کے درمیان تیز چلتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "say.rest",
+  "lang": "ur",
+  "hash": "c56749297c357750",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "تھک گئے؟ آرام کریں، پھر پورا کریں",
+   "body": [
+    "بیٹھیں، پانی پیئیں، پھر جہاں رکے تھے وہیں سے پورا کریں۔ جو ہو چکا اسے نہ دہرائیں۔"
+   ],
+   "review": "آرام کر کے پورا کرنا جائز ہے۔",
+   "difference": "سعی کے چکر لگاتار کرنا جمہور کے نزدیک سنت ہے، اور بعض حنابلہ نے اسے شرط کہا۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "halq.do",
+  "lang": "ur",
+  "hash": "a77c096843a65c78",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حلق کریں یا قصر",
+   "body": [
+    "یہ آپ کے عمرے کا آخری عمل ہے۔"
+   ],
+   "men": "پورا سر منڈائے، یا تمام بالوں سے کچھ کٹوائے۔ حلق افضل ہے۔",
+   "women": "اپنے بال اکٹھے کر کے سروں سے انگلی کے پور کے برابر کاٹے، اور سر نہ منڈائے۔",
+   "review": "مرد حلق کرے یا تمام بالوں سے قصر۔ عورت ایک پور کے برابر۔",
+   "difference": "حلق یا قصر شافعیہ کے نزدیک رکن ہے اور جمہور کے نزدیک واجب۔",
+   "quoteMeaning": {
+    "women-cut": "عورتوں پر سر منڈانا نہیں، عورتوں پر صرف بال کٹوانا ہے۔"
+   }
+  }
+ },
+ {
+  "item": "halq.done",
+  "lang": "ur",
+  "hash": "995f89061a5e7caa",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "آپ کے عمرے کے اعمال پورے ہو گئے",
+   "body": [
+    "حلق یا قصر سے احرام کی تمام پابندیاں ختم ہو جاتی ہیں۔",
+    "اللہ آپ کا عمرہ قبول فرمائے اور آپ کے گناہ بخش دے۔"
+   ],
+   "review": "احرام کی پابندیاں ختم ہو گئیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "dua.leave-home",
+  "lang": "ur",
+  "hash": "9aeb275a395dfc9a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "گھر سے نکلنا",
+   "body": [],
+   "quoteMeaning": {
+    "leave-home": "اللہ کے نام سے، میں نے اللہ پر بھروسا کیا۔ نہ کوئی طاقت ہے نہ قوت مگر اللہ کی مدد سے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "نکلنا اور سفر",
+    "when": "گھر سے نکلتے وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.travel",
+  "lang": "ur",
+  "hash": "6624e98466d9f444",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سفر کی دعا",
+   "body": [],
+   "quoteMeaning": {
+    "travel": "پاک ہے وہ ذات جس نے اسے ہمارے لیے مسخر کیا، ورنہ ہم اسے قابو میں لانے والے نہ تھے، اور ہم اپنے رب ہی کی طرف لوٹنے والے ہیں۔ اے اللہ! ہم اپنے اس سفر میں تجھ سے نیکی، تقویٰ اور ایسا عمل مانگتے ہیں جس سے تو راضی ہو۔ اے اللہ! ہمارا یہ سفر ہم پر آسان کر دے اور اس کی دوری سمیٹ دے۔ اے اللہ! تو ہی سفر کا ساتھی اور گھر والوں کا نگہبان ہے۔ اے اللہ! میں سفر کی مشقت، غمگین منظر اور مال و اہل میں بری واپسی سے تیری پناہ مانگتا ہوں۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "نکلنا اور سفر",
+    "when": "بس میں سوار ہو کر تین بار ”اللہ اکبر“ کہنے کے بعد"
+   }
+  }
+ },
+ {
+  "item": "dua.return",
+  "lang": "ur",
+  "hash": "db1d5ba1f0054900",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سفر سے واپسی",
+   "body": [],
+   "quoteMeaning": {
+    "return": "ہم لوٹنے والے، توبہ کرنے والے، عبادت کرنے والے اور اپنے رب کی تعریف کرنے والے ہیں۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "نکلنا اور سفر",
+    "when": "واپسی پر سفر کی دعا کے ساتھ ملائیں"
+   }
+  }
+ },
+ {
+  "item": "dua.talbiyah",
+  "lang": "ur",
+  "hash": "b55eee86b4190b45",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "تلبیہ",
+   "body": [],
+   "quoteMeaning": {
+    "talbiyah": "حاضر ہوں اے اللہ، حاضر ہوں۔ حاضر ہوں، تیرا کوئی شریک نہیں، حاضر ہوں۔ بے شک تمام تعریف، نعمت اور بادشاہی تیری ہے، تیرا کوئی شریک نہیں۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "احرام اور تلبیہ",
+    "when": "احرام سے طواف شروع ہونے تک"
+   }
+  }
+ },
+ {
+  "item": "dua.enter",
+  "lang": "ur",
+  "hash": "5c18863364cb944c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مسجد میں داخل ہونا",
+   "body": [],
+   "quoteMeaning": {
+    "enter": "اے اللہ! میرے لیے اپنی رحمت کے دروازے کھول دے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "مسجد",
+    "when": "داخل ہوتے وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.exit",
+  "lang": "ur",
+  "hash": "97dbe262a4478922",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مسجد سے نکلنا",
+   "body": [],
+   "quoteMeaning": {
+    "exit": "اے اللہ! میں تجھ سے تیرا فضل مانگتا ہوں۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "مسجد",
+    "when": "نکلتے وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.corners",
+  "lang": "ur",
+  "hash": "efa4e5b82a0e9260",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "دونوں رکنوں کے درمیان",
+   "body": [],
+   "quoteMeaning": {
+    "rabbana": "اے ہمارے رب! ہمیں دنیا میں بھلائی دے اور آخرت میں بھلائی دے اور ہمیں آگ کے عذاب سے بچا۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "طواف",
+    "when": "ہر چکر میں رکنِ یمانی اور حجرِ اسود کے درمیان"
+   }
+  }
+ },
+ {
+  "item": "dua.safa-start",
+  "lang": "ur",
+  "hash": "a3379112c0a41f72",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "صفا کے قریب پہنچ کر",
+   "body": [],
+   "quoteMeaning": {
+    "safa-start": "میں وہیں سے شروع کرتا ہوں جہاں سے اللہ نے شروع کیا۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "سعی",
+    "when": "پہلے چکر سے پہلے، آیت کا ابتدائی حصہ پڑھ کر"
+   }
+  }
+ },
+ {
+  "item": "dua.safa",
+  "lang": "ur",
+  "hash": "33fd2f9fa79d8170",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "صفا اور مروہ پر",
+   "body": [],
+   "quoteMeaning": {
+    "safa": "اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں۔ بادشاہی اسی کی ہے اور تعریف اسی کی، اور وہ ہر چیز پر قادر ہے۔ اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے؛ اس نے اپنا وعدہ پورا کیا، اپنے بندے کی مدد کی اور اکیلے تمام لشکروں کو شکست دی۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "سعی",
+    "when": "قبلہ رخ ہو کر",
+    "repeat": "تین بار، اور درمیان میں اپنی دعا"
+   }
+  }
+ },
+ {
+  "item": "dua.taqabbal",
+  "lang": "ur",
+  "hash": "9a4545c83c0b2964",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "قبولیت",
+   "body": [],
+   "quoteMeaning": {
+    "taqabbal": "اے ہمارے رب! ہم سے قبول فرما، بے شک تو ہی سننے والا، جاننے والا ہے۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "قرآن سے",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.la-tuzigh",
+  "lang": "ur",
+  "hash": "9cf0d2ef47452633",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ثابت قدمی",
+   "body": [],
+   "quoteMeaning": {
+    "la-tuzigh": "اے ہمارے رب! ہدایت دینے کے بعد ہمارے دلوں کو ٹیڑھا نہ کر اور ہمیں اپنے پاس سے رحمت عطا فرما، بے شک تو ہی بہت دینے والا ہے۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "قرآن سے",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.zidni",
+  "lang": "ur",
+  "hash": "7104743ade64f321",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "علم",
+   "body": [],
+   "quoteMeaning": {
+    "zidni": "اے میرے رب! میرے علم میں اضافہ فرما۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "قرآن سے",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.morning",
+  "lang": "ur",
+  "hash": "09561f765b9078dd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "صبح کے وقت",
+   "body": [],
+   "quoteMeaning": {
+    "morning": "اے اللہ! تیرے ہی نام سے ہم نے صبح کی، تیرے ہی نام سے شام کی، تیرے ہی نام سے جیتے ہیں اور تیرے ہی نام سے مریں گے، اور تیری ہی طرف اٹھ کر جانا ہے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "صبح و شام",
+    "when": "صبح کے وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.evening",
+  "lang": "ur",
+  "hash": "7583a6b93fdfd465",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "شام کے وقت",
+   "body": [],
+   "quoteMeaning": {
+    "evening": "اے اللہ! تیرے ہی نام سے ہم نے شام کی، تیرے ہی نام سے جیتے ہیں اور تیرے ہی نام سے مریں گے، اور تیری ہی طرف اٹھ کر جانا ہے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "صبح و شام",
+    "when": "شام کے وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.bismillah-harm",
+  "lang": "ur",
+  "hash": "401083c23203d782",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حفاظت",
+   "body": [],
+   "quoteMeaning": {
+    "bismillah-harm": "اللہ کے نام سے، جس کے نام کے ساتھ زمین و آسمان میں کوئی چیز نقصان نہیں دے سکتی، اور وہ سننے والا، جاننے والا ہے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "صبح و شام",
+    "when": "صبح اور شام",
+    "repeat": "تین بار"
+   }
+  }
+ },
+ {
+  "item": "dua.sayyid-istighfar",
+  "lang": "ur",
+  "hash": "3734ee8d68c7841d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سید الاستغفار",
+   "body": [],
+   "quoteMeaning": {
+    "sayyid-istighfar": "اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں۔ تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، اور جہاں تک ہو سکے تیرے عہد اور وعدے پر قائم ہوں۔ میں اپنے کیے کے شر سے تیری پناہ مانگتا ہوں۔ مجھ پر تیری نعمت کا اقرار کرتا ہوں اور اپنے گناہ کا اقرار کرتا ہوں، پس مجھے بخش دے، کیونکہ تیرے سوا کوئی گناہ نہیں بخشتا۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "مغفرت",
+    "when": "صبح اور شام"
+   }
+  }
+ },
+ {
+  "item": "dua.zalamna",
+  "lang": "ur",
+  "hash": "75b70ad70b687ef8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "توبہ",
+   "body": [],
+   "quoteMeaning": {
+    "zalamna": "اے ہمارے رب! ہم نے اپنی جانوں پر ظلم کیا۔ اگر تو ہمیں نہ بخشے اور ہم پر رحم نہ کرے تو ہم ضرور نقصان اٹھانے والوں میں ہوں گے۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "مغفرت",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.mercy-parents",
+  "lang": "ur",
+  "hash": "14d7f979ea75ee69",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "والدین کے لیے",
+   "body": [],
+   "quoteMeaning": {
+    "mercy-parents": "اے میرے رب! ان دونوں پر رحم فرما جیسے انہوں نے بچپن میں مجھے پالا۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "والدین اور اولاد",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.forgive-parents",
+  "lang": "ur",
+  "hash": "2d3938293730e771",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "والدین کی مغفرت",
+   "body": [],
+   "quoteMeaning": {
+    "forgive-parents": "اے ہمارے رب! جس دن حساب قائم ہو، مجھے، میرے والدین کو اور ایمان والوں کو بخش دینا۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "والدین اور اولاد",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.qurrat",
+  "lang": "ur",
+  "hash": "7cadbb0d036d8929",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اہل و عیال کے لیے",
+   "body": [],
+   "quoteMeaning": {
+    "qurrat": "اے ہمارے رب! ہمیں ہماری بیویوں اور اولاد سے آنکھوں کی ٹھنڈک عطا فرما اور ہمیں پرہیزگاروں کے لیے نمونہ بنا۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "والدین اور اولاد",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.prayer-keeper",
+  "lang": "ur",
+  "hash": "9d109cb7e78d3a6f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "نماز کی پابندی",
+   "body": [],
+   "quoteMeaning": {
+    "prayer-keeper": "اے میرے رب! مجھے اور میری اولاد میں سے بھی نماز قائم کرنے والا بنا۔ اے ہمارے رب! میری دعا قبول فرما۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "والدین اور اولاد",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.afini",
+  "lang": "ur",
+  "hash": "082452f8fe9920ec",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "عافیت",
+   "body": [],
+   "quoteMeaning": {
+    "afini": "اے اللہ! میرے بدن میں عافیت دے۔ اے اللہ! میری سماعت میں عافیت دے۔ اے اللہ! میری بصارت میں عافیت دے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "صحت و عافیت",
+    "when": "صبح اور شام",
+    "repeat": "تین بار"
+   }
+  }
+ },
+ {
+  "item": "dua.pain",
+  "lang": "ur",
+  "hash": "21d1e5128adc4361",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "درد کے وقت",
+   "body": [],
+   "quoteMeaning": {
+    "pain": "میں اللہ اور اس کی قدرت کی پناہ لیتا ہوں اس تکلیف کے شر سے جو میں محسوس کرتا ہوں اور جس کا مجھے اندیشہ ہے۔"
+   },
+   "dua": {
+    "type": "narrated",
+    "category": "صحت و عافیت",
+    "when": "درد کی جگہ ہاتھ رکھیں، تین بار ”بسم اللہ“ کہیں، پھر:",
+    "repeat": "سات بار"
+   }
+  }
+ },
+ {
+  "item": "dua.halal",
+  "lang": "ur",
+  "hash": "9845f8c9600d570b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حلال رزق",
+   "body": [],
+   "quoteMeaning": {
+    "halal": "اے اللہ! اپنے حلال کے ذریعے مجھے اپنے حرام سے بچا لے اور اپنے فضل سے مجھے اپنے سوا ہر ایک سے بے نیاز کر دے۔"
+   },
+   "dua": {
+    "type": "general",
+    "category": "رزق اور ہدایت",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.khayr",
+  "lang": "ur",
+  "hash": "aec4d6361ce2513f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "بھلائی کی طلب",
+   "body": [],
+   "quoteMeaning": {
+    "khayr": "اے میرے رب! تو جو بھلائی بھی میری طرف اتارے، میں اس کا محتاج ہوں۔"
+   },
+   "dua": {
+    "type": "quran",
+    "category": "رزق اور ہدایت",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.huda",
+  "lang": "ur",
+  "hash": "3e916731dcccd39a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ہدایت اور پاک دامنی",
+   "body": [],
+   "quoteMeaning": {
+    "huda": "اے اللہ! میں تجھ سے ہدایت، تقویٰ، پاک دامنی اور بے نیازی مانگتا ہوں۔"
+   },
+   "dua": {
+    "type": "general",
+    "category": "رزق اور ہدایت",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "dua.forgive-guide",
+  "lang": "ur",
+  "hash": "88ccf7737432b19c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "جامع بھلائی",
+   "body": [],
+   "quoteMeaning": {
+    "forgive-guide": "اے اللہ! مجھے بخش دے، مجھ پر رحم فرما، مجھے ہدایت دے اور مجھے رزق دے۔"
+   },
+   "dua": {
+    "type": "general",
+    "category": "عام دعا",
+    "when": "کسی بھی وقت"
+   }
+  }
+ },
+ {
+  "item": "women.clothes",
+  "lang": "ur",
+  "hash": "7d49af03c5b97add",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام میں آپ کا لباس",
+   "body": [
+    "اپنے عام باپردہ کپڑے پہنیں۔ کوئی خاص رنگ لازم نہیں۔",
+    "احرام سے لے کر اس سے نکلنے تک نقاب اور دستانے چھوڑ دیں۔",
+    "اجنبی مردوں کے سامنے نقاب کے علاوہ کسی چیز سے چہرہ چھپائیں۔"
+   ],
+   "quoteMeaning": {
+    "ihram-women": "احرام والی عورت نہ نقاب پہنے اور نہ دستانے۔"
+   }
+  }
+ },
+ {
+  "item": "women.before",
+  "lang": "ur",
+  "hash": "d74da4d3831914d1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام سے پہلے ماہواری آ گئی",
+   "body": [
+    "اپنے ساتھیوں کے ساتھ میقات سے احرام باندھیں۔ حیض احرام سے نہیں روکتا۔",
+    "پاک ہونے تک انتظار کریں، پھر غسل کر کے طواف اور سعی کریں۔",
+    "آپ کو نئے احرام کی ضرورت نہیں۔"
+   ],
+   "quoteMeaning": {
+    "menses": "وہ سب کچھ کرو جو حاجی کرتا ہے، مگر پاک ہونے تک بیت اللہ کا طواف نہ کرو۔"
+   }
+  }
+ },
+ {
+  "item": "women.during",
+  "lang": "ur",
+  "hash": "31738341c5469e57",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام کے بعد اور طواف سے پہلے آ گئی",
+   "body": [
+    "اپنے احرام پر رہیں، اور پاک ہو کر غسل کرنے تک طواف نہ کریں۔",
+    "سنت یہ ہے کہ سعی طواف کے بعد ہو، اس لیے اسے بھی مؤخر کریں۔",
+    "نگران کو جلد بتائیں، ممکن ہے آپ کے مناسب وقت کا انتظام ہو جائے۔"
+   ],
+   "difference": "اگر ڈر ہو کہ ساتھی آپ کے پاک ہونے سے پہلے روانہ ہو جائیں گے تو اکیلے فیصلہ نہ کریں۔ بعض علماء نے مجبور عورت کو شرطوں کے ساتھ طواف کی اجازت دی اور بعض نے منع کیا، اس لیے سفر سے پہلے کسی معتبر عالم سے رابطہ کریں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "women.hair",
+  "lang": "ur",
+  "hash": "5916d2d56a8f6932",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "قصر",
+   "body": [
+    "اپنے بال اکٹھے کریں اور سروں سے انگلی کے پور کے برابر کاٹیں۔",
+    "یہ پردے کی جگہ کریں، سیلون جانا لازم نہیں۔"
+   ],
+   "quoteMeaning": {
+    "women-cut": "عورتوں پر سر منڈانا نہیں، عورتوں پر صرف بال کٹوانا ہے۔"
+   }
+  }
+ },
+ {
+  "item": "women.ask",
+  "lang": "ur",
+  "hash": "dd59395b2cae32e7",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اپنی حالت کے بارے میں پوچھیں",
+   "body": [
+    "استحاضہ، نفاس اور ماہواری مؤخر کرنے والی دوا کے احوال ہر عورت کے لیے الگ ہیں۔",
+    "حکم کے لیے معتبر عالم سے اور دوا کے لیے اپنی ڈاکٹر سے پوچھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.prepare",
+  "lang": "ur",
+  "hash": "8d3ad17ed4258c46",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سفر سے پہلے تیاری",
+   "body": [
+    "ڈاکٹر اجازت دے تو سفر سے دو ہفتے یا زیادہ پہلے روزانہ تھوڑا چلیں۔",
+    "اپنی دوا دنوں کے حساب سے بنے ڈبے میں رکھیں۔",
+    "یہ عمومی مشورے ہیں، آپ کے ڈاکٹر کی رائے مقدم ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.chair",
+  "lang": "ur",
+  "hash": "3bef560887f42d79",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "وہیل چیئر",
+   "body": [
+    "سفر سے پہلے دفتر کو بتائیں کہ آپ کو وہیل چیئر چاہیے۔",
+    "حرم جانے سے پہلے نگران سے طے کریں کہ وہیل چیئر کہاں ہو گی اور کون چلائے گا۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.pace",
+  "lang": "ur",
+  "hash": "1af16edc12a8a754",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اپنی رفتار سے",
+   "body": [
+    "کم ہجوم والا وقت چنیں اور نگران سے اس کے بارے میں پوچھیں۔",
+    "جب بھی تھکیں بیٹھ جائیں، اور پیاس لگنے سے پہلے پانی پیئیں۔",
+    "اکیلے نہ جائیں۔ کم از کم ایک ساتھی آپ کے ساتھ ہو۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "elder.meet",
+  "lang": "ur",
+  "hash": "dfbaa39aaf67d144",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ملنے کی ایک جگہ",
+   "body": [
+    "داخل ہونے سے پہلے واضح نمبر والا دروازہ چنیں اور اس کی تصویر لے لیں۔",
+    "جو گم ہو جائے وہ وہاں جا کر انتظار کرے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.not-umrah",
+  "lang": "ur",
+  "hash": "ef9e8f17fcfe30c4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مدینہ کی زیارت عمرے کا حصہ نہیں",
+   "body": [
+    "یہ الگ عبادت ہے جو مستحب ہے۔ آپ کا عمرہ اس کے بغیر صحیح ہے۔"
+   ],
+   "quoteMeaning": {
+    "three-mosques": "تین مسجدوں کے سوا کسی کے لیے سفر کا اہتمام نہ کیا جائے: مسجدِ حرام، رسول ﷺ کی مسجد اور مسجدِ اقصیٰ۔"
+   }
+  }
+ },
+ {
+  "item": "madinah.mosque",
+  "lang": "ur",
+  "hash": "c4f9adea1216d391",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مسجدِ نبوی میں",
+   "body": [
+    "جیسے کسی بھی مسجد میں داخل ہوتے ہیں ویسے داخل ہوں، دعا پڑھیں اور دو رکعتیں پڑھیں۔",
+    "جتنا ہو سکے وہاں نماز کا اہتمام کریں۔"
+   ],
+   "quoteMeaning": {
+    "nabawi": "میری اس مسجد میں ایک نماز، مسجدِ حرام کے سوا، دوسری مسجدوں کی ہزار نمازوں سے بہتر ہے۔"
+   }
+  }
+ },
+ {
+  "item": "madinah.salam",
+  "lang": "ur",
+  "hash": "79f80e48924f5da4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "نبی ﷺ پر سلام",
+   "body": [
+    "ادب اور دھیمی آواز سے آپ ﷺ پر سلام کہیں، پھر ابو بکر پر، پھر عمر پر، رضی اللہ عنہما۔",
+    "دعا صرف اللہ سے مانگیں۔ دیواروں کو تبرک کے لیے نہ چھوا جائے اور قبر کا طواف نہ کیا جائے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.rawdah",
+  "lang": "ur",
+  "hash": "ca768b00848b1b05",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "روضہ شریفہ",
+   "body": [
+    "نسک ایپ سے پہلے بکنگ ضروری ہے۔ جلد بکنگ کریں اور بکنگ کے بدلے کسی کو پیسے نہ دیں۔"
+   ],
+   "quoteMeaning": {
+    "rawdah": "میرے گھر اور میرے منبر کے درمیان جنت کے باغوں میں سے ایک باغ ہے۔"
+   }
+  }
+ },
+ {
+  "item": "madinah.quba",
+  "lang": "ur",
+  "hash": "87dce52a84368213",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مسجدِ قباء",
+   "body": [
+    "اپنی رہائش پر وضو کریں، پھر جا کر وہاں نماز پڑھیں۔"
+   ],
+   "quoteMeaning": {
+    "quba": "جو اپنے گھر میں وضو کرے، پھر مسجدِ قباء آئے اور اس میں نماز پڑھے، اس کے لیے عمرے جیسا اجر ہے۔"
+   }
+  }
+ },
+ {
+  "item": "madinah.sites",
+  "lang": "ur",
+  "hash": "959075c00ff61858",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "تاریخی مقامات",
+   "body": [
+    "جاننے اور سبق لینے کے لیے ان کی زیارت کریں۔",
+    "ان کے لیے کوئی خاص عبادت مشروع نہیں جو ثابت نہ ہو۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.heat",
+  "lang": "ur",
+  "hash": "fdf9f95eae272526",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "گرمی اور پیاس",
+   "body": [
+    "پیاس نہ بھی ہو تو تھوڑا تھوڑا پانی پیتے رہیں۔",
+    "سائے میں چلیں اور چھتری استعمال کریں۔",
+    "چکر، شدید سر درد یا پسینہ رک جانا: ٹھنڈی جگہ بیٹھیں اور فوراً مدد مانگیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.lost",
+  "lang": "ur",
+  "hash": "dbae08d50ab91a30",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "گروپ سے بچھڑ گئے",
+   "body": [
+    "محفوظ جگہ رک جائیں اور ہجوم میں تلاش نہ کریں۔",
+    "”میں راستہ بھول گیا“ دبائیں تاکہ آپ کی جگہ نگران تک پہنچے۔",
+    "سگنل نہ ہو تو ملنے کی جگہ جائیں، یا انتظامیہ کے کسی فرد کو ہوٹل کا کارڈ دکھائیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.papers",
+  "lang": "ur",
+  "hash": "16cdbc4287d43f69",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "پاسپورٹ یا بٹوہ گم ہو گیا",
+   "body": [
+    "فوراً نگران کو بتائیں، وہ اگلا قدم جانتا ہے۔",
+    "پاسپورٹ اور ویزے کی تصویر اپنے موبائل میں اور گھر کے کسی فرد کے پاس رکھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "safe.emergency",
+  "lang": "ur",
+  "hash": "809094068e37dd3d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ایمرجنسی نمبر",
+   "body": [
+    "ایمرجنسی کا متحدہ نمبر: 911۔",
+    "ایمبولینس: 997۔",
+    "پولیس: 999۔",
+    "شہری دفاع: 998۔",
+    "وزارتِ صحت: 937۔",
+    "ہائی وے سکیورٹی: 996۔",
+    "ٹریفک حادثات: 993۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.clothes-only",
+  "lang": "ur",
+  "hash": "12d89d6dc9d2cfc3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "نیت کے بغیر احرام کی چادریں پہننا",
+   "body": [],
+   "correct": "میقات پر عمرے میں داخل ہونے کی نیت کریں",
+   "why": "احرام نیت کا نام ہے، چادریں اس کی تیاری ہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.late-miqat",
+  "lang": "ur",
+  "hash": "334b1a2eb09d8c44",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام کو میقات کے بعد تک مؤخر کرنا",
+   "body": [],
+   "correct": "جس میقات سے گزریں وہیں سے احرام باندھیں",
+   "why": "عمرے کا ارادہ رکھنے والے پر میقات سے احرام واجب ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.jeddah",
+  "lang": "ur",
+  "hash": "0a6af2b4b2bddc7d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "جہاز میں احرام کو جدہ ایئرپورٹ تک مؤخر کرنا",
+   "body": [],
+   "correct": "جہاز میں میقات کے برابر ہونے پر نیت کریں",
+   "why": "جہاز اترنے سے پہلے میقات سے گزر جاتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.perfume",
+  "lang": "ur",
+  "hash": "10a83e793af29d18",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام کی چادروں پر خوشبو لگانا",
+   "body": [],
+   "correct": "نیت سے پہلے بدن پر خوشبو لگائیں، چادروں پر نہیں",
+   "why": "محرم کو خوشبو لگے کپڑے سے منع کیا گیا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.niqab",
+  "lang": "ur",
+  "hash": "dd1b8376c9346bff",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام میں نقاب یا دستانے پہننا",
+   "body": [],
+   "correct": "انہیں چھوڑ دیں، اور اجنبی مردوں کے سامنے نقاب کے علاوہ کسی چیز سے چہرہ چھپائیں",
+   "why": "احرام والی عورت کے لیے ان کی ممانعت نص میں آئی ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.colour",
+  "lang": "ur",
+  "hash": "76a75cea95bd9283",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "یہ سمجھنا کہ احرام میں عورت کے لیے کوئی رنگ لازم ہے",
+   "body": [],
+   "correct": "اپنے عام کپڑوں میں سے جو پردہ کرے وہ پہنے",
+   "why": "اس کے لیے کوئی رنگ خاص نہیں کیا گیا۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.push-stone",
+  "lang": "ur",
+  "hash": "01a130a4ad6435cd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حجرِ اسود تک پہنچنے کے لیے دھکم پیل",
+   "body": [],
+   "correct": "اشارہ کریں، تکبیر کہیں اور آگے بڑھ جائیں",
+   "why": "نبی ﷺ نے اس کی طرف اشارہ کیا اور تکبیر کہی، اور لوگوں کو تکلیف دینا حرام ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.women-crowd",
+  "lang": "ur",
+  "hash": "5c78b962f9468f7c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حجر کے پاس عورت کا مردوں کے ہجوم میں گھسنا",
+   "body": [],
+   "correct": "لوگوں کے پیچھے سے طواف کرے اور اشارہ کرے",
+   "why": "یہ اس کے لیے زیادہ پردے اور حفاظت والا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.stone-power",
+  "lang": "ur",
+  "hash": "dd82d63a664ee08b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "یہ عقیدہ کہ حجرِ اسود نفع یا نقصان دیتا ہے",
+   "body": [],
+   "correct": "نبی ﷺ کی پیروی میں اس کا استلام کریں",
+   "why": "عمر رضی اللہ عنہ نے فرمایا کہ یہ پتھر ہے، نہ نقصان دیتا ہے نہ نفع۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.inside-hijr",
+  "lang": "ur",
+  "hash": "5c6aefbad97f1525",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف میں حجرِ اسماعیل کے اندر سے گزرنا",
+   "body": [],
+   "correct": "اس کے باہر سے طواف کریں",
+   "why": "یہ بیت اللہ کا حصہ ہے، اور طواف پورے بیت اللہ کے گرد ہوتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.point-yamani",
+  "lang": "ur",
+  "hash": "7cfd91738074843c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "دور سے رکنِ یمانی کی طرف اشارہ کرنا",
+   "body": [],
+   "correct": "آسانی ہو تو چھوئیں، ورنہ آگے بڑھ جائیں",
+   "why": "اس کی طرف اشارے کے بارے میں کچھ وارد نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.kiss-yamani",
+  "lang": "ur",
+  "hash": "ee5a14a4357dc44f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "رکنِ یمانی کو چومنا",
+   "body": [],
+   "correct": "صرف دائیں ہاتھ سے چھوا جاتا ہے",
+   "why": "اس کا چھونا وارد ہے، چومنا نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.other-corners",
+  "lang": "ur",
+  "hash": "e72c6ebd43ae2c79",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کعبہ کے باقی کونوں اور دیواروں کو چھونا",
+   "body": [],
+   "correct": "دو رکنوں کا استلام کریں: حجرِ اسود اور رکنِ یمانی",
+   "why": "نبی ﷺ ان کے سوا کسی کا استلام نہیں کرتے تھے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.lap-dua",
+  "lang": "ur",
+  "hash": "c7e9d3c13780ce17",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ہر چکر کے لیے لکھی ہوئی دعا کی پابندی",
+   "body": [],
+   "correct": "اپنی زبان میں جو چاہیں مانگیں",
+   "why": "ہر چکر کی کوئی مقررہ دعا نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.loud-group",
+  "lang": "ur",
+  "hash": "ef822b390a82d864",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف میں بلند آواز سے اجتماعی دعا",
+   "body": [],
+   "correct": "اپنے لیے ایسی آواز میں دعا کریں جو آپ خود سنیں",
+   "why": "تاکہ اردگرد والوں کو خلل نہ ہو۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.idtiba-always",
+  "lang": "ur",
+  "hash": "4fa52b5b0c2cc32f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "میقات سے عمرے کے آخر تک کندھا کھلا رکھنا",
+   "body": [],
+   "correct": "صرف طواف میں کھولیں",
+   "why": "یہ ہیئت طواف میں وارد ہے، اور دو رکعتوں سے پہلے کندھا ڈھانپ لیا جاتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.maqam-block",
+  "lang": "ur",
+  "hash": "fed128eac79d0110",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف کرنے والوں کے بیچ مقام کے پیچھے نماز",
+   "body": [],
+   "correct": "مسجد میں کسی بھی پُرسکون جگہ نماز پڑھیں",
+   "why": "دو رکعتیں مسجد میں کہیں بھی صحیح ہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.start-marwah",
+  "lang": "ur",
+  "hash": "f2445bd3dcac0c29",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مروہ سے سعی شروع کرنا",
+   "body": [],
+   "correct": "صفا سے شروع کریں",
+   "why": "نبی ﷺ نے وہیں سے شروع کیا جہاں سے اللہ نے شروع کیا۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.count-round",
+  "lang": "ur",
+  "hash": "6aaa18ed9758ea5c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "جانے اور آنے کو ایک چکر گننا",
+   "body": [],
+   "correct": "جانا ایک چکر، آنا ایک چکر",
+   "why": "سعی سات چکر ہے، صفا سے شروع اور مروہ پر ختم۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.point-safa",
+  "lang": "ur",
+  "hash": "9b60e562adf43013",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "صفا پر نماز کی تکبیر کی طرح کعبہ کی طرف ہتھیلیاں اٹھانا",
+   "body": [],
+   "correct": "قبلہ رخ ہوں اور دعا کے لیے ہاتھ اٹھائیں",
+   "why": "صفا پر ذکر اور دعا وارد ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.run-all",
+  "lang": "ur",
+  "hash": "25c41dd2a1e5bd89",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "پورے مسعیٰ میں تیز چلنا",
+   "body": [],
+   "correct": "صرف دو سبز نشانوں کے درمیان تیز چلیں",
+   "why": "باقی حصے میں عام چال چلی جاتی ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.few-hairs",
+  "lang": "ur",
+  "hash": "6662e8f8ab66f277",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ایک طرف سے چند بال کاٹنا",
+   "body": [],
+   "correct": "پورے سر سے بال کم کریں",
+   "why": "قصر پورے سر کا ہوتا ہے، اور یہی زیادہ احتیاط ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.early-off",
+  "lang": "ur",
+  "hash": "4f9411aeaa7b0438",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حلق یا قصر سے پہلے احرام اتارنا اور خوشبو لگانا",
+   "body": [],
+   "correct": "پہلے قصر یا حلق کریں",
+   "why": "پابندیاں اسی سے ختم ہوتی ہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.first-sight",
+  "lang": "ur",
+  "hash": "250e5f66a9e19f6b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "یہ سمجھنا کہ کعبہ دیکھنے کی کوئی ثابت اور لازم دعا ہے",
+   "body": [],
+   "correct": "جو چاہیں مانگیں",
+   "why": "اس بارے میں نبی ﷺ سے کچھ ثابت نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.madinah-must",
+  "lang": "ur",
+  "hash": "47f45c9566cfc6ff",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "یہ سمجھنا کہ مدینہ کی زیارت کے بغیر عمرہ پورا نہیں",
+   "body": [],
+   "correct": "آسانی ہو تو زیارت کریں، اس کے بغیر بھی عمرہ پورا ہے",
+   "why": "یہ عمرے کا نہ رکن ہے نہ واجب۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.doubt",
+  "lang": "ur",
+  "hash": "7babe2152e229c1b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "گنتی میں شک پر پورا طواف دہرانا",
+   "body": [],
+   "correct": "کم پر بنیاد رکھیں اور پورا کریں",
+   "why": "یوں سات پورے ہونے کا یقین ہو جاتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.phone",
+  "lang": "ur",
+  "hash": "368ec5e8ec5f3a05",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "مطاف کے بیچ تصویر بنانا اور موبائل دیکھنا",
+   "body": [],
+   "correct": "اسے ہجوم سے نکلنے تک مؤخر کریں",
+   "why": "اس سے آپ کا خشوع اور پیچھے والوں کی حفاظت رہتی ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.forgot-count",
+  "lang": "ur",
+  "hash": "389135127ee00f84",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف کے چکروں کی تعداد بھول گیا، کیا کروں؟",
+   "body": [
+    "کم پر بنیاد رکھیں۔ تین اور چار میں شک ہو تو تین شمار کریں اور پورا کریں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.read-phone",
+  "lang": "ur",
+  "hash": "0e851c82eb1c2882",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا میں موبائل سے دعا پڑھ سکتا ہوں؟",
+   "body": [
+    "یہاں کوئی خاص ذکر یا دعا مقرر نہیں، اس لیے زبانی یا اپنی لکھی ہوئی دعا پڑھیں۔",
+    "پڑھتے وقت محفوظ جگہ رکیں، اور ہجوم میں اسکرین پر نظر رکھ کر نہ چلیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.lap-dua",
+  "lang": "ur",
+  "hash": "03f67ca0f5ae4b44",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا ہر چکر کی کوئی خاص دعا ہے؟",
+   "body": [
+    "نہیں۔ جو چاہیں مانگیں۔",
+    "رکنِ یمانی اور حجرِ اسود کے درمیان ”ربنا آتنا فی الدنیا حسنۃ“ پڑھنا مستحب ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.iqamah",
+  "lang": "ur",
+  "hash": "7a1ec0d3538de838",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف کے دوران نماز کھڑی ہو جائے تو کیا کروں؟",
+   "body": [
+    "جماعت کے ساتھ نماز پڑھیں، پھر طواف پورا کریں۔ نئے سرے سے شروع نہ کریں۔"
+   ],
+   "difference": "جہاں رکا وہیں سے پورا کرے یا کٹا ہوا چکر دہرائے؟ دو قول ہیں۔ چکر دہرانا زیادہ احتیاط ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.wudu",
+  "lang": "ur",
+  "hash": "326237d31fd9cfaa",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف میں وضو ٹوٹ گیا، کیا کروں؟",
+   "body": [
+    "نکلیں اور وضو کریں۔",
+    "شیخ ابن باز کی رائے ہے کہ طواف نئے سرے سے شروع کریں۔"
+   ],
+   "difference": "مسئلے میں اختلاف ہے۔ مشکل ہو تو اہلِ علم سے پوچھیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.rest",
+  "lang": "ur",
+  "hash": "8bf13bfb63598190",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا سعی کے دوران آرام کر سکتا ہوں؟",
+   "body": [
+    "جی ہاں۔ آرام کریں، پھر جہاں رکے تھے وہیں سے پورا کریں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.missed-miqat",
+  "lang": "ur",
+  "hash": "9334afacc2201420",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام کے بغیر میقات سے گزر گیا تو کیا کروں؟",
+   "body": [
+    "میقات واپس جائیں اور وہیں سے احرام باندھیں، آپ پر کچھ لازم نہیں۔",
+    "اگر بعد میں احرام باندھا اور واپس نہ گئے تو آپ پر دم ہے۔",
+    "فوراً نگران کو بتائیں تاکہ وہ آپ کی مدد کرے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.soap",
+  "lang": "ur",
+  "hash": "5fe66941509d5664",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا احرام میں صابن استعمال کر سکتا ہوں؟",
+   "body": [
+    "جی ہاں، صفائی کے لیے۔",
+    "آسان یہ ہے کہ بغیر خوشبو کا صابن ساتھ رکھیں۔"
+   ],
+   "difference": "مصری دارالافتاء نے خوشبو والے صابن کی اجازت دی ہے جب مقصد صفائی ہو، خوشبو لگانا نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.sick",
+  "lang": "ur",
+  "hash": "f03bf40c380419f1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "عمرے کے دوران بیمار ہو جاؤں تو کیا کروں؟",
+   "body": [
+    "پہلے آپ کی صحت: بیٹھ جائیں، ساتھی اور نگران کو بتائیں، اور حالت سنگین ہو تو 997 پر ایمبولینس بلائیں۔",
+    "آپ کا احرام ویسے ہی رہتا ہے۔ پورا نہ کر سکیں تو اہلِ علم سے پوچھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.madinah",
+  "lang": "ur",
+  "hash": "ff96374a8e2ad49c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا مدینہ کی زیارت عمرے کے مناسک میں سے ہے؟",
+   "body": [
+    "نہیں۔ یہ مستحب ہے اور عمرے سے الگ ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.wheelchair",
+  "lang": "ur",
+  "hash": "f781ac4926156da8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا وہیل چیئر پر عمرہ ادا ہو سکتا ہے؟",
+   "body": [
+    "جی ہاں، عذر والے کے لیے، فقہاء کے اتفاق سے۔"
+   ],
+   "difference": "جسے عذر نہ ہو اس کے لیے چل کر طواف کرنا بہتر ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.menses",
+  "lang": "ur",
+  "hash": "c68f0753a16c97f8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "احرام کے بعد عورت کو حیض آ جائے تو کیا کرے؟",
+   "body": [
+    "اپنے احرام پر رہے، اور پاک ہو کر غسل کرنے تک طواف نہ کرے۔",
+    "انتظار کا وقت نہ ہو تو فیصلہ کرنے سے پہلے کسی عالم سے پوچھے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.change-clothes",
+  "lang": "ur",
+  "hash": "abe19c343bc405e8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا احرام کی چادریں بدل یا دھو سکتا ہوں؟",
+   "body": [
+    "جی ہاں، اگر میلی ہو جائیں یا ان سے تکلیف ہو۔ آپ کا احرام نیت سے ہے، کپڑے سے نہیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.counter",
+  "lang": "ur",
+  "hash": "55f462e3ced9527a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا ایپ کا کاؤنٹر کافی ہے؟",
+   "body": [
+    "یہ صرف یاد رکھنے میں مدد دیتا ہے۔ اگر آپ کے یقین سے مختلف ہو تو اپنے یقین پر عمل کریں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "picture.rq-001",
+  "lang": "ar",
+  "hash": "1450e9cffac49209",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "alt": "معتمر بثياب الإحرام من الخلف ينظر إلى أفق هادئ عند الفجر",
+   "sha": "417b0283bcb289dc",
+   "record": "welcome.hello"
+  }
+ },
+ {
+  "item": "picture.rq-003",
+  "lang": "ar",
+  "hash": "c6fb22d13b957cb2",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "alt": "حقيبة مفتوحة وحولها ثياب الإحرام ونعلان وعلبة دواء وشاحن وقارورة ماء",
+   "sha": "54cde50957f2b137",
+   "record": "prepare.nice"
+  }
+ },
+ {
+  "item": "picture.rq-005",
+  "lang": "ar",
+  "hash": "43bdc9be454234f4",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "alt": "شاب يدفع كرسيًا متحركًا يجلس عليه رجل مسن في ممر واسع",
+   "sha": "83594121380c4a7a",
+   "record": "elder.chair"
+  }
  }
 ]

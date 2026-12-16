@@ -1,0 +1,247 @@
+{
+ "capUsd": 3,
+ "approved": "وافق المالك في 16-12-2026 على العينات الخمس، شاملة إعادة المحاولات",
+ "approvedAssets": [
+  "RQ-001",
+  "RQ-002",
+  "RQ-003",
+  "RQ-004",
+  "RQ-005"
+ ],
+ "requests": [
+  {
+   "asset": "RQ-003",
+   "try": 1,
+   "at": "2026-12-16T12:15:13.138Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27ec7-32a6-7d10-86a4-8a6334b0dd70",
+   "status": "completed",
+   "file": "visual-masters/rq-003-t1.png",
+   "note": ""
+  },
+  {
+   "asset": "RQ-001",
+   "try": 1,
+   "at": "2026-12-16T12:17:20.505Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27ec9-2357-7fa0-b94d-f78a40a26cc9",
+   "status": "completed",
+   "file": "visual-masters/rq-001-t1.png",
+   "note": ""
+  },
+  {
+   "asset": "RQ-002",
+   "try": 1,
+   "at": "2026-12-16T12:19:26.613Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27ecb-10ac-7da9-ad01-b2dcffb7821d",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t1.png",
+   "note": ""
+  },
+  {
+   "asset": "RQ-005",
+   "try": 1,
+   "at": "2026-12-16T12:21:16.607Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27ecc-be66-71f9-9a92-d16f0373ad61",
+   "status": "completed",
+   "file": "visual-masters/rq-005-t1.png",
+   "note": ""
+  },
+  {
+   "asset": "RQ-002",
+   "try": 2,
+   "at": "2026-12-16T12:25:07.156Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed0-4304-7508-8896-ec35f45aa477",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t2.png",
+   "note": "edit: no sleeves, plain ground"
+  },
+  {
+   "asset": "RQ-005",
+   "try": 2,
+   "at": "2026-12-16T12:25:56.763Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0,
+   "requestId": "01a27ed1-04d9-7112-a209-102a92c0e93d",
+   "status": "nsfw",
+   "file": null,
+   "note": "edit: no sleeves, both feet (not charged, per Higgsfield FAQ)"
+  },
+  {
+   "asset": "RQ-002",
+   "try": 3,
+   "at": "2026-12-16T12:26:51.681Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed1-da48-7d6f-8256-7d1ced23f073",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t3.png",
+   "note": "edit: no shirt under the sheet"
+  },
+  {
+   "asset": "RQ-005",
+   "try": 3,
+   "at": "2026-12-16T12:27:43.305Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed2-a4bf-7bdd-95d4-918a1761cdd6",
+   "status": "completed",
+   "file": "visual-masters/rq-005-t3.png",
+   "note": "edit: no sleeves, both feet"
+  },
+  {
+   "asset": "RQ-002",
+   "try": 4,
+   "at": "2026-12-16T12:28:48.978Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed3-a497-7cd3-9a37-3811fd1a269d",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t4.png",
+   "note": "edit: both shoulders covered"
+  },
+  {
+   "asset": "RQ-005",
+   "try": 4,
+   "at": "2026-12-16T12:29:35.938Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed4-5bf5-7892-a84e-8f3466e353f5",
+   "status": "completed",
+   "file": "visual-masters/rq-005-t4.png",
+   "note": "edit: no shirt, sheet crossed"
+  },
+  {
+   "asset": "RQ-004",
+   "try": 1,
+   "at": "2026-12-16T12:31:49.995Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Mosqu%C3%A9e_Masjid_el_Haram_%C3%A0_la_Mecque.jpg/1280px-Mosqu%C3%A9e_Masjid_el_Haram_%C3%A0_la_Mecque.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Last_call_for_Hajis_-_Flickr_-_Al_Jazeera_English.jpg/1280px-Last_call_for_Hajis_-_Flickr_-_Al_Jazeera_English.jpg"
+   ],
+   "usd": 0,
+   "requestId": "01a27ed6-67ca-7d71-8184-4601d61ff25d",
+   "status": "failed",
+   "file": null,
+   "note": "references: Wikimedia Commons, CC BY-SA 2.0 (Tab59; Al Jazeera English) (not charged, per Higgsfield FAQ)"
+  },
+  {
+   "asset": "RQ-004",
+   "try": 2,
+   "at": "2026-12-16T12:32:58.103Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا",
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed7-71cd-7f53-9f5e-0a29610c9f89",
+   "status": "completed",
+   "file": "visual-masters/rq-004-t2.png",
+   "note": "references: Wikimedia Commons, CC BY-SA 2.0 (Tab59; Al Jazeera English)"
+  },
+  {
+   "asset": "RQ-004",
+   "try": 3,
+   "at": "2026-12-16T12:34:02.156Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed8-6bfb-7734-bc69-9b7c45d647c3",
+   "status": "completed",
+   "file": "visual-masters/rq-004-t3.png",
+   "note": "edit: six corrections of fact"
+  },
+  {
+   "asset": "RQ-004",
+   "try": 4,
+   "at": "2026-12-16T12:35:07.385Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27ed9-6abf-7f08-bf46-f954d58e18c8",
+   "status": "completed",
+   "file": "visual-masters/rq-004-t4.png",
+   "note": "edit: door raised, ring removed, Maqam case"
+  },
+  {
+   "asset": "RQ-004",
+   "try": 5,
+   "at": "2026-12-16T12:42:05.677Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "ملف مرجعي مرفوع مؤقتًا"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27edf-ccb8-72d0-a902-1409956c8683",
+   "status": "completed",
+   "file": "visual-masters/rq-004-t5.png",
+   "note": "رفع الباب عن الأرض"
+  }
+ ]
+}

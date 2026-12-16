@@ -119,6 +119,11 @@ export const guideContent = {
   numbers: {
     emergency: 'Unified emergency number in the Kingdom',
     ambulance: 'Saudi Red Crescent (ambulance)',
+    police: 'Police',
+    civilDefence: 'Civil Defence',
+    health: 'Ministry of Health',
+    highway: 'Highway Security',
+    traffic: 'Traffic accidents',
     nusukIn: 'Nusuk support inside the Kingdom',
     nusukOut: 'Nusuk support from outside the Kingdom',
   },

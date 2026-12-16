@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { View } from '@/content/guide/engine'
 import { useT } from '@/i18n/client'
+import { Listen } from './Listen'
 import { Icon, Row, Sheet } from './ui'
 
 export interface CardActions { fav: boolean; note: string; simple: boolean; preview: boolean; onFav: () => void; onNote: (v: string) => void; toast: (s: string) => void }
@@ -47,6 +48,8 @@ export function RecordCard({ r, a }: { r: View; a: CardActions }) {
   const [open, setOpen] = useState(false)
   return (
     <article className={`ga-card ${r.kind}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- served by our own gated route and kept offline by its address */}
+      {r.picture && !a.simple && <img className="ga-pic" src={r.picture.src} alt={r.picture.alt} width={r.picture.width} height={r.picture.height} loading="lazy" decoding="async" />}
       <header>
         <div>
           {r.ruling && <p className={`ga-rule ${r.ruling}`} dir={dir}>{t(`guide.learn.ruling.${r.ruling}`)}</p>}
@@ -62,7 +65,7 @@ export function RecordCard({ r, a }: { r: View; a: CardActions }) {
       {r.correct && <p className="ga-right"><Icon name="check" size={22} /><span><b className="sr-only">{t('guide.learn.correct')}</b> {r.correct}</span></p>}
       {(r.men || r.women) && <dl className="ga-who">{r.men && <div><dt>{t('guide.learn.men')}</dt><dd>{r.men}</dd></div>}{r.women && <div><dt>{t('guide.learn.women')}</dt><dd>{r.women}</dd></div>}</dl>}
       <Quotes r={r} dir={dir} />
-      {r.audio && <audio controls preload="none" src={r.audio.src} aria-label={r.audio.title} />}
+      {r.audio && <Listen track={r.audio} />}
       {a.note && <p className="ga-mine"><Icon name="note" size={18} /> {a.note}</p>}
       {!a.simple && (r.why || r.difference || r.sources.length > 0) && (
         <details><summary>{t('guide.learn.more')}{a.preview && r.state !== 'approved' && <small>{t(`guide.learn.state.${r.state}`)}</small>}</summary>

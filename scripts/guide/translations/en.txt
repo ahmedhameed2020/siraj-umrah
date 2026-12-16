@@ -1,0 +1,657 @@
+#chapters
+1|Welcome, guest of the Most Merciful
+2|Before you travel
+3|Travel day
+4|Ihram and the Miqat
+5|Arriving in Makkah
+6|Tawaf
+7|After Tawaf
+8|Sa'i between Safa and Marwah
+9|Shaving or shortening, and leaving Ihram
+10|Duas and remembrance
+11|A woman's guide
+12|Older pilgrims and special needs
+13|Visiting Madinah
+14|Health and safety
+15|Common mistakes
+16|Pilgrims' questions
+17|Going home
+#terms
+في أي وقت|At any time
+في الصباح والمساء|Morning and evening
+ثلاث مرات|Three times
+سبع مرات|Seven times
+الخروج والسفر|Leaving and travelling
+الإحرام والتلبية|Ihram and Talbiyah
+المسجد|The mosque
+الطواف|Tawaf
+السعي|Sa'i
+من القرآن|From the Quran
+الصباح والمساء|Morning and evening
+المغفرة|Forgiveness
+الوالدان والأبناء|Parents and children
+الصحة والعافية|Health and well-being
+الرزق والهداية|Provision and guidance
+دعاء عام|General duas
+عند الخروج من البيت|When leaving home
+بعد ركوب الحافلة والتكبير ثلاثًا|After boarding the bus and saying “Allahu akbar” three times
+يُزاد على دعاء السفر عند الرجوع|Added to the travel dua on the way back
+من الإحرام إلى بدء الطواف|From Ihram until Tawaf begins
+عند الدخول|On entering
+عند الخروج|On leaving
+بين الركن اليماني والحجر الأسود في كل شوط|Between the Yemeni Corner and the Black Stone on every lap
+قبل الشوط الأول، بعد قراءة أول الآية|Before the first lap, after reciting the beginning of the verse
+مستقبلًا القبلة|Facing the Qiblah
+ثلاث مرات، ويدعو بين ذلك|Three times, with your own supplication in between
+عند الصباح|In the morning
+عند المساء|In the evening
+ضع يدك على موضع الألم وقل «باسم الله» ثلاثًا، ثم:|Place your hand on the pain, say “Bismillah” three times, then:
+#meanings
+talbiyah|Here I am, O Allah, here I am. Here I am, You have no partner, here I am. All praise and blessing are Yours, and the dominion. You have no partner.
+enter|O Allah, open for me the gates of Your mercy.
+exit|O Allah, I ask You of Your bounty.
+safa-start|I begin with what Allah began with.
+safa|There is no god but Allah alone, with no partner. His is the dominion and His is the praise, and He has power over all things. There is no god but Allah alone; He fulfilled His promise, gave victory to His servant, and alone defeated the confederates.
+umrah-virtue|One Umrah to the next is an expiation for what is between them.
+leave-home|In the name of Allah. I place my trust in Allah. There is no power and no strength except through Allah.
+travel|Glory be to Him who has placed this at our service, when we could not have mastered it ourselves; and to our Lord we shall return. O Allah, we ask You on this journey of ours for goodness, piety and deeds that please You. O Allah, make this journey easy for us and shorten its distance. O Allah, You are the Companion on the journey and the Guardian of the family. O Allah, I seek refuge in You from the hardship of travel, from distressing sights, and from an unhappy return to wealth and family.
+return|We return, repentant, worshipping, and praising our Lord.
+miqat|They are for their people, and for others who come upon them intending Hajj or Umrah.
+miqat-all|He appointed Dhul-Hulayfah for the people of Madinah, al-Juhfah for the people of Sham, Qarn al-Manazil for the people of Najd, and Yalamlam for the people of Yemen.
+ihram-men|He does not wear shirts, turbans, trousers, hooded cloaks or leather socks.
+ihram-women|A woman in Ihram does not wear the niqab, nor gloves.
+riding|Perform Tawaf behind the people, while riding.
+pointing|The Prophet ﷺ performed Tawaf of the House on a camel. Each time he came to the Corner he pointed to it with something he held, and said “Allahu akbar”.
+umar-stone|I know that you are a stone that neither harms nor benefits. Had I not seen the Prophet ﷺ kiss you, I would not have kissed you.
+hijr|It is a part of the House.
+two-corners|I did not see the Prophet ﷺ touch any part of the House except the two Yemeni corners.
+between-corners|Between the two corners: Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.
+menses|Do all that the pilgrim does, except that you do not perform Tawaf of the House until you are pure.
+halq|O Allah, have mercy on those who shave their heads.
+women-cut|Shaving is not required of women; what is required of women is shortening.
+idtiba|They walked briskly around the House, passing their upper sheets under their armpits and throwing them over their left shoulders.
+three-mosques|Journeys are not to be undertaken except to three mosques: the Sacred Mosque, the Mosque of the Messenger ﷺ, and al-Aqsa Mosque.
+rawdah|Between my house and my pulpit is a garden from the gardens of Paradise.
+nabawi|One prayer in this mosque of mine is better than a thousand prayers elsewhere, except in the Sacred Mosque.
+quba|Whoever purifies himself at home, then comes to the Mosque of Quba and prays in it, has a reward like that of an Umrah.
+zamzam|It is blessed; it is food that satisfies.
+talbiyah-stop|In Umrah he used to stop the Talbiyah when he touched the Stone.
+sayyid-istighfar|O Allah, You are my Lord. There is no god but You. You created me and I am Your servant, and I keep to Your covenant and promise as well as I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favour to me, and I acknowledge my sin. So forgive me, for none forgives sins but You.
+morning|O Allah, by You we reach the morning and by You we reach the evening, by You we live and by You we die, and to You is the resurrection.
+evening|O Allah, by You we reach the evening, by You we live and by You we die, and to You is the resurrection.
+bismillah-harm|In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing.
+forgive-guide|O Allah, forgive me, have mercy on me, guide me and provide for me.
+huda|O Allah, I ask You for guidance, piety, chastity and contentment.
+halal|O Allah, make what You have made lawful enough for me, so that I need nothing unlawful, and by Your bounty make me independent of all but You.
+afini|O Allah, grant me well-being in my body. O Allah, grant me well-being in my hearing. O Allah, grant me well-being in my sight.
+pain|I seek refuge in Allah and His power from the evil of what I feel and fear.
+rabbana|Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.
+maqam|And take the standing place of Ibrahim as a place of prayer.
+safa-ayah|Safa and Marwah are among the symbols of Allah.
+atimmu|And complete the Hajj and the Umrah for Allah.
+taqabbal|Our Lord, accept this from us. You are the All-Hearing, the All-Knowing.
+la-tuzigh|Our Lord, do not let our hearts deviate after You have guided us, and grant us mercy from Yourself. You are the Ever-Giving.
+prayer-keeper|My Lord, make me one who establishes prayer, and some of my descendants too. Our Lord, accept my supplication.
+forgive-parents|Our Lord, forgive me, my parents and the believers on the Day the reckoning takes place.
+mercy-parents|My Lord, have mercy on them both, as they raised me when I was small.
+qurrat|Our Lord, grant us joy in our spouses and children, and make us a good example for those who are mindful of You.
+zidni|My Lord, increase me in knowledge.
+khayr|My Lord, I am in need of whatever good You send down to me.
+zalamna|Our Lord, we have wronged ourselves. If You do not forgive us and have mercy on us, we shall surely be among the losers.
+#records
+welcome.hello
+T:Welcome, guest of the Most Merciful
+B:This guide is with you at every step to the Sacred House of Allah.
+B:Read it at your own pace before you travel. In the Haram, open “In Umrah now” and you will see only your own step.
+welcome.what
+T:What is Umrah?
+B:It is visiting the Sacred House of Allah in Ihram, then Tawaf, then Sa'i, then shaving or shortening the hair.
+B:Its pillars are three: Ihram, Tawaf and Sa'i.
+B:Its obligations are two: entering Ihram from the Miqat, and shaving or shortening.
+V:Ihram, Tawaf, Sa'i, shaving or shortening.
+D:For the Hanafis, Sa'i is an obligation rather than a pillar. For the Shafi'is, shaving or shortening is a pillar.
+welcome.virtue
+T:The virtue of Umrah
+B:Among its virtues is what the Prophet ﷺ told us:
+welcome.rights
+T:Before you travel: your heart and people's rights
+B:Intend your Umrah for the sake of Allah.
+B:Repent to Allah, and return what you owe people in rights and debts, or ask their permission.
+B:Write your will, and advise your family to do good.
+prepare.must
+T:Do not travel without these
+B:A valid passport.
+B:A visa that allows Umrah, if you need one.
+B:An Umrah permit from the Nusuk app.
+B:Your Qatar ID, if you are a resident.
+B:Ask the office about any required vaccination at least two weeks before you travel.
+prepare.nice
+T:These make the journey easier
+B:Ihram clothing and a spare set.
+B:Sandals you have already tried.
+B:A power bank.
+B:Unscented soap and tissues.
+B:A light cover for the bus at night.
+B:A small bag for the Haram.
+prepare.meds
+T:Medicines, older people and children
+B:Carry your medicine in your hand luggage, more than the trip needs, with the prescription.
+B:Ask your doctor before travelling if you have a chronic illness.
+B:Put a card in the pocket of every child and older person with their name, the supervisor's number and the hotel's name.
+travel.leave
+T:When you leave home
+B:Say:
+travel.ride
+T:When the bus sets off
+B:Say “Allahu akbar” three times, then the travel dua:
+travel.bus
+T:On the bus
+B:Be at the meeting point half an hour early, with your original passport.
+B:Keep your passport, medicine and Ihram clothing with you, not in the luggage hold.
+B:Move at every stop, and drink water.
+B:Remember your bus number and take a photo of the bus.
+travel.air
+T:If you travel by air
+B:Put your Ihram clothing in your hand luggage.
+B:Ask the crew when the plane will be level with the Miqat.
+B:Details of Ihram on the plane are in “Ihram and the Miqat”.
+home.ready
+T:Before you leave
+B:Check your passport, ID, phone and medicine.
+B:Look around the room, in the safe and under the bed.
+B:Confirm the bus time and the meeting point.
+home.return-dua
+T:The dua for returning
+B:Say the travel dua, and add:
+home.keep
+T:What will you take with you?
+B:Choose one good deed you began there and keep to it, even if it is small.
+B:Write in your notes what you want to remember from this journey.
+B:Until we meet again. Siraj Al-Haramain Campaign.
+ihram.meaning
+T:Ihram is the intention
+B:Ihram means intending to enter Umrah. This intention is the first pillar.
+B:Wearing the Ihram clothing is preparation for it. Whoever wears it without the intention has not yet entered Ihram.
+V:Intend to enter Umrah at the Miqat.
+ihram.miqat
+T:Enter Ihram from the Miqat
+B:The Miqat is a place set by the Prophet ﷺ. Whoever intends Umrah does not pass it except in Ihram.
+B:Your Miqat is the one you pass on your way, even if it is not your own country's Miqat.
+V:Entering Ihram from the Miqat is an obligation.
+ihram.route-makkah
+T:If your bus goes to Makkah first
+B:Those coming from the direction of Najd and Taif enter Ihram from Qarn al-Manazil, known today as as-Sayl al-Kabir.
+B:The supervisor will tell you before you reach it. Keep your Ihram clothing in your hand luggage, not in the hold.
+ihram.route-madinah
+T:If your bus goes to Madinah first
+B:You visit Madinah in your normal clothes, then enter Ihram from Dhul-Hulayfah (Abyar Ali) when you set out for Makkah.
+B:Whoever passes through Madinah takes the Miqat of its people.
+ihram.route-air
+T:If you travel by air
+B:Wear the Ihram clothing before boarding or on the plane, and make the intention when the crew announces that you are level with the Miqat.
+B:Do not delay Ihram until Jeddah airport.
+B:Whoever does not have the Ihram clothing at hand makes the intention on the plane, then puts it on after landing.
+ihram.prepare
+T:Before you make the intention
+B:Bathe and clean yourself, and put perfume on your body, not on the Ihram clothing.
+B:All of this is before the intention. After it, do not use perfume.
+V:Bathe, and perfume your body, before the intention.
+ihram.clothes
+T:What do you wear?
+B:A man has special clothing; a woman wears her usual clothes.
+M:A lower wrap, an upper sheet, and sandals. He does not wear a shirt or trousers, and does not cover his head.
+F:Her usual modest clothes in any colour. She does not wear the niqab or gloves, and covers her face with something other than the niqab in front of unrelated men.
+V:Men: a lower wrap and an upper sheet. Women: modest clothes, without niqab or gloves.
+ihram.say
+T:Say: Labbayka Umrah
+B:Make the intention in your heart, then say: “Labbayka Umrah”.
+B:Then begin the Talbiyah, repeat it often and raise your voice with it.
+V:Say “Labbayka Umrah”, then the Talbiyah.
+ihram.talbiyah-stop
+T:When do you stop the Talbiyah?
+B:You stop when you begin Tawaf at the Black Stone. This is the view of most scholars, as al-Tirmidhi reports.
+D:Some said: he stops on reaching the houses of Makkah. Al-Tirmidhi graded the narration sound, and al-Albani considered it more likely to be Ibn Abbas's own words.
+ihram.forbidden
+T:What a person in Ihram does not do
+B:Removing hair or nails.
+B:Using perfume.
+B:Contracting marriage, intercourse and what leads to it.
+B:Hunting land animals.
+B:Whoever does any of these should ask a scholar what is due, because the ruling differs with the circumstances.
+M:Wearing clothes tailored to the body and covering the head are forbidden.
+F:The niqab and gloves are forbidden.
+V:No perfume, and no cutting of hair or nails, until you leave Ihram.
+ihram.missed
+T:Unsure whether you passed the Miqat?
+B:Tell the supervisor at once, and do not go on until you are certain.
+B:Whoever passed it without Ihram goes back and enters Ihram from it, and owes nothing.
+B:If he did not go back and entered Ihram after it, a sacrifice is due.
+arrive.rest
+T:Rest first if you need to
+B:Leave your bags at the hotel, and eat, drink and sleep if you are tired. You are still in Ihram.
+B:Take a photo of the hotel's door and name before you go out.
+B:Agree with your companions on a clear meeting point.
+arrive.enter
+T:Entering the Sacred Mosque
+B:Enter with your right foot and say the dua for entering the mosque.
+V:Enter with the right foot and say the dua.
+arrive.first-sight
+T:When you first see the Ka'bah
+B:Ask for whatever is in your heart. No particular dua is established from the Prophet ﷺ for this moment.
+D:Many scholars, among them al-Shafi'i, liked the well-known dua “O Allah, increase this House in honour”, without believing it to be established from the Prophet ﷺ.
+arrive.crowd
+T:In the crowd
+B:Walk with the flow of people, not against it.
+B:Do not stop suddenly or bend down to pick something up in the crowd.
+B:If the Mataf floor is too crowded, ask the organisers about the upper levels.
+tawaf.prepare
+T:Before you begin Tawaf
+B:Make wudu.
+B:Put your phone and papers somewhere safe.
+M:Idtiba is Sunnah: pass the middle of the upper sheet under your right armpit, and its two ends over your left shoulder.
+F:There is no idtiba for her; she remains covered.
+V:Make wudu. A man uncovers his right shoulder.
+D:For the majority, purity is a condition for Tawaf to be valid; for the Hanafis it is an obligation.
+tawaf.start
+T:Begin at the Black Stone
+B:Stand level with the Black Stone, with the Ka'bah on your left.
+B:Touch it with your right hand if that is easy; otherwise point to it and say “Allahu akbar”. Do not push.
+B:Make seven laps, each from the Stone to the Stone.
+V:Seven laps, beginning and ending at the Black Stone, with the Ka'bah on your left.
+D:The booklet of the Presidency of Religious Affairs says that when touching it you say: “Bismillah, wallahu akbar”.
+tawaf.hijr
+T:Go around the outside of Hijr Ismail
+B:Hijr Ismail is the half-circle structure, and it is part of the House.
+B:Whoever walks between it and the Ka'bah has not gone around the whole House on that lap.
+V:Walk outside Hijr Ismail.
+tawaf.yamani
+T:The Yemeni Corner
+B:It is the corner before the Black Stone. Touch it with your right hand if that is easy, and do not kiss it.
+B:If it is not easy, go on and do not point to it.
+B:Between it and the Black Stone, say this verse:
+V:Between the two corners: “Rabbana atina”.
+tawaf.raml
+T:Raml in the first three laps
+B:It is walking briskly with short steps.
+M:It is Sunnah for him if there is room. In a crowd he walks as he can.
+F:There is no raml for her.
+tawaf.dua
+T:What do I say in Tawaf?
+B:Remember Allah, recite the Quran, and ask in your own language for whatever you wish.
+B:No lap has a dua of its own.
+V:Ask for what you wish; no lap has a set dua.
+tawaf.doubt
+T:You forgot: three or four?
+B:Go by the lower number: count it as three and continue.
+B:Someone constantly troubled by doubt goes by the higher number, and may rely on a trustworthy companion.
+V:When in doubt, go by the lower number.
+tawaf.salah
+T:The prayer begins while you are in Tawaf
+B:Stop and pray with the congregation, then complete your Tawaf.
+V:When the prayer begins, pray, then continue.
+D:According to Shaykh Ibn Baz he continues from where he stopped. A fatwa of the Egyptian Dar al-Ifta says he repeats the interrupted lap from its beginning. Repeating the lap satisfies both views.
+tawaf.phone
+T:Your phone and Tawaf
+B:Do not look at the screen while walking in the crowd.
+B:Count on your fingers, and record the lap in the counter when it is safe.
+B:The counter only helps you remember.
+tawaf.chair
+T:Tawaf in a wheelchair
+B:It is permitted for those with a valid reason by agreement of the jurists, and the Tawaf is valid.
+B:For those able to walk, walking is better.
+D:If someone rides without a reason, it suffices for the Shafi'is, while some scholars did not consider it sufficient.
+after.rakatain
+T:Two rak'ahs after Tawaf
+B:Pray two rak'ahs behind Maqam Ibrahim if that is easy, otherwise anywhere in the mosque.
+B:After al-Fatihah, recite al-Kafirun in the first and al-Ikhlas in the second.
+M:He covers his shoulder before the prayer.
+V:Two rak'ahs behind the Maqam, or wherever is easy.
+after.space
+T:Do not pray in the path of Tawaf
+B:If the area behind the Maqam is crowded, move to a quiet place in the mosque.
+B:That way you harm no one and no one harms you.
+after.zamzam
+T:Drink Zamzam
+B:Drink, ask for what you wish, then go to Safa.
+V:Drink Zamzam, then go to Safa.
+say.start
+T:Begin at Safa
+B:As you come near Safa, recite the beginning of the verse, then say: “I begin with what Allah began with”.
+B:It is enough to say it before the first lap.
+V:Begin at Safa and recite the beginning of the verse.
+D:For the majority, Sa'i is a pillar; for the Hanafis it is an obligation.
+say.on-safa
+T:On Safa and on Marwah
+B:Face the Qiblah, raise your hands, say “Allahu akbar”, say this remembrance three times, and ask for what you wish in between.
+B:Do on Marwah what you did on Safa.
+V:The remembrance three times, with supplication in between.
+say.count
+T:How do you count seven laps?
+B:From Safa to Marwah is one lap. From Marwah to Safa is a second.
+B:You finish at Marwah. If you find yourself at Safa, a lap is missing or one is extra.
+V:Going is one lap and coming back is another. You finish at Marwah.
+say.green
+T:Between the two green markers
+B:A green light on the ceiling marks this part.
+M:It is Sunnah for him to run, as long as he harms no one.
+F:She walks at her normal pace.
+V:A man hurries between the two green markers.
+say.rest
+T:Tired? Rest, then continue
+B:Sit and drink, then continue from where you stopped. You do not repeat what you have done.
+V:You may rest and then continue.
+D:For the majority, doing the laps of Sa'i without a break is Sunnah; some Hanbalis made it a condition.
+halq.do
+T:Shave or shorten
+B:This is the last act of your Umrah.
+M:He shaves his whole head, or shortens all of his hair. Shaving is better.
+F:She gathers her hair and cuts a fingertip's length from its ends. She does not shave.
+V:A man shaves, or shortens all of his hair. A woman cuts a fingertip's length.
+D:For the Shafi'is, shaving or shortening is a pillar; for the majority it is an obligation.
+halq.done
+T:Your Umrah is complete
+B:With shaving or shortening, everything Ihram had forbidden is permitted again.
+B:May Allah accept your Umrah and forgive your sins.
+V:The restrictions of Ihram have ended.
+dua.leave-home
+T:Leaving home
+dua.travel
+T:The travel dua
+dua.return
+T:Returning from travel
+dua.talbiyah
+T:The Talbiyah
+dua.enter
+T:Entering the mosque
+dua.exit
+T:Leaving the mosque
+dua.corners
+T:Between the two corners
+dua.safa-start
+T:On approaching Safa
+dua.safa
+T:On Safa and Marwah
+dua.taqabbal
+T:Acceptance
+dua.la-tuzigh
+T:Steadfastness
+dua.zidni
+T:Knowledge
+dua.morning
+T:In the morning
+dua.evening
+T:In the evening
+dua.bismillah-harm
+T:Protection
+dua.sayyid-istighfar
+T:The best way to seek forgiveness
+dua.zalamna
+T:Repentance
+dua.mercy-parents
+T:For parents
+dua.forgive-parents
+T:Forgiveness for parents
+dua.qurrat
+T:For spouse and children
+dua.prayer-keeper
+T:Keeping up the prayer
+dua.afini
+T:Well-being
+dua.pain
+T:When in pain
+dua.halal
+T:Lawful provision
+dua.khayr
+T:Asking for good
+dua.huda
+T:Guidance and chastity
+dua.forgive-guide
+T:All that is good
+women.clothes
+T:Your clothing in Ihram
+B:Wear your usual modest clothes. No particular colour is required.
+B:Leave the niqab and gloves from the time of Ihram until you leave it.
+B:Cover your face with something other than the niqab in front of unrelated men.
+women.before
+T:Your period came before Ihram
+B:Enter Ihram from the Miqat with your companions. Menstruation does not prevent Ihram.
+B:Wait until you are pure, then bathe and perform Tawaf and Sa'i.
+B:You do not need a new Ihram.
+women.during
+T:It came after Ihram and before Tawaf
+B:Stay in Ihram, and do not perform Tawaf until you are pure and have bathed.
+B:The Sunnah is that Sa'i follows Tawaf, so delay it too.
+B:Tell the supervisor early; it may be possible to arrange a time that suits you.
+D:If you fear your group will travel before you are pure, do not decide alone. Some scholars allowed Tawaf for a woman with no other choice, with conditions, and others did not, so call a trusted scholar before travelling.
+women.hair
+T:Shortening the hair
+B:Gather your hair and cut a fingertip's length from its ends.
+B:Do this in a private place; you do not need a salon.
+women.ask
+T:Ask about your own case
+B:Irregular bleeding, bleeding after childbirth and medicine that delays a period differ from one woman to another.
+B:Ask a trusted scholar for the ruling, and your doctor about the medicine.
+elder.prepare
+T:Get ready before you travel
+B:Walk a little every day for two weeks or more before the trip, if your doctor allows.
+B:Put your medicine in a box divided by days.
+B:This is general advice; your doctor's opinion comes first.
+elder.chair
+T:The wheelchair
+B:Tell the office before travelling that you need a wheelchair.
+B:Agree with the supervisor where the wheelchair will be and who will push it before going to the Haram.
+elder.pace
+T:Take your time
+B:Choose a less crowded time, and ask the supervisor about it.
+B:Sit whenever you are tired, and drink before you are thirsty.
+B:Do not go down alone. Have at least one companion with you.
+elder.meet
+T:One meeting point
+B:Choose a door with a clear number before going in, and take a photo of it.
+B:Anyone who gets lost goes there and waits.
+madinah.not-umrah
+T:Visiting Madinah is not part of Umrah
+B:It is a separate act of worship that is recommended. Your Umrah is valid without it.
+madinah.mosque
+T:In the Prophet's Mosque
+B:Enter as you enter any mosque, say the dua, and pray two rak'ahs.
+B:Pray there as much as you can.
+madinah.salam
+T:Greeting the Prophet ﷺ
+B:Greet him politely and in a low voice, then Abu Bakr, then Umar, may Allah be pleased with them.
+B:Ask Allah alone. The walls are not wiped for blessing, and one does not walk around the grave.
+madinah.rawdah
+T:The Noble Rawdah
+B:You need to book in advance in the Nusuk app. Book early, and do not pay anyone for a booking.
+madinah.quba
+T:The Mosque of Quba
+B:Make wudu where you are staying, then go and pray there.
+madinah.sites
+T:Historic places
+B:Visit them to learn and reflect.
+B:No special worship is prescribed for them.
+safe.heat
+T:Heat and thirst
+B:Drink water in small amounts, even if you are not thirsty.
+B:Walk in the shade and use an umbrella.
+B:Dizziness, a severe headache, or sweating that stops: sit somewhere cool and ask for help at once.
+safe.lost
+T:You have lost your group
+B:Stop in a safe place and do not search in the crowd.
+B:Press “I am lost” to send your location to the supervisor.
+B:If there is no signal, go to the meeting point, or show one of the organisers your hotel card.
+safe.papers
+T:You have lost your passport or wallet
+B:Tell the supervisor at once; he knows the next step.
+B:Keep a photo of your passport and visa on your phone and with someone in your family.
+safe.emergency
+T:Emergency numbers
+B:Unified emergency number: 911.
+B:Ambulance: 997.
+B:Police: 999.
+B:Civil Defence: 998.
+B:Ministry of Health: 937.
+B:Highway Security: 996.
+B:Traffic accidents: 993.
+mistake.clothes-only
+T:Wearing the Ihram clothing without the intention
+K:Intend to enter Umrah at the Miqat
+Y:Ihram is the intention; the clothing prepares you for it.
+mistake.late-miqat
+T:Delaying Ihram until after the Miqat
+K:Enter Ihram from the Miqat you pass
+Y:Entering Ihram from the Miqat is an obligation for whoever intends Umrah.
+mistake.jeddah
+T:Delaying Ihram on the plane until Jeddah airport
+K:Make the intention on the plane when level with the Miqat
+Y:The plane passes the Miqat before it lands.
+mistake.perfume
+T:Perfuming the Ihram clothing
+K:Perfume your body before the intention, and leave the clothing
+Y:A person in Ihram was forbidden clothing touched by perfume.
+mistake.niqab
+T:Wearing the niqab or gloves in Ihram
+K:Leave them, and cover your face with something other than the niqab in front of unrelated men
+Y:A text forbids them to a woman in Ihram.
+mistake.colour
+T:Thinking a woman must wear a certain colour in Ihram
+K:She wears whatever covers her from her usual clothes
+Y:No colour was specified for her.
+mistake.push-stone
+T:Pushing to reach the Black Stone
+K:Point to it, say “Allahu akbar” and go on
+Y:The Prophet ﷺ pointed to it and said “Allahu akbar”, and harming people is forbidden.
+mistake.women-crowd
+T:A woman entering the crowd of men at the Stone
+K:She performs Tawaf behind the people and points
+Y:This is more private and safer for her.
+mistake.stone-power
+T:Believing the Black Stone can benefit or harm
+K:Touch it to follow the Prophet ﷺ
+Y:Umar, may Allah be pleased with him, said it is a stone that neither harms nor benefits.
+mistake.inside-hijr
+T:Passing inside Hijr Ismail during Tawaf
+K:Go around the outside of it
+Y:It is part of the House, and Tawaf is around the whole House.
+mistake.point-yamani
+T:Pointing to the Yemeni Corner from afar
+K:Touch it if that is easy, otherwise go on
+Y:Nothing was narrated about pointing to it.
+mistake.kiss-yamani
+T:Kissing the Yemeni Corner
+K:It is only touched with the right hand
+Y:Touching it was narrated, not kissing.
+mistake.other-corners
+T:Wiping the other corners and walls of the Ka'bah
+K:Touch the two corners: the Black Stone and the Yemeni Corner
+Y:The Prophet ﷺ did not touch any others.
+mistake.lap-dua
+T:Keeping to a written dua for each lap
+K:Ask for what you wish, in your own language
+Y:No lap has a set dua.
+mistake.loud-group
+T:Loud group supplication in Tawaf
+K:Supplicate for yourself in a voice only you can hear
+Y:So that you do not disturb those around you.
+mistake.idtiba-always
+T:Uncovering the shoulder from the Miqat until the end of Umrah
+K:Uncover it in Tawaf only
+Y:This was narrated for Tawaf, and he covers his shoulder before the two rak'ahs.
+mistake.maqam-block
+T:Praying behind the Maqam among those making Tawaf
+K:Pray in any quiet place in the mosque
+Y:The two rak'ahs are valid anywhere in it.
+mistake.start-marwah
+T:Beginning Sa'i at Marwah
+K:Begin at Safa
+Y:The Prophet ﷺ began with what Allah began with.
+mistake.count-round
+T:Counting there and back as one lap
+K:Going is one lap, and coming back is one lap
+Y:Sa'i is seven laps, beginning at Safa and ending at Marwah.
+mistake.point-safa
+T:Raising both palms towards the Ka'bah at Safa as at the start of prayer
+K:Face the Qiblah and raise your hands in supplication
+Y:What was narrated on Safa is remembrance and supplication.
+mistake.run-all
+T:Hurrying along the whole of the Mas'a
+K:Hurry between the two green markers only
+Y:The rest is walked.
+mistake.few-hairs
+T:Cutting a few hairs from one side
+K:Shorten all over the head
+Y:Shortening covers the whole head, and this is the safer course.
+mistake.early-off
+T:Taking off the Ihram clothing and using perfume before shaving or shortening
+K:Shorten or shave first
+Y:The restrictions end only with it.
+mistake.first-sight
+T:Thinking there is a fixed, required dua on seeing the Ka'bah
+K:Ask for what you wish
+Y:Nothing is established about it from the Prophet ﷺ.
+mistake.madinah-must
+T:Thinking Umrah is incomplete without visiting Madinah
+K:Visit it if you can; your Umrah is complete without it
+Y:It is neither a pillar nor an obligation of Umrah.
+mistake.doubt
+T:Repeating the whole Tawaf when unsure of the number
+K:Go by the lower number and continue
+Y:That way you are certain you completed seven.
+mistake.phone
+T:Filming and looking at the phone in the middle of the Mataf
+K:Leave it until you are out of the crowd
+Y:It keeps your attention, and the safety of those behind you.
+faq.forgot-count
+T:I forgot how many laps of Tawaf I made. What do I do?
+B:Go by the lower number. If you are unsure between three and four, count three and continue.
+faq.read-phone
+T:May I read the dua from my phone?
+B:No particular remembrance or dua is fixed here, so ask from memory or from what you have written.
+B:Stand in a safe place when you read, and do not walk in the crowd with your eyes on the screen.
+faq.lap-dua
+T:Does each lap have its own dua?
+B:No. Ask for what you wish.
+B:Between the Yemeni Corner and the Black Stone it is recommended to say: “Rabbana atina fid-dunya hasanah”.
+faq.iqamah
+T:What do I do if the prayer begins during Tawaf?
+B:Pray with the congregation, then complete your Tawaf. Do not start again.
+D:Does he continue from where he stopped or repeat the interrupted lap? There are two views. Repeating the lap is the safer course.
+faq.wudu
+T:I lost my wudu during Tawaf. What do I do?
+B:Leave and make wudu.
+B:Shaykh Ibn Baz holds that you begin the Tawaf again.
+D:Scholars differ on this. If it is hard for you, ask a scholar.
+faq.rest
+T:May I rest during Sa'i?
+B:Yes. Rest, then continue from where you stopped.
+faq.missed-miqat
+T:What do I do if I passed the Miqat without Ihram?
+B:Go back to the Miqat and enter Ihram from it, and you owe nothing.
+B:If you entered Ihram after it and did not go back, a sacrifice is due.
+B:Tell the supervisor at once so that he can help.
+faq.soap
+T:May I use soap during Ihram?
+B:Yes, for cleaning.
+B:It is simpler to carry unscented soap.
+D:The Egyptian Dar al-Ifta allowed scented soap when the purpose is cleaning, not perfuming.
+faq.sick
+T:What do I do if I fall ill during Umrah?
+B:Your health comes first: sit down, tell your companion and the supervisor, and call an ambulance on 997 if it is serious.
+B:Your Ihram remains as it is. Ask a scholar if you cannot complete it.
+faq.madinah
+T:Is visiting Madinah one of the rites of Umrah?
+B:No. It is recommended, and separate from Umrah.
+faq.wheelchair
+T:May Umrah be performed in a wheelchair?
+B:Yes, for those with a valid reason, by agreement of the jurists.
+D:For someone without a reason, walking is better.
+faq.menses
+T:A woman's period came after Ihram. What does she do?
+B:She stays in Ihram, and does not perform Tawaf until she is pure and has bathed.
+B:If there is no time to wait, she should ask a scholar before deciding.
+faq.change-clothes
+T:May I change or wash the Ihram clothing?
+B:Yes, if it is dirty or you are uncomfortable in it. Your Ihram is by the intention, not the cloth.
+faq.counter
+T:Is the app's counter enough?
+B:It only helps you remember. If it differs from what you are certain of, go by your certainty.

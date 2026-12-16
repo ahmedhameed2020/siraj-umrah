@@ -24,6 +24,7 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   text: 'M4 18L9 6l5 12M5.8 14h6.4M15 18l3-7 3 7M16 16h4',
   undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3',
+  pause: 'M9 6v12M15 6v12',
   play: 'M8 5.5v13l11-6.5z',
 } as const
 export type IconName = keyof typeof PATHS

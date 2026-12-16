@@ -4,9 +4,10 @@ import texts from './data/texts.json'
 import { AUDIO } from './audio'
 import { CHAPTERS } from './chapters'
 import { ILLUSTRATIONS } from './illustrations'
+import { PICTURES, type Picture } from './pictures'
 import { RECORDS } from './records'
 import { SOURCES } from './sources'
-import { TRANSLATIONS, type Translation } from './translations'
+import { TRANSLATIONS, chapterTitle, meaningOf, termOf, type Translation } from './translations'
 import type { AudioTrack, GuideRecord, Illustration, Lang, Ledger, Role, State } from './types'
 
 /**
@@ -39,21 +40,26 @@ export function contentOf(r: GuideRecord) {
 }
 export const hashOf = (r: GuideRecord) => fingerprint(contentOf(r))
 export const illustrationHash = (i: Illustration) => fingerprint({ title: i.title, alt: i.alt, svg: i.svg })
-export const translationHash = (r: GuideRecord, lang: Exclude<Lang, 'ar'>, t: Translation) => fingerprint({ lang, arabic: hashOf(r), t })
+const meaningsOf = (r: GuideRecord, lang: Exclude<Lang, 'ar'>) => Object.fromEntries([...(r.quran ?? []), ...(r.hadith ?? [])].map((k) => [k, meaningOf(lang, k)]))
+const duaIn = (r: GuideRecord, lang: Lang) => r.dua && { ...r.dua, category: termOf(lang, r.dua.category), when: termOf(lang, r.dua.when), repeat: r.dua.repeat && termOf(lang, r.dua.repeat) }
+/** Everything a translator approves: the words, the meaning of each quote, and the dua's own labels. */
+export const translationHash = (r: GuideRecord, lang: Exclude<Lang, 'ar'>, t: Translation) => fingerprint({ lang, arabic: hashOf(r), t, meanings: meaningsOf(r, lang), dua: duaIn(r, lang) })
+export const pictureHash = (p: Picture) => fingerprint({ sha: p.sha, alt: p.alt, record: p.record })
 export const audioHash = (a: AudioTrack) => fingerprint(a)
 
 export interface Item { id: string; lang: Lang; hash: string; roles: Role[]; sources: string[]; needsSource: boolean; officialSeen?: string; official?: boolean; content: unknown; title: string }
 const rolesOf = (r: GuideRecord): Role[] => (r.nature === 'religious' ? ['sharia'] : r.quran || r.hadith ? ['editor', 'sharia'] : ['editor'])
 
 /** Every thing that needs approving, each with its own fingerprint: texts, translations, drawings, recordings. */
-export function allItems(records: GuideRecord[] = RECORDS, illustrations = ILLUSTRATIONS, audio = AUDIO): Item[] {
+export function allItems(records: GuideRecord[] = RECORDS, illustrations = ILLUSTRATIONS, audio = AUDIO, pictures = PICTURES): Item[] {
   return [
     ...records.map((r): Item => ({ id: r.id, lang: 'ar', hash: hashOf(r), roles: rolesOf(r), sources: r.sources.map((s) => s.id), needsSource: r.nature !== 'practical', official: r.nature === 'official', officialSeen: r.officialSeen, content: contentOf(r), title: r.title })),
     ...(['en', 'ur'] as const).flatMap((lang) => Object.entries(TRANSLATIONS[lang]).flatMap(([id, t]) => {
       const r = records.find((x) => x.id === id)
-      return r ? [{ id, lang, hash: translationHash(r, lang, t), roles: ['translation'] as Role[], sources: [], needsSource: false, content: t, title: t.title }] : []
+      return r ? [{ id, lang, hash: translationHash(r, lang, t), roles: ['translation'] as Role[], sources: [], needsSource: false, content: { ...t, quoteMeaning: meaningsOf(r, lang), dua: duaIn(r, lang) }, title: t.title }] : []
     })),
     ...illustrations.map((i): Item => ({ id: `drawing.${i.id}`, lang: 'ar', hash: illustrationHash(i), roles: i.roles, sources: [], needsSource: false, content: { title: i.title, alt: i.alt, svg: i.svg }, title: i.title })),
+    ...pictures.map((p): Item => ({ id: `picture.${p.id}`, lang: 'ar', hash: pictureHash(p), roles: p.roles, sources: [], needsSource: false, content: { alt: p.alt, sha: p.sha, record: p.record }, title: p.alt })),
     ...audio.map((a): Item => ({ id: `audio.${a.id}`, lang: a.lang, hash: audioHash(a), roles: ['sharia'], sources: [], needsSource: false, content: a, title: a.title })),
   ]
 }
@@ -90,16 +96,16 @@ export interface View {
   correct?: string; why?: string; difference?: string; review?: string; route?: GuideRecord['route']; dua?: GuideRecord['dua']
   quotes: { kind: 'quran' | 'hadith'; text: string; ref: string; meaning?: string }[]
   sources: { title: string; at?: string; url: string }[]
-  drawing?: { title: string; alt: string; svg: string }; audio?: AudioTrack
+  drawing?: { title: string; alt: string; svg: string }; audio?: AudioTrack; picture?: { src: string; alt: string; width: number; height: number; bytes: number }
   /** Only in preview: what still stands between this record and publishing. */
   state: State
 }
 export interface PublishedGuide { version: string; preview: boolean; records: View[]; chapters: { n: number; title: string; count: number }[]; withdrawn: string[] }
-export interface Options { lang?: Lang; preview?: boolean; ledger?: Ledger; records?: GuideRecord[]; illustrations?: Illustration[]; audio?: AudioTrack[]; today?: Date }
+export interface Options { lang?: Lang; preview?: boolean; ledger?: Ledger; records?: GuideRecord[]; illustrations?: Illustration[]; audio?: AudioTrack[]; pictures?: Picture[]; today?: Date }
 
 export function buildGuide(o: Options = {}): PublishedGuide {
-  const { lang = 'ar', preview = false, ledger = LEDGER, records = RECORDS, illustrations = ILLUSTRATIONS, audio = AUDIO, today = new Date() } = o
-  const items = allItems(records, illustrations, audio)
+  const { lang = 'ar', preview = false, ledger = LEDGER, records = RECORDS, illustrations = ILLUSTRATIONS, audio = AUDIO, pictures = PICTURES, today = new Date() } = o
+  const items = allItems(records, illustrations, audio, pictures)
   const item = (id: string, l: Lang = 'ar') => items.find((i) => i.id === id && i.lang === l)
   const state = (id: string, l: Lang = 'ar'): State => { const i = item(id, l); return i ? stateOf(i, ledger, today) : 'draft' }
   const ok = (id: string, l: Lang = 'ar') => state(id, l) === 'approved'
@@ -111,21 +117,22 @@ export function buildGuide(o: Options = {}): PublishedGuide {
     const d = illustrations.find((i) => i.id === r.illustration)
     const drawing = d && lang === 'ar' && (preview || ok(`drawing.${d.id}`)) ? d : undefined
     const track = audio.find((a) => a.record === r.id && a.lang === lang && a.licence.trim() !== '' && a.textHash === hashOf(r) && ok(`audio.${a.id}`, lang))
-    used.push(`${r.id}:${item(r.id, lang)?.hash}`, ...(drawing ? [`drawing.${drawing.id}:${illustrationHash(drawing)}`] : []), ...(track ? [`audio.${track.id}:${audioHash(track)}`] : []))
+    const p = pictures.find((x) => x.record === r.id), picture = p && (preview || ok(`picture.${p.id}`)) ? p : undefined
+    used.push(`${r.id}:${item(r.id, lang)?.hash}`, ...(drawing ? [`drawing.${drawing.id}:${illustrationHash(drawing)}`] : []), ...(track ? [`audio.${track.id}:${audioHash(track)}`] : []), ...(picture ? [`picture.${picture.id}:${pictureHash(picture)}`] : []))
     const w = t ?? r
     return [{
       id: r.id, chapter: r.chapter, kind: r.kind, ruling: r.ruling, title: w.title, body: w.body, men: w.men, women: w.women, correct: w.correct, why: w.why, difference: w.difference, review: w.review,
-      route: r.route, dua: r.dua,
-      quotes: [...(r.quran ?? []).map((k) => ({ kind: 'quran' as const, text: ayah(k).text, ref: ayah(k).ref, meaning: t?.quoteMeaning?.[k] })), ...(r.hadith ?? []).map((k) => ({ kind: 'hadith' as const, text: hadith(k).text, ref: hadith(k).ref, meaning: t?.quoteMeaning?.[k] }))],
+      route: r.route, dua: duaIn(r, lang),
+      quotes: [...(r.quran ?? []).map((k) => ({ kind: 'quran' as const, text: ayah(k).text, ref: ayah(k).ref, meaning: lang === 'ar' ? undefined : meaningOf(lang, k) })), ...(r.hadith ?? []).map((k) => ({ kind: 'hadith' as const, text: hadith(k).text, ref: hadith(k).ref, meaning: lang === 'ar' ? undefined : meaningOf(lang, k) }))],
       // Two extracts of one narration are two ids but one reference to a reader.
       sources: r.sources.map((s) => ({ title: SOURCES[s.id]!.title, at: s.at, url: SOURCES[s.id]!.url })).filter((s, i, all) => all.findIndex((x) => x.title === s.title && x.at === s.at) === i),
-      drawing: drawing && { title: drawing.title, alt: drawing.alt, svg: drawing.svg }, audio: track, state: state(r.id, lang),
+      drawing: drawing && { title: drawing.title, alt: drawing.alt, svg: drawing.svg }, audio: track, picture: picture && { src: `/api/guide/picture/${picture.id}-${picture.sha}`, alt: lang === 'ar' ? picture.alt : lang === 'en' ? picture.altEn : picture.altUr, width: picture.width, height: picture.height, bytes: picture.bytes }, state: state(r.id, lang),
     }]
   })
   const fixes = correctionsFor(o).map((c) => `${c.id}:${hashOf(c)}`)
   return {
     version: fingerprint([lang, preview, ...used, ...fixes]), preview, records: views,
-    chapters: CHAPTERS.map((c) => ({ n: c.n, title: c.title, count: views.filter((v) => v.chapter === c.n).length })).filter((c) => c.count > 0),
+    chapters: CHAPTERS.map((c) => ({ n: c.n, title: chapterTitle(lang, c.n, c.title), count: views.filter((v) => v.chapter === c.n).length })).filter((c) => c.count > 0),
     withdrawn: items.filter((i) => i.lang === lang && stateOf(i, ledger, today) === 'withdrawn').map((i) => i.id),
   }
 }
@@ -134,7 +141,7 @@ export function buildGuide(o: Options = {}): PublishedGuide {
 export function correctionsFor(o: Options = {}): GuideRecord[] {
   const { ledger = LEDGER, records = RECORDS, today = new Date() } = o
   if (o.lang && o.lang !== 'ar') return []
-  const items = allItems(records, [], [])
+  const items = allItems(records, [], [], [])
   return records.filter((r) => r.kind === 'correction' && stateOf(items.find((i) => i.id === r.id && i.lang === 'ar')!, ledger, today) === 'approved')
 }
 /** A copy of the published Arabic content with the approved corrections in place. */

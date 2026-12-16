@@ -7,15 +7,20 @@
  *   npm run guide withdraw <item> "<من>" "<السبب>" [--lang=ar]
  *   npm run guide diff <item>
  *   npm run guide report                                          docs/guide/review/*.html for the reviewer
+ *                                                                 and religious-review.html, the form they fill in
+ *   npm run guide import-review <file.json> "<من أدخله>"           the reviewer's decisions → ledger
  *   npm run guide pdf [folder] [--published]                      the proof page and the three booklets
+ *   npm run guide audio                                           docs/guide/AUDIO-SCRIPTS.md, what a narrator reads
  *   npm run guide visuals                                         docs/guide/VISUAL-*.md and visual-assets.json
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { allItems, openSources, stateOf, type Item } from '../../src/content/guide/engine'
 import type { HistoryEntry, Lang, Ledger, Role, State } from '../../src/content/guide/types'
 import { plain, wordDiff } from './diff'
+import { writeAudioScripts } from './audio-scripts'
 import { writeBooklets } from './booklets'
 import { writeReports } from './report'
+import { importReview, writeReviewPack } from './review-pack'
 import { writeVisuals } from './visuals'
 
 const DATA = 'src/content/guide/data/'
@@ -81,8 +86,18 @@ switch (cmd) {
     if (h.length < 2) { console.log('لم يتغير النص بعد أول تسجيل'); break }
     console.log(wordDiff(plain(h.at(-2)!.content), plain(h.at(-1)!.content)).map((p) => (p.op === 'same' ? p.text : p.op === 'del' ? `[-${p.text}-]` : `{+${p.text}+}`)).join('')); break
   }
-  case 'report': mkdirSync('docs/guide/review', { recursive: true }); writeReports(items, ledger, history); break
+  case 'report': mkdirSync('docs/guide/review', { recursive: true }); writeReports(items, ledger, history); writeReviewPack(items, ledger); break
+  case 'import-review': {
+    if (!args[0] || !args[1]) fail('المطلوب: ملف القرارات، ومن أدخله')
+    const log = importReview(args[0]!, items, ledger, args[1]!); save('ledger.json', ledger)
+    console.log(`اعتُمد ${log.approve}، رُفض أو يحتاج تصحيحًا ${log.reject}`)
+    if (log.changed.length) console.log(`تغيّر نصها بعد المراجعة، فلم تُحسب: ${log.changed.join('، ')}`)
+    if (log.noSource.length) console.log(`وافق عليها المراجع وينقصها مصدر موثق: ${log.noSource.join('، ')}`)
+    for (const n of log.notes) console.log(`  ${n.id} [${n.decision}] ${n.note}`)
+    break
+  }
   case 'pdf': await writeBooklets(args[0] ?? 'dist/guide', argv.includes('--published')); break
+  case 'audio': writeAudioScripts(); break
   case 'visuals': writeVisuals(); break
-  default: fail('الأوامر: sync، status، reviewer، approve، reject، withdraw، diff، report، pdf، visuals')
+  default: fail('الأوامر: sync، status، reviewer، approve، reject، withdraw، diff، report، import-review، pdf، audio، visuals')
 }

@@ -10,6 +10,14 @@ export type Action = { type: 'next' | 'back' | 'lap' | 'undo' | 'reset' } | { ty
 
 export const INITIAL: CompanionState = { stage: 0, tawaf: 0, sai: 0 }
 
+/**
+ * One press of the thumb can reach the page twice, a tenth or two of a second apart. Only that is ignored. Anyone catching up
+ * on laps already walked presses more slowly than this, and every one of those presses counts.
+ */
+export const BOUNCE_MS = 300
+/** `last` is when the previous counted press happened (null: none since opening, or it was undone). */
+export const isBounce = (now: number, last: number | null) => last !== null && now - last >= 0 && now - last < BOUNCE_MS
+
 const clamp = (n: unknown, max: number) => (Number.isFinite(n) ? Math.min(max, Math.max(0, Math.trunc(n as number))) : 0)
 
 export function reduce(s: CompanionState, a: Action): CompanionState {

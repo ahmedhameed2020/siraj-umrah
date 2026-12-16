@@ -119,6 +119,11 @@ export const guideContent = {
   numbers: {
     emergency: 'سعودی عرب میں ایمرجنسی کا متحدہ نمبر',
     ambulance: 'سعودی ہلالِ احمر (ایمبولینس)',
+    police: 'پولیس',
+    civilDefence: 'شہری دفاع',
+    health: 'وزارتِ صحت',
+    highway: 'ہائی وے سکیورٹی',
+    traffic: 'ٹریفک حادثات',
     nusukIn: 'سعودی عرب کے اندر سے نسک سپورٹ',
     nusukOut: 'سعودی عرب کے باہر سے نسک سپورٹ',
   },

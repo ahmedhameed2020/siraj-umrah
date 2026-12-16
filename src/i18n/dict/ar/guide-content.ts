@@ -107,6 +107,11 @@ export const guideContent = {
   numbers: {
     emergency: 'الطوارئ الموحّد في المملكة',
     ambulance: 'الهلال الأحمر السعودي (الإسعاف)',
+    police: 'الشرطة',
+    civilDefence: 'الدفاع المدني',
+    health: 'وزارة الصحة',
+    highway: 'أمن الطرق',
+    traffic: 'حوادث المرور',
     nusukIn: 'دعم نسك داخل المملكة',
     nusukOut: 'دعم نسك من خارج المملكة',
   },

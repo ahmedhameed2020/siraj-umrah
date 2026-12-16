@@ -7,7 +7,7 @@
 .ga { --font-heading: 'El Messiri', 'IBM Plex Sans Arabic', serif; --fs: 18px; --paper: #FAF7EF; --sheet: #fff; --tint: #EFEBDD; --deep: #123D35; --gold-ink: #735A24; --edge: #E6E0CF;
   --il-ink: #123D35; --il-dark: #1B1B1B; --il-gold: #B89B5E; --il-paper: #FAF7EF; --il-soft: #DCE8DF; --il-mark: #A33A2C; --il-ok: #1B7A4E;
   min-height: 100dvh; background: var(--paper); color: var(--ui-text); font-size: 17px; line-height: 1.7; padding-bottom: calc(84px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
-.ga.size-1 { --fs: 21px; } .ga.size-2 { --fs: 25px; }
+.home.guide.ga { min-height: 100dvh; } .ga.size-1 { --fs: 21px; } .ga.size-2 { --fs: 25px; }
 @media (prefers-color-scheme: dark) { .ga { --paper: #0E1F18; --sheet: #15291F; --tint: #1D3529; --deep: #123726; --gold-ink: #D8B871; --edge: #27402F; } }
 .ga button { font: inherit; color: inherit; cursor: pointer; } .ga :is(a, button, label) { touch-action: manipulation; }
 .ga :is(a, button, input, summary, textarea):focus-visible { outline: 3px solid var(--ui-gold); outline-offset: 2px; }
@@ -61,6 +61,7 @@
 /* Reading. */
 .ga-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: var(--fs); line-height: 1.8; } .ga-card { min-width: 0; padding: 8px 18px 16px; border-radius: 22px; background: var(--sheet); } .ga-card > header { display: flex; align-items: flex-start; margin-inline-end: -12px; } .ga-card > header > div { flex: 1; min-width: 0; padding-top: 9px; } .ga-card h3 { margin: 0; font-size: 1.22em; }
 .ga-card p { margin: 6px 0; } .ga-card .ga-rule { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; color: var(--gold-ink); } .ga-card .ga-rule.prohibited { color: var(--ui-bad); } .ga-card .when, .ga-pager .when { color: var(--ui-soft); } .ga-card .when b, .ga-pager .when b { display: inline-block; color: var(--gold-ink); }
+.ga-card .ga-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; max-height: 340px; object-fit: cover; object-position: 50% 78%; margin: -8px -18px 8px; border-radius: 22px 22px 0 0; }
 .ga-lines { margin: 8px 0; padding-inline-start: 1.1em; } .ga-lines li { margin: 6px 0; } .ga-lines li::marker { color: var(--ui-gold); }
 .ga-card .ga-right { display: flex; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--ui-ok-bg); } .ga-right svg { flex: none; margin-top: .25em; color: var(--ui-ok); }
 .ga-who { display: grid; gap: 8px; margin: 12px 0; } .ga-who div { padding: 10px 14px; border-radius: 14px; background: var(--ui-tonal); } .ga-who dt { font-weight: 600; color: var(--ui-ink); } .ga-who dd { margin: 0; }
@@ -70,6 +71,8 @@
 .ga-card details { margin: 10px 0 -10px; border-top: 1px solid var(--edge); font-size: .92em; } .ga-card summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; color: var(--ui-accent); font-size: 16px; font-weight: 500; cursor: pointer; list-style: none; } .ga-card summary::-webkit-details-marker { display: none; } .ga-card summary small { font-size: 14px; font-weight: 400; color: var(--ui-warn); }
 .ga-src { margin: 0 0 10px; padding-inline-start: 1.1em; font-size: 15px; overflow-wrap: anywhere; } .ga-src a { display: inline-block; padding-block: 8px; color: var(--ui-accent); }
 .ga-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; margin: 18px 0 12px; border: 0; border-radius: 18px; background: var(--ui-fill); color: #fff !important; font-weight: 600 !important; font-size: 18px !important; transition: transform .12s; } .ga-btn.done { background: var(--ui-ok-bg); color: var(--ui-ok) !important; }
+
+.ga-listen { display: grid; grid-template-columns: 48px 1fr auto 56px; align-items: center; gap: 8px; margin: 12px 0; padding: 4px; border-radius: 18px; background: var(--tint); font-size: 15px; } .ga-listen input { width: 100%; height: 48px; margin: 0; accent-color: var(--ui-fill); } .ga-listen > button:last-child { min-height: 48px; border: 0; background: none; font-weight: 600; color: var(--ui-accent); }
 
 /* Duas. */
 .ga-duas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .ga-duas button { display: block; width: 100%; padding: 14px 18px; border: 0; border-radius: 22px; background: var(--sheet); text-align: start; } .ga-duas button:active { background: var(--tint); } .ga-duas b { display: block; font-size: 18px; font-weight: 600; color: var(--ui-ink); } .ga-duas small { display: block; font-size: 15px; color: var(--ui-muted); }
@@ -116,3 +119,4 @@ body:has(.ga) :is(.tabbar, .site-footer, .install) { display: none !important; }
 .c-bar .c-count-bar { display: grid; grid-template-columns: 1fr 72px; gap: 10px; } .c-count-bar .c-tap { min-height: 84px; margin: 0; padding: 8px 12px; border-radius: 26px; background: #E2CF9A; color: #14302A; font-family: var(--font-heading); font-weight: 700; font-size: 23px; line-height: 1.35; box-shadow: none; } .c-count-bar .c-tap:active { background: #D3BC7E; }
 .companion.night .c-count-bar .c-undo { min-height: 84px; margin: 0; display: grid; place-items: center; border-radius: 26px; background: rgba(255, 255, 255, .1); color: #fff; } .c-count-bar .c-undo:disabled { opacity: .35; } .c-count-bar p { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 15px; color: #E2CF9A; } .c-count-bar p:empty { display: none; }
 .companion.night .c-main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.companion .c-say .c-gloss dt { color: #735A24; }
