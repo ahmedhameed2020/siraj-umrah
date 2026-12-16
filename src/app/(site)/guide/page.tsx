@@ -7,6 +7,7 @@ import { GuideTrip } from '@/components/GuideTrip'
 import { PrayerTimes } from '@/components/PrayerTimes'
 import { SiteFooter } from '@/components/SiteFooter'
 import type { Locale } from '@/i18n/config'
+import { getGuide } from '@/content/guide'
 import { getTr } from '@/i18n/server'
 import { getDb } from '@/lib/env'
 import { guideFor, quranExcerpt } from '@/lib/guide'
@@ -48,6 +49,8 @@ export default async function GuidePage() {
       </div>
 
       <GuideHub checklistTotal={g.checklist.reduce((n, c) => n + c.items.length, 0)} />
+      {/* Only once something in it is published (ADR-014). */}
+      {getGuide('ar').records.length > 0 && <Link href="/guide/learn" className="gl-enter"><b>{t('guide.learn.enter')}</b><small>{t('guide.learn.enterHint')}</small></Link>}
       <GuideTrip officePhone={s.phone ?? ''} />
       <PrayerTimes />
 

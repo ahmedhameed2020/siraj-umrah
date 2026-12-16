@@ -18,10 +18,14 @@ type MyTrip = {
   during?: boolean
   trip?: { name: string; depart_date: string; return_date: string }
   bus?: { no: number; seat: number | null; time: string } | null
+  meeting?: string | null
   makkah?: { hotel: string; room: string } | null
   madinah?: { hotel: string; room: string } | null
   supervisor?: { name: string; phone: string } | null
 }
+
+/** A map search by name: the hotel's address is not kept yet, so nothing more precise is claimed. */
+const mapOf = (hotel: string, city: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel} ${city}`)}`
 
 const digits = (p: string) => {
   const d = p.replace(/\D/g, '')
@@ -65,8 +69,9 @@ export function GuideTrip({ officePhone }: { officePhone: string }) {
           <div className="g-trip-head"><b>{t('guide.trip.title')}</b><small>{trip.trip?.name}</small></div>
           <dl>
             <div><dt>{t('guide.trip.bus')}</dt><dd>{trip.bus ? (trip.bus.seat ? t('guide.trip.busSeat', { no: trip.bus.no, seat: trip.bus.seat }) : t('guide.trip.busNo', { no: trip.bus.no })) : t('guide.trip.busLater')}</dd></div>
-            <div><dt>{t('guide.trip.makkah')}</dt><dd>{trip.makkah ? t('guide.trip.room', { hotel: trip.makkah.hotel, room: trip.makkah.room }) : t('guide.trip.makkahLater')}</dd></div>
-            {trip.madinah && <div><dt>{t('guide.trip.madinah')}</dt><dd>{t('guide.trip.room', { hotel: trip.madinah.hotel, room: trip.madinah.room })}</dd></div>}
+            <div><dt>{t('guide.trip.makkah')}</dt><dd>{trip.makkah ? t('guide.trip.room', { hotel: trip.makkah.hotel, room: trip.makkah.room }) : t('guide.trip.makkahLater')}{trip.makkah && <> · <a href={mapOf(trip.makkah.hotel, 'Makkah')} target="_blank" rel="noopener noreferrer">{t('guide.trip.map')}</a></>}</dd></div>
+            {trip.madinah && <div><dt>{t('guide.trip.madinah')}</dt><dd>{t('guide.trip.room', { hotel: trip.madinah.hotel, room: trip.madinah.room })} · <a href={mapOf(trip.madinah.hotel, 'Madinah')} target="_blank" rel="noopener noreferrer">{t('guide.trip.map')}</a></dd></div>}
+            {trip.meeting && <div><dt>{t('guide.trip.meeting')}</dt><dd>{trip.meeting}</dd></div>}
             <div><dt>{t('guide.trip.supervisor')}</dt><dd>{trip.supervisor?.name || t('guide.trip.supervisorLater')}{trip.supervisor?.phone && <> · <a href={`tel:+${digits(trip.supervisor.phone)}`}>{t('guide.trip.call')}</a></>}</dd></div>
           </dl>
         </div>

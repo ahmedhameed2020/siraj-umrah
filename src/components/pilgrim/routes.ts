@@ -46,7 +46,7 @@ const TITLES: [RegExp, TextKey][] = [
 ]
 
 const BRAND: TextKey = 'common.brand.short'
-const IMMERSIVE = /^\/guide\/(umrah|duas)(\/|$)/
+const IMMERSIVE = /^\/guide\/(umrah|duas|learn)(\/|$)/
 const PAPERS = /^\/portal\/(papers|receipts|refunds)(\/|$)/
 const ROOTS = new Set(['/portal', '/portal/wallet', '/portal/help', '/guide'])
 

@@ -7,3 +7,4 @@ Cancellation policy; hotel distance wording vs contract; Madinah vs contract; of
 
 - 2026-12-10: device-setup-gate (ADR-012) implemented on feat/setup-gate.
 - 2026-12-11: countdown-reminders (ADR-013) implemented on feat/countdown-reminders.
+- 2026-12-16: guide-approval-and-offline (ADR-014) on feat/rafiq-companion. Staging only: no reviewer yet, nothing approved, do not merge (main deploys production).

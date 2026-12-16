@@ -63,6 +63,7 @@ export const STRICT: string[] = [
   'src/components/papers/PaperPage.tsx',
   // Guide (agent B): hub, umrah companion, duas reader, checklist, prayer times, «رحلتي».
   'src/app/(site)/guide/',
+  'src/components/guide/',
   'src/components/GuideHub.tsx',
   'src/components/GuideTrip.tsx',
   'src/components/GuideChecklist.tsx',
@@ -95,6 +96,7 @@ export const STRICT: string[] = [
 export const I18N_GUARD_ALLOW: { file: string; match?: RegExp; reason: string }[] = [
   { file: 'src/data/', reason: 'Quran and dua data: the Arabic text itself (translit + meaning go beside it in dict/guide)' },
   { file: 'src/components/GuideText.tsx', match: /^[﴿﴾]$/, reason: 'the ornate brackets around a Quran excerpt belong to its Arabic typography, in every language' },
+  { file: 'src/components/guide/RecordCard.tsx', match: /^[﴿﴾]$/, reason: 'the same ornate brackets, in «رفيق المعتمر»' },
   { file: 'src/components/papers/Paper.tsx', reason: 'official papers stay Arabic (only the page chrome is translated)' },
   { file: 'src/components/papers/Papers.tsx', reason: 'official papers stay Arabic (only the page chrome is translated)' },
   { file: 'src/components/papers/ContractPaper.tsx', reason: 'the contract is an official Arabic paper (only the page chrome is translated)' },

@@ -28,6 +28,13 @@ export function Pwa() {
 
   useEffect(() => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+    // Back on the network: let the worker see whether the saved guide was corrected or withdrawn meanwhile (ADR-014).
+    const recheck = () => navigator.serviceWorker?.controller?.postMessage({ type: 'guide-check' })
+    window.addEventListener('online', recheck)
+    return () => window.removeEventListener('online', recheck)
+  }, [])
+
+  useEffect(() => {
 
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
     // Signed-in phones get «جهّز جوالك للرحلة» (SetupGate, ADR-012) instead of this banner.

@@ -1,0 +1,829 @@
+{
+ "reviewers": [],
+ "events": [
+  {
+   "type": "source-check",
+   "item": "welcome.what",
+   "lang": "ar",
+   "hash": "3d3b120f2a4d2183",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "welcome.virtue",
+   "lang": "ar",
+   "hash": "d3126a110097838e",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "travel.leave",
+   "lang": "ar",
+   "hash": "5342572350b7b7a2",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "travel.ride",
+   "lang": "ar",
+   "hash": "8799cf1c83fe20ac",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "home.return-dua",
+   "lang": "ar",
+   "hash": "c3207e62dd02dd65",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.meaning",
+   "lang": "ar",
+   "hash": "21bdb6122fc52ea7",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.miqat",
+   "lang": "ar",
+   "hash": "f3a6965fdd52d047",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.route-makkah",
+   "lang": "ar",
+   "hash": "99170820e9785e14",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.route-madinah",
+   "lang": "ar",
+   "hash": "a75078cc22ec7b05",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.route-air",
+   "lang": "ar",
+   "hash": "a0dbab81be75913c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.prepare",
+   "lang": "ar",
+   "hash": "297438126ab4078e",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.clothes",
+   "lang": "ar",
+   "hash": "76de93eba6c43e2c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.say",
+   "lang": "ar",
+   "hash": "6e935555b37fcd36",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.talbiyah-stop",
+   "lang": "ar",
+   "hash": "d183ddedb06b746c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.forbidden",
+   "lang": "ar",
+   "hash": "15bc56b1fb480472",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "ihram.missed",
+   "lang": "ar",
+   "hash": "d3bbb5c41fe03195",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "arrive.enter",
+   "lang": "ar",
+   "hash": "1e4ff66aecf811c0",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "arrive.first-sight",
+   "lang": "ar",
+   "hash": "e0467ab9ca900855",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.start",
+   "lang": "ar",
+   "hash": "213d84b09bb92d79",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.hijr",
+   "lang": "ar",
+   "hash": "97a2e87f2f714330",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.yamani",
+   "lang": "ar",
+   "hash": "8607f8be6afece2a",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.dua",
+   "lang": "ar",
+   "hash": "eb4f2c5ee3e14a1c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.doubt",
+   "lang": "ar",
+   "hash": "9172f22f098284e3",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.salah",
+   "lang": "ar",
+   "hash": "eca1aec38654cfe3",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "tawaf.chair",
+   "lang": "ar",
+   "hash": "73780070ffa3a8fa",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "after.rakatain",
+   "lang": "ar",
+   "hash": "d69c29b83e27f6f1",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "after.zamzam",
+   "lang": "ar",
+   "hash": "4bd28be8e6814966",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "say.start",
+   "lang": "ar",
+   "hash": "345cf419398b6455",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "say.on-safa",
+   "lang": "ar",
+   "hash": "05ce523eda841ea8",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "say.count",
+   "lang": "ar",
+   "hash": "2def4f38734f8b97",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "say.rest",
+   "lang": "ar",
+   "hash": "bf760f4d6254d154",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "halq.do",
+   "lang": "ar",
+   "hash": "9f27b30dc46401fe",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "halq.done",
+   "lang": "ar",
+   "hash": "70273ee512d29749",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.leave-home",
+   "lang": "ar",
+   "hash": "8a997a36e95a9d2c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.travel",
+   "lang": "ar",
+   "hash": "0e7aa0960e75584f",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.return",
+   "lang": "ar",
+   "hash": "c81bec824e891192",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.talbiyah",
+   "lang": "ar",
+   "hash": "dc31f988fbdb21a8",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.enter",
+   "lang": "ar",
+   "hash": "056b0cfdf1180962",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.exit",
+   "lang": "ar",
+   "hash": "6d22a6ef5e496034",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.corners",
+   "lang": "ar",
+   "hash": "5e9d40db7135f226",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.safa-start",
+   "lang": "ar",
+   "hash": "03ba47e89d343ab4",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.safa",
+   "lang": "ar",
+   "hash": "d819e4e170af8796",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.taqabbal",
+   "lang": "ar",
+   "hash": "a71ea61ba3ddc597",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.la-tuzigh",
+   "lang": "ar",
+   "hash": "5ca3870cdd92d932",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.zidni",
+   "lang": "ar",
+   "hash": "29ef7231218158f1",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.morning",
+   "lang": "ar",
+   "hash": "0a517c0960e68b13",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.evening",
+   "lang": "ar",
+   "hash": "66749b469bc5134f",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.bismillah-harm",
+   "lang": "ar",
+   "hash": "633d8cb3c662c597",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.sayyid-istighfar",
+   "lang": "ar",
+   "hash": "50871e4ca83b84b3",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.zalamna",
+   "lang": "ar",
+   "hash": "d1f9e35b72ae8181",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.mercy-parents",
+   "lang": "ar",
+   "hash": "c51805dffbf85772",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.forgive-parents",
+   "lang": "ar",
+   "hash": "f585111c55485e75",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.qurrat",
+   "lang": "ar",
+   "hash": "6316bf118163d62e",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.prayer-keeper",
+   "lang": "ar",
+   "hash": "73292942f266d626",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.afini",
+   "lang": "ar",
+   "hash": "517d429c02a2c9b0",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.pain",
+   "lang": "ar",
+   "hash": "2a0966b3ff128d6c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.halal",
+   "lang": "ar",
+   "hash": "78cef062e3a81d12",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.khayr",
+   "lang": "ar",
+   "hash": "af515809aae73b5c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.huda",
+   "lang": "ar",
+   "hash": "2d67048ed1250766",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "dua.forgive-guide",
+   "lang": "ar",
+   "hash": "f891292869e183b0",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "women.clothes",
+   "lang": "ar",
+   "hash": "375fc9a9b03ee255",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "women.before",
+   "lang": "ar",
+   "hash": "572a3ef2e68cdd80",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "women.during",
+   "lang": "ar",
+   "hash": "5f535311049456af",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "women.hair",
+   "lang": "ar",
+   "hash": "fcb2323d69925d40",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "madinah.not-umrah",
+   "lang": "ar",
+   "hash": "df811aa398fb2b5c",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "madinah.mosque",
+   "lang": "ar",
+   "hash": "4488de2989980861",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "madinah.quba",
+   "lang": "ar",
+   "hash": "5ff65b81d2820fe0",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.clothes-only",
+   "lang": "ar",
+   "hash": "4bb05f692d560588",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.late-miqat",
+   "lang": "ar",
+   "hash": "40a4fa5d8630037f",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.jeddah",
+   "lang": "ar",
+   "hash": "5230f08be1202f2d",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.perfume",
+   "lang": "ar",
+   "hash": "fb8d696df94f6fbc",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.niqab",
+   "lang": "ar",
+   "hash": "f90526118a284e6a",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.push-stone",
+   "lang": "ar",
+   "hash": "61cd39b9d434de48",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.stone-power",
+   "lang": "ar",
+   "hash": "5ad9d282052a09a7",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.inside-hijr",
+   "lang": "ar",
+   "hash": "57e91d7d82ecb716",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.point-yamani",
+   "lang": "ar",
+   "hash": "7c1d614ae2ce80c9",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.kiss-yamani",
+   "lang": "ar",
+   "hash": "4a87aa733aa0e2e2",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.other-corners",
+   "lang": "ar",
+   "hash": "868870a9c2fbe919",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.lap-dua",
+   "lang": "ar",
+   "hash": "4ffb87f8e52bb465",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.idtiba-always",
+   "lang": "ar",
+   "hash": "bce674cc87220b4b",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.maqam-block",
+   "lang": "ar",
+   "hash": "bff8e280f2cfdc25",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.start-marwah",
+   "lang": "ar",
+   "hash": "1aebfdb193ecc87d",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.count-round",
+   "lang": "ar",
+   "hash": "2c4b9119d0cfbf47",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.point-safa",
+   "lang": "ar",
+   "hash": "2ee6d0986d2ce3de",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.run-all",
+   "lang": "ar",
+   "hash": "1d80f2cf8d2e78cc",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.early-off",
+   "lang": "ar",
+   "hash": "86801dbed46a82fe",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.first-sight",
+   "lang": "ar",
+   "hash": "c499358fdb025a80",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.madinah-must",
+   "lang": "ar",
+   "hash": "6b8021624fad8b86",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "mistake.doubt",
+   "lang": "ar",
+   "hash": "ac0f8016e3657f5b",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.forgot-count",
+   "lang": "ar",
+   "hash": "266fd24f2da5b39e",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.lap-dua",
+   "lang": "ar",
+   "hash": "3bea5123133de5f4",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.iqamah",
+   "lang": "ar",
+   "hash": "18fc270c13e22e51",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.wudu",
+   "lang": "ar",
+   "hash": "a974c2c6f5efa07a",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.rest",
+   "lang": "ar",
+   "hash": "0c9fa89ba6c43cec",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.missed-miqat",
+   "lang": "ar",
+   "hash": "7bcbc13708a399a4",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.soap",
+   "lang": "ar",
+   "hash": "3df34e9ddb1b8689",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.madinah",
+   "lang": "ar",
+   "hash": "8dd7ea1d09da9f3d",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.wheelchair",
+   "lang": "ar",
+   "hash": "2133949cc58afce8",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "faq.menses",
+   "lang": "ar",
+   "hash": "f6fb646eda9c4a4d",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "fix.safa-repeat",
+   "lang": "ar",
+   "hash": "09733d2ef5ff2130",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "fix.safa-companion",
+   "lang": "ar",
+   "hash": "58f296884019960b",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "fix.say-steps",
+   "lang": "ar",
+   "hash": "623cadc248e48699",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  },
+  {
+   "type": "source-check",
+   "item": "fix.talbiyah-end",
+   "lang": "ar",
+   "hash": "aa2b8a797f0890fa",
+   "at": "2026-12-16T05:13:44.832Z",
+   "by": "فحص آلي: كل المصادر مفتوحة أو مقتطعة من النص الأصلي"
+  }
+ ]
+}

@@ -12,7 +12,8 @@
     "db:local": "wrangler d1 migrations apply siraj --local",
     "db:remote": "wrangler d1 migrations apply siraj --remote",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "guide": "vite-node -c vitest.config.ts scripts/guide/cli.ts --"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import '../styles/fonts.css'
 import '../styles/tokens.css'
 import '../styles/site.css'
 import '../styles/contract.css'
@@ -7,6 +8,7 @@ import '../styles/admin-theme.css'
 import '../styles/forms.css'
 import '../styles/home-theme.css'
 import '../styles/guide.css'
+import '../styles/guide-learn.css'
 import '../styles/account.css'
 import '../styles/i18n.css'
 import { Pwa } from '@/components/Pwa'
@@ -69,12 +71,6 @@ export function RootDocument({ locale, dir, children, after }: { locale: Locale;
           />
         ))}
         <script dangerouslySetInnerHTML={{ __html: APP_MODE }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap"
-        />
       </head>
       <body className={IS_STAGING ? 'is-staging' : undefined}>
         <I18nProvider locale={locale} messages={pickMessages(locale, ['common', 'shell'])}>

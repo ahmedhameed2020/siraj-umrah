@@ -1,3 +1,4 @@
+import { applyCorrections, correctionsFor } from '@/content/guide/engine'
 import source from '@/data/quran-guide.json'
 import type { Locale } from '@/i18n/config'
 import { GUIDE_CONTENT } from '@/i18n/dict/guide-content'
@@ -156,7 +157,8 @@ export type TranslatedGuideContent = GuideContent & { duas: Record<DuaKey, { whe
 
 /** The guide, resolved for one language: lists in display order, ready to hand to pages and client components. */
 export function guideFor(locale: Locale) {
-  const c = GUIDE_CONTENT[locale]
+  // Arabic corrections take effect one by one, each only once a scholar approved it (ADR-014).
+  const c = locale === 'ar' ? applyCorrections(GUIDE_CONTENT.ar, correctionsFor()) : GUIDE_CONTENT[locale]
   const duas: Dua[] = DUA_KEYS.map((key) => ({
     key,
     text: DUA_TEXT[key],

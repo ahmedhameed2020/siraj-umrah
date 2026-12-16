@@ -9,3 +9,7 @@ next-env.d.ts
 cloudflare-env.d.ts
 *.tsbuildinfo
 /public/downloads
+
+# رفيق المعتمر: generated, sent by hand
+dist/guide
+docs/guide/review

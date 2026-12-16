@@ -1,0 +1,59 @@
+/* «رفيق المعتمر», /guide/learn (ADR-014). Same tokens as the pilgrim app; sizes scale from --gl. */
+.gl-enter { display: block; max-width: 728px; margin: 14px auto 0; padding: 14px 18px; border-radius: var(--r-m); background: var(--ui-card); border: 1px solid var(--ui-hairline); color: var(--ui-ink); text-decoration: none; }
+.gl-enter b { display: block; font-family: var(--font-heading); font-size: 20px; } .gl-enter small { font-size: 15px; color: var(--ui-soft); }
+@media (max-width: 760px) { .gl-enter { margin-inline: 16px; } }
+
+.gl { --font-heading: 'El Messiri', 'IBM Plex Sans Arabic', serif; --gl: 18px; --il-ink: #123D35; --il-dark: #1B1B1B; --il-gold: #B89B5E; --il-paper: #FAF7EF; --il-soft: #DCE8DF; --il-mark: #A33A2C; --il-ok: #1B7A4E; font-size: var(--gl); line-height: 1.8; color: var(--ui-text); }
+.gl.size-1 { --gl: 21px; } .gl.size-2 { --gl: 25px; }
+.gl-head { background: var(--ui-band); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 20px 22px; border-bottom: 2px solid var(--gold5); }
+.gl-head h1 { font-family: var(--font-heading); font-size: 32px; line-height: 1.4; margin: 4px 0 2px; color: #fff; } .gl-head p { margin: 0; font-size: 17px; }
+.gl-head .gl-draft { margin-top: 12px; padding: 8px 12px; border-radius: var(--r-s); background: #FFF3D6; color: #5B3D05; font-size: 15px; line-height: 1.6; }
+.gl-back { display: inline-flex; align-items: center; min-height: var(--tap); color: #fff; font-size: 16px; } .gl-back.dark { color: var(--ui-accent); }
+.gl-modes { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px max(12px, calc(50% - 380px)); background: var(--ui-glass-ground); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ui-line); }
+.gl button { font: inherit; cursor: pointer; } .gl :is(a, button, input, summary, textarea):focus-visible { outline: 3px solid var(--ui-gold); outline-offset: 2px; }
+.gl-modes button { min-height: var(--tap); padding: 4px 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--ui-ink); font-size: 15px; font-weight: 600; line-height: 1.35; }
+.gl-modes button[aria-pressed=true] { background: var(--ui-fill); color: #fff; }
+.gl-body { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
+.gl h2 { font-family: var(--font-heading); color: var(--ui-ink); font-size: 1.3em; line-height: 1.45; margin: 20px 0 10px; } .gl .gl-title { font-size: 1.55em; margin-top: 4px; }
+
+.gl-search { width: 100%; min-height: 52px; padding: 8px 16px; font: inherit; font-size: 17px; color: var(--ui-text); background: var(--ui-card); border: 1px solid var(--border-strong); border-radius: var(--r-s); }
+.gl-filters { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 14px; padding: 2px 16px; scrollbar-width: none; }
+.gl-filters button, .gl-size button { flex: none; min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border-strong); background: var(--ui-card); color: var(--ui-ink); font-size: 16px; }
+.gl-filters button[aria-pressed=true], .gl-size button[aria-pressed=true] { background: var(--ui-fill); border-color: var(--ui-fill); color: #fff; }
+.gl-count { font-size: 16px; color: var(--ui-soft); }
+.gl-chapters { list-style: none; margin: 0; padding: 0; background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: var(--r-m); overflow: hidden; }
+.gl-chapters li + li { border-top: 1px solid var(--ui-line); }
+.gl-chapters a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 14px; color: var(--ui-ink); text-decoration: none; }
+.gl-chapters i { flex: none; width: 34px; font-family: var(--font-heading); font-style: normal; font-size: 22px; font-weight: 700; color: var(--ui-gold); text-align: center; }
+.gl-chapters b { display: block; font-weight: 600; line-height: 1.5; } .gl-chapters small { font-size: 15px; color: var(--ui-muted); }
+
+.gl-cards { display: grid; gap: 12px; }
+.gl-card { background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: var(--r-m); padding: 14px 16px 8px; min-width: 0; }
+.gl-card h3 { font-family: var(--font-heading); color: var(--ui-ink); font-size: 1.17em; line-height: 1.5; margin: 0; } .gl-card p { margin: 6px 0; }
+.gl-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; line-height: 1.5; } .gl-tags span { padding: 2px 10px; border-radius: var(--r-pill); background: var(--ui-tonal); color: var(--ui-ink); } .gl-tags .state { background: #FFF3D6; color: #5B3D05; }
+.gl-tags .prohibited { background: var(--ui-bad-bg); color: var(--ui-bad); } .gl-tags :is(.pillar, .obligation) { background: var(--ui-fill); color: #fff; }
+.gl-lines { margin: 8px 0; padding-inline-start: 1.15em; } .gl-lines li { margin: 4px 0; } .gl-lines li::marker { color: var(--ui-gold); }
+.gl-card .when { color: var(--ui-soft); font-size: .92em; }
+.gl-card.mistake h3 { text-decoration: none; } .gl-right { padding: 8px 12px; border-radius: var(--r-s); background: var(--ui-ok-bg); }
+.gl-who { margin: 10px 0; display: grid; gap: 8px; } .gl-who div { padding: 8px 12px; border-radius: var(--r-s); background: var(--ui-tonal); } .gl-who dt { font-weight: 600; color: var(--ui-ink); } .gl-who dd { margin: 0; }
+.gl-quote { margin: 10px 0; } .gl-quote blockquote { margin: 0; font-family: 'Amiri', serif; font-size: 1.5em; line-height: 2; color: var(--ui-ink); overflow-wrap: anywhere; } .gl-quote.quran blockquote { font-family: 'Amiri Quran', 'Amiri', serif; font-size: 1.45em; line-height: 2.25; }
+.gl-quote figcaption { font-size: 15px; color: var(--ui-muted); }
+.gl-draw { max-width: 420px; margin: 12px auto; padding: 8px; border-radius: var(--r-s); background: #FAF7EF; font-family: var(--font-body); } .gl-draw svg { display: block; width: 100%; height: auto; }
+.gl-card summary { display: flex; align-items: center; min-height: var(--tap); color: var(--ui-accent); font-size: 16px; font-weight: 500; cursor: pointer; } .gl-card details { border-top: 1px solid var(--ui-line); margin-top: 8px; font-size: .92em; }
+.gl-src { margin: 0 0 8px; padding-inline-start: 1.2em; font-size: 15px; overflow-wrap: anywhere; } .gl-src a { display: inline-block; padding-block: 6px; color: var(--ui-accent); }
+.gl-acts { display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--ui-line); margin-top: 8px; } .gl-acts button { min-height: var(--tap); padding: 0 10px; border: 0; background: none; color: var(--ui-accent); font-size: 16px; font-weight: 500; } .gl-acts button[aria-pressed=true] { color: var(--ui-gold); } .gl-acts span { font-size: 15px; color: var(--ui-soft); }
+.gl-note { display: block; padding-bottom: 8px; } .gl-note span { font-size: 15px; color: var(--ui-muted); } .gl-note textarea { width: 100%; font: inherit; font-size: 17px; padding: 8px 12px; color: var(--ui-text); background: var(--ui-sunken); border: 1px solid var(--border-strong); border-radius: var(--r-s); }
+.gl-step { display: flex; gap: 10px; margin-top: 18px; } .gl-step a { flex: 1; display: grid; align-content: center; min-height: 60px; padding: 8px 14px; border-radius: var(--r-s); border: 1px solid var(--border-strong); color: var(--ui-ink); text-decoration: none; font-weight: 600; line-height: 1.5; } .gl-step .next { background: var(--ui-fill); border-color: var(--ui-fill); color: #fff; } .gl-step small { font-weight: 400; font-size: 15px; }
+
+.gl-now { display: block; padding: 20px; border-radius: var(--r-l); background: var(--ui-band); color: #fff; text-decoration: none; } .gl-now b { display: block; font-family: var(--font-heading); font-size: 1.5em; line-height: 1.4; } .gl-now small { font-size: 17px; }
+.gl-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .gl-quick a { display: grid; place-items: center; min-height: 56px; padding: 6px 10px; border-radius: var(--r-s); border: 1px solid var(--border-strong); background: var(--ui-card); color: var(--ui-ink); font-weight: 600; text-decoration: none; text-align: center; line-height: 1.4; } .gl-quick .sos { background: var(--ui-maroon); border-color: var(--ui-maroon); color: #fff; }
+.gl-review ol { margin: 0; padding-inline-start: 1.4em; } .gl-review li { padding: 6px 0; } .gl-review li::marker { font-weight: 700; color: var(--ui-gold); } .gl-review section + section { border-top: 1px solid var(--ui-line); margin-top: 14px; }
+
+.gl-settings { margin-top: 36px; border-top: 1px solid var(--ui-line); } .gl-size { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .gl-switch { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; cursor: pointer; } .gl-switch input { width: 28px; height: 28px; flex: none; accent-color: var(--ui-fill); } .gl-switch b, .gl-switch small { display: block; } .gl-switch small { font-size: 15px; color: var(--ui-muted); }
+.gl-offline { margin-top: 20px; padding: 4px 16px 14px; border-radius: var(--r-m); background: var(--ui-tonal); } .gl-offline progress { width: 100%; height: 12px; accent-color: var(--ui-fill); } .gl-offline .h-btn { border: 0; min-height: 52px; font-size: 18px; } .gl-offline .h-btn small { font-weight: 400; } .gl-ver, .gl-fine { font-size: 15px; color: var(--ui-soft); } .gl-offline .gl-err { color: var(--ui-bad); } .gl-net { font-weight: 600; }
+.gl-sign { text-align: center; margin: 32px 0 0; font-family: var(--font-heading); color: var(--ui-gold); }
+@media (prefers-color-scheme: light) { .gl-sign, .gl .gl-acts button[aria-pressed=true], .gl-chapters i { color: #735A24; } }
+/* Simplified view: one thing at a time, in larger type. */
+.gl.simple .gl-tags, .gl.simple .gl-filters { display: none; } .gl.simple .gl-acts button { min-height: 56px; font-size: 18px; } .gl.simple .gl-card { padding: 18px; }
+/* The staging band is fixed at the top of every page there. */
+.is-staging .gl-modes { top: 32px; } .gl-card { scroll-margin-top: 110px; }

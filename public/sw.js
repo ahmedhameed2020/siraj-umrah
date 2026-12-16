@@ -7,7 +7,8 @@
 // screens in the background, so they open offline even if never visited. Signing out, or a session that has ended,
 // removes them all.
 // The pilgrim guide (/guide, رفيق العمرة, the adhkar) is kept the same way, because the network at the Haram
-// is often too crowded to load anything: the first visit saves all three pages and the files they need.
+// is often too crowded to load anything: the first visit saves all its pages and the files they need,
+// and «جهّز دليلك قبل السفر» on /guide/learn does it on request and checks the result.
 //
 // «آخر تحديث» stamp: every saved page and JSON carries an `X-Saved-At` header (ISO time it was fetched). A page reads it
 // with `(await caches.match(location.pathname))?.headers.get('x-saved-at')` (see src/lib/savedAt.ts); a fetch of
@@ -19,14 +20,16 @@
 // different one (switched on another tab, or a booking's language applied at sign-in) also drops the other-language
 // copies. Clearing is more robust than keying copies by language: the worker cannot read the cookie (no cookie API in
 // Safari's worker), and a stale copy in the wrong language is worse than a page re-fetched on the next visit.
-const VERSION = 'v7'
+const VERSION = 'v8'
 const WALLET = 'wallet-v2'
 const GUIDE = 'guide-v2'
 const CACHE = `siraj-static-${VERSION}`
 const OFFLINE_URL = '/offline' // public/offline.html, served at /offline by Workers assets (html_handling auto-trailing-slash)
 const CONTACT_URL = '/api/contact'
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/media/emblem.jpg']
-const GUIDE_PAGES = ['/guide', '/guide/umrah', '/guide/duas']
+const GUIDE_PAGES = ['/guide', '/guide/umrah', '/guide/duas', '/guide/learn']
+const MANIFEST_URL = '/api/guide/manifest'
+const GUIDE_COPY = '/__guide' // in GUIDE: which content version is saved, when, and its size
 const PORTAL_PAGES = ['/portal', '/portal/wallet', '/portal/help', '/portal/lost', '/portal/trip']
 const PORTAL_DATA = ['/api/my-trip']
 const isWallet = (url) => PORTAL_PAGES.includes(url.pathname) || PORTAL_DATA.includes(url.pathname) ||
@@ -82,8 +85,85 @@ let guideAt = 0
 async function keepWholeGuide() {
   if (Date.now() - guideAt < 6 * 3600_000) return
   guideAt = Date.now()
-  await Promise.all(GUIDE_PAGES.map((path) => fetch(path, { credentials: 'same-origin' }).then((r) => r.ok && keepPage(GUIDE, path, r)).catch(() => {})))
+  await prepareGuide(() => {}).catch(() => { guideAt = 0 })
 }
+
+const build = (html) => [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])]
+
+/** Reads the saved copy itself: every page, and every script, style and font those pages need. */
+async function guideStatus() {
+  const cache = await caches.open(GUIDE)
+  const saved = await cache.match(GUIDE_COPY).then((r) => (r ? r.json() : null))
+  if (!saved) return { version: null, at: null, missing: [], bytes: 0 }
+  const missing = []
+  for (const path of saved.pages) {
+    const page = await cache.match(path)
+    if (!page) { missing.push(path); continue }
+    for (const f of build(await page.text())) if (!(await caches.match(f))) missing.push(f)
+  }
+  for (const f of saved.files) if (!(await caches.match(f))) missing.push(f)
+  return { version: saved.version, at: saved.at, missing: [...new Set(missing)], bytes: saved.bytes }
+}
+
+/**
+ * «جهّز دليلك قبل السفر» (ADR-014): fetches the manifest and everything it names, and notes the version only after
+ * finding all of it in the cache. Pages the site no longer serves (withdrawn) are removed from the phone.
+ */
+async function prepareGuide(progress) {
+  const manifest = await fetch(MANIFEST_URL, { credentials: 'same-origin', cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('manifest'); return r.json() })
+  const cache = await caches.open(GUIDE), statics = await caches.open(CACHE)
+  for (const path of GUIDE_PAGES) if (!manifest.pages.includes(path)) await cache.delete(path)
+  const files = new Set(manifest.files)
+  let bytes = 0, done = 0
+  const total = () => manifest.pages.length + files.size
+  for (const path of manifest.pages) {
+    const r = await fetch(path, { credentials: 'same-origin' })
+    if (r.status === 404 || r.status === 410) await cache.delete(path)
+    if (!r.ok || r.redirected) throw new Error(path)
+    const html = await r.clone().text()
+    bytes += new Blob([html]).size
+    build(html).forEach((f) => files.add(f))
+    await cache.put(path, await stamped(r))
+    await checkLanguage((html.match(/<html[^>]*\blang="([a-z]{2})"/) || [])[1] || '', GUIDE, path)
+    progress({ done: ++done, total: total(), finished: false })
+  }
+  await Promise.all([...files].map(async (f) => {
+    let hit = await caches.match(f)
+    if (!hit) { const r = await fetch(f); if (!r.ok) throw new Error(f); await statics.put(f, r.clone()); hit = r }
+    const { size } = await hit.clone().blob() // read first: `bytes += await` loses the files that finish meanwhile
+    bytes += size
+    progress({ done: ++done, total: total(), finished: false })
+  }))
+  await cache.put(GUIDE_COPY, new Response(JSON.stringify({ version: manifest.version, at: new Date().toISOString(), pages: manifest.pages, files: manifest.files, bytes }), { headers: { 'Content-Type': 'application/json' } }))
+  return guideStatus()
+}
+
+let checkedAt = 0
+/**
+ * Back online: has the guide changed since it was saved? Then the old copy of the companion goes at once (something in it
+ * may have been withdrawn) and a fresh one is fetched. A phone that stays offline cannot know, and the page says so.
+ */
+async function checkGuide(force) {
+  if (!force && Date.now() - checkedAt < 15 * 60_000) return
+  checkedAt = Date.now()
+  const cache = await caches.open(GUIDE)
+  const saved = await cache.match(GUIDE_COPY).then((r) => (r ? r.json() : null))
+  if (!saved) return
+  const now = await fetch(MANIFEST_URL, { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  if (!now) { checkedAt = 0; return }
+  if (now.version === saved.version) return
+  await Promise.all([cache.delete('/guide/learn'), cache.delete(GUIDE_COPY)])
+  await prepareGuide(() => {}).catch(() => { checkedAt = 0 })
+}
+
+self.addEventListener('message', (event) => {
+  const port = event.ports[0], type = event.data && event.data.type
+  if (type === 'guide-check') { event.waitUntil(checkGuide(true)); return }
+  if (!port || (type !== 'guide-status' && type !== 'guide-prepare')) return
+  event.waitUntil((type === 'guide-prepare' ? prepareGuide((p) => port.postMessage(p)) : guideStatus())
+    .then((s) => port.postMessage({ ...s, done: 1, total: 1, finished: true }))
+    .catch(async (e) => port.postMessage({ ...(await guideStatus()), done: 0, total: 1, finished: true, error: String(e && e.message || e) })))
+})
 
 let portalAt = 0
 /** After /portal loads, the rest of the pilgrim's screens are saved too (at most once an hour). */
@@ -180,7 +260,9 @@ self.addEventListener('fetch', (event) => {
   if (isGuide(url) && request.mode === 'navigate') {
     event.respondWith(
       fetch(request).then((response) => {
-        if (response.ok) event.waitUntil(keepPage(GUIDE, url.pathname, response.clone()).then(keepWholeGuide))
+        if (response.ok) event.waitUntil(keepPage(GUIDE, url.pathname, response.clone()).then(keepWholeGuide).then(() => checkGuide()))
+        // Everything in it was withdrawn: the saved copy goes too.
+        else if (response.status === 404 || response.status === 410) event.waitUntil(caches.open(GUIDE).then((c) => c.delete(url.pathname)))
         return response
       }).catch(() => caches.open(GUIDE).then((cache) => cache.match(url.pathname)).then((hit) => hit || caches.match(OFFLINE_URL))),
     )
@@ -196,7 +278,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => offlinePage(url)))
+    event.respondWith(fetch(request).then((response) => { event.waitUntil(checkGuide()); return response }).catch(() => offlinePage(url)))
     return
   }
   if (isStaticAsset(url)) {
