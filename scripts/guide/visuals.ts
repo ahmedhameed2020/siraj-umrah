@@ -12,8 +12,9 @@ interface Request { asset: string; try: number; at: string; usd: number; request
 const SPEND = JSON.parse(readFileSync('docs/guide/visual-spend.json', 'utf8')) as { capUsd: number; requests: Request[] }
 /** The try kept for each pilot, and what a person still has to say about it. */
 const PICKED: Record<string, { file: string; state: string }> = {
-  'RQ-001': { file: 'rq-001-t1.png', state: 'generated, awaiting owner and religious approval' }, 'RQ-002': { file: 'rq-002-t6.png', state: 'generated, reference only' }, 'RQ-003': { file: 'rq-003-t2.png', state: 'generated, awaiting owner and religious approval' },
-  'RQ-004': { file: 'rq-004-t5.png', state: 'generated, not accurate enough' }, 'RQ-005': { file: 'rq-005-t5.png', state: 'generated, awaiting owner and religious approval' },
+  'RQ-001': { file: 'rq-001-t1.png', state: 'visually approved, awaiting religious review' }, 'RQ-002': { file: 'rq-002-t8.png', state: 'visually approved, reference only' }, 'RQ-003': { file: 'rq-003-t2.png', state: 'visually approved, awaiting religious review' },
+  'RQ-004': { file: 'rq-004-t5.png', state: 'generated, not accurate enough' }, 'RQ-005': { file: 'rq-005-t5.png', state: 'visually approved, awaiting religious review' },
+  ...Object.fromEntries(([['007', 1], ['008', 2], ['009', 1], ['010', 2], ['011', 1], ['012', 1], ['040', 1], ['044', 2]] as const).map(([n, t]) => [`RQ-${n}`, { file: `rq-${n}-t${t}.png`, state: 'generated, awaiting owner and religious approval' }])),
 }
 const spent = (id?: string) => SPEND.requests.filter((r) => !id || r.asset === id).reduce((n, r) => n + r.usd, 0)
 const TRIES = 3, EDITS = 1
@@ -92,13 +93,13 @@ const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '\\|')
 export function writeVisuals() {
   writeFileSync('docs/guide/visual-assets.json', JSON.stringify({ styleA: STYLE, styleB: FLAT, negativePrompt: NEGATIVE, model: MODEL, listedPriceUsd: PRICE, assets: ASSETS }, null, 1) + '\n')
   const n = (c: Category) => ASSETS.filter((a) => a.category === c).length, gen = ASSETS.filter((a) => a.model), pilots = ASSETS.filter((a) => a.pilot).sort((a, b) => a.pilot! - b.pilot!)
-  const STATUS: Record<string, string> = { 'drawn, awaiting approval': 'مرسوم، ينتظر الاعتماد', planned: 'مخطط', 'generated, awaiting owner and religious approval': 'وُلّدت، تنتظر اعتماد المالك والمراجع', 'generated, reference only': 'وُلّدت، مرجع داخلي للشخصية', 'generated, not accurate enough': 'وُلّدت، ولم تبلغ الدقة المطلوبة', 'awaiting licensed source': 'ينتظر صورة مرخّصة', 'planned, after pilot approval': 'بعد اعتماد العينات' }
+  const STATUS: Record<string, string> = { 'drawn, awaiting approval': 'مرسوم، ينتظر الاعتماد', planned: 'مخطط', 'generated, awaiting owner and religious approval': 'وُلّدت، تنتظر اعتماد المالك والمراجع', 'visually approved, reference only': 'معتمدة بصريًا، مرجع داخلي للشخصية', 'visually approved, awaiting religious review': 'معتمدة بصريًا، تنتظر المراجعة المختصة', 'generated, not accurate enough': 'وُلّدت، ولم تبلغ الدقة المطلوبة', 'awaiting licensed source': 'ينتظر صورة مرخّصة', 'planned, after pilot approval': 'بعد اعتماد العينات' }
   const REV: Record<string, string> = { religious: 'شرعية', architectural: 'معمارية', medical: 'طبية', design: 'تصميم' }
   writeFileSync('docs/guide/VISUAL-ASSET-MANIFEST.md', `# سجل المواد البصرية لرفيق المعتمر
 
 يُولَّد هذا الملف من \`scripts/guide/visuals.ts\` بالأمر \`npm run guide visuals\`. لا تعدّله يدويًا. النسخة الآلية الكاملة بكل الحقول في \`visual-assets.json\`.
 
-**وُلّدت العينات الخمس فقط، ولم يُعتمد شيء منها.** ${ASSETS.length} مادة: ${n('A')} مشهدًا تحريريًا (A)، و${n('B')} رسمًا تعليميًا (B)، و${n('C')} صور حقيقية مرخّصة (C)، و${n('D')} رسوم دقيقة بالكود (D).
+**اعتُمدت الهوية البصرية V1.0 (انظر VISUAL-APPROVALS.md). الدفعة الأولى تنتظر رأي المالك. لا اعتماد شرعيًا لأي صورة.** ${ASSETS.length} مادة: ${n('A')} مشهدًا تحريريًا (A)، و${n('B')} رسمًا تعليميًا (B)، و${n('C')} صور حقيقية مرخّصة (C)، و${n('D')} رسوم دقيقة بالكود (D).
 
 ## قواعد ثابتة
 
@@ -119,7 +120,7 @@ ${pilots.map((a) => `### عينة ${a.pilot}: ${a.purpose} (${a.id})\n\n- الن
 `)
   writeFileSync('docs/guide/VISUAL-PRODUCTION-COSTS.md', `# تكلفة الإنتاج البصري
 
-الحالة: **وُلّدت العينات الخمس. المسجل حسب السعر المعلن ${spent().toFixed(2)}$ من سقف ${SPEND.capUsd}$. الخصم الفعلي يظهر في لوحة Higgsfield وحدها، ويؤكده المالك. بقية الصور تتوقف على اعتماد العينات.**
+الحالة: **اعتُمدت الهوية البصرية V1.0، ووُلّدت الدفعة الأولى (8 صور). المسجل حسب السعر المعلن ${spent().toFixed(2)}$ من سقف ${SPEND.capUsd}$. الخصم الفعلي يظهر في لوحة Higgsfield وحدها، ويؤكده المالك. بقية الصور تحتاج ميزانية جديدة.**
 
 ## ما تحققنا منه (16-12-2026)
 

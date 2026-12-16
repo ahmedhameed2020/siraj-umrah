@@ -42,14 +42,26 @@ export function ActionSheet({ r, open, onClose, a }: { r: View; open: boolean; o
   )
 }
 
+/** A picture and, when it has any, numbered names for the things in it: real text, so it is read aloud and translated. */
+function Pic({ p }: { p: NonNullable<View['picture']> }) {
+  // eslint-disable-next-line @next/next/no-img-element -- served by our own gated route and kept offline by its address
+  const img = <img className="ga-pic" src={p.src} alt={p.alt} width={p.width} height={p.height} loading="lazy" decoding="async" />
+  if (!p.labels) return img
+  return (
+    <figure className="ga-fig">
+      <div>{img}{p.labels.map((l, i) => <b key={l.text} aria-hidden="true" style={{ left: `${l.x}%`, top: `${l.y}%` }}>{i + 1}</b>)}</div>
+      <figcaption><ol>{p.labels.map((l) => <li key={l.text}>{l.text}</li>)}</ol></figcaption>
+    </figure>
+  )
+}
+
 /** One idea of the guide. In the simplified view only the action and the words remain. */
 export function RecordCard({ r, a }: { r: View; a: CardActions }) {
   const { t, dir } = useT()
   const [open, setOpen] = useState(false)
   return (
     <article className={`ga-card ${r.kind}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- served by our own gated route and kept offline by its address */}
-      {r.picture && !a.simple && <img className="ga-pic" src={r.picture.src} alt={r.picture.alt} width={r.picture.width} height={r.picture.height} loading="lazy" decoding="async" />}
+      {r.picture && !a.simple && <Pic p={r.picture} />}
       <header>
         <div>
           {r.ruling && <p className={`ga-rule ${r.ruling}`} dir={dir}>{t(`guide.learn.ruling.${r.ruling}`)}</p>}

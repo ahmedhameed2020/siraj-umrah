@@ -30,7 +30,7 @@
     "religious",
     "design"
    ],
-   "status": "generated, awaiting owner and religious approval",
+   "status": "visually approved, awaiting religious review",
    "usage": "PWA+PDF",
    "alt": "معتمر بثياب الإحرام من الخلف ينظر إلى أفق هادئ عند الفجر",
    "version": 1
@@ -51,16 +51,16 @@
    "background": "مشهد حقيقي هادئ",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": 0.48,
-   "requestId": "01a27f87-b126-7ca5-804e-f1da745dab86",
-   "master": "rq-002-t6.png",
+   "actualCostUsd": 0.64,
+   "requestId": "01a27fa3-a33d-70dd-a16b-4305e379f93b",
+   "master": "rq-002-t8.png",
    "source": null,
    "licence": null,
    "reviews": [
     "religious",
     "design"
    ],
-   "status": "generated, reference only",
+   "status": "visually approved, reference only",
    "usage": "PWA",
    "alt": "الشخصية المرجعية: رجل في الأربعينيات بثياب الإحرام من أربع زوايا",
    "version": 1
@@ -89,7 +89,7 @@
    "reviews": [
     "design"
    ],
-   "status": "generated, awaiting owner and religious approval",
+   "status": "visually approved, awaiting religious review",
    "usage": "PWA+PDF",
    "alt": "حقيبة مفتوحة وحولها ثياب الإحرام ونعلان وعلبة دواء وشاحن وقارورة ماء",
    "version": 1
@@ -149,7 +149,7 @@
     "religious",
     "design"
    ],
-   "status": "generated, awaiting owner and religious approval",
+   "status": "visually approved, awaiting religious review",
    "usage": "PWA+PDF",
    "alt": "شاب يدفع كرسيًا متحركًا يجلس عليه رجل مسن في ممر واسع",
    "version": 1
@@ -199,15 +199,15 @@
    "background": "مشهد حقيقي هادئ",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.08,
+   "requestId": "01a27fa4-e392-7189-8182-bd1858551d02",
+   "master": "rq-007-t1.png",
    "source": null,
    "licence": null,
    "reviews": [
     "design"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA",
    "alt": "رجل يراجع أوراق سفره على طاولة في بيته",
    "version": 1
@@ -228,15 +228,15 @@
    "background": "#FAF7EF",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.16,
+   "requestId": "01a27fab-6afd-7277-bdca-2b124182851d",
+   "master": "rq-008-t2.png",
    "source": null,
    "licence": null,
    "reviews": [
     "medical"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA+PDF",
    "alt": "علبة دواء أسبوعية وبطاقة تعريف فارغة بحبل",
    "version": 1
@@ -257,15 +257,15 @@
    "background": "مشهد حقيقي هادئ",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.08,
+   "requestId": "01a27fa6-5b1c-7b31-a83f-3aed8f825342",
+   "master": "rq-009-t1.png",
    "source": null,
    "licence": null,
    "reviews": [
     "design"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA",
    "alt": "رجال يصعدون إلى حافلة حديثة عند الصباح",
    "version": 1
@@ -286,15 +286,15 @@
    "background": "مشهد حقيقي هادئ",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.16,
+   "requestId": "01a27fae-c853-771c-bb5e-a5f6dcf1859f",
+   "master": "rq-010-t2.png",
    "source": null,
    "licence": null,
    "reviews": [
     "design"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA",
    "alt": "الحافلة متوقفة في استراحة على طريق صحراوي",
    "version": 1
@@ -315,15 +315,15 @@
    "background": "#FAF7EF",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.08,
+   "requestId": "01a27fa8-0642-71a8-a040-0fc6e8313193",
+   "master": "rq-011-t1.png",
    "source": null,
    "licence": null,
    "reviews": [
     "design"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA+PDF",
    "alt": "حقيبة يد فيها جواز ودواء وثياب إحرام وماء",
    "version": 1
@@ -344,15 +344,15 @@
    "background": "#FAF7EF",
    "references": "RQ-002",
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.08,
+   "requestId": "01a27fa5-993a-724f-a8d2-a4bb9cab692e",
+   "master": "rq-012-t1.png",
    "source": null,
    "licence": null,
    "reviews": [
     "religious"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA+PDF",
    "alt": "رجل بالإزار والرداء ونعلين، والرأس مكشوف",
    "version": 1
@@ -1161,15 +1161,15 @@
    "background": "مشهد حقيقي هادئ",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.08,
+   "requestId": "01a27fa9-9963-7d54-aa20-0fc0f3bf1f68",
+   "master": "rq-040-t1.png",
    "source": null,
    "licence": null,
    "reviews": [
     "design"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA",
    "alt": "رجل مسن يجلس ويشرب الماء ومعه رفيقه",
    "version": 1
@@ -1277,15 +1277,15 @@
    "background": "#FAF7EF",
    "references": null,
    "estimatedCostUsd": 0.32,
-   "actualCostUsd": null,
-   "requestId": null,
-   "master": null,
+   "actualCostUsd": 0.16,
+   "requestId": "01a27fad-8a24-73f5-8dd1-0d10eed0e4dd",
+   "master": "rq-044-t2.png",
    "source": null,
    "licence": null,
    "reviews": [
     "medical"
    ],
-   "status": "planned, after pilot approval",
+   "status": "generated, awaiting owner and religious approval",
    "usage": "PWA+PDF",
    "alt": "مظلة وقارورة ماء ومنشفة مبللة",
    "version": 1

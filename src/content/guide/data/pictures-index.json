@@ -16,5 +16,41 @@
   "height": 667,
   "bytes": 43180,
   "sha": "adc06a35f7873078"
+ },
+ "rq-007": {
+  "width": 1000,
+  "height": 667,
+  "bytes": 22168,
+  "sha": "705565a9d22f8278"
+ },
+ "rq-008": {
+  "width": 1000,
+  "height": 750,
+  "bytes": 17440,
+  "sha": "8e9a6df0176b5f2d"
+ },
+ "rq-009": {
+  "width": 1000,
+  "height": 562,
+  "bytes": 38540,
+  "sha": "0db67cc956af385c"
+ },
+ "rq-011": {
+  "width": 1000,
+  "height": 750,
+  "bytes": 21532,
+  "sha": "87b2a8c63402cb98"
+ },
+ "rq-040": {
+  "width": 1000,
+  "height": 667,
+  "bytes": 30696,
+  "sha": "c6fdbc4a98d83684"
+ },
+ "rq-044": {
+  "width": 1000,
+  "height": 750,
+  "bytes": 28230,
+  "sha": "0b1c27ba2bc57221"
  }
 }

@@ -26,6 +26,20 @@ Schema: all 25 migrations applied to `siraj-staging` (recorded in its `d1_migrat
 
 Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enabled = 0` everywhere until the official portal is known.
 
+## العزل الفعلي لصلاحية النشر (جاهز، ينتظر الرمز)
+
+منذ 15 سبتمبر 2026 يقبل Cloudflare رمزًا محصورًا في Worker واحد بدور **Editor**، لكن من **Account API Tokens** لا من رموز المستخدم. وWorkers Builds لا يقبل هذا النوع بعد، فالنشر ينتقل إلى GitHub Actions (`.github/workflows/staging.yml`).
+
+1. المالك ينشئ الرمز: Manage Account ← Account API Tokens ← Create. النطاق: Specified Workers ← `siraj-umrah-staging` وحده. الدور: Editor. لا D1 ولا R2 ولا Zone. الانتهاء: 90 يومًا.
+2. يحفظه بنفسه في GitHub ← Settings ← Secrets and variables ← Actions باسم `STAGING_DEPLOY_TOKEN`. لا يُرسل في محادثة ولا يُكتب في ملف.
+3. عند أول push يعمل `scripts/staging/check-token.mjs` قبل الرفع: قراءات فقط، ويجب أن يُرفض الرمز (401 أو 403) عند Worker الإنتاج وقاعدته وملفاته. أي إجابة أخرى توقف النشر.
+4. `scripts/staging/deploy.sh` يرفع نسخة ويحوّل إليها زيارات Staging. لا يكتب نطاقات ولا جداول زمنية.
+5. بعد نجاحه مرة: فصل Workers Builds عن `siraj-umrah-staging` وحذف رمزه القديم. عندها لا يبقى لمسار Staging أي رمز يصل إلى الإنتاج.
+
+المراجع: developers.cloudflare.com/workers/authorization/workers وdevelopers.cloudflare.com/workers/ci-cd/builds/configuration (16-12-2026).
+
+رموز البناء القديمة لمشاريع أخرى في الحساب نفسه واسعة الصلاحية أيضًا. لم تُمس، وتضييقها قرار منفصل.
+
 ## رمز البناء (Build token) بأقل صلاحيات — يعمله أحمد بنفسه
 
 نموذج «Create an app» لا يقبل لصق رمز: يعرض رموز البناء الموجودة أو «Create new token» فقط.

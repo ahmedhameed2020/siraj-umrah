@@ -1,12 +1,20 @@
 {
  "capUsd": 3,
- "approved": "وافق المالك في 16-12-2026 على العينات الخمس، شاملة إعادة المحاولات",
+ "approved": "وافق المالك في 16-12-2026 على العينات الخمس، شاملة إعادة المحاولات. وفي 16-12-2026 الساعة 19:12 اعتمد الهوية البصرية V1.0 وطلب إكمال الإنتاج على دفعات وفق الميزانية المعتمدة. الدفعة الأولى داخل السقف نفسه، والزيادة عليه تحتاج موافقة جديدة",
  "approvedAssets": [
   "RQ-001",
   "RQ-002",
   "RQ-003",
   "RQ-004",
-  "RQ-005"
+  "RQ-005",
+  "RQ-007",
+  "RQ-008",
+  "RQ-009",
+  "RQ-010",
+  "RQ-011",
+  "RQ-012",
+  "RQ-040",
+  "RQ-044"
  ],
  "requests": [
   {
@@ -306,6 +314,209 @@
    "status": "completed",
    "file": "visual-masters/rq-002-t6.png",
    "note": "edit: sheet closed across the chest"
+  },
+  {
+   "asset": "RQ-002",
+   "try": 7,
+   "at": "2026-12-16T16:14:55.006Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f87-b126-7ca5-804e-f1da745dab86/329fcdd3-e8d8-4dd2-af32-bb8fc78758c8.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa2-a4ed-77c6-a624-3ec3bc33fa76",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t7.png",
+   "note": "owner: clearer wrap, izar and rida apart"
+  },
+  {
+   "asset": "RQ-002",
+   "try": 8,
+   "at": "2026-12-16T16:16:00.101Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f87-b126-7ca5-804e-f1da745dab86/329fcdd3-e8d8-4dd2-af32-bb8fc78758c8.png",
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27ec9-2357-7fa0-b94d-f78a40a26cc9/1b4150b1-17ac-4e07-8316-deb09bb7072f.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa3-a33d-70dd-a16b-4305e379f93b",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t8.png",
+   "note": "owner: clearer wrap; cover drape as reference"
+  },
+  {
+   "asset": "RQ-007",
+   "try": 1,
+   "at": "2026-12-16T16:17:22.116Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27fa3-a33d-70dd-a16b-4305e379f93b/39383eb8-1c90-4edb-8026-ac3821683438.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa4-e392-7189-8182-bd1858551d02",
+   "status": "completed",
+   "file": "visual-masters/rq-007-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-012",
+   "try": 1,
+   "at": "2026-12-16T16:18:08.407Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27fa3-a33d-70dd-a16b-4305e379f93b/39383eb8-1c90-4edb-8026-ac3821683438.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa5-993a-724f-a8d2-a4bb9cab692e",
+   "status": "completed",
+   "file": "visual-masters/rq-012-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-009",
+   "try": 1,
+   "at": "2026-12-16T16:18:58.026Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27fa3-a33d-70dd-a16b-4305e379f93b/39383eb8-1c90-4edb-8026-ac3821683438.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa6-5b1c-7b31-a83f-3aed8f825342",
+   "status": "completed",
+   "file": "visual-masters/rq-009-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-008",
+   "try": 1,
+   "at": "2026-12-16T16:19:54.271Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f84-9e1b-75cb-ace6-8860e32328f9/3ccd5dd9-dd28-4ea5-b538-6d36837c7093.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa7-36bf-7322-aeb7-f00132a6550c",
+   "status": "completed",
+   "file": "visual-masters/rq-008-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-011",
+   "try": 1,
+   "at": "2026-12-16T16:20:47.397Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f84-9e1b-75cb-ace6-8860e32328f9/3ccd5dd9-dd28-4ea5-b538-6d36837c7093.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa8-0642-71a8-a040-0fc6e8313193",
+   "status": "completed",
+   "file": "visual-masters/rq-011-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-044",
+   "try": 1,
+   "at": "2026-12-16T16:21:40.561Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f84-9e1b-75cb-ace6-8860e32328f9/3ccd5dd9-dd28-4ea5-b538-6d36837c7093.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa8-d62b-779a-81b5-eb354c793ed5",
+   "status": "completed",
+   "file": "visual-masters/rq-044-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-040",
+   "try": 1,
+   "at": "2026-12-16T16:22:30.572Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f85-92e1-762d-9543-803c61fec905/633ab59b-d549-4f27-88e7-47102c2dccea.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27fa9-9963-7d54-aa20-0fc0f3bf1f68",
+   "status": "completed",
+   "file": "visual-masters/rq-040-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-010",
+   "try": 1,
+   "at": "2026-12-16T16:23:17.208Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f84-9e1b-75cb-ace6-8860e32328f9/3ccd5dd9-dd28-4ea5-b538-6d36837c7093.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27faa-4f76-7b1f-ab5e-e8172ee561a6",
+   "status": "completed",
+   "file": "visual-masters/rq-010-t1.png",
+   "note": "batch 1, approved reference"
+  },
+  {
+   "asset": "RQ-008",
+   "try": 2,
+   "at": "2026-12-16T16:24:29.811Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27fab-6afd-7277-bdca-2b124182851d",
+   "status": "completed",
+   "file": "visual-masters/rq-008-t2.png",
+   "note": "batch 1, second try without reference"
+  },
+  {
+   "asset": "RQ-044",
+   "try": 2,
+   "at": "2026-12-16T16:26:48.878Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27fad-8a24-73f5-8dd1-0d10eed0e4dd",
+   "status": "completed",
+   "file": "visual-masters/rq-044-t2.png",
+   "note": "batch 1, second try without reference"
+  },
+  {
+   "asset": "RQ-010",
+   "try": 2,
+   "at": "2026-12-16T16:28:10.241Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [],
+   "usd": 0.08,
+   "requestId": "01a27fae-c853-771c-bb5e-a5f6dcf1859f",
+   "status": "completed",
+   "file": "visual-masters/rq-010-t2.png",
+   "note": "batch 1, second try without reference"
   }
  ]
 }
