@@ -1,12 +1,12 @@
 # Staging (بيئة الاختبار)
 
-> **16-12-2026: البيئة غير موجودة الآن.** لا يظهر في حساب Cloudflare لا Worker `siraj-umrah-staging` ولا D1 `siraj-staging`، وبقي R2 `siraj-files-staging` وحده، والدومين يرد 502. ما يلي وصفها حين كانت تعمل. إعادة إنشائها تحتاج موافقة المالك.
+> **16-12-2026: أُعيد إنشاء البيئة بموافقة المالك** لتجربة «رفيق المعتمر». القاعدة الجديدة `siraj-staging` (79d34bde…) فيها مخطط الـ43 ترحيلًا كاملًا وبيانات وهمية، ومنها الهواتف وبيانات البنك. تُبنى من الفرع `feat/rafiq-companion` وحده.
 
 | | Production | Staging |
 |---|---|---|
 | Worker | `siraj-umrah` | `siraj-umrah-staging` |
 | Domain | sirajumrah.com | staging.sirajumrah.com (behind Cloudflare Access) |
-| D1 | `siraj` (f647e64b…) | `siraj-staging` (dfeed3c4…) |
+| D1 | `siraj` (f647e64b…) | `siraj-staging` (79d34bde…) |
 | R2 | `siraj-files` | `siraj-files-staging` |
 | Session key | own `session_key` / `SESSION_SECRET` | its own, generated in its own D1 |
 | Connector key | own | its own, generated in its own D1 |

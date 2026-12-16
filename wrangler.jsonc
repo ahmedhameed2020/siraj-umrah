@@ -42,7 +42,7 @@
         {
           "binding": "DB",
           "database_name": "siraj-staging",
-          "database_id": "dfeed3c4-58da-4bbc-8c84-aec13f30565f",
+          "database_id": "79d34bde-e4c0-430a-8de1-7e1d34f10fd4",
           "migrations_dir": "migrations"
         }
       ],
