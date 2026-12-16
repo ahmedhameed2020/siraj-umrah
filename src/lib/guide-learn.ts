@@ -25,5 +25,12 @@ export function matches(query: string, texts: (string | undefined)[]) {
   const all = normalise(texts.filter(Boolean).join(' '))
   return words.length > 0 && words.every((w) => all.includes(w))
 }
-/** The chapter that belongs to each stage of the step-by-step companion. */
-export const STAGE_CHAPTER = { start: 4, ihram: 4, talbiyah: 5, tawaf: 6, rakatain: 7, zamzam: 7, sai: 8, halq: 9, done: 9 } as const
+export type Tab = 'home' | 'trip' | 'rites' | 'duas' | 'more'
+/** What an address shows: a tab (#duas), a chapter (#c6) over the tab it belongs to, or a page of «المزيد». */
+export function viewOf(hash: string, chapters: number[]): { tab: Tab; chapter: number | null; page: 'saved' | 'offline' | null } {
+  const h = hash.replace(/^#/, ''), n = Number(/^c(\d+)$/.exec(h)?.[1])
+  if (n === 10) return { tab: 'duas', chapter: null, page: null }
+  if (chapters.includes(n)) return { tab: n <= 3 ? 'trip' : n <= 9 || n === 13 || n === 17 ? 'rites' : 'more', chapter: n, page: null }
+  if (h === 'saved' || h === 'offline') return { tab: 'more', chapter: null, page: h }
+  return { tab: h === 'trip' || h === 'rites' || h === 'duas' || h === 'more' ? h : 'home', chapter: null, page: null }
+}

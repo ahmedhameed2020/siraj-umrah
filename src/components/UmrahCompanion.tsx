@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { DuaArabic, DuaGloss, QuranAyah, rich } from '@/components/GuideText'
+import { SaiLines, TawafRings } from '@/components/guide/Laps'
+import { Icon } from '@/components/guide/ui'
 import { useT } from '@/i18n/client'
 import { COMPANION_REFS, INITIAL, LAPS, STAGES, STORAGE_KEY, reduce, saiLeg, type CompanionState } from '@/lib/companion'
 import type { CompanionText, Dua, Quran } from '@/lib/guide'
@@ -32,31 +34,13 @@ function Ayah({ q }: { q: Quran }) {
   return <QuranAyah q={q} className="c-ayah" />
 }
 
-/** The lap ring: drawn clockwise from the top; RTL pages mirror it (counter-clockwise, as the Tawaf goes) in guide.css. */
-function Ring({ done }: { done: number }) {
+/** The laps drawn as they are walked (Laps.tsx), and the number of them under it. */
+function Ring({ done, sai, fresh }: { done: number; sai: boolean; fresh: boolean }) {
   const { t } = useT()
-  const r = 86
-  const c = 2 * Math.PI * r
   return (
-    <div className="c-ring" role="img" aria-label={t('guide.companion.ringLabel', { done, total: LAPS })}>
-      <svg viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r={r} className="track" />
-        <circle cx="100" cy="100" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - done / LAPS)} />
-        {Array.from({ length: LAPS }, (_, i) => {
-          const a = (i / LAPS) * 2 * Math.PI - Math.PI / 2
-          return <circle key={i} cx={100 + r * Math.cos(a)} cy={100 + r * Math.sin(a)} r="5" className={i < done ? 'dot on' : 'dot'} />
-        })}
-      </svg>
-      <div>{done === 0 ? <b className="c-zero">{t('guide.companion.ringStart')}</b> : <b>{done}</b>}<span>{done === 0 ? t('guide.companion.ringLaps', { total: LAPS }) : t('guide.companion.ringOf', { total: LAPS })}</span></div>
+    <div className="c-laps" role="img" aria-label={t('guide.companion.ringLabel', { done, total: LAPS })}>
+      {sai ? <SaiLines done={done} fresh={fresh} className="on-dark" /> : <TawafRings done={done} fresh={fresh} className="on-dark" />}
     </div>
-  )
-}
-
-function Chips({ done }: { done: number }) {
-  return (
-    <ol className="c-chips" aria-hidden="true">
-      {Array.from({ length: LAPS }, (_, i) => <li key={i} className={i < done ? 'on' : i === done ? 'now' : undefined}>{i + 1}</li>)}
-    </ol>
   )
 }
 
@@ -88,6 +72,11 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
       if (saved && typeof saved === 'object') dispatch({ type: 'load', state: saved })
+      // /guide/umrah#tawaf opens that counter; the laps already counted stay.
+      const want = STAGES.indexOf(location.hash.slice(1) as (typeof STAGES)[number])
+      if (want > 0) {
+        const state = reduce(INITIAL, { type: 'load', state: { ...INITIAL, ...saved, stage: want } })
+        localStorage.setItem(KEY, JSON.stringify(state)); dispatch({ type: 'load', state }); history.replaceState(null, '', location.pathname) }
     } catch {}
     setReady(true)
   }, [])
@@ -114,7 +103,14 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
   useEffect(() => { top.current?.scrollIntoView({ block: 'start' }) }, [s.stage])
 
   const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms) } catch {} }
-  const lap = () => { dispatch({ type: 'lap' }); setPulse((p) => p + 1); buzz(stage === 'tawaf' && s.tawaf === LAPS - 1 || stage === 'sai' && s.sai === LAPS - 1 ? [40, 60, 40] : 35) }
+  const last = useRef(0)
+  const [note, setNote] = useState('')
+  const lap = () => {
+    // A lap takes minutes: a second tap within two seconds is a slip of the thumb.
+    if (Date.now() - last.current < 2000) { setNote(tr('guide.app.tooSoon')); return }
+    last.current = Date.now(); setNote('')
+    dispatch({ type: 'lap' }); setPulse((p) => p + 1); buzz(stage === 'tawaf' && s.tawaf === LAPS - 1 || stage === 'sai' && s.sai === LAPS - 1 ? [40, 60, 40] : 35)
+  }
   const next = () => { dispatch({ type: 'next' }); buzz(20) }
 
   const t = text
@@ -151,21 +147,14 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
       const isTawaf = stage === 'tawaf'
       body = (
         <>
-          <Ring done={counted} key={`r${pulse}`} />
-          <Chips done={counted} />
+          <Ring done={counted} sai={!isTawaf} fresh={pulse > 0} />
+          <p className="c-num"><b>{counted}</b> {tr('guide.companion.ringOf', { total: LAPS })}</p>
           <p className="c-lap" aria-live="polite">
             {finished
               ? (isTawaf ? tr('guide.companion.finishedTawaf') : tr('guide.companion.finishedSai'))
               : isTawaf ? tr('guide.companion.lap', { ord: nth }) : rich(tr('guide.companion.saiLap', { ord: nth }), { from: <b>{from}</b>, to: <b>{to}</b> })}
           </p>
           {!isTawaf && !finished && <SaiTrack lap={counted + 1} />}
-          {!finished && (
-            <button type="button" className="c-tap" onClick={lap}>
-              <b>{isTawaf ? tr('guide.companion.tapTawaf', { ord: nth }) : tr('guide.companion.tapSai', { place: to })}</b>
-              <span>{isTawaf ? tr('guide.companion.tapTawafHint') : tr('guide.companion.tapSaiHint', { place: to })}</span>
-            </button>
-          )}
-          {counted > 0 && !finished && <button type="button" className="c-undo" onClick={() => { dispatch({ type: 'undo' }); buzz(15) }}>{tr('guide.companion.undo')}</button>}
           {!finished && isTawaf && (
             <>
               <div className="c-cue"><b>{tr('guide.companion.atStone')}</b><p>{t.tawaf.atStone}</p></div>
@@ -183,7 +172,13 @@ export function UmrahCompanion({ text, duas, quran }: Props) {
           )}
         </>
       )
-      action = finished ? <button type="button" className="c-go" onClick={next}>{isTawaf ? t.tawaf.action : t.sai.action}</button> : null
+      action = finished ? <button type="button" className="c-go" onClick={next}>{isTawaf ? t.tawaf.action : t.sai.action}</button> : (
+        <div className="c-count-bar">
+          <button type="button" className="c-tap" onClick={lap}>{isTawaf ? tr('guide.companion.tapTawaf', { ord: nth }) : tr('guide.companion.tapSai', { place: to })}</button>
+          <button type="button" className="c-undo" disabled={counted === 0} aria-label={tr('guide.companion.undo')} onClick={() => { dispatch({ type: 'undo' }); last.current = 0; setNote(''); buzz(15) }}><Icon name="undo" size={26} /></button>
+          <p role="status">{note}</p>
+        </div>
+      )
       break
     }
     case 'done':

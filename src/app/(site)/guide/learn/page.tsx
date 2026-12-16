@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { GuideLearn } from '@/components/guide/GuideLearn'
+import { GuideApp } from '@/components/guide/GuideApp'
 import { getGuide } from '@/content/guide'
 import { getTr } from '@/i18n/server'
+import { guideFor } from '@/lib/guide'
 import { getDb } from '@/lib/env'
 import { getSettings } from '@/lib/trips'
 
@@ -20,6 +21,7 @@ export default async function LearnPage() {
   // No approved translation: the approved Arabic, said plainly, rather than an empty page.
   const guide = own.records.length ? own : getGuide('ar')
   if (!guide.records.length) notFound()
+  const g = guideFor(locale)
   const s = await getSettings(await getDb())
-  return <GuideLearn guide={guide} contentLang={own.records.length ? locale : 'ar'} officePhone={(s.phone ?? '').replace(/\D/g, '')} />
+  return <GuideApp guide={guide} contentLang={own.records.length ? locale : 'ar'} checklist={g.checklist} numbers={g.numbers} officePhone={(s.phone ?? '').replace(/\D/g, '')} />
 }

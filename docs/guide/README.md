@@ -30,7 +30,7 @@ npm run guide visuals
 ## أين الأشياء
 
 - النصوص: `src/content/guide/records`. الآيات والأحاديث مقتطعة آليًا في `data/texts.json` ولا تُكتب باليد.
-- الشاشة: `/guide/learn`. غير موجودة على الموقع الحي ما دام لا شيء معتمدًا. مسودات Staging عليها تنبيه.
+- الشاشة: `/guide/learn`، وفيها خمسة تبويبات (`GuideApp.tsx`)، وعدّادا الطواف والسعي في `/guide/umrah`. غير موجودة على الموقع الحي ما دام لا شيء معتمدًا. مسودات Staging عليها تنبيه.
 - الحفظ دون إنترنت: `public/sw.js` و`/api/guide/manifest`.
 - ملفات PDF: `scripts/guide/booklets.ts`، ويصلح `pdf-text.py` البحث والنسخ بالعربية، ويفحص `pdf-check.py` النتيجة. تحتاج: `pip install pikepdf pypdfium2` وGoogle Chrome.
 - الصور: `VISUAL-ASSET-MANIFEST.md` و`VISUAL-PRODUCTION-COSTS.md`.

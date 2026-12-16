@@ -11,7 +11,7 @@ import { SOURCES } from '@/content/guide/sources'
 import type { GuideRecord, Ledger, Role } from '@/content/guide/types'
 import { GUIDE_CONTENT } from '@/i18n/dict/guide-content'
 import { GUIDE_FONTS, guideManifest } from '@/lib/guide-offline'
-import { loadLearn, matches } from '@/lib/guide-learn'
+import { loadLearn, matches, viewOf } from '@/lib/guide-learn'
 
 const TODAY = new Date('2026-12-16T09:00:00Z'), AT = '2026-12-16T08:00:00Z'
 const items = allItems()
@@ -134,5 +134,14 @@ describe('on the phone', () => {
   test('damaged storage is repaired', () => {
     expect(loadLearn('{bad').mode).toBe('learn')
     expect(loadLearn(JSON.stringify({ mode: 'x', read: ['a', 'a', 3], notes: { a: ' ', b: 'n' }, size: 9 }))).toEqual({ mode: 'learn', read: ['a'], fav: [], notes: { b: 'n' }, size: 0, simple: false })
+  })
+  test('every address opens the right tab, and an unknown one opens home', () => {
+    const all = CHAPTERS.map((c) => c.n)
+    expect(viewOf('#c6', all)).toEqual({ tab: 'rites', chapter: 6, page: null })
+    expect(viewOf('#c2', all).tab).toBe('trip'); expect(viewOf('#c12', all).tab).toBe('more')
+    expect(viewOf('#c10', all)).toEqual({ tab: 'duas', chapter: null, page: null })
+    expect(viewOf('#offline', all).page).toBe('offline')
+    expect(viewOf('#c6', [4])).toEqual({ tab: 'home', chapter: null, page: null })
+    expect(viewOf('#nonsense', all).tab).toBe('home')
   })
 })
