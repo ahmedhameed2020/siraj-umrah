@@ -9424,5 +9424,82 @@
    ],
    "quoteMeaning": {}
   }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ar",
+  "hash": "6f3c0f63a1b1b3d3",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "prepare.must",
+   "chapter": 2,
+   "kind": "lesson",
+   "nature": "official",
+   "title": "لا تسافر من دونها",
+   "body": [
+    "جواز سفر سارٍ.",
+    "تأشيرة تسمح بالعمرة لمن يحتاجها.",
+    "تصريح العمرة من تطبيق نسك.",
+    "البطاقة القطرية للمقيم.",
+    "شهادة لقاح الحمى الشوكية الرباعي، مأخوذًا قبل الوصول بعشرة أيام على الأقل. النوع المقترن يُقبل خمس سنوات، وعديد السكاريد ثلاثًا.",
+    "في موسم 1448هـ آخر إصدار لتأشيرات العمرة 9 مارس 2027، وآخر مغادرة للمعتمرين 7 أبريل 2027.",
+    "قد تتغير الشروط. راجع المكتب قبل سفرك بأسبوعين على الأقل."
+   ],
+   "sources": [
+    {
+     "id": "mygov-umrah"
+    },
+    {
+     "id": "moh-umrah-1447"
+    },
+    {
+     "id": "moh-vaccine"
+    },
+    {
+     "id": "spa-1448"
+    }
+   ]
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "en",
+  "hash": "f011dba88e14e336",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Do not travel without these",
+   "body": [
+    "A valid passport.",
+    "A visa that allows Umrah, if you need one.",
+    "An Umrah permit from the Nusuk app.",
+    "Your Qatar ID, if you are a resident.",
+    "A certificate for the quadrivalent (ACYW) meningitis vaccine, taken at least ten days before you arrive. The conjugate type is accepted for five years, the polysaccharide type for three.",
+    "In the 1448 AH season, the last day Umrah visas are issued is 9 March 2027, and the last day for pilgrims to leave is 7 April 2027.",
+    "Requirements can change. Check with the office at least two weeks before you travel."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ur",
+  "hash": "72bea6aa20f59147",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ان کے بغیر سفر نہ کریں",
+   "body": [
+    "کارآمد پاسپورٹ۔",
+    "جسے ضرورت ہو اس کے لیے عمرے کی اجازت والا ویزا۔",
+    "نسک ایپ سے عمرے کا اجازت نامہ۔",
+    "مقیم کے لیے قطری شناختی کارڈ۔",
+    "گردن توڑ بخار کے چار اقسام والے (ACYW) ٹیکے کا سرٹیفکیٹ، جو پہنچنے سے کم از کم دس دن پہلے لگا ہو۔ کنجوگیٹ ٹیکا پانچ سال تک اور پولی سیکرائیڈ تین سال تک قابلِ قبول ہے۔",
+    "موسم 1448ھ میں عمرہ ویزا جاری ہونے کی آخری تاریخ 9 مارچ 2027 ہے، اور معتمرین کی روانگی کی آخری تاریخ 7 اپریل 2027 ہے۔",
+    "شرائط بدل سکتی ہیں۔ سفر سے کم از کم دو ہفتے پہلے دفتر سے معلوم کریں۔"
+   ],
+   "quoteMeaning": {}
+  }
  }
 ]
