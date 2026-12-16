@@ -8478,5 +8478,951 @@
    "sha": "83594121380c4a7a",
    "record": "elder.chair"
   }
+ },
+ {
+  "item": "welcome.rights",
+  "lang": "ar",
+  "hash": "0bbff59eb7a339a9",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "welcome.rights",
+   "chapter": 1,
+   "kind": "lesson",
+   "nature": "religious",
+   "title": "قبل أن تسافر: قلبك وحقوق الناس",
+   "body": [
+    "اقصد بعمرتك وجه الله.",
+    "تُب إلى الله، ورُدّ ما عليك من حقوق وديون، أو استأذن أصحابها.",
+    "اكتب وصيتك، وأوصِ أهلك بخير."
+   ],
+   "sources": [
+    {
+     "id": "iw-hajj-manners"
+    },
+    {
+     "id": "iw-debts"
+    }
+   ]
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ar",
+  "hash": "dad5770d36cf11e5",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "prepare.must",
+   "chapter": 2,
+   "kind": "lesson",
+   "nature": "official",
+   "title": "لا تسافر من دونها",
+   "body": [
+    "جواز سفر سارٍ.",
+    "تأشيرة تسمح بالعمرة لمن يحتاجها.",
+    "تصريح العمرة من تطبيق نسك.",
+    "البطاقة القطرية للمقيم.",
+    "اسأل المكتب عن أي تطعيم مطلوب قبل سفرك بأسبوعين على الأقل."
+   ],
+   "sources": [
+    {
+     "id": "mygov-umrah"
+    },
+    {
+     "id": "moh-vaccine"
+    }
+   ]
+  }
+ },
+ {
+  "item": "tawaf.prepare",
+  "lang": "ar",
+  "hash": "97956df2385a862d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "tawaf.prepare",
+   "chapter": 6,
+   "kind": "lesson",
+   "nature": "religious",
+   "title": "قبل أن تبدأ الطواف",
+   "body": [
+    "توضأ.",
+    "ضع جوالك وأوراقك في مكان آمن."
+   ],
+   "men": "يُسن الاضطباع: اجعل وسط الرداء تحت كتفك الأيمن، وطرفيه على الأيسر.",
+   "women": "لا اضطباع عليها، وتبقى على سترها.",
+   "hadith": [
+    "idtiba"
+   ],
+   "difference": "الطهارة شرط لصحة الطواف عند الجمهور، وواجبة عند الحنفية.",
+   "review": "توضأ. والرجل يكشف كتفه الأيمن.",
+   "sources": [
+    {
+     "id": "h:idtiba"
+    },
+    {
+     "id": "sifat",
+     "at": "ص 20"
+    },
+    {
+     "id": "ifta-menses"
+    },
+    {
+     "id": "iw-raml"
+    }
+   ],
+   "hadithText": [
+    "فَرَمَلُوا بِالْبَيْتِ وَجَعَلُوا أَرْدِيَتَهُمْ تَحْتَ آبَاطِهِمْ قَدْ قَذَفُوهَا عَلَى عَوَاتِقِهِمُ الْيُسْرَى"
+   ]
+  }
+ },
+ {
+  "item": "tawaf.raml",
+  "lang": "ar",
+  "hash": "2ca5c201a53e8414",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "tawaf.raml",
+   "chapter": 6,
+   "kind": "lesson",
+   "nature": "religious",
+   "ruling": "sunnah",
+   "title": "الرَّمَل في الأشواط الثلاثة الأولى",
+   "body": [
+    "هو إسراع المشي مع تقارب الخطى."
+   ],
+   "men": "يُسن له إن وجد سعة. في الزحام يمشي كما تيسر.",
+   "women": "لا رَمَل عليها.",
+   "sources": [
+    {
+     "id": "h:idtiba"
+    },
+    {
+     "id": "sifat",
+     "at": "ص 20"
+    },
+    {
+     "id": "iw-raml"
+    }
+   ]
+  }
+ },
+ {
+  "item": "say.green",
+  "lang": "ar",
+  "hash": "7ef751c8bf4d2bf6",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "say.green",
+   "chapter": 8,
+   "kind": "lesson",
+   "nature": "religious",
+   "ruling": "sunnah",
+   "title": "بين العلمين الأخضرين",
+   "body": [
+    "ترى ضوءًا أخضر في السقف يحدد هذا الجزء."
+   ],
+   "men": "يُسن أن يسرع إن لم يؤذِ أحدًا.",
+   "women": "تمشي مشيها المعتاد.",
+   "review": "الرجل يسرع بين العلمين الأخضرين.",
+   "sources": [
+    {
+     "id": "sifat",
+     "at": "ص 21"
+    },
+    {
+     "id": "iw-say"
+    }
+   ]
+  }
+ },
+ {
+  "item": "women.ask",
+  "lang": "ar",
+  "hash": "d44e17626a9f20bd",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "women.ask",
+   "chapter": 11,
+   "kind": "lesson",
+   "nature": "religious",
+   "title": "اسألي عن حالتك",
+   "body": [
+    "أحوال الاستحاضة والنفاس ودواء تأخير الدورة تختلف من امرأة إلى أخرى.",
+    "للحكم اسألي عالمًا موثوقًا، وللدواء اسألي طبيبتك."
+   ],
+   "sources": [
+    {
+     "id": "iw-delay"
+    },
+    {
+     "id": "iw-brown"
+    }
+   ]
+  }
+ },
+ {
+  "item": "madinah.salam",
+  "lang": "ar",
+  "hash": "a7f1b93e12329bd8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "madinah.salam",
+   "chapter": 13,
+   "kind": "lesson",
+   "nature": "religious",
+   "title": "السلام على النبي ﷺ",
+   "body": [
+    "سلّم عليه بأدب وصوت منخفض، ثم على أبي بكر، ثم على عمر رضي الله عنهما.",
+    "ادعُ الله وحده. لا يُتمسح بالجدران ولا يُطاف بالقبر."
+   ],
+   "sources": [
+    {
+     "id": "iw-visit"
+    }
+   ]
+  }
+ },
+ {
+  "item": "madinah.rawdah",
+  "lang": "ar",
+  "hash": "c97e096cb8597766",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "madinah.rawdah",
+   "chapter": 13,
+   "kind": "lesson",
+   "nature": "official",
+   "title": "الروضة الشريفة",
+   "body": [
+    "تحتاج إلى حجز مسبق من تطبيق نسك. احجز مبكرًا، ولا تدفع لأحد مقابل الحجز."
+   ],
+   "hadith": [
+    "rawdah"
+   ],
+   "sources": [
+    {
+     "id": "h:rawdah"
+    },
+    {
+     "id": "haj-rawdah"
+    }
+   ],
+   "hadithText": [
+    "مَا بَيْنَ بَيْتِي وَمِنْبَرِي رَوْضَةٌ مِنْ رِيَاضِ الْجَنَّةِ"
+   ]
+  }
+ },
+ {
+  "item": "madinah.sites",
+  "lang": "ar",
+  "hash": "9e7b3f23f17a9df5",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "madinah.sites",
+   "chapter": 13,
+   "kind": "lesson",
+   "nature": "religious",
+   "title": "الأماكن التاريخية",
+   "body": [
+    "زرها للمعرفة والعبرة.",
+    "لا تُشرع لها عبادة خاصة لم ترد."
+   ],
+   "sources": [
+    {
+     "id": "iw-old"
+    }
+   ]
+  }
+ },
+ {
+  "item": "mistake.colour",
+  "lang": "ar",
+  "hash": "c1994e6384f9280f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "mistake.colour",
+   "chapter": 15,
+   "kind": "mistake",
+   "nature": "religious",
+   "title": "ظن أن للمرأة لونًا واجبًا في الإحرام",
+   "body": [],
+   "correct": "تلبس ما يسترها من ثيابها المعتادة",
+   "why": "لم يرد تخصيص لون لها.",
+   "sources": [
+    {
+     "id": "iw-colour"
+    },
+    {
+     "id": "iw-clothes"
+    }
+   ]
+  }
+ },
+ {
+  "item": "mistake.women-crowd",
+  "lang": "ar",
+  "hash": "c790cc21a6f88546",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "mistake.women-crowd",
+   "chapter": 15,
+   "kind": "mistake",
+   "nature": "religious",
+   "title": "دخول المرأة في زحام الرجال عند الحجر",
+   "body": [],
+   "correct": "تطوف من وراء الناس وتشير",
+   "why": "ذلك أستر لها وأسلم.",
+   "sources": [
+    {
+     "id": "h:riding"
+    },
+    {
+     "id": "iw-women-tawaf"
+    },
+    {
+     "id": "iw-women-behind"
+    }
+   ]
+  }
+ },
+ {
+  "item": "mistake.loud-group",
+  "lang": "ar",
+  "hash": "7ccdb95020a09e53",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "mistake.loud-group",
+   "chapter": 15,
+   "kind": "mistake",
+   "nature": "religious",
+   "title": "رفع الصوت بالدعاء في الطواف",
+   "body": [],
+   "correct": "ادعُ لنفسك بصوت تسمعه أنت",
+   "why": "حتى لا تشوش على من حولك.",
+   "sources": [
+    {
+     "id": "iw-voice"
+    }
+   ]
+  }
+ },
+ {
+  "item": "mistake.few-hairs",
+  "lang": "ar",
+  "hash": "c24e9203c27f593e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "mistake.few-hairs",
+   "chapter": 15,
+   "kind": "mistake",
+   "nature": "religious",
+   "title": "قص شعرات من جانب واحد",
+   "body": [],
+   "correct": "قصّر من جميع الرأس",
+   "why": "يعم التقصير الرأس كله، وهو أحوط.",
+   "sources": [
+    {
+     "id": "iw-cut"
+    },
+    {
+     "id": "iw-cut-quarter"
+    }
+   ],
+   "difference": "يلزم تعميم الشعر عند المالكية والحنابلة. ويجزئ عند الشافعية ثلاث شعرات، وعند الحنفية ربع الرأس. ومن عمّ رأسه خرج من الخلاف."
+  }
+ },
+ {
+  "item": "faq.read-phone",
+  "lang": "ar",
+  "hash": "be0ab950431c1252",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "faq.read-phone",
+   "chapter": 16,
+   "kind": "faq",
+   "nature": "religious",
+   "title": "هل يجوز أن أقرأ الدعاء من الهاتف؟",
+   "body": [
+    "ليس في الذكر والدعاء هنا شيء محدد، فادعُ من حفظك أو مما كتبته.",
+    "قف في مكان آمن حين تقرأ، ولا تمشِ في الزحام وعينك على الشاشة."
+   ],
+   "sources": [
+    {
+     "id": "baz-dua"
+    },
+    {
+     "id": "iw-phone"
+    }
+   ]
+  }
+ },
+ {
+  "item": "faq.sick",
+  "lang": "ar",
+  "hash": "26fff3a511606ae8",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "faq.sick",
+   "chapter": 16,
+   "kind": "faq",
+   "nature": "religious",
+   "title": "ماذا أفعل إذا مرضت أثناء العمرة؟",
+   "body": [
+    "صحتك أولًا: اجلس، وأخبر مرافقك والمشرف، واطلب الإسعاف على 997 إن اشتد الأمر.",
+    "يبقى إحرامك كما هو. اسأل أهل العلم إن لم تستطع الإكمال."
+   ],
+   "sources": [
+    {
+     "id": "mygov-numbers"
+    },
+    {
+     "id": "mewa"
+    },
+    {
+     "id": "iw-sick"
+    }
+   ]
+  }
+ },
+ {
+  "item": "faq.change-clothes",
+  "lang": "ar",
+  "hash": "dcc78fa125901dc9",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "faq.change-clothes",
+   "chapter": 16,
+   "kind": "faq",
+   "nature": "religious",
+   "title": "هل أغيّر ثياب الإحرام أو أغسلها؟",
+   "body": [
+    "نعم، إن اتسخت أو تعبت منها. إحرامك بالنية لا بالثوب."
+   ],
+   "sources": [
+    {
+     "id": "sifat",
+     "at": "ص 12"
+    },
+    {
+     "id": "iw-clothes"
+    }
+   ]
+  }
+ },
+ {
+  "item": "welcome.rights",
+  "lang": "en",
+  "hash": "cbd33cf881256252",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Before you travel: your heart and people's rights",
+   "body": [
+    "Intend your Umrah for the sake of Allah.",
+    "Repent to Allah, and return what you owe people in rights and debts, or ask their permission.",
+    "Write your will, and advise your family to do good."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "en",
+  "hash": "c3ae5dd0e0f3f6ff",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Do not travel without these",
+   "body": [
+    "A valid passport.",
+    "A visa that allows Umrah, if you need one.",
+    "An Umrah permit from the Nusuk app.",
+    "Your Qatar ID, if you are a resident.",
+    "Ask the office about any required vaccination at least two weeks before you travel."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.prepare",
+  "lang": "en",
+  "hash": "54d7a5d444157529",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Before you begin Tawaf",
+   "body": [
+    "Make wudu.",
+    "Put your phone and papers somewhere safe."
+   ],
+   "men": "Idtiba is Sunnah: pass the middle of the upper sheet under your right armpit, and its two ends over your left shoulder.",
+   "women": "There is no idtiba for her; she remains covered.",
+   "review": "Make wudu. A man uncovers his right shoulder.",
+   "difference": "For the majority, purity is a condition for Tawaf to be valid; for the Hanafis it is an obligation.",
+   "quoteMeaning": {
+    "idtiba": "They walked briskly around the House, passing their upper sheets under their armpits and throwing them over their left shoulders."
+   }
+  }
+ },
+ {
+  "item": "tawaf.raml",
+  "lang": "en",
+  "hash": "17007435a8bb9a96",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Raml in the first three laps",
+   "body": [
+    "It is walking briskly with short steps."
+   ],
+   "men": "It is Sunnah for him if there is room. In a crowd he walks as he can.",
+   "women": "There is no raml for her.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "say.green",
+  "lang": "en",
+  "hash": "76a7e32327fa264c",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Between the two green markers",
+   "body": [
+    "A green light on the ceiling marks this part."
+   ],
+   "men": "It is Sunnah for him to run, as long as he harms no one.",
+   "women": "She walks at her normal pace.",
+   "review": "A man hurries between the two green markers.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "women.ask",
+  "lang": "en",
+  "hash": "bb60fd7af7b5c3aa",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Ask about your own case",
+   "body": [
+    "Irregular bleeding, bleeding after childbirth and medicine that delays a period differ from one woman to another.",
+    "Ask a trusted scholar for the ruling, and your doctor about the medicine."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.salam",
+  "lang": "en",
+  "hash": "28be84736fe6d381",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Greeting the Prophet ﷺ",
+   "body": [
+    "Greet him politely and in a low voice, then Abu Bakr, then Umar, may Allah be pleased with them.",
+    "Ask Allah alone. The walls are not wiped for blessing, and one does not walk around the grave."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.rawdah",
+  "lang": "en",
+  "hash": "885efcbdfec0bbfa",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "The Noble Rawdah",
+   "body": [
+    "You need to book in advance in the Nusuk app. Book early, and do not pay anyone for a booking."
+   ],
+   "quoteMeaning": {
+    "rawdah": "Between my house and my pulpit is a garden from the gardens of Paradise."
+   }
+  }
+ },
+ {
+  "item": "madinah.sites",
+  "lang": "en",
+  "hash": "a91f13e55cf94265",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Historic places",
+   "body": [
+    "Visit them to learn and reflect.",
+    "No special worship is prescribed for them."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.colour",
+  "lang": "en",
+  "hash": "06ef0f5b6cdb9d85",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Thinking a woman must wear a certain colour in Ihram",
+   "body": [],
+   "correct": "She wears whatever covers her from her usual clothes",
+   "why": "No colour was specified for her.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.women-crowd",
+  "lang": "en",
+  "hash": "a6d1d090b951ba09",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "A woman entering the crowd of men at the Stone",
+   "body": [],
+   "correct": "She performs Tawaf behind the people and points",
+   "why": "This is more private and safer for her.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.loud-group",
+  "lang": "en",
+  "hash": "c9731a8f460f563a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Raising your voice in supplication during Tawaf",
+   "body": [],
+   "correct": "Supplicate for yourself in a voice only you can hear",
+   "why": "So that you do not disturb those around you.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.few-hairs",
+  "lang": "en",
+  "hash": "69565bb957924b7e",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Cutting a few hairs from one side",
+   "body": [],
+   "correct": "Shorten all over the head",
+   "why": "Shortening covers the whole head, and this is the safer course.",
+   "difference": "For the Malikis and Hanbalis, all of the hair is shortened. For the Shafi'is three hairs are enough, and for the Hanafis a quarter of the head. Shortening all of it satisfies every view.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.read-phone",
+  "lang": "en",
+  "hash": "8fb7b310b56af660",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May I read the dua from my phone?",
+   "body": [
+    "No particular remembrance or dua is fixed here, so ask from memory or from what you have written.",
+    "Stand in a safe place when you read, and do not walk in the crowd with your eyes on the screen."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.sick",
+  "lang": "en",
+  "hash": "4cc51bd886147225",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "What do I do if I fall ill during Umrah?",
+   "body": [
+    "Your health comes first: sit down, tell your companion and the supervisor, and call an ambulance on 997 if it is serious.",
+    "Your Ihram remains as it is. Ask a scholar if you cannot complete it."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.change-clothes",
+  "lang": "en",
+  "hash": "08cdf18e421fcbc0",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "May I change or wash the Ihram clothing?",
+   "body": [
+    "Yes, if it is dirty or you are uncomfortable in it. Your Ihram is by the intention, not the cloth."
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "welcome.rights",
+  "lang": "ur",
+  "hash": "5100eb73548ed04a",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "سفر سے پہلے: آپ کا دل اور لوگوں کے حقوق",
+   "body": [
+    "اپنے عمرے سے اللہ کی رضا کا ارادہ کریں۔",
+    "اللہ سے توبہ کریں، اپنے ذمے حقوق اور قرض ادا کریں یا حق داروں سے اجازت لیں۔",
+    "اپنی وصیت لکھیں اور گھر والوں کو بھلائی کی نصیحت کریں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ur",
+  "hash": "d2e9a1caaed93043",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ان کے بغیر سفر نہ کریں",
+   "body": [
+    "کارآمد پاسپورٹ۔",
+    "جسے ضرورت ہو اس کے لیے عمرے کی اجازت والا ویزا۔",
+    "نسک ایپ سے عمرے کا اجازت نامہ۔",
+    "مقیم کے لیے قطری شناختی کارڈ۔",
+    "سفر سے کم از کم دو ہفتے پہلے دفتر سے پوچھیں کہ کون سا ٹیکا لازم ہے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "tawaf.prepare",
+  "lang": "ur",
+  "hash": "7b8fedecf274fd33",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف شروع کرنے سے پہلے",
+   "body": [
+    "وضو کریں۔",
+    "موبائل اور کاغذات محفوظ جگہ رکھیں۔"
+   ],
+   "men": "اضطباع سنت ہے: چادر کا درمیانی حصہ دائیں بغل کے نیچے سے نکالیں اور دونوں سرے بائیں کندھے پر ڈالیں۔",
+   "women": "اس کے لیے اضطباع نہیں، وہ اپنے پردے میں رہتی ہے۔",
+   "review": "وضو کریں۔ مرد دایاں کندھا کھولتا ہے۔",
+   "difference": "جمہور کے نزدیک طہارت طواف کے صحیح ہونے کی شرط ہے، اور حنفیہ کے نزدیک واجب ہے۔",
+   "quoteMeaning": {
+    "idtiba": "انہوں نے بیت اللہ کا رمل کیا اور اپنی چادریں بغلوں کے نیچے سے نکال کر بائیں کندھوں پر ڈال لیں۔"
+   }
+  }
+ },
+ {
+  "item": "tawaf.raml",
+  "lang": "ur",
+  "hash": "d69549c0b44e6c0f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "پہلے تین چکروں میں رمل",
+   "body": [
+    "یہ چھوٹے قدموں کے ساتھ تیز چلنا ہے۔"
+   ],
+   "men": "جگہ ہو تو اس کے لیے سنت ہے۔ ہجوم میں جیسے آسان ہو چلے۔",
+   "women": "اس کے لیے رمل نہیں۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "say.green",
+  "lang": "ur",
+  "hash": "36c81c37ef0ba570",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "دو سبز نشانوں کے درمیان",
+   "body": [
+    "چھت پر سبز روشنی اس حصے کو ظاہر کرتی ہے۔"
+   ],
+   "men": "اس کے لیے دوڑنا سنت ہے، اگر کسی کو تکلیف نہ دے۔",
+   "women": "وہ اپنی عام چال چلتی ہے۔",
+   "review": "مرد دو سبز نشانوں کے درمیان تیز چلتا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "women.ask",
+  "lang": "ur",
+  "hash": "067b9dc1fec2f7e5",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "اپنی حالت کے بارے میں پوچھیں",
+   "body": [
+    "استحاضہ، نفاس اور ماہواری مؤخر کرنے والی دوا کے احوال ہر عورت کے لیے الگ ہیں۔",
+    "حکم کے لیے معتبر عالم سے اور دوا کے لیے اپنی ڈاکٹر سے پوچھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.salam",
+  "lang": "ur",
+  "hash": "65a219af0cb881f0",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "نبی ﷺ پر سلام",
+   "body": [
+    "ادب اور دھیمی آواز سے آپ ﷺ پر سلام کہیں، پھر ابو بکر پر، پھر عمر پر، رضی اللہ عنہما۔",
+    "دعا صرف اللہ سے مانگیں۔ دیواروں کو تبرک کے لیے نہ چھوا جائے اور قبر کا طواف نہ کیا جائے۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "madinah.rawdah",
+  "lang": "ur",
+  "hash": "4ef15534ac918fb1",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "روضہ شریفہ",
+   "body": [
+    "نسک ایپ سے پہلے بکنگ ضروری ہے۔ جلد بکنگ کریں اور بکنگ کے بدلے کسی کو پیسے نہ دیں۔"
+   ],
+   "quoteMeaning": {
+    "rawdah": "میرے گھر اور میرے منبر کے درمیان جنت کے باغوں میں سے ایک باغ ہے۔"
+   }
+  }
+ },
+ {
+  "item": "madinah.sites",
+  "lang": "ur",
+  "hash": "d94f52cbea8e0b93",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "تاریخی مقامات",
+   "body": [
+    "جاننے اور سبق لینے کے لیے ان کی زیارت کریں۔",
+    "ان کے لیے کوئی خاص عبادت مشروع نہیں جو ثابت نہ ہو۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.colour",
+  "lang": "ur",
+  "hash": "e851f94113bb0695",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "یہ سمجھنا کہ احرام میں عورت کے لیے کوئی رنگ لازم ہے",
+   "body": [],
+   "correct": "اپنے عام کپڑوں میں سے جو پردہ کرے وہ پہنے",
+   "why": "اس کے لیے کوئی رنگ خاص نہیں کیا گیا۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.women-crowd",
+  "lang": "ur",
+  "hash": "9c685a0e4d96375f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "حجر کے پاس عورت کا مردوں کے ہجوم میں گھسنا",
+   "body": [],
+   "correct": "لوگوں کے پیچھے سے طواف کرے اور اشارہ کرے",
+   "why": "یہ اس کے لیے زیادہ پردے اور حفاظت والا ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.loud-group",
+  "lang": "ur",
+  "hash": "e008aa1e3d52d835",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "طواف میں بلند آواز سے دعا کرنا",
+   "body": [],
+   "correct": "اپنے لیے ایسی آواز میں دعا کریں جو آپ خود سنیں",
+   "why": "تاکہ اردگرد والوں کو خلل نہ ہو۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "mistake.few-hairs",
+  "lang": "ur",
+  "hash": "d6beef9bdbbff20f",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ایک طرف سے چند بال کاٹنا",
+   "body": [],
+   "correct": "پورے سر سے بال کم کریں",
+   "why": "قصر پورے سر کا ہوتا ہے، اور یہی زیادہ احتیاط ہے۔",
+   "difference": "مالکیہ اور حنابلہ کے نزدیک تمام بالوں سے قصر ضروری ہے۔ شافعیہ کے نزدیک تین بال کافی ہیں اور حنفیہ کے نزدیک چوتھائی سر۔ پورے سر سے قصر کرنے میں سب اقوال پر عمل ہے۔",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.read-phone",
+  "lang": "ur",
+  "hash": "5a6d633cdf20b552",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا میں موبائل سے دعا پڑھ سکتا ہوں؟",
+   "body": [
+    "یہاں کوئی خاص ذکر یا دعا مقرر نہیں، اس لیے زبانی یا اپنی لکھی ہوئی دعا پڑھیں۔",
+    "پڑھتے وقت محفوظ جگہ رکیں، اور ہجوم میں اسکرین پر نظر رکھ کر نہ چلیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.sick",
+  "lang": "ur",
+  "hash": "b4fdf48195c34373",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "عمرے کے دوران بیمار ہو جاؤں تو کیا کروں؟",
+   "body": [
+    "پہلے آپ کی صحت: بیٹھ جائیں، ساتھی اور نگران کو بتائیں، اور حالت سنگین ہو تو 997 پر ایمبولینس بلائیں۔",
+    "آپ کا احرام ویسے ہی رہتا ہے۔ پورا نہ کر سکیں تو اہلِ علم سے پوچھیں۔"
+   ],
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "faq.change-clothes",
+  "lang": "ur",
+  "hash": "66ed658c97e5aa98",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "کیا احرام کی چادریں بدل یا دھو سکتا ہوں؟",
+   "body": [
+    "جی ہاں، اگر میلی ہو جائیں یا ان سے تکلیف ہو۔ آپ کا احرام نیت سے ہے، کپڑے سے نہیں۔"
+   ],
+   "quoteMeaning": {}
+  }
  }
 ]

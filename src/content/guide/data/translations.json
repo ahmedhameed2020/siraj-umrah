@@ -841,7 +841,7 @@
     "why": "No lap has a set dua."
    },
    "mistake.loud-group": {
-    "title": "Loud group supplication in Tawaf",
+    "title": "Raising your voice in supplication during Tawaf",
     "body": [],
     "correct": "Supplicate for yourself in a voice only you can hear",
     "why": "So that you do not disturb those around you."
@@ -886,7 +886,8 @@
     "title": "Cutting a few hairs from one side",
     "body": [],
     "correct": "Shorten all over the head",
-    "why": "Shortening covers the whole head, and this is the safer course."
+    "why": "Shortening covers the whole head, and this is the safer course.",
+    "difference": "For the Malikis and Hanbalis, all of the hair is shortened. For the Shafi'is three hairs are enough, and for the Hanafis a quarter of the head. Shortening all of it satisfies every view."
    },
    "mistake.early-off": {
     "title": "Taking off the Ihram clothing and using perfume before shaving or shortening",
@@ -1858,7 +1859,7 @@
     "why": "ہر چکر کی کوئی مقررہ دعا نہیں۔"
    },
    "mistake.loud-group": {
-    "title": "طواف میں بلند آواز سے اجتماعی دعا",
+    "title": "طواف میں بلند آواز سے دعا کرنا",
     "body": [],
     "correct": "اپنے لیے ایسی آواز میں دعا کریں جو آپ خود سنیں",
     "why": "تاکہ اردگرد والوں کو خلل نہ ہو۔"
@@ -1903,7 +1904,8 @@
     "title": "ایک طرف سے چند بال کاٹنا",
     "body": [],
     "correct": "پورے سر سے بال کم کریں",
-    "why": "قصر پورے سر کا ہوتا ہے، اور یہی زیادہ احتیاط ہے۔"
+    "why": "قصر پورے سر کا ہوتا ہے، اور یہی زیادہ احتیاط ہے۔",
+    "difference": "مالکیہ اور حنابلہ کے نزدیک تمام بالوں سے قصر ضروری ہے۔ شافعیہ کے نزدیک تین بال کافی ہیں اور حنفیہ کے نزدیک چوتھائی سر۔ پورے سر سے قصر کرنے میں سب اقوال پر عمل ہے۔"
    },
    "mistake.early-off": {
     "title": "حلق یا قصر سے پہلے احرام اتارنا اور خوشبو لگانا",

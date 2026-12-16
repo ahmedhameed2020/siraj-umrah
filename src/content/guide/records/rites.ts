@@ -53,7 +53,7 @@ export const RITES: GuideRecord[] = [
   // ── 6 الطواف
   { id: 'tawaf.prepare', chapter: 6, kind: 'lesson', nature: 'religious', title: 'قبل أن تبدأ الطواف', editions: both, body: ['توضأ.', 'ضع جوالك وأوراقك في مكان آمن.'],
     men: 'يُسن الاضطباع: اجعل وسط الرداء تحت كتفك الأيمن، وطرفيه على الأيسر.', women: 'لا اضطباع عليها، وتبقى على سترها.', hadith: ['idtiba'],
-    difference: 'الطهارة شرط لصحة الطواف عند الجمهور، وواجبة عند الحنفية.', review: 'توضأ. والرجل يكشف كتفه الأيمن.', sources: [{ id: 'h:idtiba' }, { id: 'sifat', at: 'ص 20' }, { id: 'ifta-menses' }, { id: 'needed', at: 'أن الاضطباع للرجل دون المرأة' }] },
+    difference: 'الطهارة شرط لصحة الطواف عند الجمهور، وواجبة عند الحنفية.', review: 'توضأ. والرجل يكشف كتفه الأيمن.', sources: [{ id: 'h:idtiba' }, { id: 'sifat', at: 'ص 20' }, { id: 'ifta-menses' }, { id: 'iw-raml' }] },
   { id: 'tawaf.start', chapter: 6, kind: 'lesson', nature: 'religious', ruling: 'pillar', title: 'ابدأ من الحجر الأسود', editions: both, illustration: 'tawaf',
     body: ['قف بمحاذاة الحجر الأسود، واجعل الكعبة عن يسارك.', 'استلمه بيمينك إن تيسر، وإلا فأشر إليه وقل: «الله أكبر». لا تزاحم.', 'طف سبعة أشواط، كل شوط من الحجر إلى الحجر.'],
     hadith: ['pointing'], review: 'سبعة أشواط، تبدأ وتنتهي عند الحجر الأسود، والكعبة عن يسارك.', sources: [{ id: 'h:pointing' }, { id: 'sifat', at: 'ص 12، 19' }],
@@ -64,7 +64,7 @@ export const RITES: GuideRecord[] = [
     body: ['هو الركن الذي قبل الحجر الأسود. المسه بيمينك إن تيسر، ولا تقبّله.', 'إن لم يتيسر فامضِ ولا تشر إليه.', 'بينه وبين الحجر الأسود قل هذه الآية:'], quran: ['rabbana'],
     review: 'بين الركنين: ﴿ربنا آتنا﴾.', sources: [{ id: 'baz-yamani' }, { id: 'h:two-corners' }, { id: 'h:between-corners' }, { id: 'q:rabbana' }] },
   { id: 'tawaf.raml', chapter: 6, kind: 'lesson', nature: 'religious', ruling: 'sunnah', title: 'الرَّمَل في الأشواط الثلاثة الأولى', editions: full,
-    body: ['هو إسراع المشي مع تقارب الخطى.'], men: 'يُسن له إن وجد سعة. في الزحام يمشي كما تيسر.', women: 'لا رَمَل عليها.', sources: [{ id: 'h:idtiba' }, { id: 'sifat', at: 'ص 20' }, { id: 'needed', at: 'أن الرَّمَل للرجل دون المرأة' }] },
+    body: ['هو إسراع المشي مع تقارب الخطى.'], men: 'يُسن له إن وجد سعة. في الزحام يمشي كما تيسر.', women: 'لا رَمَل عليها.', sources: [{ id: 'h:idtiba' }, { id: 'sifat', at: 'ص 20' }, { id: 'iw-raml' }] },
   { id: 'tawaf.dua', chapter: 6, kind: 'lesson', nature: 'religious', title: 'ماذا أقول في الطواف؟', editions: both,
     body: ['اذكر الله، واقرأ القرآن، وادعُ بلغتك بما تحب.', 'ليس لكل شوط دعاء مخصوص.'], review: 'ادعُ بما شئت، فليس لكل شوط دعاء.', sources: [{ id: 'baz-dua' }] },
   { id: 'tawaf.doubt', chapter: 6, kind: 'lesson', nature: 'religious', title: 'نسيت: ثلاثة أم أربعة؟', editions: both,
@@ -93,7 +93,7 @@ export const RITES: GuideRecord[] = [
   { id: 'say.count', chapter: 8, kind: 'lesson', nature: 'religious', title: 'كيف تعد سبعة أشواط؟', editions: both, illustration: 'say-count',
     body: ['من الصفا إلى المروة شوط. ومن المروة إلى الصفا شوط ثانٍ.', 'تنتهي عند المروة. إن وجدت نفسك على الصفا فقد بقي شوط أو زاد شوط.'], review: 'الذهاب شوط والرجوع شوط. تنتهي عند المروة.', sources: [{ id: 'sifat', at: 'ص 21' }] },
   { id: 'say.green', chapter: 8, kind: 'lesson', nature: 'religious', ruling: 'sunnah', title: 'بين العلمين الأخضرين', editions: both, body: ['ترى ضوءًا أخضر في السقف يحدد هذا الجزء.'],
-    men: 'يُسن أن يسرع إن لم يؤذِ أحدًا.', women: 'تمشي مشيها المعتاد.', review: 'الرجل يسرع بين العلمين الأخضرين.', sources: [{ id: 'sifat', at: 'ص 21' }, { id: 'needed', at: 'أن المرأة تمشي ولا تسرع' }] },
+    men: 'يُسن أن يسرع إن لم يؤذِ أحدًا.', women: 'تمشي مشيها المعتاد.', review: 'الرجل يسرع بين العلمين الأخضرين.', sources: [{ id: 'sifat', at: 'ص 21' }, { id: 'iw-say' }] },
   { id: 'say.rest', chapter: 8, kind: 'lesson', nature: 'religious', ruling: 'permissible', title: 'تعبت؟ استرح ثم أكمل', editions: both,
     body: ['اجلس واشرب، ثم أكمل من حيث وقفت. لا تعيد ما مضى.'], difference: 'الموالاة بين أشواط السعي سنة عند الجمهور، واشترطها بعض الحنابلة.', review: 'يجوز أن تستريح ثم تكمل.', sources: [{ id: 'ifta-say-rest' }] },
 

@@ -550,7 +550,7 @@ T:Keeping to a written dua for each lap
 K:Ask for what you wish, in your own language
 Y:No lap has a set dua.
 mistake.loud-group
-T:Loud group supplication in Tawaf
+T:Raising your voice in supplication during Tawaf
 K:Supplicate for yourself in a voice only you can hear
 Y:So that you do not disturb those around you.
 mistake.idtiba-always
@@ -581,6 +581,7 @@ mistake.few-hairs
 T:Cutting a few hairs from one side
 K:Shorten all over the head
 Y:Shortening covers the whole head, and this is the safer course.
+D:For the Malikis and Hanbalis, all of the hair is shortened. For the Shafi'is three hairs are enough, and for the Hanafis a quarter of the head. Shortening all of it satisfies every view.
 mistake.early-off
 T:Taking off the Ihram clothing and using perfume before shaving or shortening
 K:Shorten or shave first

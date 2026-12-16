@@ -11,10 +11,10 @@ export const JOURNEY: GuideRecord[] = [
     difference: 'السعي واجب عند الحنفية لا ركن. والحلق أو التقصير ركن عند الشافعية.', review: 'إحرام، طواف، سعي، حلق أو تقصير.', sources: [{ id: 'sifat', at: 'ص 12–13' }, { id: 'ifta-arkan' }, { id: 'q:atimmu' }] },
   { id: 'welcome.virtue', chapter: 1, kind: 'lesson', nature: 'religious', title: 'فضل العمرة', editions: full, body: ['من فضلها ما أخبر به النبي ﷺ:'], hadith: ['umrah-virtue'], sources: [{ id: 'h:umrah-virtue' }] },
   { id: 'welcome.rights', chapter: 1, kind: 'lesson', nature: 'religious', title: 'قبل أن تسافر: قلبك وحقوق الناس', editions: full,
-    body: ['اقصد بعمرتك وجه الله.', 'تُب إلى الله، ورُدّ ما عليك من حقوق وديون، أو استأذن أصحابها.', 'اكتب وصيتك، وأوصِ أهلك بخير.'], sources: [] },
+    body: ['اقصد بعمرتك وجه الله.', 'تُب إلى الله، ورُدّ ما عليك من حقوق وديون، أو استأذن أصحابها.', 'اكتب وصيتك، وأوصِ أهلك بخير.'], sources: [{ id: 'iw-hajj-manners' }, { id: 'iw-debts' }] },
 
-  { id: 'prepare.must', chapter: 2, kind: 'lesson', nature: 'official', title: 'لا تسافر من دونها', editions: full,
-    body: ['جواز سفر سارٍ.', 'تأشيرة تسمح بالعمرة لمن يحتاجها.', 'تصريح العمرة من تطبيق نسك.', 'البطاقة القطرية للمقيم.', 'اسأل المكتب عن أي تطعيم مطلوب قبل سفرك بأسبوعين على الأقل.'], sources: [{ id: 'nusuk' }] },
+  { id: 'prepare.must', chapter: 2, kind: 'lesson', nature: 'official', officialSeen: '2026-12-16', title: 'لا تسافر من دونها', editions: full,
+    body: ['جواز سفر سارٍ.', 'تأشيرة تسمح بالعمرة لمن يحتاجها.', 'تصريح العمرة من تطبيق نسك.', 'البطاقة القطرية للمقيم.', 'اسأل المكتب عن أي تطعيم مطلوب قبل سفرك بأسبوعين على الأقل.'], sources: [{ id: 'mygov-umrah' }, { id: 'moh-vaccine' }] },
   { id: 'prepare.nice', chapter: 2, kind: 'lesson', nature: 'practical', title: 'تريحك في الطريق', editions: full,
     body: ['ثياب الإحرام وطقم احتياطي.', 'نعلان جرّبتهما قبل السفر.', 'شاحن متنقل.', 'صابون ومناديل بلا عطر.', 'غطاء خفيف للحافلة ليلًا.', 'حقيبة صغيرة للحرم.'], sources: [] },
   { id: 'prepare.meds', chapter: 2, kind: 'lesson', nature: 'practical', title: 'الدواء وكبار السن والأطفال', editions: full,

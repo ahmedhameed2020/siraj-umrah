@@ -52,7 +52,8 @@ describe('the gate', () => {
     expect(stateOf(item('tawaf.start'), { ...ok, reviewers: [{ ...reviewer, roles: ['editor'] }] }, TODAY)).not.toBe('approved')
   })
   test('a text whose source nobody has checked cannot be published even if approved', () => {
-    expect(stateOf(item('madinah.salam'), approve([item('madinah.salam')]), TODAY)).not.toBe('approved')
+    const r: GuideRecord = { ...rec('madinah.salam'), sources: [{ id: 'needed', at: 'اختبار' }] }, i = allItems([r], [], [], []).find((x) => x.id === r.id)!
+    expect(stateOf(i, approve([i]), TODAY)).not.toBe('approved')
   })
   test('rejected and withdrawn texts leave the guide, and its version changes', () => {
     const a = approve([item('tawaf.start'), item('say.start')])

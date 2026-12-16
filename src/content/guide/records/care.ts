@@ -10,7 +10,7 @@ export const CARE: GuideRecord[] = [
     body: ['ابقي على إحرامك، ولا تطوفي حتى تطهري وتغتسلي.', 'السنة أن يكون السعي بعد الطواف، فأخّريه معه.', 'أخبري المشرفة أو المشرف مبكرًا، فقد يمكن ترتيب موعد يناسبك.'],
     difference: 'إن خفت أن تسافر الرفقة قبل طهرك فلا تقرري وحدك. أجاز بعض العلماء الطواف للمضطرة بشروط، ومنع منه آخرون، فاتصلي بعالم موثوق قبل السفر.', sources: [{ id: 'baz-menses' }, { id: 'ifta-menses' }] },
   { id: 'women.hair', chapter: 11, kind: 'lesson', nature: 'religious', ruling: 'obligation', title: 'التقصير', editions: full, body: ['اجمعي شعرك وقصي من أطرافه قدر أنملة.', 'افعلي ذلك في مكان مستور، ولا يلزمك صالون.'], hadith: ['women-cut'], sources: [{ id: 'h:women-cut' }, { id: 'sifat', at: 'ص 21' }] },
-  { id: 'women.ask', chapter: 11, kind: 'lesson', nature: 'religious', title: 'اسألي عن حالتك', editions: full, body: ['أحوال الاستحاضة والنفاس ودواء تأخير الدورة تختلف من امرأة إلى أخرى.', 'للحكم اسألي عالمًا موثوقًا، وللدواء اسألي طبيبتك.'], sources: [] },
+  { id: 'women.ask', chapter: 11, kind: 'lesson', nature: 'religious', title: 'اسألي عن حالتك', editions: full, body: ['أحوال الاستحاضة والنفاس ودواء تأخير الدورة تختلف من امرأة إلى أخرى.', 'للحكم اسألي عالمًا موثوقًا، وللدواء اسألي طبيبتك.'], sources: [{ id: 'iw-delay' }, { id: 'iw-brown' }] },
 
   // ── 12 كبار السن
   { id: 'elder.prepare', chapter: 12, kind: 'lesson', nature: 'practical', title: 'استعد قبل السفر', editions: full, body: ['امشِ كل يوم قليلًا قبل الرحلة بأسبوعين أو أكثر إن سمح طبيبك.', 'جهّز دواءك في علبة مقسمة على الأيام.', 'هذه نصائح عامة، ورأي طبيبك مقدّم عليها.'], sources: [] },
@@ -21,10 +21,10 @@ export const CARE: GuideRecord[] = [
   // ── 13 المدينة
   { id: 'madinah.not-umrah', chapter: 13, kind: 'lesson', nature: 'religious', title: 'زيارة المدينة ليست من العمرة', editions: full, body: ['هي عبادة مستقلة يُستحب فعلها. عمرتك صحيحة من دونها.'], hadith: ['three-mosques'], sources: [{ id: 'h:three-mosques' }, { id: 'sifat', at: 'ص 12–13' }] },
   { id: 'madinah.mosque', chapter: 13, kind: 'lesson', nature: 'religious', title: 'في المسجد النبوي', editions: full, body: ['ادخل كما تدخل أي مسجد، وقل الدعاء، وصلِّ ركعتين.', 'احرص على الصلاة فيه ما استطعت.'], hadith: ['nabawi'], sources: [{ id: 'h:nabawi' }, { id: 'h:enter' }] },
-  { id: 'madinah.salam', chapter: 13, kind: 'lesson', nature: 'religious', title: 'السلام على النبي ﷺ', editions: full, body: ['سلّم عليه بأدب وصوت منخفض، ثم على أبي بكر، ثم على عمر رضي الله عنهما.', 'ادعُ الله وحده. لا يُتمسح بالجدران ولا يُطاف بالقبر.'], sources: [{ id: 'needed', at: 'صيغة السلام وآدابه' }] },
-  { id: 'madinah.rawdah', chapter: 13, kind: 'lesson', nature: 'official', title: 'الروضة الشريفة', editions: full, body: ['تحتاج إلى حجز مسبق من تطبيق نسك. احجز مبكرًا، ولا تدفع لأحد مقابل الحجز.'], hadith: ['rawdah'], sources: [{ id: 'nusuk' }, { id: 'h:rawdah' }] },
+  { id: 'madinah.salam', chapter: 13, kind: 'lesson', nature: 'religious', title: 'السلام على النبي ﷺ', editions: full, body: ['سلّم عليه بأدب وصوت منخفض، ثم على أبي بكر، ثم على عمر رضي الله عنهما.', 'ادعُ الله وحده. لا يُتمسح بالجدران ولا يُطاف بالقبر.'], sources: [{ id: 'iw-visit' }] },
+  { id: 'madinah.rawdah', chapter: 13, kind: 'lesson', nature: 'official', officialSeen: '2026-12-16', title: 'الروضة الشريفة', editions: full, body: ['تحتاج إلى حجز مسبق من تطبيق نسك. احجز مبكرًا، ولا تدفع لأحد مقابل الحجز.'], hadith: ['rawdah'], sources: [{ id: 'h:rawdah' }, { id: 'haj-rawdah' }] },
   { id: 'madinah.quba', chapter: 13, kind: 'lesson', nature: 'religious', ruling: 'sunnah', title: 'مسجد قباء', editions: full, body: ['توضأ في سكنك، ثم اذهب وصلِّ فيه.'], hadith: ['quba'], sources: [{ id: 'h:quba' }] },
-  { id: 'madinah.sites', chapter: 13, kind: 'lesson', nature: 'religious', title: 'الأماكن التاريخية', editions: full, body: ['زرها للمعرفة والعبرة.', 'لا تُشرع لها عبادة خاصة لم ترد.'], sources: [{ id: 'needed', at: 'آداب زيارة الأماكن التاريخية' }] },
+  { id: 'madinah.sites', chapter: 13, kind: 'lesson', nature: 'religious', title: 'الأماكن التاريخية', editions: full, body: ['زرها للمعرفة والعبرة.', 'لا تُشرع لها عبادة خاصة لم ترد.'], sources: [{ id: 'iw-old' }] },
 
   // ── 14 الصحة والسلامة
   { id: 'safe.heat', chapter: 14, kind: 'lesson', nature: 'practical', title: 'الحر والعطش', editions: full, body: ['اشرب الماء على دفعات ولو لم تعطش.', 'امشِ في الظل، واستعمل مظلة.', 'دوخة أو صداع شديد أو توقف العرق: اجلس في مكان بارد واطلب المساعدة فورًا.'], sources: [{ id: 'moh' }] },
