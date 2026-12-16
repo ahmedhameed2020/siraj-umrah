@@ -1,6 +1,8 @@
 # Staging (بيئة الاختبار)
 
 > **16-12-2026: أُعيد إنشاء البيئة بموافقة المالك** لتجربة «رفيق المعتمر». القاعدة الجديدة `siraj-staging` (79d34bde…) فيها مخطط الـ43 ترحيلًا كاملًا وبيانات وهمية، ومنها الهواتف وبيانات البنك. تُبنى من الفرع `feat/rafiq-companion` وحده.
+>
+> **الحالة الفعلية للرمز (16-12-2026):** بقي فيه Workers Scripts › Edit، وAccount Settings › Read، وUser Details › Read، وMemberships › Read، وينتهي بعد 90 يومًا. حُذفت كل صلاحيات المواقع والمسارات وKV وR2. نموذج رموز المستخدم لا يسمح بحصر Workers Scripts في Worker واحد، فالخطوة 7 أدناه غير ممكنة من هناك: يبقى الرمز قادرًا نظريًا على رفع كود على Worker الإنتاج. ما يمنع ذلك الآن هو أمر النشر المثبّت على `--env staging` وعلى الفرع.
 
 | | Production | Staging |
 |---|---|---|
@@ -12,7 +14,7 @@
 | Connector key | own | its own, generated in its own D1 |
 | Build | `npx opennextjs-cloudflare build` | `NEXT_PUBLIC_APP_ENV=staging npx opennextjs-cloudflare build` |
 | Deploy | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy -- --env staging` |
-| Branch | `main` | `main` (منذ 7 ديسمبر 2026: Staging يتبني من نفس فرع الإنتاج، والأمران يبدآن بـ `test "$WORKERS_CI_BRANCH" = "main"`) |
+| Branch | `main` | `feat/rafiq-companion` (منذ 16 ديسمبر 2026، والأمران يبدآن بـ `test "$WORKERS_CI_BRANCH" = "feat/rafiq-companion"`) |
 
 On staging every page shows a band («بيئة اختبار · بيانات اصطناعية فقط»), search engines are told not to index,
 and every link that would reach a real person or site (WhatsApp, calls, e-mail, maps, other sites) is stopped.
@@ -53,7 +55,7 @@ Visa centre switch: `visa_centre_enabled = 1` on staging (seed); `connector_enab
 ### بعد التضييق، صلاحيات الرمز على موارد الإنتاج
 | المورد | صلاحية الكتابة |
 |---|---|
-| Worker الإنتاج `siraj-umrah` | لا (Worker واحد: staging) |
+| Worker الإنتاج `siraj-umrah` | ممكن نظريًا، لأن الحصر في Worker واحد غير متاح في رموز المستخدم |
 | D1 `siraj` | لا (لا صلاحية D1 أصلًا) |
 | R2 `siraj-files` | لا (لا صلاحية R2) |
 | مسارات sirajumrah.com | لا بعد الخطوة 8 |
