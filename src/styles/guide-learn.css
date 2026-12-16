@@ -64,7 +64,7 @@
 .ga-fig { margin: 0; } .ga-fig > div { position: relative; width: calc(100% + 36px); margin: -8px -18px 12px; } .ga-card .ga-fig .ga-pic { width: 100%; max-height: none; margin: 0; }
 .ga-fig b { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #123D35; color: #fff; border: 2px solid #fff; font-size: 14px; line-height: 1; direction: ltr; }
 .ga-fig ol { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0 0 12px; padding: 0; list-style: none; counter-reset: n; font-size: 16px; } .ga-fig li { counter-increment: n; display: flex; gap: 8px; } .ga-fig li::before { content: counter(n); min-width: 1.4em; font-weight: 700; color: var(--ui-ok); }
-.ga-card .ga-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; max-height: 340px; object-fit: cover; object-position: 50% 78%; margin: -8px -18px 8px; border-radius: 22px 22px 0 0; }
+.ga-card .ga-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; max-height: 460px; object-fit: cover; object-position: 50% 78%; margin: -8px -18px 8px; border-radius: 22px 22px 0 0; }
 .ga-lines { margin: 8px 0; padding-inline-start: 1.1em; } .ga-lines li { margin: 6px 0; } .ga-lines li::marker { color: var(--ui-gold); }
 .ga-card .ga-warn { display: flex; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--ui-warn-bg); border: 1px solid var(--ui-warn-line); color: var(--ui-warn); } .ga-warn svg { flex: none; margin-top: .25em; }
 .ga-card .ga-right { display: flex; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--ui-ok-bg); } .ga-right svg { flex: none; margin-top: .25em; color: var(--ui-ok); }
