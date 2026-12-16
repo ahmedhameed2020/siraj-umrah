@@ -242,6 +242,70 @@
    "status": "completed",
    "file": "visual-masters/rq-004-t5.png",
    "note": "رفع الباب عن الأرض"
+  },
+  {
+   "asset": "RQ-002",
+   "try": 5,
+   "at": "2026-12-16T15:41:13.929Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27ed3-a497-7cd3-9a37-3811fd1a269d/1cb1d733-b726-448b-80fa-10f1bed0d59f.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27f83-ce16-7765-bafa-72f75d1bcc8a",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t5.png",
+   "note": "edit: rectangular sheet, not a poncho"
+  },
+  {
+   "asset": "RQ-003",
+   "try": 2,
+   "at": "2026-12-16T15:42:07.173Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27ec7-32a6-7d10-86a4-8a6334b0dd70/8560b33c-3fc3-460f-8458-ac1220421bfd.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27f84-9e1b-75cb-ace6-8860e32328f9",
+   "status": "completed",
+   "file": "visual-masters/rq-003-t2.png",
+   "note": "edit: normal umbrella and cable"
+  },
+  {
+   "asset": "RQ-005",
+   "try": 5,
+   "at": "2026-12-16T15:43:09.864Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27ed4-5bf5-7892-a84e-8f3466e353f5/d4c6274e-17ed-4fb3-8339-19ecbf1b741c.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27f85-92e1-762d-9543-803c61fec905",
+   "status": "completed",
+   "file": "visual-masters/rq-005-t5.png",
+   "note": "edit: clean forehead, correct chair"
+  },
+  {
+   "asset": "RQ-002",
+   "try": 6,
+   "at": "2026-12-16T15:45:28.392Z",
+   "model": "xai/grok-imagine-image-2.0",
+   "resolution": "2k",
+   "quality": "medium",
+   "references": [
+    "https://d3u0tzju9qaucj.cloudfront.net/6bd718db-f445-42ec-a2ef-cde436e16de7/01a27f83-ce16-7765-bafa-72f75d1bcc8a/8d1f1492-7391-4d5b-a550-4a53fc097106.png"
+   ],
+   "usd": 0.08,
+   "requestId": "01a27f87-b126-7ca5-804e-f1da745dab86",
+   "status": "completed",
+   "file": "visual-masters/rq-002-t6.png",
+   "note": "edit: sheet closed across the chest"
   }
  ]
 }

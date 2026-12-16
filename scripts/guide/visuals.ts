@@ -12,8 +12,8 @@ interface Request { asset: string; try: number; at: string; usd: number; request
 const SPEND = JSON.parse(readFileSync('docs/guide/visual-spend.json', 'utf8')) as { capUsd: number; requests: Request[] }
 /** The try kept for each pilot, and what a person still has to say about it. */
 const PICKED: Record<string, { file: string; state: string }> = {
-  'RQ-001': { file: 'rq-001-t1.png', state: 'generated, awaiting owner and religious approval' }, 'RQ-002': { file: 'rq-002-t4.png', state: 'generated, reference only' }, 'RQ-003': { file: 'rq-003-t1.png', state: 'generated, awaiting owner and religious approval' },
-  'RQ-004': { file: 'rq-004-t5.png', state: 'generated, not accurate enough' }, 'RQ-005': { file: 'rq-005-t4.png', state: 'generated, awaiting owner and religious approval' },
+  'RQ-001': { file: 'rq-001-t1.png', state: 'generated, awaiting owner and religious approval' }, 'RQ-002': { file: 'rq-002-t6.png', state: 'generated, reference only' }, 'RQ-003': { file: 'rq-003-t2.png', state: 'generated, awaiting owner and religious approval' },
+  'RQ-004': { file: 'rq-004-t5.png', state: 'generated, not accurate enough' }, 'RQ-005': { file: 'rq-005-t5.png', state: 'generated, awaiting owner and religious approval' },
 }
 const spent = (id?: string) => SPEND.requests.filter((r) => !id || r.asset === id).reduce((n, r) => n + r.usd, 0)
 const TRIES = 3, EDITS = 1
