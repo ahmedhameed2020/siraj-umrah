@@ -4,7 +4,7 @@ import json, re, sys, unicodedata
 import pikepdf, pypdfium2
 bare = lambda s: re.sub(r'[^\w]+', ' ', re.sub(r'[ؐ-ًؚ-ٰٟۖ-ۭـ​-‏]', '', unicodedata.normalize('NFC', s.replace('ٱ', 'ا').replace('ﷺ', ' صلى الله عليه وسلم ')))).strip()
 history = json.load(open('src/content/guide/data/history.json'))
-latest = {h['item']: h['content'] for h in history}
+latest = {h['item']: h['content'] for h in history if h['lang'] == 'ar' and not h['item'].startswith(('picture.', 'audio.'))}
 bad = 0
 for f in sys.argv[1:]:
     doc = pypdfium2.PdfDocument(f); text = bare(' '.join(p.get_textpage().get_text_range() for p in doc))
