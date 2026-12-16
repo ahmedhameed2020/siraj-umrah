@@ -1,7 +1,7 @@
 import json from './data/translations.json'
 import type { Lang } from './types'
 /** The words of a record in another language. Arabic quotes are never translated here: `quoteMeaning` carries their meaning. */
-export interface Translation { title: string; body: string[]; correct?: string; why?: string; difference?: string; men?: string; women?: string; review?: string; quoteMeaning?: Record<string, string> }
+export interface Translation { title: string; body: string[]; correct?: string; why?: string; difference?: string; men?: string; women?: string; notice?: string; review?: string; quoteMeaning?: Record<string, string> }
 type Other = Exclude<Lang, 'ar'>
 interface File { chapters: Record<string, string>; terms: Record<string, string>; meanings: Record<string, string>; records: Record<string, Translation> }
 const FILES = json as unknown as Record<Other, File>

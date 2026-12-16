@@ -18,5 +18,5 @@ export function wordDiff(a: string, b: string): Piece[] {
 export function plain(content: unknown): string {
   const c = content as Record<string, unknown>
   const line = (k: string, label = '') => (c[k] ? [`${label}${Array.isArray(c[k]) ? (c[k] as unknown[]).join('\n') : String(c[k])}`] : [])
-  return [...line('title'), ...line('body'), ...line('men', 'للرجل: '), ...line('women', 'للمرأة: '), ...line('correct', 'الصحيح: '), ...line('why', 'لماذا: '), ...line('difference', 'الخلاف: '), ...line('review', 'الملخص: '), ...line('quranText'), ...line('hadithText')].join('\n')
+  return [...line('title'), ...line('body'), ...line('notice', 'تنبيه: '), ...line('men', 'للرجل: '), ...line('women', 'للمرأة: '), ...line('correct', 'الصحيح: '), ...line('why', 'لماذا: '), ...line('difference', 'الخلاف: '), ...line('review', 'الملخص: '), ...line('quranText'), ...line('hadithText')].join('\n')
 }

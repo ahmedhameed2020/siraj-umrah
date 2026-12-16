@@ -32,6 +32,8 @@ export interface GuideRecord {
   why?: string
   /** A recognised difference between scholars, said briefly. */
   difference?: string
+  /** Something the reader must not rely on yet (say, a season's rules not published). Always shown, in every view and edition. */
+  notice?: string
   sources: SourceRef[]
   dua?: { type: DuaType; category: string; when: string; repeat?: string }
   route?: Route

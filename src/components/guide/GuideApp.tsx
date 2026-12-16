@@ -21,7 +21,7 @@ import { Icon, Row, Sheet, type IconName } from './ui'
 
 const TABS: Tab[] = ['home', 'trip', 'rites', 'duas', 'more']
 const BEFORE = [1, 2, 3], UMRAH = [4, 5, 6, 7, 8, 9], AFTER = [13, 17], CARE = [11, 12, 14, 15, 16]
-const textOf = (r: View) => [r.title, ...r.body, r.men, r.women, r.correct, r.why, r.difference, r.dua?.when, r.dua?.category, ...r.quotes.flatMap((q) => [q.text, q.meaning])]
+const textOf = (r: View) => [r.title, ...r.body, r.men, r.women, r.correct, r.why, r.difference, r.notice, r.dua?.when, r.dua?.category, ...r.quotes.flatMap((q) => [q.text, q.meaning])]
 const CHECK_KEY = 'siraj-guide-checklist'
 
 interface Props { guide: PublishedGuide; contentLang: Locale; officePhone: string; checklist: ChecklistGroup[]; numbers: { id: string; label: string; number: string }[] }

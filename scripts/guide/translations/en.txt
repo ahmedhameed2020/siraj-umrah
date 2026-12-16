@@ -124,9 +124,9 @@ B:A valid passport.
 B:A visa that allows Umrah, if you need one.
 B:An Umrah permit from the Nusuk app.
 B:Your Qatar ID, if you are a resident.
-B:A certificate for the quadrivalent (ACYW) meningitis vaccine, taken at least ten days before you arrive. The conjugate type is accepted for five years, the polysaccharide type for three.
+B:Quadrivalent (ACYW) meningitis vaccine: it was required in the 1447 AH season, at least ten days before arrival.
 B:In the 1448 AH season, the last day Umrah visas are issued is 9 March 2027, and the last day for pilgrims to leave is 7 April 2027.
-B:Requirements can change. Check with the office at least two weeks before you travel.
+N:We found no official health requirements published for the 1448 AH season, so do not rely on last season's rule alone. Ask the office or your health centre at least two weeks before you travel. Last checked: 16 December 2026.
 prepare.nice
 T:These make the journey easier
 B:Ihram clothing and a spare set.

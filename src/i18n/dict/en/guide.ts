@@ -219,6 +219,7 @@ export const guide = {
     more: 'Reason and source',
     why: 'Why?',
     difference: 'Among scholars:',
+    notice: 'Please note:',
     markRead: 'Mark as read',
     readDone: '✓ Read',
     save: 'Save',

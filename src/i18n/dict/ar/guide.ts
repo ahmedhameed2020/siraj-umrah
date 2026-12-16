@@ -235,6 +235,7 @@ export const guide = {
     more: 'السبب والمصدر',
     why: 'لماذا؟',
     difference: 'عند العلماء:',
+    notice: 'تنبيه:',
     markRead: 'قرأتها',
     readDone: '✓ قرأتها',
     save: 'حفظ',

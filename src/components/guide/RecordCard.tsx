@@ -60,6 +60,7 @@ export function RecordCard({ r, a }: { r: View; a: CardActions }) {
       </header>
       {r.dua && <p className="when">{r.dua.when} {r.dua.repeat && <b>{r.dua.repeat}</b>}</p>}
       {r.body.length > 1 ? <ul className="ga-lines">{r.body.map((b) => <li key={b}>{b}</li>)}</ul> : r.body.map((b) => <p key={b}>{b}</p>)}
+      {r.notice && <p className="ga-warn" role="note"><Icon name="note" size={20} /><span><b>{t('guide.learn.notice')}</b> {r.notice}</span></p>}
       {/* Our own precision diagram: SVG text from the repository, never from a user. */}
       {r.drawing && <div className="ga-draw" role="img" aria-label={r.drawing.alt} dangerouslySetInnerHTML={{ __html: r.drawing.svg }} />}
       {r.correct && <p className="ga-right"><Icon name="check" size={22} /><span><b className="sr-only">{t('guide.learn.correct')}</b> {r.correct}</span></p>}

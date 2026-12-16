@@ -120,3 +120,13 @@ describe('«أنا تهت» on WhatsApp', () => {
     expect(lostMessageAr({ where: 'denied' })).toBe('السلام عليكم، أنا تائه وأحتاج مساعدة.\nلم أستطع تحديد موقعي، اتصلوا بي.')
   })
 })
+
+describe('what is not confirmed for this season is said out loud', () => {
+  test('shows the notice and its check date in every language', async () => {
+    const { buildGuide } = await import('@/content/guide/engine')
+    for (const lang of ['ar', 'en', 'ur'] as const) {
+      const r = buildGuide({ lang, preview: true }).records.find((x) => x.id === 'prepare.must')!
+      expect(r.notice).toMatch(/1448/); expect(r.notice).toMatch(/2026/); expect(r.body.join(' ')).toMatch(/1447/)
+    }
+  })
+})

@@ -2,7 +2,7 @@
 Checks that every record has the same lines (body count, men, women, …) as its Arabic. Usage: import-translations.py <arabic-dump.json>"""
 import json, re, sys
 ar = {r['id']: r for r in json.load(open(sys.argv[1]))}
-KEYS = {'M': 'men', 'F': 'women', 'K': 'correct', 'Y': 'why', 'V': 'review', 'D': 'difference'}
+KEYS = {'M': 'men', 'F': 'women', 'K': 'correct', 'Y': 'why', 'V': 'review', 'D': 'difference', 'N': 'notice'}
 out, bad = {}, []
 for lang in ('en', 'ur'):
     part, rec, cur = {'chapters': {}, 'terms': {}, 'meanings': {}}, {}, None
@@ -11,7 +11,7 @@ for lang in ('en', 'ur'):
         if not line.strip(): continue
         if line[0] == '#': sec = line[1:]; continue
         if sec != 'records': k, v = line.split('|', 1); part[sec][k] = v; continue
-        m = re.match(r'^([TBMFKYVD]):(.*)$', line)
+        m = re.match(r'^([TBMFKYVDN]):(.*)$', line)
         if not m: cur = rec.setdefault(line, {'title': '', 'body': []}); continue
         if m[1] == 'T': cur['title'] = m[2]
         elif m[1] == 'B': cur['body'].append(m[2])

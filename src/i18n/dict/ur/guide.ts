@@ -219,6 +219,7 @@ export const guide = {
     more: 'وجہ اور ماخذ',
     why: 'کیوں؟',
     difference: 'علماء کے ہاں:',
+    notice: 'توجہ:',
     markRead: 'پڑھ لیا',
     readDone: '✓ پڑھ لیا',
     save: 'محفوظ کریں',

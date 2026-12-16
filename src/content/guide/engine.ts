@@ -93,7 +93,7 @@ export function stateOf(i: Item, ledger: Ledger = LEDGER, today: Date = new Date
 
 export interface View {
   id: string; chapter: number; kind: GuideRecord['kind']; ruling?: GuideRecord['ruling']; title: string; body: string[]; men?: string; women?: string
-  correct?: string; why?: string; difference?: string; review?: string; route?: GuideRecord['route']; dua?: GuideRecord['dua']
+  correct?: string; why?: string; difference?: string; notice?: string; review?: string; route?: GuideRecord['route']; dua?: GuideRecord['dua']
   quotes: { kind: 'quran' | 'hadith'; text: string; ref: string; meaning?: string }[]
   sources: { title: string; at?: string; url: string }[]
   drawing?: { title: string; alt: string; svg: string }; audio?: AudioTrack; picture?: { src: string; alt: string; width: number; height: number; bytes: number }
@@ -121,7 +121,7 @@ export function buildGuide(o: Options = {}): PublishedGuide {
     used.push(`${r.id}:${item(r.id, lang)?.hash}`, ...(drawing ? [`drawing.${drawing.id}:${illustrationHash(drawing)}`] : []), ...(track ? [`audio.${track.id}:${audioHash(track)}`] : []), ...(picture ? [`picture.${picture.id}:${pictureHash(picture)}`] : []))
     const w = t ?? r
     return [{
-      id: r.id, chapter: r.chapter, kind: r.kind, ruling: r.ruling, title: w.title, body: w.body, men: w.men, women: w.women, correct: w.correct, why: w.why, difference: w.difference, review: w.review,
+      id: r.id, chapter: r.chapter, kind: r.kind, ruling: r.ruling, title: w.title, body: w.body, men: w.men, women: w.women, correct: w.correct, why: w.why, difference: w.difference, notice: w.notice, review: w.review,
       route: r.route, dua: duaIn(r, lang),
       quotes: [...(r.quran ?? []).map((k) => ({ kind: 'quran' as const, text: ayah(k).text, ref: ayah(k).ref, meaning: lang === 'ar' ? undefined : meaningOf(lang, k) })), ...(r.hadith ?? []).map((k) => ({ kind: 'hadith' as const, text: hadith(k).text, ref: hadith(k).ref, meaning: lang === 'ar' ? undefined : meaningOf(lang, k) }))],
       // Two extracts of one narration are two ids but one reference to a reader.

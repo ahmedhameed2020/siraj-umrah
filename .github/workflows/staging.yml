@@ -1,0 +1,39 @@
+# Staging only. Deploys with a token that Cloudflare itself limits to the Worker siraj-umrah-staging.
+# Until the secret STAGING_DEPLOY_TOKEN exists, this checks and builds the code and deploys nothing.
+name: Staging
+on:
+  push:
+    branches: [feat/rafiq-companion]
+permissions:
+  contents: read
+concurrency:
+  group: staging
+  cancel-in-progress: false
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_APP_ENV: staging
+      HAS_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npx opennextjs-cloudflare build
+      - name: Token reaches staging and nothing of Production
+        if: env.HAS_TOKEN == 'true'
+        run: node scripts/staging/check-token.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 491b17408b4de20dd5013346c393f4cf
+      - name: Deploy to staging
+        if: env.HAS_TOKEN == 'true'
+        run: bash scripts/staging/deploy.sh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 491b17408b4de20dd5013346c393f4cf

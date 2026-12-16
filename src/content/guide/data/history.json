@@ -9525,5 +9525,82 @@
    "sha": "adc06a35f7873078",
    "record": "elder.chair"
   }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ar",
+  "hash": "ec95cf7ef85e5f42",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "id": "prepare.must",
+   "chapter": 2,
+   "kind": "lesson",
+   "nature": "official",
+   "title": "لا تسافر من دونها",
+   "body": [
+    "جواز سفر سارٍ.",
+    "تأشيرة تسمح بالعمرة لمن يحتاجها.",
+    "تصريح العمرة من تطبيق نسك.",
+    "البطاقة القطرية للمقيم.",
+    "لقاح الحمى الشوكية الرباعي: كان شرطًا في موسم 1447هـ، قبل الوصول بعشرة أيام على الأقل.",
+    "في موسم 1448هـ آخر إصدار لتأشيرات العمرة 9 مارس 2027، وآخر مغادرة للمعتمرين 7 أبريل 2027."
+   ],
+   "notice": "لم نجد اشتراطات صحية رسمية منشورة لموسم 1448هـ، فلا تعتمد على شرط الموسم الماضي وحده. اسأل المكتب أو مركزك الصحي قبل سفرك بأسبوعين على الأقل. آخر تحقق: 16 ديسمبر 2026.",
+   "sources": [
+    {
+     "id": "mygov-umrah"
+    },
+    {
+     "id": "moh-umrah-1447"
+    },
+    {
+     "id": "moh-vaccine"
+    },
+    {
+     "id": "spa-1448"
+    }
+   ]
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "en",
+  "hash": "77b13ec5da546d0d",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "Do not travel without these",
+   "body": [
+    "A valid passport.",
+    "A visa that allows Umrah, if you need one.",
+    "An Umrah permit from the Nusuk app.",
+    "Your Qatar ID, if you are a resident.",
+    "Quadrivalent (ACYW) meningitis vaccine: it was required in the 1447 AH season, at least ten days before arrival.",
+    "In the 1448 AH season, the last day Umrah visas are issued is 9 March 2027, and the last day for pilgrims to leave is 7 April 2027."
+   ],
+   "notice": "We found no official health requirements published for the 1448 AH season, so do not rely on last season's rule alone. Ask the office or your health centre at least two weeks before you travel. Last checked: 16 December 2026.",
+   "quoteMeaning": {}
+  }
+ },
+ {
+  "item": "prepare.must",
+  "lang": "ur",
+  "hash": "5251b8cce1e9127b",
+  "on": "2026-12-16",
+  "by": "فريق المحتوى",
+  "content": {
+   "title": "ان کے بغیر سفر نہ کریں",
+   "body": [
+    "کارآمد پاسپورٹ۔",
+    "جسے ضرورت ہو اس کے لیے عمرے کی اجازت والا ویزا۔",
+    "نسک ایپ سے عمرے کا اجازت نامہ۔",
+    "مقیم کے لیے قطری شناختی کارڈ۔",
+    "گردن توڑ بخار کا چار اقسام والا (ACYW) ٹیکا: موسم 1447ھ میں لازم تھا، پہنچنے سے کم از کم دس دن پہلے۔",
+    "موسم 1448ھ میں عمرہ ویزا جاری ہونے کی آخری تاریخ 9 مارچ 2027 ہے، اور معتمرین کی روانگی کی آخری تاریخ 7 اپریل 2027 ہے۔"
+   ],
+   "notice": "ہمیں موسم 1448ھ کے لیے صحت کی کوئی سرکاری شرائط شائع شدہ نہیں ملیں، اس لیے صرف پچھلے موسم کی شرط پر بھروسا نہ کریں۔ سفر سے کم از کم دو ہفتے پہلے دفتر یا اپنے مرکزِ صحت سے پوچھیں۔ آخری جانچ: 16 دسمبر 2026۔",
+   "quoteMeaning": {}
+  }
  }
 ]
